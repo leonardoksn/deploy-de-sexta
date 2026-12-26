@@ -8,7 +8,7 @@ publish = false
 [workspace]
 
 [dependencies]
-# Só o que a sala usa: sem som, sem controle de videogame (pediriam bibliotecas do sistema), sem glTF.
+# Só o que a sala usa: sem som, sem controle de videogame (pediriam bibliotecas do sistema).
 bevy = { version = "=0.20.1", default-features = false, features = [
     "std",
     "async_executor",
@@ -31,6 +31,10 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "ktx2",
     "zstd_rust",
     "png",
+    "jpeg",
+    "bevy_gltf",
+    "gltf_animation",
+    "reflect_auto_register",
     "bevy_winit",
     "x11",
 ] }

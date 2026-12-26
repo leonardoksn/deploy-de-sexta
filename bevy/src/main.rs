@@ -4,6 +4,7 @@
 //!   sala-bevy video <arquivo.mp4>  o mesmo roteiro de doze segundos
 //!   sala-bevy medir <cena> <fps> <segundos>
 //!   sala-bevy abrir                quanto demora até o primeiro quadro, e a memória
+//!   sala-bevy modelos <pasta>      os personagens de `modelos/*.glb` ao lado dos de hoje (veja `src/gente.rs`)
 //!   sala-bevy janela               o roteiro em uma janela, na velocidade que a máquina der
 //!
 //! O jogo é o de `../rust`, compilado aqui sem mudar nada: só `gfx/rl.rs` é outra (veja `src/rl.rs`).
@@ -15,6 +16,7 @@ mod audio;
 mod cena;
 #[path = "../../rust/src/game/mod.rs"]
 mod game;
+mod gente;
 mod gfx;
 mod materiais;
 #[path = "../../rust/src/math.rs"]
@@ -43,6 +45,7 @@ mod prelude {
 }
 
 use gfx::rl;
+use std::path::Path;
 use std::process::ExitCode;
 use std::sync::Mutex;
 use std::sync::mpsc::sync_channel;
@@ -51,8 +54,8 @@ fn main() -> ExitCode {
     let started = std::time::Instant::now();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let what = args.first().cloned().unwrap_or_else(|| "janela".into());
-    if !["fotos", "video", "medir", "abrir", "janela"].contains(&what.as_str()) {
-        eprintln!("sala-bevy <fotos|video|medir|abrir|janela>, e não \"{what}\"");
+    if !["fotos", "video", "medir", "abrir", "janela", "modelos", "modelos-video", "modelos-medir"].contains(&what.as_str()) {
+        eprintln!("sala-bevy <fotos|video|medir|abrir|janela|modelos|modelos-video|modelos-medir>, e não \"{what}\"");
         return ExitCode::FAILURE;
     }
     let (ask, asked) = sync_channel(0);
@@ -95,6 +98,9 @@ fn play(what: &str, args: &[String], started: std::time::Instant) -> bool {
             let shown = game.sample("medir", &["parado".into(), "30".into(), "0.01".into()], started);
             shown && game.sample(what, rest, started)
         }
+        "modelos" => gente::photos(&mut game, Path::new(rest.first().map_or(".", String::as_str))),
+        "modelos-video" => gente::videos(&mut game, Path::new(rest.first().map_or(".", String::as_str))),
+        "modelos-medir" => gente::measure(&mut game),
         _ => game.sample(what, rest, started),
     }
 }

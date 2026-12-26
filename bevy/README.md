@@ -12,6 +12,8 @@ O código de `../rust/src` é compilado aqui sem nenhuma mudança. Só uma parte
 | `src/materiais.rs` | texturas e modelos do jogo nos formatos do Bevy |
 | `src/cena.rs` | luzes, câmera, névoa e efeitos; leitura da imagem pronta |
 | `folhas.sh` | monta as folhas lado a lado |
+| `src/gente.rs` | os personagens novos no lugar dos de hoje, só nos comandos `modelos*` |
+| `modelos/` | Daniel, o monstro e o Michel em `.glb`, e [de onde vêm](modelos/FONTES.md) |
 
 ## Como rodar
 
@@ -24,6 +26,10 @@ target/release/sala-bevy fotos <pasta>
 target/release/sala-bevy video <arquivo.mp4>   # pede o ffmpeg
 target/release/sala-bevy medir daniel 30 10
 target/release/sala-bevy abrir
+target/release/sala-bevy modelos <pasta>         # fotos dos personagens de hoje e dos novos
+target/release/sala-bevy modelos-video <pasta>   # pede o ffmpeg
+target/release/sala-bevy modelos-medir
+modelos/folhas.sh <pasta> <saída>                # folhas e vídeo lado a lado
 ```
 
 Para experimentar:

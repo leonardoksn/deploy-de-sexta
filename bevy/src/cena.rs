@@ -124,6 +124,7 @@ fn build(window: Option<Window>) -> App {
             ..default()
         })
         // Nenhum quadro sai antes de os programas da placa estarem prontos.
+        .set(AssetPlugin { file_path: crate::gente::folder(), ..default() })
         .set(RenderPlugin { synchronous_pipeline_compilation: true, ..default() })
         // Um quadro começa e acaba na mesma volta: dá para ler a imagem na hora.
         .disable::<PipelinedRenderingPlugin>();
@@ -144,6 +145,7 @@ fn build(window: Option<Window>) -> App {
         .insert_resource(DirectionalLightShadowMap { size: 2048 })
         .init_resource::<Next>()
         .init_resource::<Stage>()
+        .init_resource::<crate::gente::Cast>()
         .add_systems(Startup, raise)
         .add_systems(Update, set_scene);
     app
@@ -403,7 +405,8 @@ fn set_scene(world: &mut World) {
         stage.show(world, &frame, stock)
     }
     drop(held);
-    *world.resource_mut::<Stage>() = stage
+    *world.resource_mut::<Stage>() = stage;
+    crate::gente::show(world)
 }
 
 impl Stage {
@@ -562,7 +565,7 @@ impl Stage {
             let [x, y, z, strong] = frame.torch;
             let mut torch = world.entity_mut(torch);
             if let Some(mut light) = torch.get_mut::<SpotLight>() {
-                light.intensity = strong * gain;
+                light.intensity = strong * gain * crate::gente::torch_share();
                 light.range = frame.torch_shape[0] + back;
                 light.outer_angle = frame.torch_shape[1].clamp(0.1, 0.999).acos();
                 light.inner_angle = light.outer_angle * if gain == BEAM_GAIN { 0.0 } else { 0.85 }
@@ -575,7 +578,7 @@ impl Stage {
             let mut bounce = world.entity_mut(bounce);
             bounce.insert(Transform::from_translation(eye - ahead * 0.8));
             if let Some(mut light) = bounce.get_mut::<PointLight>() {
-                light.intensity = frame.torch[3] * BOUNCE_GAIN
+                light.intensity = frame.torch[3] * BOUNCE_GAIN * crate::gente::torch_share()
             }
         }
         if let Some(camera) = self.camera {
@@ -634,6 +637,7 @@ pub fn unseen(asked: Asked, reply: Reply) {
         }
         let is_cut = eye.distance(Vec3::from(frame.eye)) > 1.0;
         eye = Vec3::from(frame.eye);
+        crate::gente::prepare(&mut apps);
         apps.main.world_mut().resource_mut::<Next>().0 = Some(frame);
         let settle = match wish {
             Wish::Photo(_) => settled,

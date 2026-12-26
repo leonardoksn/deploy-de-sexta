@@ -121,23 +121,23 @@ pub fn built(all: &[Vertex], look: Look, from: &[u16], indices: &[u32]) -> Mesh 
 }
 
 /// Uma textura com as cópias menores, que o Bevy não faz sozinho para o que nasce na memória.
-fn with_mips(mut level: Vec<[u8; 4]>, side: usize, format: TextureFormat) -> Image {
+pub fn with_mips(mut level: Vec<[u8; 4]>, (wide, high): (usize, usize), format: TextureFormat) -> Image {
     let mut data = level.as_flattened().to_vec();
-    let (mut now, mut count) = (side, 1);
-    while now > 1 {
-        let half = now / 2;
-        level = (0..half * half)
+    let (mut now, mut tall, mut count) = (wide, high, 1);
+    while now > 1 || tall > 1 {
+        let (half, low) = ((now / 2).max(1), (tall / 2).max(1));
+        level = (0..half * low)
             .map(|i| {
                 let (x, y) = (i % half * 2, i / half * 2);
-                let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|(a, b)| level[(y + b) * now + x + a]);
+                let four = [(0, 0), (1, 0), (0, 1), (1, 1)].map(|(a, b)| level[(y + b).min(tall - 1) * now + (x + a).min(now - 1)]);
                 std::array::from_fn(|c| (four.iter().map(|p| u32::from(p[c])).sum::<u32>() / 4) as u8)
             })
             .collect();
         data.extend_from_slice(level.as_flattened());
-        now = half;
+        (now, tall) = (half, low);
         count += 1
     }
-    let size = Extent3d { width: side as u32, height: side as u32, depth_or_array_layers: 1 };
+    let size = Extent3d { width: wide as u32, height: high as u32, depth_or_array_layers: 1 };
     let mut image = Image::new_uninit(size, TextureDimension::D2, format, RenderAssetUsages::RENDER_WORLD);
     image.texture_descriptor.mip_level_count = count;
     image.data = Some(data);
@@ -177,7 +177,7 @@ impl Paint {
         let side = self.sheet.side;
         let first = tile as usize * side * side;
         let own = &self.sheet.pixels[first..first + side * side];
-        self.pictures.entry((tile, way)).or_insert_with(|| images.add(with_mips(make(own, side), side, format))).clone()
+        self.pictures.entry((tile, way)).or_insert_with(|| images.add(with_mips(make(own, side), (side, side), format))).clone()
     }
 
     pub fn material(
