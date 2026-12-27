@@ -260,3 +260,62 @@ fn cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it() {
 }
 
 
+
+/// Quanto custa, por quadro, o que os armários puseram no caminho de todo quadro.
+#[test]
+#[ignore = "medição: cargo test --release cupboards_cost -- --ignored --nocapture"]
+fn cupboards_cost_of_a_frame() {
+    let mut o = new_office(1);
+    o.without_daniel();
+    o.assisted = true;
+    for all_open in [None, Some(false), Some(true)] {
+        // Primeiro sem nenhum, como era antes.
+        let kept = (o.cupboards.clone(), o.shuts.clone());
+        match all_open {
+            None => (o.cupboards.clear(), o.shuts.clear()),
+            Some(false) => ((), ()),
+            Some(true) => ((0..o.cupboards.len()).for_each(|i| o.finish_cupboard(i)), ()),
+        };
+        let rounds = 2000;
+        let began = std::time::Instant::now();
+        let mut parts = 0;
+        for _ in 0..rounds {
+            parts += o.lock_parts().len();
+            std::hint::black_box(o.target());
+            std::hint::black_box(o.interest(None));
+            o.tick_cupboards(STEP);
+        }
+        let each = began.elapsed().as_secs_f64() * 1e6 / rounds as f64;
+        eprintln!("abertos = {all_open:?}: {each:.1} µs por quadro, {} peças", parts / rounds);
+        if all_open.is_none() {
+            (o.cupboards, o.shuts) = kept
+        }
+    }
+}
+
+#[test]
+fn cupboards_the_new_furniture_stands_clear_of_doors_and_of_the_rest() {
+    let o = new_office(1);
+    let own = |c: &Cupboard| {
+        let (size, up) = if c.case == Case::Doors { (LOW_CUPBOARD, LOW_CUPBOARD.y * 0.5) } else { (v3(0.7, 1.28, 0.6), 0.64) };
+        Solid::turned(c.stand.at, radians(c.stand.yaw), v3(0.0, up, 0.0), size, ON_WORLD)
+    };
+    let mut wrong = Vec::new();
+    for c in o.cupboards.iter().filter(|c| c.case != Case::Pedestal) {
+        let b = own(c);
+        let door = o.doors.iter().map(|d| flat_distance(d.spot.at, c.stand.at)).fold(f32::MAX, f32::min);
+        if door < 1.6 {
+            wrong.push(format!("{:?} a {door:.2} m de uma porta", c.stand.at))
+        }
+        // Entra mais de 3 cm noutra coisa que não seja ele mesmo.
+        for s in o.solids.iter().filter(|s| s.layer & BLOCKS_BODY != 0) {
+            let deep = |lo: f32, hi: f32, other_lo: f32, other_hi: f32| hi.min(other_hi) - lo.max(other_lo);
+            let (x, y, z) = (deep(b.lo.x, b.hi.x, s.lo.x, s.hi.x), deep(b.lo.y, b.hi.y, s.lo.y, s.hi.y), deep(b.lo.z, b.hi.z, s.lo.z, s.hi.z));
+            let is_own = (s.lo.x - b.lo.x).abs() < 0.02 && (s.hi.z - b.hi.z).abs() < 0.02 && (s.hi.y - b.hi.y).abs() < 0.02;
+            if !is_own && x.min(y).min(z) > 0.03 {
+                wrong.push(format!("{:?} entra {:.2} em {:?}..{:?}", c.stand.at, x.min(z), s.lo, s.hi))
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

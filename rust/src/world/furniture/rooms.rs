@@ -133,7 +133,7 @@ impl Plan {
         self.flower(v3(-5.0, 0.4, -32.9), L_OPEN);
         self.case(v3(3.2, 0.012, 2.4), v3(-5.0, 0.006, -32.5), FABRIC_DARK, L_OPEN);
         self.mount("guirlanda", Stand { at: v3(-11.3, 1.65, -40.66), yaw: 180.0 }, L_OPEN, Mesh::wreath);
-        self.low_cupboard(v3(-7.4, 0.0, -30.77), 180.0, Holds::Thing(Thing::Fuse), L_OPEN);
+        self.low_cupboard(v3(-7.4, 0.0, -30.82), 180.0, Holds::Thing(Thing::Fuse), L_OPEN);
         self.thing("árvore", 0, placed_yaw(TREE_AT, 0.0), L_OPEN, Mesh::christmas_tree);
         self.solid(TREE_AT.add(v3(0.0, 1.0, 0.0)), v3(1.0, 2.0, 1.0));
         self.solid(TREE_AT.add(v3(-0.9, 0.15, 0.5)), v3(0.4, 0.3, 0.36))
@@ -210,7 +210,7 @@ impl Plan {
         }
         self.cabinet(v3(-24.4, 0.0, -8.0), 180.0, Holds::Thing(Thing::Stapler), L_LEGAL);
         self.cabinet(v3(-20.0, 0.0, -8.0), 180.0, Holds::Nothing, L_LEGAL);
-        self.low_cupboard(v3(-15.27, 0.0, -11.5), -90.0, Holds::Sheets, L_LEGAL);
+        self.low_cupboard(v3(-15.27, 0.0, -13.5), -90.0, Holds::Sheets, L_LEGAL);
         self.plant(-15.6, -16.3, 1.3, L_LEGAL)
     }
 
@@ -338,7 +338,7 @@ impl Plan {
                 self.chair(v3(x + 1.65, 0.0, z + along + 0.2), 90.0 - turn, L_OPEN)
             }
             // Um armário baixo no fundo de cada sala, longe da porta.
-            let (back, yaw) = if i < 2 { (a.z + a.depth - 0.27, 180.0) } else { (a.z + 0.27, 0.0) };
+            let (back, yaw) = if i < 2 { (a.z + a.depth - 0.32, 180.0) } else { (a.z + 0.32, 0.0) };
             let holds = [Holds::Nothing, Holds::Sheets, Holds::Thing(Thing::Stapler), Holds::Nothing][i];
             // Na sala 2 esse canto é o do armário de se esconder.
             let along = if i == 1 { a.x + 1.6 } else { a.x + a.width - 1.6 };
