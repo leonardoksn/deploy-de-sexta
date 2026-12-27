@@ -107,8 +107,9 @@ fn still_down(c: Controls) -> Controls {
     Controls { right, ahead, run, crouch, aim, use_held, fire_held, ..Controls::default() }
 }
 
-pub fn is_away(keys: Option<NonSend<Keys>>) -> bool {
-    keys.is_none()
+/// Se há alguém no teclado. Uma condição pode ser lida em qualquer linha de execução, e por isso não olha `Keys`.
+pub fn is_away(thought: Option<Res<Thought>>) -> bool {
+    thought.is_none()
 }
 
 /// Põe o robô diante do jogo, em uma janela que não muda de tamanho nem prende o cursor.
