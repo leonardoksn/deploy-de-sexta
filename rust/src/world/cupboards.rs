@@ -114,7 +114,12 @@ impl Cupboard {
 
     /// Para o papel que ele guarda.
     pub fn clue_place(&self, turn: f32) -> CluePlace {
-        CluePlace { at: self.inside().add(v3(0.0, 0.006, 0.0)), turn: self.stand.yaw + turn, flat: true, front: self.before(0.75) }
+        CluePlace {
+            at: self.inside().add(v3(0.0, 0.006, 0.0)),
+            turn: self.stand.yaw + turn,
+            flat: true,
+            front: self.before(0.75),
+        }
     }
 }
 
@@ -297,9 +302,11 @@ impl Office {
             }
             let place = c.stand.place();
             match c.case {
-                Case::File => {
-                    all.push((LockPart::Drawer, place.mul(placed_yaw(v3(0.0, DRAWER_HEIGHT, 0.315 + DRAWER_OUT * out), 0.0)), 1.0))
-                }
+                Case::File => all.push((
+                    LockPart::Drawer,
+                    place.mul(placed_yaw(v3(0.0, DRAWER_HEIGHT, 0.315 + DRAWER_OUT * out), 0.0)),
+                    1.0,
+                )),
                 Case::Pedestal => {
                     let at = v3(PEDESTAL_X, PEDESTAL_Y, PEDESTAL_FRONT + PEDESTAL_OUT * out);
                     all.push((LockPart::SmallDrawer, place.mul(placed_yaw(at, 0.0)), 1.0))

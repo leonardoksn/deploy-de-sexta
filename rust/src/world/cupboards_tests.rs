@@ -132,7 +132,12 @@ fn cupboards_give_what_they_keep_only_once_and_it_is_taken_in_both_cameras() {
             face(&mut o, i, 0.6);
             use_it(&mut o);
             use_it(&mut o);
-            assert!(o.shuts[i].is_open && o.loose.len() == things, "{case:?} mão {assisted}: {:?} {:?}", o.target(), o.pack.count());
+            assert!(
+                o.shuts[i].is_open && o.loose.len() == things,
+                "{case:?} mão {assisted}: {:?} {:?}",
+                o.target(),
+                o.pack.count()
+            );
             use_it(&mut o);
         }
         let i = o.cupboards.iter().position(|c| c.holds == Holds::Batteries).unwrap();
@@ -259,8 +264,6 @@ fn cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it() {
     }
 }
 
-
-
 /// Quanto custa, por quadro, o que os armários puseram no caminho de todo quadro.
 #[test]
 #[ignore = "medição: cargo test --release cupboards_cost -- --ignored --nocapture"]
@@ -310,7 +313,11 @@ fn cupboards_the_new_furniture_stands_clear_of_doors_and_of_the_rest() {
         // Entra mais de 3 cm noutra coisa que não seja ele mesmo.
         for s in o.solids.iter().filter(|s| s.layer & BLOCKS_BODY != 0) {
             let deep = |lo: f32, hi: f32, other_lo: f32, other_hi: f32| hi.min(other_hi) - lo.max(other_lo);
-            let (x, y, z) = (deep(b.lo.x, b.hi.x, s.lo.x, s.hi.x), deep(b.lo.y, b.hi.y, s.lo.y, s.hi.y), deep(b.lo.z, b.hi.z, s.lo.z, s.hi.z));
+            let (x, y, z) = (
+                deep(b.lo.x, b.hi.x, s.lo.x, s.hi.x),
+                deep(b.lo.y, b.hi.y, s.lo.y, s.hi.y),
+                deep(b.lo.z, b.hi.z, s.lo.z, s.hi.z),
+            );
             let is_own = (s.lo.x - b.lo.x).abs() < 0.02 && (s.hi.z - b.hi.z).abs() < 0.02 && (s.hi.y - b.hi.y).abs() < 0.02;
             if !is_own && x.min(y).min(z) > 0.03 {
                 wrong.push(format!("{:?} entra {:.2} em {:?}..{:?}", c.stand.at, x.min(z), s.lo, s.hi))
