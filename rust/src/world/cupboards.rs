@@ -330,17 +330,21 @@ impl Office {
     #[allow(dead_code)]
     pub fn cupboard_shot(&self) -> Option<(Vec3, Vec3)> {
         let c = self.cupboards[self.peering?];
-        let (back, high, look) = match c.case {
-            Case::File => (1.2, 1.85, c.inside()),
-            Case::Pedestal => (1.15, 1.8, c.inside()),
-            Case::Doors => (1.45, 1.5, c.inside().sub(v3(0.0, 0.1, 0.0))),
+        // Uma gaveta se vê de lado e de cima, com o corpo de perfil e a mão à vista; um armário baixo, de frente,
+        // que as folhas abertas tapam os lados. Cada plano: para trás, para o lado e a altura.
+        let (shots, look): ([(f32, f32, f32); 4], Vec3) = match c.case {
+            Case::File => ([(0.5, 1.25, 1.8), (0.5, -1.25, 1.8), (1.2, 0.5, 1.85), (0.85, -0.5, 1.85)], c.inside()),
+            Case::Pedestal => ([(0.45, 1.2, 1.7), (0.45, -1.2, 1.7), (1.15, 0.5, 1.8), (0.8, -0.5, 1.8)], c.inside()),
+            Case::Doors => {
+                ([(1.45, 0.5, 1.5), (1.45, -0.5, 1.5), (1.0, 0.5, 1.5), (1.0, -0.5, 1.5)], c.inside().sub(v3(0.0, 0.1, 0.0)))
+            }
         };
         let across = turn_y(Vec3::X, radians(c.stand.yaw));
         // Do lado em que o corpo não está; e mais perto, se houver algo no meio.
         let local = turn_y(self.player.at.sub(c.before(0.0)), -radians(c.stand.yaw));
         let aside = if local.x > 0.0 { -1.0 } else { 1.0 };
-        let eyes = [(aside, 1.0), (-aside, 1.0), (aside, 0.7), (-aside, 0.7)].map(|(side, part): (f32, f32)| {
-            let at = c.before(back * part).add(across.scale(0.5 * side));
+        let eyes = shots.map(|(back, side, high)| {
+            let at = c.before(back).add(across.scale(side * aside));
             v3(at.x, high, at.z)
         });
         let over = look.add(v3(0.0, 0.25, 0.0));

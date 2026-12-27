@@ -1,3 +1,80 @@
+# Segunda rodada: plano próximo, mão no puxador e prioridade de alvo
+
+Sobre a integração `5abf567` (juntada aqui). Fotos em `plano/` (Bevy).
+
+## Causa do robô em terceira pessoa com 0 saídas
+
+Era a prioridade de alvo, e só ela. Na terceira pessoa o `E` pega o que está mais perto da mão, e a gaveta da
+mesa em frente ao e-mail impresso ficava mais perto que o papel: o robô abria e fechava a gaveta sem nunca ler
+a primeira pista. Números, no mesmo código, ligando e desligando só essa regra:
+
+- sem a prioridade: **0 de 48** noites, **nenhuma sabotagem feita em nenhuma delas**, todas terminam com o
+  robô pego entre 131 s e 458 s, parado no primeiro papel;
+- com a prioridade: **40 de 48** (o teste pede 16).
+
+O atraso dos gestos e o plano de câmera não pesaram: o robô vence com os dois ligados.
+
+Conserto (`assist.rs`, `near_target`):
+1. um papel **por ler** ao alcance da mão ganha de tudo (gaveta, armário, planta de papel, item);
+2. item, coisa solta que cabe na mochila e chave/crachá/planta à vista ganham da gaveta e do armário;
+3. papel **já lido** dentro de uma gaveta não impede de fechá-la (relê-se pelo celular).
+
+Teste novo, `cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight`: em 6 noites, do lugar de
+ler de **cada** pista, em terceira pessoa, o alvo é a própria pista; e cada pilha, coisa solta e achado tem
+de onde ser pego. O recibo x "Pegar mapa" entra na regra 1.
+
+Efeito colateral aceito: com uma caneca ou pilha em cima da mesa, o primeiro `E` diante da gaveta pega a
+coisa, e o segundo abre a gaveta.
+
+## Mão no puxador
+
+`E` num armário ou gaveta, na terceira pessoa, agora é um alcance (`reaching.rs`, `Fetch::Open`): o corpo se
+ajeita, a mão vai ao puxador, e é quando ela fecha que ele abre ou fecha; a mão acompanha o puxador enquanto
+a gaveta anda. O gesto antigo de 0,5 s saiu. Pegar de dentro já usava o alcance do item. Mexi em
+`reaching.rs` (do agente dos gestos): um braço novo em `start_reach`, o ponto que anda em `reach_point`, o
+efeito em `close_hand`, e o ajeitar-se vale também para `Open` quando ainda não está no lugar.
+Foto: `z-arm-mao-no-puxador`.
+
+## Plano próximo (decisão: corte de câmera, não conteúdo levantado)
+
+Com um armário ou gaveta aberto e o Leo diante dele (até 0,9 m para entrar, 1,5 m para sair), a câmera do
+Bevy corta seco para um plano fixo do móvel; volta quando ele fecha, se afasta, mira, é agarrado ou é
+perseguido. Regra em `cupboards.rs` (`peering`, `cupboard_shot`); a câmera só pergunta (`terceira.rs`, 8 linhas).
+
+- **Gavetas (arquivo e mesa)**: de lado e de cima, a 1,25 m, com o Leo de perfil e a mão à vista. Tentei
+  primeiro por cima do ombro, como pedido: o corpo tapava o interior em quase todas. De perfil vê-se tudo.
+- **Armário baixo**: de frente e perto, porque as folhas abertas tapam os lados. A essa distância o jogo já
+  esconde o corpo (regra que existia, câmera a menos de 0,9 m dos olhos): o Leo não aparece nesse plano.
+- **Luz de dentro**: `cupboard_glow: 0.3` no `tuning`, alcance 1,1 m, só no móvel que se olha. Com ela, o que
+  ele guarda se vê e se pega **sem lanterna** enquanto se está diante dele (mudei a decisão da primeira
+  rodada); longe, volta ao escuro.
+
+Fotos: `z-arm-gaveta-vazia`, `z-arm-gaveta-com-grampeador`, `z-arm-armario-com-fusivel`,
+`z-arm-gaveta-com-pista`, `z-arm-gaveta-com-folhas`, `z-arm-no-escuro-com-pista`, `z-arm-no-escuro-com-caneca`
+(as duas últimas com a lanterna apagada) e `z-arm-afastou` (o plano da sala de volta).
+
+## Avisos
+
+Saíram também `[E] Ler ...` dos papéis que ficam em gaveta (a agenda e o aviso do RH). `[E] Pegar ...` já não
+aparecia em lugar nenhum. Os `Ler` de papel na parede ou na mesa continuam. Não mexi em texto de pista.
+
+## Testes
+
+- `rust/`: `./test.sh` passa, 533 (31 ignorados), clippy limpo.
+- `bevy/`: `cargo test --release --workspace` passa, 65 + 543; clippy limpo.
+- Lentos de robô (`cargo test --release robot_ -- --ignored`): os 9 passam, incluído
+  `robot_in_third_person_leaves_in_as_many_nights`. O resto da suíte lenta não rodei.
+
+## Pendências desta rodada
+
+- No plano do armário baixo o Leo some (regra de proximidade da câmera); se quiserem o corpo ali, é afastar
+  a câmera e aceitar que ele tape parte do interior.
+- O plano próximo não foi visto em movimento, só em fotos: vale jogar e ver se o corte incomoda entre mesas
+  com várias gavetas abertas.
+- A raylib não tem o corte (é pelos olhos); tem a luz de dentro e a regra de ver sem lanterna.
+
+---
+
 # Armários e gavetas que abrem, e fim dos avisos óbvios de [E]: relato
 
 Branch `leonardoksn/armarios`, sobre `25eebf2`. Três commits: `895723f` (o trabalho), `64884bc` (ajuste de

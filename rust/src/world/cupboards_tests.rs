@@ -53,6 +53,9 @@ fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
         let mut o = new_office(2);
         o.without_daniel();
         o.assisted = assisted;
+        // O que está à vista em cima das mesas se pega antes: aqui só os móveis.
+        o.loose.clear();
+        o.pickups.iter_mut().for_each(|p| p.taken = true);
         for i in 0..o.cupboards.len() {
             let back = if o.cupboards[i].case == Case::Pedestal { 0.55 } else { 0.7 };
             let stand = o.grid.nearest_point(o.cupboards[i].before(back));
@@ -104,7 +107,11 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
         // Aberta e com ele diante dela: o plano próximo, a luz de dentro, e o papel à mão sem lanterna.
         assert!(o.peering == Some(i) && o.cupboard_light().is_some());
         let (eye, look) = o.cupboard_shot().unwrap();
-        assert!(eye.distance(look) < 2.2 && eye.y > look.y + 0.8 && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD));
+        assert!(
+            eye.distance(look) < 2.7
+                && eye.y > look.y + 0.8
+                && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD)
+        );
         let at = o.clue_place(Clue::Notice).at;
         let to = at.sub(o.eye());
         (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
@@ -130,7 +137,14 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
             use_it(&mut o);
         }
         o.tick(STEP, Controls::default());
-        assert!(!o.shuts[i].is_open && o.peering.is_none(), "mão {assisted}: {:?} {:?} {:?} {:?}", o.target(), o.peering, o.reaching, o.panel.is_some());
+        assert!(
+            !o.shuts[i].is_open && o.peering.is_none(),
+            "mão {assisted}: {:?} {:?} {:?} {:?}",
+            o.target(),
+            o.peering,
+            o.reaching,
+            o.panel.is_some()
+        );
     }
 }
 
@@ -166,6 +180,8 @@ fn cupboards_give_what_they_keep_only_once_and_it_is_taken_in_both_cameras() {
         let mut o = new_office(4);
         o.without_daniel();
         o.assisted = assisted;
+        o.loose.clear();
+        o.pickups.iter_mut().for_each(|p| p.taken = true);
         for case in [Case::File, Case::Pedestal, Case::Doors] {
             let Some(i) = o.cupboards.iter().position(|c| c.case == case && matches!(c.holds, Holds::Thing(_))) else {
                 continue;
@@ -377,4 +393,72 @@ fn cupboards_the_new_furniture_stands_clear_of_doors_and_of_the_rest() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Em volta de um ponto, de onde se fica de pé.
+fn spots_around(o: &Office, at: Vec3) -> Vec<Vec3> {
+    let around = (0..32).map(|k| turn_y(v3(0.0, 0.0, 0.6 + 0.3 * (k / 16) as f32), k as f32 * TAU / 16.0));
+    around.map(|away| o.grid.nearest_point(v3(at.x + away.x, 0.0, at.z + away.z))).collect()
+}
+
+#[test]
+fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
+    let mut wrong = Vec::new();
+    for seed in 0..6 {
+        let mut o = new_office(seed);
+        o.without_daniel();
+        o.assisted = true;
+        // Do lugar de ler cada papel, virado para ele, `E` é do papel: nem gaveta, nem a planta de papel.
+        for clue in CLUES {
+            if let Some(i) = o.clue_cupboard(clue) {
+                o.finish_cupboard(i)
+            }
+            let place = o.clue_place(clue);
+            o.player.at = o.grid.nearest_point(place.front);
+            o.player.yaw = yaw_of(place.at.sub(o.player.at));
+            if o.near_target() != Some(Target::Clue(clue)) {
+                wrong.push(format!("{seed} {clue:?}: {:?} ({})", o.near_target(), o.prompt()))
+            }
+        }
+        // E cada coisa de pegar tem de onde ser pega.
+        for i in (0..o.pickups.len()).filter(|i| !o.pickups[*i].taken) {
+            let at = o.pickups[i].spot.at;
+            let mut taken = false;
+            for spot in spots_around(&o, at) {
+                o.player.at = spot;
+                o.player.yaw = yaw_of(at.sub(spot));
+                taken = taken || o.near_target() == Some(Target::Item(i));
+            }
+            if !taken {
+                wrong.push(format!("{seed} pilhas em {at:?}"))
+            }
+        }
+        for i in 0..o.loose.len() {
+            let at = o.loose[i].at;
+            let mut taken = false;
+            for spot in spots_around(&o, at) {
+                o.player.at = spot;
+                o.player.yaw = yaw_of(at.sub(spot));
+                taken = taken || o.near_target() == Some(Target::Loose(i));
+            }
+            if !taken {
+                wrong.push(format!("{seed} {:?} em {at:?}", o.loose[i].thing))
+            }
+        }
+        for find in FINDS {
+            let Some(at) = o.find_at(find) else { continue };
+            let mut taken = false;
+            for spot in spots_around(&o, at) {
+                o.player.at = spot;
+                o.player.yaw = yaw_of(at.sub(spot));
+                taken = taken || o.near_target() == Some(Target::Find(find));
+            }
+            if !taken {
+                wrong.push(format!("{seed} {find:?} em {at:?}"))
+            }
+        }
+    }
+    wrong.sort();
+    wrong.dedup();
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }

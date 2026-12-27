@@ -35,6 +35,11 @@ impl Office {
     pub fn near_target(&self) -> Option<Target> {
         let hand = self.within_hand();
         let nearest = hand.iter().min_by(|a, b| a.1.total_cmp(&b.1)).map(|(target, _)| *target)?;
+        // Um papel por ler à mão vem antes de tudo: nem a gaveta da mesma mesa nem a planta ao lado o roubam.
+        let unread = hand.iter().filter(|(target, _)| matches!(target, Target::Clue(clue) if !self.puzzles.has_read(*clue)));
+        if let Some((clue, _)) = unread.min_by(|a, b| a.1.total_cmp(&b.1)) {
+            return Some(*clue);
+        }
         // O papel já lido não fica no caminho de fechar a gaveta em que está: relê-se pelo celular.
         if let Target::Clue(clue) = nearest
             && self.puzzles.has_read(clue)
@@ -54,8 +59,17 @@ impl Office {
             });
             let i = beside.min_by(|a, b| turn(*a).total_cmp(&turn(*b))).unwrap_or(first);
             // Aberto, o que o armário guarda vem antes dele.
-            let kept = self.kept_in(i).filter(|kept| hand.iter().any(|(target, _)| target == kept));
-            return Some(kept.unwrap_or(Target::Cupboard(i)));
+            if let Some(kept) = self.kept_in(i).filter(|kept| hand.iter().any(|(target, _)| target == kept)) {
+                return Some(kept);
+            }
+            // O que está à vista e se pega, em cima da mesa ou ao lado, também vem antes da gaveta.
+            let takes = |target: &Target| match *target {
+                Target::Item(_) | Target::Find(_) => true,
+                Target::Loose(k) => self.pack.count() < PACK_SLOTS || self.loose[k].thing == Thing::Key,
+                _ => false,
+            };
+            let in_sight = hand.iter().filter(|(target, _)| takes(target)).min_by(|a, b| a.1.total_cmp(&b.1));
+            return Some(in_sight.map_or(Target::Cupboard(i), |(target, _)| *target));
         }
         if !matches!(nearest, Target::Door(_)) {
             return Some(nearest);

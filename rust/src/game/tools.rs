@@ -1585,6 +1585,12 @@ impl Shots<'_> {
                 self.save("z-arm-mao-no-puxador")
             }
             self.wait(50);
+            // Com algo à vista em cima da mesa, o primeiro toque foi dele.
+            if !self.office().shuts[i].is_open {
+                self.look(aim);
+                self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
+                self.wait(70)
+            }
             self.session().hud = Hud::default();
             self.save(&format!("z-arm-{name}"));
             let o = self.office();
