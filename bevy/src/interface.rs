@@ -42,7 +42,7 @@ enum Sheet {
 }
 
 /// Um trecho da interface, já em pixels da tela.
-#[derive(Default)]
+#[derive(Default, Clone, PartialEq, Debug)]
 struct Run {
     at: Vec<[f32; 3]>,
     uv: Vec<[f32; 2]>,
@@ -71,8 +71,16 @@ impl Run {
 /// As telas do jogo, com as anotações, que ficam na linha de execução principal.
 pub struct Pages {
     screens: Screens,
-    pieces: Vec<(Entity, Handle<Mesh>)>,
+    pieces: Vec<Piece>,
     looks: HashMap<Sheet, Figure>,
+}
+
+/// Um trecho no mundo da interface, usado de novo a cada quadro.
+struct Piece {
+    entity: Entity,
+    mesh: Handle<Mesh>,
+    /// O que ele mostra; nada, se está escondido. Igual ao que se quer, não se mexe nele: malha nova vai à placa.
+    shown: Option<(Sheet, Run)>,
 }
 
 /// Uma figura na placa, e o tamanho em que as anotações contam os pixels dela.
@@ -160,6 +168,59 @@ impl Pages {
             let figure = figure_of(Some(image), UVec2::new(width, height).as_vec2(), materials);
             self.looks.insert(Sheet::Picture(picture.id), figure);
         }
+    }
+}
+
+/// Põe os trechos no mundo, um na frente do outro, e esconde os que sobraram do quadro anterior.
+fn lay(
+    all: Vec<(Sheet, Run)>,
+    looks: &HashMap<Sheet, Figure>,
+    pieces: &mut Vec<Piece>,
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+) {
+    let count = all.len();
+    for (i, (sheet, run)) in all.into_iter().enumerate() {
+        let Some(look) = looks.get(&sheet).map(|figure| figure.look.clone()) else {
+            // A figura ainda não chegou: o que estava aqui também já não vale.
+            if let Some(piece) = pieces.get_mut(i) {
+                hide(piece, commands)
+            } else {
+                let mesh = meshes.add(Run::default().mesh());
+                let entity = commands.spawn((Visibility::Hidden, RenderLayers::layer(LAYER))).id();
+                pieces.push(Piece { entity, mesh, shown: None })
+            }
+            continue;
+        };
+        let at = Transform::from_xyz(0.0, 0.0, i as f32 * 0.1);
+        let Some(piece) = pieces.get_mut(i) else {
+            let mesh = meshes.add(run.clone().mesh());
+            let bundle = (Mesh2d(mesh.clone()), MeshMaterial2d(look), at, Visibility::Inherited, NoFrustumCulling);
+            let entity = commands.spawn((bundle, RenderLayers::layer(LAYER))).id();
+            pieces.push(Piece { entity, mesh, shown: Some((sheet, run)) });
+            continue;
+        };
+        let was = piece.shown.replace((sheet, run));
+        if was == piece.shown {
+            continue;
+        }
+        let run = piece.shown.as_ref().map(|(_, run)| run.clone()).unwrap_or_default();
+        // Só falha se a malha tiver sido jogada fora, e aqui ela é guardada.
+        let _ = meshes.insert(&piece.mesh, run.mesh());
+        // O número de uma figura nunca se repete: com o mesmo, a aparência é a mesma.
+        if was.is_none_or(|(before, _)| before != sheet) {
+            let bundle = (Mesh2d(piece.mesh.clone()), MeshMaterial2d(look), at, NoFrustumCulling, Visibility::Inherited);
+            commands.entity(piece.entity).insert(bundle);
+        }
+    }
+    for piece in pieces.iter_mut().skip(count) {
+        hide(piece, commands)
+    }
+}
+
+fn hide(piece: &mut Piece, commands: &mut Commands) {
+    if piece.shown.take().is_some() {
+        commands.entity(piece.entity).insert(Visibility::Hidden);
     }
 }
 
@@ -278,27 +339,7 @@ pub fn draw(
         pages.screens.print_notice(print.text)
     }
     runs(&rl::take_page(rl::SCREEN_PAGE), size_of, on_screen, &mut all);
-    let count = all.len();
-    for (i, (sheet, run)) in all.into_iter().enumerate() {
-        let Some(look) = pages.looks.get(&sheet).map(|figure| figure.look.clone()) else { continue };
-        let at = Transform::from_xyz(0.0, 0.0, i as f32 * 0.1);
-        let bundle = (MeshMaterial2d(look), at, Visibility::Inherited);
-        match pages.pieces.get(i) {
-            Some((piece, mesh)) => {
-                // Só falha se a malha tiver sido jogada fora, e aqui ela é guardada.
-                let _ = meshes.insert(mesh, run.mesh());
-                commands.entity(*piece).insert(bundle);
-            }
-            None => {
-                let mesh = meshes.add(run.mesh());
-                let piece = commands.spawn((Mesh2d(mesh.clone()), bundle, NoFrustumCulling, RenderLayers::layer(LAYER)));
-                pages.pieces.push((piece.id(), mesh))
-            }
-        }
-    }
-    for (piece, _) in pages.pieces.iter().skip(count) {
-        commands.entity(*piece).insert(Visibility::Hidden);
-    }
+    lay(all, &pages.looks, &mut pages.pieces, &mut commands, &mut meshes)
 }
 
 #[cfg(test)]
@@ -333,5 +374,108 @@ mod tests {
         // Meio cinza por baixo: a raylib mistura depois da curva da tela.
         let here = (0.5_f32.powf(2.2) * (1.0 - veil)).powf(1.0 / 2.2);
         assert!((here - 0.5 * 0.28).abs() < 0.01, "{here}")
+    }
+
+    /// Uma janela com as telas de verdade e sem placa de vídeo.
+    struct Desk {
+        app: App,
+        pages: Pages,
+        session: jogo::Session,
+    }
+
+    impl Desk {
+        fn new() -> Desk {
+            let mut app = App::new();
+            app.add_plugins((MinimalPlugins, AssetPlugin::default()));
+            app.init_asset::<Mesh>().init_asset::<Image>().init_asset::<ColorMaterial>();
+            let mut looks = HashMap::default();
+            looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, &mut app.world_mut().resource_mut()));
+            let plan = jogo::Plan::build(game_font());
+            let mut session = jogo::Session::new(&plan, 1);
+            session.with_daniel = false;
+            session.start_attempt();
+            session.hud = jogo::Hud::default();
+            let mut screens = Screens::new(game_font()).expect("as figuras fazem parte do programa");
+            screens.fit(Frame::of(1280.0, 720.0));
+            Desk { app, pages: Pages { screens, pieces: Vec::new(), looks }, session }
+        }
+
+        /// Um quadro. Devolve quantos trechos mudaram, depois de conferir que na tela está o que se mandou
+        /// desenhar agora, trecho por trecho, e mais nada.
+        fn frame(&mut self, name: &str) -> usize {
+            self.pages.screens.draw(&self.session);
+            let world = self.app.world_mut();
+            let mut state = bevy::ecs::system::SystemState::<(ResMut<Assets<Image>>, ResMut<Assets<ColorMaterial>>)>::new(world);
+            let (mut images, mut materials) = state.get_mut(world).expect("os dois existem");
+            self.pages.receive(&mut images, &mut materials);
+            let mut wanted = Vec::new();
+            for page in [self.pages.screens.phone.id, rl::SCREEN_PAGE] {
+                let looks = &self.pages.looks;
+                let size_of = |id: u32| looks.get(&Sheet::Picture(id)).map_or(Vec2::ONE, |figure| figure.size);
+                runs(&rl::take_page(page), size_of, Vec2::new, &mut wanted)
+            }
+            let before: Vec<Option<(Sheet, Run)>> = self.pages.pieces.iter().map(|piece| piece.shown.clone()).collect();
+            let mut state = bevy::ecs::system::SystemState::<(Commands, ResMut<Assets<Mesh>>)>::new(world);
+            let (mut commands, mut meshes) = state.get_mut(world).expect("as malhas existem");
+            lay(wanted.clone(), &self.pages.looks, &mut self.pages.pieces, &mut commands, &mut meshes);
+            state.apply(world);
+            let mut seen: Vec<(f32, Entity)> = world
+                .query::<(Entity, &Transform, &Visibility, &Mesh2d)>()
+                .iter(world)
+                .filter(|(_, _, visibility, _)| **visibility != Visibility::Hidden)
+                .map(|(entity, at, ..)| (at.translation.z, entity))
+                .collect();
+            seen.sort_by(|a, b| a.0.total_cmp(&b.0));
+            assert_eq!(seen.len(), wanted.len(), "{name}: sobrou ou faltou um trecho");
+            for ((_, entity), (sheet, run)) in seen.into_iter().zip(&wanted) {
+                let one = world.entity(entity);
+                let look = &one.get::<MeshMaterial2d<ColorMaterial>>().expect("todo trecho tem aparência").0;
+                assert!(*look == self.pages.looks[sheet].look, "{name}: figura trocada");
+                let mesh = world.resource::<Assets<Mesh>>().get(&one.get::<Mesh2d>().expect("e malha").0).expect("guardada");
+                let there = |of| format!("{:?}", mesh.attribute(of));
+                let fresh = run.clone().mesh();
+                for of in [Mesh::ATTRIBUTE_POSITION, Mesh::ATTRIBUTE_UV_0, Mesh::ATTRIBUTE_COLOR] {
+                    assert!(there(of) == format!("{:?}", fresh.attribute(of)), "{name}: ficou o que havia antes")
+                }
+            }
+            let after = self.pages.pieces.iter().map(|piece| piece.shown.as_ref());
+            after.enumerate().filter(|(i, shown)| before.get(*i).and_then(|was| was.as_ref()) != *shown).count()
+        }
+
+        fn check(&mut self, name: &str, change: impl FnOnce(&mut jogo::Session)) {
+            change(&mut self.session);
+            assert!(self.frame(name) > 0, "{name}: nada mudou na tela");
+            assert_eq!(self.frame(name), 0, "{name}: parada, a tela foi refeita")
+        }
+    }
+
+    #[test]
+    fn nothing_old_stays_on_the_screen_and_nothing_still_is_made_again() {
+        let say = |text: &str| jogo::Cue::Notice(text.to_string());
+        let speak =
+            |text: &str| jogo::Cue::Line { who: jogo::Speaker::Leo, text: text.to_string(), seconds: 5.0, subtitle: true };
+        let mut desk = Desk::new();
+        desk.check("aviso", |s| s.hud.take(&say("Porta trancada à chave"), 5.0));
+        desk.check("outro aviso, mais curto", |s| s.hud.take(&say("Pronto"), 5.0));
+        desk.check("legenda por cima do aviso", |s| s.hud.take(&speak("Isso não vai subir sozinho."), 5.0));
+        desk.check("outra legenda", |s| s.hud.take(&speak("Sexta."), 5.0));
+        desk.check("sem legenda nem aviso", |s| s.hud = jogo::Hud::default());
+        desk.check("celular", |s| s.office.player.handset = jogo::Handset::held(1.0));
+        let page = jogo::PhonePage::Messages;
+        desk.check("outra tela do celular", |s| s.office.player.handset = jogo::Handset { page, ..jogo::Handset::held(1.0) });
+        desk.check("celular guardado", |s| s.office.player.handset = jogo::Handset::default());
+        desk.check("inventário", |s| s.office.pack.is_open = true);
+        desk.check("exame", |s| s.office.pack.exam = Some(jogo::Exam::of(jogo::Kept::Paper(jogo::Clue::Email), false)));
+        desk.check("exame de outra coisa", |s| s.office.pack.exam = Some(jogo::Exam::of(jogo::Kept::Badge, false)));
+        desk.check("de volta ao inventário", |s| s.office.pack.exam = None);
+        desk.check("inventário fechado", |s| s.office.pack = jogo::Pack::default());
+        desk.check("painel", |s| {
+            s.office.panel = Some(jogo::Panel::Job(jogo::Job::Power));
+            s.office.hand.raise = 1.0
+        });
+        desk.check("outro painel", |s| s.office.panel = Some(jogo::Panel::Job(jogo::Job::Mail)));
+        desk.check("painel fechado", |s| s.office.close_panel());
+        desk.check("pausa", |s| s.screen = jogo::Screen::Paused);
+        desk.check("de volta ao jogo", |s| s.screen = jogo::Screen::Playing)
     }
 }

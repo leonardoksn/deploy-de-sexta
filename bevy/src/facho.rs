@@ -27,7 +27,7 @@ const WALL_FACE: f32 = 0.15;
 /// A ponta dele fica um pouco atrás dos olhos, para o chão ao pé de quem olha contar como dentro.
 const BEHIND: f32 = 0.6;
 
-#[derive(Clone, Copy, ShaderType, Default)]
+#[derive(Clone, Copy, PartialEq, ShaderType, Default)]
 struct Cone {
     apex: Vec4,
     axis: Vec4,
@@ -163,7 +163,6 @@ pub fn aim(
     let fog = *fog;
     let is_lit = camera.torch > 0.0;
     let FogFalloff::Linear { start, end } = fog.falloff else { return };
-    let Some(mut mask) = masks.get_mut(&quad.0) else { return };
     let office = now.office();
     let (eye, ahead) = (vec(camera.eye), vec(camera.ahead()));
     let (clear, blind) = sight(false, office.player.battery.is_empty(), office.fire.is_some());
@@ -184,7 +183,7 @@ pub fn aim(
         // Escondido fora de uma sala, não há paredes que digam até onde: vai até a porta que o plano mostra.
         far = far.max(eye.distance(door) + 1.5);
     }
-    mask.cone = Cone {
+    let cone = Cone {
         apex: (eye - ahead * BEHIND).extend((half * SOFT.0).cos()),
         axis: ahead.extend((half * SOFT.1).cos()),
         eyes: eye.extend(if is_lit { 1.0 } else { 0.0 }),
@@ -195,8 +194,16 @@ pub fn aim(
         guides: guides().0,
         guide_colors: guides().1,
     };
-    let cone = mask.cone;
-    for (_, glass) in glasses.iter_mut() {
-        glass.extension.cone = cone
+    // Escrever num material o manda de novo à placa: só quando a luz se mexeu ou o vidro é novo.
+    if masks.get(&quad.0).is_some_and(|mask| mask.cone != cone)
+        && let Some(mut mask) = masks.get_mut(&quad.0)
+    {
+        mask.cone = cone
+    }
+    let old: Vec<_> = glasses.iter().filter(|(_, glass)| glass.extension.cone != cone).map(|(id, _)| id).collect();
+    for id in old {
+        if let Some(mut glass) = glasses.get_mut(id) {
+            glass.extension.cone = cone
+        }
     }
 }
