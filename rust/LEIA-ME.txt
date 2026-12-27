@@ -1,4 +1,4 @@
-DEPLOY DE SEXTA (versão em Rust, Linux x86_64)
+DEPLOY DE SEXTA (versão com raylib, Linux x86_64)
 
 Para jogar: extraia o arquivo e abra "deploy-de-sexta". Ele não depende de mais nada da pasta.
 
@@ -23,19 +23,21 @@ B abre a mochila, de quatro espaços, também com o jogo correndo; 1 a 4 põem u
 funciona o que está na mão:
 - extintor: segure o clique para apagar um trecho do fogo por alguns segundos;
 - fusível: E num disjuntor religa as luzes do setor;
-- café: o clique bebe e devolve o fôlego;
-- chave: E numa porta trancada à chave.
+- café: o clique bebe, devolve metade da vida e deixa mais rápido por 10 segundos;
+- pé de cabra: força armário ou gaveta emperrada, com barulho.
+A chave vai direto para o bolso.
 
 O que fazer:
-1. ache o Brian na mesa dele;
-2. solte os outros três: quem é solto sai sozinho. Cada um dos quatro conta um pedaço da senha;
-3. digite a senha no seu computador, na sala da TI, e segure E para o rollback do SGL. Errar faz barulho.
-   Quem abre a tela agachado continua agachado;
-4. com os quatro fora, pegue a pistola na caixa vermelha do corredor principal e derrube o Daniel;
-5. pegue o crachá no bolso dele: o escritório começa a pegar fogo;
-6. corra até a escada, ao lado da Recepção. O fogo fecha um caminho, que não dá para
-   atravessar: dê a volta. A tela conta o tempo.
-Ser pego ou queimar recomeça tudo do zero.
+1. sabote três dos quatro sistemas do Daniel: o quadro geral (obrigatório), a rede, o ponto e e-mail e o
+   telão. As respostas estão em pistas pelo andar e mudam a cada partida. Errar faz barulho;
+2. pegue a pistola na caixa vermelha do corredor principal, que então abre, e derrube o Daniel;
+3. pegue o crachá no bolso dele: o escritório começa a pegar fogo;
+4. corra até a escada, ao lado da Recepção. O fogo fecha um caminho, que não dá para atravessar: dê a volta.
+   O alarme bate mais depressa conforme o tempo acaba.
+
+O Daniel agarra e tira metade da vida, que não volta sozinha: beba café. O depósito e a despensa são salas
+seguras, trancadas à chave: ele não entra, e lá se salva na impressora e se guardam coisas no baú. Sem vida,
+você volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Com a arma na mão não se salva mais.
 
 A arma: o botão esquerdo do mouse atira (na terceira pessoa, o direito mira). São 4 tiros por carga; passe por cima
 de uma caixa de munição para recarregar. Nada mostra quanto o Daniel ainda aguenta: repare nele. Tem sangue.
@@ -48,8 +50,7 @@ Para despistar o Daniel:
 - com uma caneca ou um grampeador na mão, R ou o botão esquerdo do mouse arremessa;
 - Q bate a porta aberta ao seu lado e segura o Daniel por 3 segundos;
 - E num disjuntor apaga as luzes do setor por 25 segundos; depois ele descansa 45, ou 20 com fusível;
-- agachado, E entra embaixo de qualquer mesa;
-- um barulho perto de um colega preso faz o Daniel parar para uma reunião com ele, por uns 8 segundos.
+- agachado, E entra embaixo de qualquer mesa.
 
 Gráficos: em Opções há "automático", "Alto" e "Leve", e a troca vale na hora. O automático usa o Alto quando
 há placa de vídeo e baixa a qualidade sozinho se o jogo engasgar. Se o Alto ficar pesado, ponha a

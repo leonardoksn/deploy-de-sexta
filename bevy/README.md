@@ -1,6 +1,6 @@
 # Deploy de Sexta no Bevy
 
-O jogo inteiro desenhado pelo Bevy 0.20.1. A versão oficial continua sendo a de [`../rust`](../rust/README.md), com a raylib. O que já é igual, o que falta e as medições estão em [`artifacts/bevy/migracao.md`](../artifacts/bevy/migracao.md); a arquitetura, em [`PLANO.md`](PLANO.md).
+O jogo inteiro desenhado pelo Bevy 0.20.1. É a versão publicada nas releases. As regras vêm de [`../rust`](../rust/README.md), que também tem uma versão com a raylib. O relato da migração está em [`artifacts/bevy/migracao.md`](../artifacts/bevy/migracao.md); a arquitetura, em [`PLANO.md`](PLANO.md).
 
 As regras, o andar, as falas, o som e as telas são os de `../rust/src`, compilados aqui sem cópia. Um conserto feito lá vale nos dois.
 
@@ -24,7 +24,7 @@ target/release/deploy-de-sexta-bevy percurso              # uma volta pelo andar
 
 As cenas são `titulo`, `pausa`, `parado`, `celular`, `mochila`, `daniel`, `confronto` e `fogo`.
 
-As opções ficam em uma pasta própria, `deploy-de-sexta-bevy`, ao lado da pasta da versão oficial.
+As opções ficam em uma pasta própria, `deploy-de-sexta-bevy`, ao lado da pasta da versão com a raylib.
 
 ## Conferir
 
@@ -38,7 +38,7 @@ cargo fmt -p deploy-de-sexta-bevy
 
 ## Teclas
 
-As da [versão oficial](../rust/README.md#controles), e o jogo inteiro se joga sem mouse em terceira pessoa:
+As da [versão com a raylib](../rust/README.md#controles), e o jogo inteiro se joga sem mouse em terceira pessoa:
 `G` segurado mira e o espaço usa o que está na mão, ou atira. Mirando, a arma trava no Daniel se o vê; sem
 alvo, `A` e `D` viram o corpo. Os botões direito e esquerdo do mouse continuam valendo para mirar e atirar.
 

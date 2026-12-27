@@ -1,126 +1,87 @@
 # Deploy de Sexta
 
-Jogo de terror 3D em primeira pessoa inspirado na vida de dev, com visual de PS1. Para Linux e Windows.
+Jogo de terror 3D inspirado na vida de dev, escrito em **Rust**, com visual entre o PS1 e o PS2. Para Linux e Windows.
 
-Estado atual: **fase 4 (Colegas)**. Sexta à noite, o deploy do SGL quebrou e o escritório está vazio, menos os colegas que travaram e o Daniel, que quer um minutinho.
+Versão atual: **0.11.0** ([releases](https://github.com/leonardoksn/deploy-de-sexta/releases)).
 
-A missão: achar o Brian travado na mesa dele, pegar o crachá na sala do Daniel, fazer o rollback do SGL na sala de servidores e sair com o Brian. O leitor da saída só valida com ele por perto. Com o Brian livre, você escolhe: ir embora (final curto) ou ficar e salvar os outros três, em qualquer ordem. Há um ponto de controle a cada resgate (só na versão Godot: no [port em Rust](rust/README.md), ser pego recomeça do zero) e um final para cada número de salvos.
+Sexta à noite, você é o Leo, preso no escritório com o Daniel, o gerente, que quer só um minutinho. Para sair:
 
-| Colega | O que o prende | Como soltar | O risco | O que ele deixa (uma vez) |
-| --- | --- | --- | --- | --- |
-| Gabriel | Gestão de Despesas rejeitou o relatório | achar a nota fiscal na copa e anexar no monitor dele (segure E) | a copa é o cômodo mais claro | pilhas e uma lanterna mais forte por 60 s, que liga no próximo F |
-| Michel | reunião sem fim no telão | desligar os três botões do painel, junto ao elevador | cada botão faz barulho, e o último se ouve no andar inteiro | chame por um ramal vermelho com luz verde: ele atrai o Daniel para longe |
-| Ben Hur | contrato vencido no Kontrata | renovar no totem do corredor (segure E, três etapas de 6 s) | parado no corredor de vidro, e cada etapa é lida em voz alta | segura uma porta de luz verde por 8 s quando você passa por ela em fuga |
+1. **Sabotar** três dos quatro sistemas que o Daniel usa: quadro geral (obrigatório), rede, ponto e e-mail, e telão. As respostas estão em pistas pelo andar e mudam a cada partida.
+2. **Pegar a pistola** na caixa vermelha do corredor principal, que só então abre, e derrubar o Daniel.
+3. **Pegar o crachá** no bolso dele. O escritório começa a pegar fogo.
+4. **Fugir** pela escada, ao lado da Recepção, antes que o fogo feche o caminho.
 
-Os salvos vão sozinhos até perto da saída e esperam agachados; o Daniel não liga para eles. Só o Brian segue você. Nenhuma ajuda é necessária para vencer.
+Cada sabotagem deixa o Daniel mais esperto. Ele vê, ouve, revista esconderijos e tranca portas atrás de si. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
 
-Cada colega salvo depois do Brian deixa o Daniel pior: descansa menos, revista mais e anda mais rápido na ronda. Com os quatro salvos, ele guarda a saída até algo o tirar de lá: um barulho longe, a ligação do Michel, uma perseguição que ele perdeu ou o descanso dele.
+As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 
-O Daniel não sabe onde você está: um diretor de tensão só escolhe a região que ele patrulha e lhe dá descanso depois de uma perseguição. Quando perde você de vista, ele pode revistar um esconderijo próximo, sempre avisando antes. Luzes piscando, balões balançando e o celular vibrando são sinais dele.
+## Jogar
+
+Baixe o pacote da [última release](https://github.com/leonardoksn/deploy-de-sexta/releases), extraia e abra `deploy-de-sexta`. A pasta `modelos/` tem de ficar ao lado do programa. Precisa de um driver Vulkan (no Windows, uma placa de vídeo com driver atual). **O executável de Windows é compilado no GitHub Actions e nunca foi aberto num Windows.**
+
+Use fones de ouvido.
 
 ## Controles
 
 | Tecla | Ação |
 | --- | --- |
 | WASD e mouse | andar e olhar |
-| Shift | correr (gasta fôlego e faz barulho) |
-| Ctrl ou C | agachar (silencioso e mais difícil de ver) |
-| E | usar: portas, itens, esconderijos, leitor de crachá (segure no terminal de rollback, no monitor do Gabriel e no totem) |
-| Ctrl ou C + E | sair do esconderijo sem barulho |
-| F | lanterna (gasta bateria e entrega você de longe) |
-| Esc | pausa, com o objetivo atual, o que falta para cada colega e as opções |
+| Shift | correr |
+| Ctrl ou C | agachar |
+| E | usar, abrir, ler, guardar na mochila |
+| Ctrl ou C + E | entrar embaixo de uma mesa |
+| Espaço ou botão esquerdo | usar o que está na mão; atirar |
+| G ou botão direito | mirar, com a arma, em terceira pessoa |
+| R | arremessar a caneca ou o grampeador |
+| Q | bater a porta ao lado |
+| F | lanterna |
+| Tab | celular |
+| M | planta de papel do andar, depois de achá-la |
+| B, 1 a 4 | mochila; pôr um item na mão |
+| V, X | trocar entre primeira e terceira pessoa; recentrar a câmera |
+| F12 | gravar um print com o estado da partida |
+| Esc | pausa e opções |
 
-O objetivo também aparece por alguns segundos na tela sempre que muda. Em **Opções**, no título e na pausa, ficam o volume geral, tela cheia ou janela e a sensibilidade do mouse. Tudo é salvo em `user://settings.cfg`.
+## Compilar
 
-## Comportamentos que podem surpreender
-
-- Depois do rollback, o colega espera em pé ao lado da mesa dele, e o gerente pode vê-lo e ir conferir em vez de ir ao barulho dos servidores. A volta até a mesa fica mais perigosa.
-- As missões dos três só respondem depois do rollback. Antes disso, dá para pegar a nota fiscal, e o resto recusa sem se gastar.
-- Quando os sistemas voltam, a sala de reunião se tranca por fora até o contrato ser renovado. Por dentro ela sempre abre, e o Daniel passa.
-- A renovação guarda as etapas assinadas; a etapa largada no meio se perde aos poucos.
-- Cada resgate tranca a saída de novo, mesmo já aberta ou com o Daniel a caminho: a aprovação vale só para quem estava salvo naquela hora. O leitor volta a funcionar na hora.
-- Na versão Godot, pilhas já pegas não voltam depois de um ponto de controle.
-- Sem crachá, o terminal de rollback recusa, mas não se gasta. A porta da sala de servidores só exige crachá por fora.
-- O tempo da tela final soma todas as tentativas desde o título. No port em Rust, conta só a última partida.
-- O [port em Rust](rust/README.md) tem outro andar, outra missão e um final só: salvar os quatro, derrubar o Daniel, pegar o crachá no bolso dele e fugir do incêndio.
-
-## Requisitos
-
-- **Godot 4.8-stable** (build padrão, sem .NET), com GDScript tipado. Baixe do [release oficial](https://github.com/godotengine/godot/releases/tag/4.8-stable) e confira o SHA512 contra o `SHA512-SUMS.txt`.
-- O comando `godot` no `PATH` (ou a variável `GODOT` apontando para o binário, usada pelos scripts em `tools/`).
-- Para screenshot sem monitor (Linux): `xvfb-run` e Mesa (llvmpipe).
-
-## Rodar o jogo
+Pede o [rustup](https://rustup.rs) (a versão do Rust, 1.101.0, está fixada em `rust-toolchain.toml`) e um driver Vulkan. No Linux, também as bibliotecas de som, controle e janela:
 
 ```sh
-godot --path .
+sudo pacman -S --needed alsa-lib systemd-libs wayland libxkbcommon                      # Arch
+sudo apt install libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev             # Ubuntu
+
+cd bevy
+cargo run --release
 ```
 
-Janela de 960x720, renderização interna em 320x240, renderizador Compatibility. Use fones de ouvido.
+## Estrutura
 
-## Testes
+São dois programas com as mesmas regras. O publicado é o do Bevy.
+
+| Pasta | O que tem |
+| --- | --- |
+| [`bevy/`](bevy/README.md) | o jogo publicado: janela, luzes, câmera, personagens e interface no Bevy 0.20.1 |
+| `bevy/nucleo/` | liga os arquivos de `rust/src` ao Bevy, sem copiá-los |
+| [`rust/`](rust/README.md) | as regras, o andar, as falas e o som; também a versão com raylib, que roda sem placa de vídeo |
+| `assets/` | fontes, texturas e sons, embutidos no programa ao compilar |
+| `tools/` | scripts em Python que geram os assets |
+| `docs/` | licença de cada áudio, desenhos e planos das funções |
+| `artifacts/` | relatos e fotos de cada etapa (ignorada pelo git; o que está lá foi incluído à força) |
+
+As versões antigas em Godot e em Blood saíram do repositório; continuam no histórico do git, até o commit `fb0ef4d`.
+
+## Testar
 
 ```sh
-tools/test.sh
+cd bevy && cargo test --release --workspace    # regras e front-end do Bevy
+cd rust && ./test.sh                           # testes rápidos e clippy; pede a raylib (veja rust/README.md)
+cd rust && ./test.sh --tudo                    # também as partidas simuladas
 ```
 
-Roda `--import` e depois as cenas de `tests/` em paralelo, com a simulação andando por quadros de física. Sai com código 0 se tudo passar e 1 se algo falhar.
+## Publicar
 
-Para medir o equilíbrio com robôs em várias sementes (tipo, primeira semente, quantidade):
+Um push de tag `vX.Y.Z-rust` dispara [`release.yml`](.github/workflows/release.yml), que compila para Windows e Linux e anexa os pacotes à release de mesmo nome, que já tem de existir. A versão é a mesma em `bevy/Cargo.toml` e `rust/Cargo.toml`; um teste confere.
 
-```sh
-godot --headless --path . --fixed-fps 60 res://tools/mission_stats.tscn -- cautious 1 10
-```
+## Créditos e licenças
 
-Os tipos são `cautious` (cuidadoso), `careless` (corre com a lanterna ligada) e `newcomer` (não conhece o andar). Depois da quantidade cabem `all` (salva os quatro, em ordem que muda com a semente), `alone` (idem, sem usar as ajudas), `early` (com um dos dois: abre a saída logo após o Brian), `once` (para na primeira captura) e `verbose`.
-
-## Contorno de um defeito do Godot
-
-`scripts/audio_guard.gd` é um autoload que pega e solta a trava de áudio uma vez por quadro. Sem ele, a thread de áudio do Godot 4.8 pode ler memória já liberada e derrubar o jogo com sinal 11 ([godot#124217](https://github.com/godotengine/godot/issues/124217)). Remova-o quando o motor for atualizado para uma versão com a correção.
-
-## Ajustes e assets
-
-- **Nomes** (empresa, gerente, colegas e sistemas): só em `resources/names.tres`. Os textos usam marcadores como `{manager}` e `{deploy_system}` (lista em `scripts/core/game_names.gd`); um teste falha se um nome aparecer escrito em outro lugar.
-- **Equilíbrio do jogo**: `resources/tuning/*.tres` (jogador, Gerente, ritmo, diretor de tensão, companheiro, resgates e ajudas em `colleagues.tres`, escalada em `escalation.tres`). Os campos e os valores padrão ficam em `scripts/tuning/`.
-- **Visual PS1**: tremor de vértices e mapeamento afim em Configurações do Projeto > Shader Globals; cores, dithering e vinheta no material de `Post/Filter` em `scenes/game/game.tscn`; neblina em `resources/office_environment.tres`.
-- **Nível**: `godot --headless res://tools/build_level.tscn` regrava `scenes/level/*.tscn`, `scenes/coworkers/*.tscn`, o corpo do Gerente, os materiais e o navmesh. A planta fica em `tools/build_level.gd`, os personagens em `tools/people_kit.gd` e as funções de geometria em `tools/level_kit.gd`. Edições feitas à mão nesses arquivos se perdem.
-- **Texturas, fonte e sons**: `python3 tools/generate_textures.py`, `generate_font.py` e `generate_sounds.py`. Veja `CREDITS.md`.
-
-## Exportar
-
-```sh
-tools/export.sh
-```
-
-Gera `build/linux/deploy-de-sexta.x86_64` e `build/windows/deploy-de-sexta.exe`, com o pck embutido. Requer os export templates do Godot 4.8.
-
-## Screenshots da fatia
-
-```sh
-tools/capture_slice.sh artifacts/fase4            # todas as cenas
-tools/capture_slice.sh artifacts/fase4 captura    # só uma
-tools/capture_slice.sh --bench 15                 # FPS com o Gerente e o companheiro ativos, em sete vistas
-```
-
-## Screenshot de uma cena qualquer
-
-```sh
-tools/run_headless.sh artifacts/fase1-proof.png res://scenes/proof/proof.tscn
-```
-
-O terceiro argumento, opcional, mede o FPS pelo número de segundos informado. Os três argumentos têm padrão (`artifacts/screenshot.png`, a cena de prova, sem medição). O PNG sai na resolução interna (320x240).
-
-O comando que o script executa, a partir da raiz do repositório (depois de um `godot --headless --import`):
-
-```sh
-LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe \
-  xvfb-run -a -s "-screen 0 1280x1024x24" \
-  godot --path . --rendering-driver opengl3 --audio-driver Dummy \
-  res://tools/screenshot.tscn -- res://scenes/proof/proof.tscn "$PWD/artifacts/fase1-proof.png" 0
-```
-
-O aviso sobre V-Sync não suportado é esperado no Xvfb.
-
-## Personagens
-
-O Gerente e os quatro colegas são caricaturas em blocos feitas só a partir de descrições escritas. Nenhuma foto foi usada, nem como textura. O jogo é privado.
+Em [`CREDITS.md`](CREDITS.md), [`docs/audios.md`](docs/audios.md) e [`bevy/modelos/FONTES.md`](bevy/modelos/FONTES.md). O repositório é privado: **parte dos áudios não tem licença e precisa ser trocada antes de abrir o jogo ao público.**

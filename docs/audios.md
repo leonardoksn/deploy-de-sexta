@@ -2,7 +2,7 @@
 
 Os sons trocados estão em `assets/sounds_novos/`, gerados por `python3 tools/audios_novos.py <pasta audios>` (corte, emenda dos loops e nível próximo do som anterior). Os arquivos originais dessa pasta não estão no repositório.
 
-Para voltar um som ao antigo, mova o nome dele, em `rust/src/world/sounds.rs` (`sound_file`), da lista `assets/sounds_novos` para a lista `assets/sounds` ou `rust/sounds`. A versão de Godot continua usando `assets/sounds`.
+Para voltar um som ao antigo, mova o nome dele, em `rust/src/world/sounds.rs` (`sound_file`), da lista `assets/sounds_novos` para a lista `assets/sounds` ou `rust/sounds`. Os antigos também servem de referência de volume para os scripts.
 
 **Antes de publicar:**
 
@@ -62,7 +62,7 @@ Antes havia um só som, `breath` (uma respiração de **cavalo**), para o ferido
 - Ferido (meia vida ou menos), `hurt_breath_1`, `2` e `3` se revezam a cada 2,4 s, junto do coração, a -8 dB.
 - Ao pisar no fogo toca `fire_gasp`.
 
-As quatro respirações saem da mesma gravação, um pouco mais grave e mais rápida (tabela `LEO` em `tools/audios_novos.py`). Os sons são só das versões em Rust e Bevy; o `assets/sounds/breath.wav` continua sendo o do Godot.
+As quatro respirações saem da mesma gravação, um pouco mais grave e mais rápida (tabela `LEO` em `tools/audios_novos.py`).
 
 Se o `hurt_gasp` tiver de sair antes de publicar, dá para fazer o grito com um trecho do próprio `Bunny Breath` (CC0): troque a linha dele em `LEO` por `(RESPIRA, 10.9, 11.65, 0.9, 1.1, 5000, 0.01, 0.25, "body_fall")`.
 

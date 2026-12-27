@@ -15,9 +15,9 @@ As letras da planta de papel vêm de duas fontes livres, guardadas com a licenç
 - `hand.ttf`: [Caveat](https://github.com/googlefonts/caveat), Copyright 2014 The Caveat Project Authors (SIL Open Font License 1.1)
 - `type.ttf`: Special Elite, de Astigmatic (Apache License 2.0)
 
-As falas do Gerente são em inglês, geradas pelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0, voz `am_fenrir`) e tratadas por `tools/generate_manager_voice.sh`; as legendas continuam em português. As dos colegas são síntese por formantes feita no script de sons. Não há gravação de voz. Elas são genéricas ("é sobre o sistema"): trocar um nome em `resources/names.tres` muda a legenda, mas não o áudio.
+As falas são em inglês, geradas por `rust/sounds/generate_voices.py`: as do Daniel pelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) e as do Leo pelo Maya1 (Apache 2.0), com o decodificador SNAC (MIT). As legendas são em português. O áudio não diz nomes: trocar um em `rust/src/names.cfg` muda só a legenda.
 
-## Sons de terceiros (versões em Rust e Bevy)
+## Sons de terceiros
 
 `assets/sounds_novos/` vem de fora. A lista completa, com a licença de cada arquivo, está em `docs/audios.md`. **Parte não tem origem nem licença e precisa ser trocada antes de publicar.**
 
