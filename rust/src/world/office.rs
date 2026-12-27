@@ -223,6 +223,9 @@ pub struct Office {
     /// Os armários e as gavetas do cenário, e como está cada um.
     pub cupboards: Vec<Cupboard>,
     pub shuts: Vec<Shut>,
+    /// O que a mão está puxando, e o aberto diante do qual quem joga está: veja `cupboards.rs`.
+    pub pulling: Option<usize>,
+    pub peering: Option<usize>,
     /// O que a portaria já contou sobre as trancas.
     /// Há quanto tempo se segura o crachá numa porta que ele trancou.
     pub unlocking: f32,
@@ -376,6 +379,8 @@ impl Office {
             stashes: [false; STASHES.len()],
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
+            pulling: None,
+            peering: None,
             unlocking: 0.0,
             he_locks: HE_LOCKS_DOORS,
             flight: None,

@@ -50,6 +50,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         stashes,
         // Never saved: the furniture of the plan.
         cupboards: _,
+        // Never saved: a gesture, and where the player stands.
+        pulling: _,
+        peering: _,
         shuts,
         // Never saved: built from the plan, the same every time.
         tuning: _,

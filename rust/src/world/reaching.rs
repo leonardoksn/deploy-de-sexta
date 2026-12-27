@@ -125,6 +125,8 @@ impl Office {
         let now = self.reaching?;
         Some(match now.reach {
             Fetch::Door(i) => self.handle_point(i, now.side),
+            // O puxador anda com a gaveta.
+            Fetch::Open => self.pulling.map_or(now.at, |i| self.cupboard_handle(i)),
             _ => now.at,
         })
     }
@@ -160,6 +162,11 @@ impl Office {
                 let opens = !self.doors[i].is_open;
                 Fetching { side, opens, is_there: true, ..fresh(Fetch::Door(i), self.handle_point(i, side), grab, with) }
             }
+            // A mão vai ao puxador, e é quando ela fecha que ele abre ou fecha: veja `cupboards.rs`.
+            Target::Cupboard(i) => {
+                self.pulling = Some(i);
+                fresh(Fetch::Open, self.cupboard_handle(i), GRAB, PULL_HOLD + BACK)
+            }
             _ => {
                 let Some(at) = self.take_point(target) else { return false };
                 fresh(Fetch::Take(target), at, if at.y < REACH_LOW { GRAB_LOW } else { GRAB }, BACK)
@@ -173,6 +180,7 @@ impl Office {
     /// `grab` é o segundo em que ela chega; `hold`, quanto fica lá.
     #[allow(dead_code)]
     pub fn reach_for(&mut self, at: Vec3, grab: f32, hold: f32) {
+        self.pulling = None;
         self.reaching = Some(Fetching {
             reach: Fetch::Open,
             at,
@@ -201,7 +209,7 @@ impl Office {
             c.use_pressed = false;
             c.use_held = false;
         }
-        if !had && matches!(now.reach, Fetch::Take(_)) {
+        if !had && (matches!(now.reach, Fetch::Take(_)) || !now.is_there) {
             self.player.velocity = Vec3::ZERO;
             if !now.is_there {
                 now.walk += delta;
@@ -270,6 +278,11 @@ impl Office {
                     now.total = now.grab + REFUSED
                 } else if now.running {
                     self.doors[i].speed = 96.0 / SHOVED
+                }
+            }
+            Fetch::Open => {
+                if let Some(i) = self.pulling {
+                    self.use_cupboard(i)
                 }
             }
             _ => {}

@@ -269,6 +269,8 @@ pub struct SliceTuning {
     /// Abrir e fechar um armário ou uma gaveta: ele ouve de perto.
     pub cupboard_open_noise: f32,
     pub cupboard_shut_noise: f32,
+    /// A luz de dentro de um armário aberto: para ver o que ele guarda, sem clarear a sala.
+    pub cupboard_glow: f32,
     /// From how near he sees who is under a desk without a front.
     pub open_desk_sight: f32,
 }
@@ -311,6 +313,7 @@ impl Default for SliceTuning {
             breaker_noise: 6.0,
             cupboard_open_noise: 3.5,
             cupboard_shut_noise: 3.0,
+            cupboard_glow: 0.3,
             open_desk_sight: 2.6,
         }
     }

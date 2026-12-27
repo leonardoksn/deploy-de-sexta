@@ -88,24 +88,76 @@ fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
 }
 
 #[test]
-fn cupboards_open_in_the_dark_and_what_is_inside_asks_for_light() {
-    let mut o = new_office(3);
+fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them() {
+    for assisted in [false, true] {
+        let mut o = new_office(3);
+        o.without_daniel();
+        o.assisted = assisted;
+        o.sees_in_the_dark = false;
+        let i = first(&o, Case::File, Holds::Clue(Clue::Notice));
+        face(&mut o, i, 0.6);
+        assert!(!o.player.battery.is_on && o.light_at(o.cupboards[i].inside()) < 0.03);
+        assert_eq!(o.target(), Some(Target::Cupboard(i)));
+        assert!(!o.is_clue_out(Clue::Notice) && o.peering.is_none() && o.cupboard_shot().is_none());
+        use_it(&mut o);
+        assert!(o.shuts[i].is_open && o.is_clue_out(Clue::Notice), "mão {assisted}");
+        // Aberta e com ele diante dela: o plano próximo, a luz de dentro, e o papel à mão sem lanterna.
+        assert!(o.peering == Some(i) && o.cupboard_light().is_some());
+        let (eye, look) = o.cupboard_shot().unwrap();
+        assert!(eye.distance(look) < 2.2 && eye.y > look.y + 0.8 && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD));
+        let at = o.clue_place(Clue::Notice).at;
+        let to = at.sub(o.eye());
+        (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
+        assert_eq!(o.target(), Some(Target::Clue(Clue::Notice)), "mão {assisted}");
+        // Ler o que se vê não se avisa.
+        assert!(o.prompt().starts_with("[E] Ler") && o.shown_prompt().is_empty());
+        // Longe dela, o plano volta e o papel volta ao escuro.
+        o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
+        o.tick(STEP, Controls::default());
+        assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(Target::Clue(Clue::Notice), at));
+        // De volta, entra de novo; fechada, sai.
+        face(&mut o, i, 0.6);
+        o.tick(STEP, Controls::default());
+        assert_eq!(o.peering, Some(i));
+        o.puzzles.read_clue(Clue::Notice);
+        let b = o.cupboards[i].front();
+        let to = b.lo.add(b.hi).scale(0.5).sub(o.eye());
+        (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
+        if !assisted {
+            // Pelos olhos, o papel fica no caminho: fecha-se por ela mesma.
+            o.use_cupboard(i);
+        } else {
+            use_it(&mut o);
+        }
+        o.tick(STEP, Controls::default());
+        assert!(!o.shuts[i].is_open && o.peering.is_none(), "mão {assisted}: {:?} {:?} {:?} {:?}", o.target(), o.peering, o.reaching, o.panel.is_some());
+    }
+}
+
+#[test]
+fn cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens() {
+    let mut o = new_office(4);
     o.without_daniel();
-    o.sees_in_the_dark = false;
-    let i = first(&o, Case::File, Holds::Clue(Clue::Notice));
+    o.assisted = true;
+    let i = first(&o, Case::Pedestal, Holds::Nothing);
     face(&mut o, i, 0.6);
-    assert!(!o.player.battery.is_on && o.light_at(o.cupboards[i].inside()) < 0.03);
-    assert_eq!(o.target(), Some(Target::Cupboard(i)));
-    assert!(!o.is_clue_out(Clue::Notice));
-    use_it(&mut o);
-    assert!(o.shuts[i].is_open && o.is_clue_out(Clue::Notice));
-    // O papel está ali, mas sem luz a mão só acha a gaveta.
-    let at = o.clue_place(Clue::Notice).at;
-    let to = at.sub(o.eye());
-    (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-    assert_ne!(o.target(), Some(Target::Clue(Clue::Notice)));
-    o.player.battery.toggle();
-    assert_eq!(o.target(), Some(Target::Clue(Clue::Notice)));
+    o.tick(STEP, press());
+    let now = o.reaching.expect("o toque começa o alcance");
+    assert!(now.reach == Fetch::Open && o.pulling == Some(i) && !o.shuts[i].is_open);
+    assert!(o.reach_point().unwrap().distance(o.cupboards[i].handle(0.0)) < 0.01);
+    while o.reaching.is_some_and(|now| !now.has_grabbed()) {
+        o.tick(STEP, Controls::default())
+    }
+    assert!(o.shuts[i].is_open);
+    // A mão acompanha o puxador enquanto a gaveta sai.
+    for _ in 0..8 {
+        o.tick(STEP, Controls::default())
+    }
+    assert!(o.reaching.is_some() && o.reach_point().unwrap().distance(o.cupboard_handle(i)) < 0.01 && o.shuts[i].out > 0.3);
+    for _ in 0..60 {
+        o.tick(STEP, Controls::default())
+    }
+    assert!(o.reaching.is_none() && o.pulling.is_none() && o.shuts[i].out == 1.0)
 }
 
 #[test]

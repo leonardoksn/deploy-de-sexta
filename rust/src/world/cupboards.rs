@@ -10,8 +10,11 @@ pub const CLEAR_OF_HIDEOUTS: f32 = 2.0;
 /// Quanto dura o movimento, e em quantas poses: curto e duro.
 const SWING_SECONDS: f32 = 0.2;
 const SWING_POSES: f32 = 3.0;
-/// Com o corpo à vista, a mão vai até lá antes.
-pub const CUPBOARD_SECONDS: f32 = 0.5;
+/// Quanto a mão fica no puxador enquanto ele anda.
+pub const PULL_HOLD: f32 = 0.22;
+/// Diante de um aberto, a esta distância, o plano próximo entra; além desta, sai.
+pub const PEER_NEAR: f32 = 0.9;
+pub const PEER_FAR: f32 = 1.5;
 
 /// Quanto sai a gaveta de um arquivo e a de uma mesa, e quanto giram as folhas de um armário baixo.
 const PEDESTAL_OUT: f32 = 0.3;
@@ -85,12 +88,12 @@ impl Cupboard {
         }
     }
 
-    /// Onde a mão pega, no chão.
-    pub fn hand(&self) -> Vec3 {
+    /// O puxador, com o móvel `out` aberto, de 0 a 1.
+    pub fn handle(&self, out: f32) -> Vec3 {
         match self.case {
-            Case::File => v3(0.0, 0.0, 0.345),
-            Case::Pedestal => v3(PEDESTAL_X, 0.0, 0.26),
-            Case::Doors => v3(0.0, 0.0, 0.24),
+            Case::File => self.stand.point(v3(0.0, DRAWER_HEIGHT + 0.06, 0.345 + DRAWER_OUT * out)),
+            Case::Pedestal => self.stand.point(v3(PEDESTAL_X, PEDESTAL_Y + 0.03, PEDESTAL_FRONT + 0.02 + PEDESTAL_OUT * out)),
+            Case::Doors => self.stand.point(v3(0.0, 0.56, 0.24 + 0.12 * out)),
         }
     }
 
@@ -280,8 +283,70 @@ impl Office {
                 shut.out = if shut.out < goal { (shut.out + step).min(goal) } else { (shut.out - step).max(goal) }
             }
         }
+        if self.reaching.is_none() {
+            self.pulling = None
+        }
+        self.peering = self.peered()
     }
 
+    /// Onde a mão pega nele agora.
+    pub fn cupboard_handle(&self, i: usize) -> Vec3 {
+        self.cupboards[i].handle(self.shuts[i].out)
+    }
+
+    /// O aberto diante do qual quem joga está: o mesmo de antes enquanto não fecha nem fica longe.
+    fn peered(&self) -> Option<usize> {
+        let p = &self.player;
+        if p.spot.is_some() || p.passage.is_some() || p.aiming || self.grabbed_left > 0.0 || self.is_hunted() {
+            return None;
+        }
+        let is_before = |i: usize, reach: f32| {
+            let c = &self.cupboards[i];
+            let local = turn_y(p.at.sub(c.before(0.0)), -radians(c.stand.yaw));
+            self.shuts[i].is_open && local.z > 0.0 && self.gap_to_cupboard(i) <= reach
+        };
+        if let Some(i) = self.peering.filter(|i| is_before(*i, PEER_FAR)) {
+            return Some(i);
+        }
+        let near = (0..self.cupboards.len()).filter(|i| is_before(*i, PEER_NEAR));
+        near.min_by(|a, b| self.gap_to_cupboard(*a).total_cmp(&self.gap_to_cupboard(*b)))
+    }
+
+    /// A luz de dentro do aberto que se olha: fraca, só para o que ele guarda.
+    pub fn cupboard_light(&self) -> Option<Light> {
+        let c = self.cupboards[self.peering?];
+        let up = if c.case == Case::Doors { v3(0.0, 0.2, 0.0) } else { v3(0.0, 0.3, 0.0) };
+        Some(Light {
+            at: c.inside().add(up).lerp(c.before(0.0).add(v3(0.0, c.inside().y + up.y, 0.0)), 0.5),
+            color: to_linear(v3(0.95, 0.86, 0.66)).scale(self.tuning.cupboard_glow),
+            reach: 1.1,
+            layers: L_ALL,
+            decay: 1.0,
+        })
+    }
+
+    /// O plano próximo do aberto que se olha, por cima do ombro: de onde, e para onde.
+    // Só a câmera do Bevy usa.
+    #[allow(dead_code)]
+    pub fn cupboard_shot(&self) -> Option<(Vec3, Vec3)> {
+        let c = self.cupboards[self.peering?];
+        let (back, high, look) = match c.case {
+            Case::File => (1.2, 1.85, c.inside()),
+            Case::Pedestal => (1.15, 1.8, c.inside()),
+            Case::Doors => (1.45, 1.5, c.inside().sub(v3(0.0, 0.1, 0.0))),
+        };
+        let across = turn_y(Vec3::X, radians(c.stand.yaw));
+        // Do lado em que o corpo não está; e mais perto, se houver algo no meio.
+        let local = turn_y(self.player.at.sub(c.before(0.0)), -radians(c.stand.yaw));
+        let aside = if local.x > 0.0 { -1.0 } else { 1.0 };
+        let eyes = [(aside, 1.0), (-aside, 1.0), (aside, 0.7), (-aside, 0.7)].map(|(side, part): (f32, f32)| {
+            let at = c.before(back * part).add(across.scale(0.5 * side));
+            v3(at.x, high, at.z)
+        });
+        let over = look.add(v3(0.0, 0.25, 0.0));
+        let is_free = |eye: &Vec3| line_clear(&self.solids, *eye, over, ON_WORLD) && zone_of(*eye).is_some();
+        Some((eyes.into_iter().find(is_free).unwrap_or(eyes[2]), look))
+    }
     /// Quanto está aberto para quem desenha, em poucas poses.
     fn cupboard_out(&self, i: usize) -> f32 {
         let shut = self.shuts[i];

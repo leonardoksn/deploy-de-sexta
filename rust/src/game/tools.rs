@@ -1435,32 +1435,49 @@ impl Shots<'_> {
             }
             take(self, &format!("z-arm-{name}-aberto"), aim);
         }
-        // De perto, pelos olhos: uma gaveta com papel, uma vazia, uma com coisa de arremessar e um armário baixo.
+        // Diante de cada um, com `E`: a mão vai ao puxador e o plano próximo entra. Com a lanterna e sem ela.
         let o = self.office();
-        let near: [(&str, usize, f32); 5] = [
-            ("gaveta-com-pista", find(o, Case::File, Holds::Clue(Clue::Planner)), 0.75),
-            ("gaveta-vazia", find(o, Case::Pedestal, Holds::Nothing), 0.7),
-            ("gaveta-com-folhas", find(o, Case::Pedestal, Holds::Sheets), 0.7),
-            ("gaveta-com-grampeador", find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), 0.7),
-            ("armario-com-fusivel", find(o, Case::Doors, Holds::Thing(Thing::Fuse)), 1.0),
+        let near: [(&str, usize, bool); 7] = [
+            ("gaveta-com-pista", find(o, Case::File, Holds::Clue(Clue::Planner)), true),
+            ("gaveta-vazia", find(o, Case::Pedestal, Holds::Nothing), true),
+            ("gaveta-com-folhas", find(o, Case::Pedestal, Holds::Sheets), true),
+            ("gaveta-com-grampeador", find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), true),
+            ("armario-com-fusivel", find(o, Case::Doors, Holds::Thing(Thing::Fuse)), true),
+            ("no-escuro-com-pista", find(o, Case::File, Holds::Clue(Clue::Notice)), false),
+            ("no-escuro-com-caneca", find(o, Case::Pedestal, Holds::Thing(Thing::Mug)), false),
         ];
-        for (name, i, back) in near {
-            stand(self, i, back, 0.0, false);
-            self.office().finish_cupboard(i);
-            let aim = self.office().cupboards[i].inside();
-            take(self, &format!("z-arm-{name}"), aim);
-            // Com a mão nele, a câmera da terceira pessoa chega perto.
+        for (name, i, torch) in near {
+            let aim = stand(self, i, 0.6, 0.0, true);
+            if !torch {
+                self.office().player.battery.toggle()
+            }
+            self.look(aim);
+            self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
+            // A mão a caminho do puxador, ainda no plano da sala.
+            for _ in 0..600 {
+                if self.office().reaching.is_none_or(|now| now.going() > 0.85) {
+                    break;
+                }
+                self.wait(1)
+            }
+            if name == "gaveta-vazia" {
+                self.session().hud = Hud::default();
+                self.save("z-arm-mao-no-puxador")
+            }
+            self.wait(50);
+            self.session().hud = Hud::default();
+            self.save(&format!("z-arm-{name}"));
             let o = self.office();
-            o.assisted = true;
-            o.acting.now = Some(Doing { act: Act::Drawer, target: Target::Cupboard(i), done: 0.0 });
-            self.save(&format!("z-arm-{name}-mao"));
+            eprintln!("z-arm-{name}: aberto = {}, regra \"{}\", tela \"{}\"", o.shuts[i].is_open, o.prompt(), o.shown_prompt());
+            // Dois passos para trás: o plano da sala volta.
+            if name == "gaveta-com-grampeador" {
+                o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
+                self.look(aim);
+                self.wait(20);
+                self.session().hud = Hud::default();
+                self.save("z-arm-afastou")
+            }
         }
-        // No escuro, sem lanterna: abre pelo tato.
-        let i = find(self.office(), Case::File, Holds::Clue(Clue::Notice));
-        let aim = stand(self, i, 1.2, 0.4, true);
-        self.office().player.battery.toggle();
-        self.office().finish_cupboard(i);
-        take(self, "z-arm-no-escuro", aim);
         // A tela diante de uma porta, de uma gaveta e de uma coisa de pegar: nenhum aviso; trancada, sim.
         let d = self.office().doors[D_STORAGE].spot;
         let door = placed_yaw(d.at, d.yaw);

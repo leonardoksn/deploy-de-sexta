@@ -35,6 +35,14 @@ impl Office {
     pub fn near_target(&self) -> Option<Target> {
         let hand = self.within_hand();
         let nearest = hand.iter().min_by(|a, b| a.1.total_cmp(&b.1)).map(|(target, _)| *target)?;
+        // O papel já lido não fica no caminho de fechar a gaveta em que está: relê-se pelo celular.
+        if let Target::Clue(clue) = nearest
+            && self.puzzles.has_read(clue)
+            && let Some(i) = self.clue_cupboard(clue)
+            && hand.iter().any(|(target, _)| *target == Target::Cupboard(i))
+        {
+            return Some(Target::Cupboard(i));
+        }
         if let Target::Cupboard(first) = nearest {
             // Arquivos lado a lado, gavetas de mesas vizinhas: dos que estão quase à mesma distância, vale o
             // que está à frente.

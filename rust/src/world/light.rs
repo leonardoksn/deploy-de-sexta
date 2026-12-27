@@ -54,6 +54,9 @@ impl Office {
                 decay: 1.0,
             })
         }
+        if let Some(light) = self.cupboard_light() {
+            lights.push(light)
+        }
         if self.elevator.ratio > 0.0 {
             lights.push(Light {
                 at: ELEVATOR.point(v3(0.0, 2.1, -0.9)),
@@ -115,6 +118,10 @@ impl Office {
     pub(crate) fn is_seen(&self, target: Target, p: Vec3) -> bool {
         #[cfg(test)]
         if self.sees_in_the_dark {
+            return true;
+        }
+        // Aberto e com quem joga diante dele, o que o armário guarda se vê: ele tem a luz dele.
+        if self.peering.is_some_and(|i| self.kept_in(i) == Some(target)) {
             return true;
         }
         let shines = match target {

@@ -117,7 +117,7 @@ impl Office {
             Target::Reader => self.mission.has_badge.then_some(Act::Card),
             Target::Stash(i) if self.stashes[i] => None,
             Target::Stash(i) if STASHES[i].is_jammed => (self.held() == Some(Thing::Crowbar)).then_some(Act::Pry),
-            Target::Stash(_) | Target::Cupboard(_) => Some(Act::Drawer),
+            Target::Stash(_) => Some(Act::Drawer),
             Target::Body => Some(Act::Search),
             Target::SaveSpot(_) => self.can_save().then_some(Act::Print),
             _ => None,
@@ -138,7 +138,6 @@ impl Office {
             Act::Bar => 1.5,
             Act::Lever => 0.9,
             Act::Fuse => 1.4,
-            Act::Drawer if matches!(target, Target::Cupboard(_)) => CUPBOARD_SECONDS,
             Act::Drawer => 0.9,
             Act::Pry => 2.4,
             Act::Search => 1.8,
@@ -186,7 +185,6 @@ impl Office {
             Target::Reader => before(EXIT.place(), v3(0.9, 0.0, 0.15), LEFT_HAND, 0.55),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
-            Target::Cupboard(i) => before(self.cupboards[i].stand.place(), self.cupboards[i].hand(), LEFT_HAND, 0.66),
             Target::SaveSpot(i) => before(SAVE_SPOTS[i].place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
             Target::Body => {
                 let at = self.showdown.badge;
@@ -273,7 +271,6 @@ impl Office {
                 self.exit.unlock_left = 0.0
             }
             Target::Stash(i) => self.open_stash(i),
-            Target::Cupboard(i) => self.finish_cupboard(i),
             Target::Body => self.take_badge(),
             Target::SaveSpot(_) => self.use_save_spot(),
             _ => {}
@@ -287,7 +284,6 @@ impl Office {
             Target::Breaker(i) => SECTORS[i].breaker.at,
             Target::Reader => EXIT.point(v3(0.9, 0.0, 0.2)),
             Target::Stash(i) => STASHES[i].stand.at,
-            Target::Cupboard(i) => self.cupboards[i].before(0.0),
             Target::SaveSpot(i) => SAVE_SPOTS[i].at,
             _ => self.player.at,
         };

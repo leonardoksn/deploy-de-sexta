@@ -242,6 +242,15 @@ pub fn follow(
     chase.reach_of_shot = still.map_or(0.0, |still| still.reach);
     chase.half_of_shot = still.map_or(0.0, |still| still.half);
     chase.door_of_shot = still.and_then(|still| still.door).map(vec);
+    // Diante de um armário ou de uma gaveta abertos, um plano próximo, por cima do ombro: corte seco.
+    if let Some((eye, look)) = o.cupboard_shot().filter(|_| !long) {
+        chase.cut.rest();
+        chase.staged = 1.0;
+        (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
+        chase.eye = vec(eye);
+        chase.ahead = (vec(look) - chase.eye).normalize_or(ahead);
+        return;
+    }
     if let Some(still) = still {
         chase.cut.rest();
         chase.staged = 1.0;
