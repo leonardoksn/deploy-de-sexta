@@ -261,7 +261,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
         .insert_resource(ClearColor(backdrop()))
         .insert_resource(camera::ambient())
         .insert_resource(PointLightShadowMap { size: 1024 })
-        .insert_resource(DirectionalLightShadowMap { size: 2048 })
+        .insert_resource(DirectionalLightShadowMap { size: 1024 })
         .insert_resource(Match::new(session))
         .insert_resource(Making::start(plan))
         .insert_resource(interface::Letters { font: interface::game_font() })

@@ -7,7 +7,7 @@ use crate::camera::Grade;
 use crate::materiais::vec;
 use crate::partida::Match;
 use bevy::asset::RenderAssetUsages;
-use bevy::light::{SpotLightTexture, VolumetricLight};
+use bevy::light::{SpotLightTexture, VolumetricFog, VolumetricLight};
 use bevy::prelude::*;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 use nucleo::prelude as jogo;
@@ -144,6 +144,7 @@ pub fn point_torch(
     mut spill: Single<(&mut SpotLight, &mut Transform), (With<Spill>, Without<Torch>, Without<Beam>)>,
     lamp: Res<crate::gestos::Lamp>,
     places: Query<&GlobalTransform>,
+    misty: Query<(), (With<crate::camera::Eyes>, With<VolumetricFog>)>,
 ) {
     let camera = &now.camera;
     let (eye, ahead, right) = (vec(camera.eye), vec(camera.ahead()), vec(camera.right()));
@@ -166,6 +167,8 @@ pub fn point_torch(
     spill.0.outer_angle = half * SPILL_WIDE;
     spill.0.inner_angle = 0.0;
     *spill.1 = Transform::from_translation(hand - ahead * back).looking_to(ahead, Vec3::Y);
+    // A sombra dela só recorta a poeira: sem névoa, seria o andar desenhado mais uma vez para nada.
+    beam.0.shadow_maps_enabled = !misty.is_empty();
     beam.0.intensity = camera.torch * BEAM_GAIN;
     beam.0.range = camera.torch_reach + BEAM_BACK;
     beam.0.outer_angle = half;
