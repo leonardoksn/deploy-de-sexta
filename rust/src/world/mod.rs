@@ -20,6 +20,9 @@ mod closed_tests;
 mod collision;
 #[cfg(test)]
 mod collision_tests;
+mod cupboards;
+#[cfg(test)]
+mod cupboards_tests;
 mod daniel;
 mod encaixe;
 #[cfg(test)]
@@ -147,6 +150,7 @@ pub use encaixe::*;
 pub use errands::*;
 pub use fire::*;
 pub use fixtures::*;
+pub use cupboards::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;

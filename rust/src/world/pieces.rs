@@ -85,8 +85,8 @@ impl Mesh {
             if self.detail == ROUGH {
                 break;
             }
-            // One was left open.
-            let out = if i == 2 && rng.unit_f32() < 0.4 { 0.13 } else { 0.0 };
+            // One was left open: the middle one, for the top one is the one that `E` pulls.
+            let out = if i == 1 && rng.unit_f32() < 0.4 { 0.13 } else { 0.0 };
             let y = 0.14 + 0.18 * i as f32;
             self.box_of(at, v3(0.345, 0.16, 0.022 + out), v3(0.44, y, 0.225 + out * 0.5), DRAWERS);
             if self.is_fine() {

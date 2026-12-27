@@ -266,6 +266,9 @@ pub struct SliceTuning {
     /// The same with a new fuse: less, but never darkness without end.
     pub fused_breaker_rest: f32,
     pub breaker_noise: f32,
+    /// Abrir e fechar um armário ou uma gaveta: ele ouve de perto.
+    pub cupboard_open_noise: f32,
+    pub cupboard_shut_noise: f32,
     /// From how near he sees who is under a desk without a front.
     pub open_desk_sight: f32,
 }
@@ -306,6 +309,8 @@ impl Default for SliceTuning {
             breaker_rest: 45.0,
             fused_breaker_rest: 20.0,
             breaker_noise: 6.0,
+            cupboard_open_noise: 3.5,
+            cupboard_shut_noise: 3.0,
             open_desk_sight: 2.6,
         }
     }

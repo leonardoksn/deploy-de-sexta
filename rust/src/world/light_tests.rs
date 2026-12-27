@@ -35,7 +35,11 @@ fn light_a_door_is_found_by_hand_and_opens_without_the_flashlight() {
 fn light_things_in_the_dark_are_found_only_with_the_flashlight() {
     let mut o = dark_office(3);
     let mut in_the_dark = 0;
+    // As pilhas guardadas numa gaveta fechada ainda não estão no andar.
     for i in 0..o.pickups.len() {
+        if o.pickups[i].taken {
+            continue;
+        }
         let at = o.pickups[i].spot.at;
         let sees = |o: &mut Office| {
             (0..32).any(|k| {

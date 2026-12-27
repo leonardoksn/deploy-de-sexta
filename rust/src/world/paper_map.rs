@@ -280,6 +280,7 @@ impl Office {
             || self.loose.iter().any(|l| keeps(l.thing) && here(l.at))
             || STASHES.iter().zip(self.stashes).any(|(stash, open)| !open && here(stash.stand.point(v3(0.0, 0.0, 0.6))))
             || FINDS.into_iter().filter_map(|find| self.find_at(find)).any(here)
+            || self.cupboards.iter().zip(&self.shuts).any(|(c, shut)| !shut.was_opened && c.keeps_something() && here(c.before(0.5)))
             || CLUES.into_iter().any(|clue| !self.puzzles.has_read(clue) && here(self.clue_place(clue).front))
             || JOBS.into_iter().any(|job| !self.sabotage.is_done(job) && here(job.stand().point(v3(0.0, 0.0, 0.6))))
     }
