@@ -122,3 +122,16 @@ Tudo aditivo e pequeno, salvo onde dito:
 - `rust/README.md`: teclas e a seção da mochila.
 
 Não toquei em `gfx/phone.rs`, `handset.rs` nem nos painéis.
+
+## Junção com `terceira-pessoa` (celular novo, gestos e armários)
+
+Juntado em duas vezes: `d0224a4` (celular e gestos) e `827b5c5` (armários). Conflitos em `bevy/src/entrada.rs`, `bevy/src/terceira.rs`, `rust/src/game/session.rs`, `rust/src/game/window.rs` e `rust/src/gfx/interface.rs`, resolvidos mantendo os dois lados.
+
+- **Celular**: com o aparelho diante dos olhos, `E` é da tela dele e `Esc` volta; a tecla do inventário guarda o celular e abre a mochila, e aí `E` é dela. O celular pedido com a mochila aberta espera ela fechar. Testado em `exam_the_phone_and_the_inventory_do_not_fight_over_the_keys`.
+- **Gesto de pegar**: em terceira pessoa o papel do cenário só abre a tela de exame quando a mão fecha nele; aberta, gira e guarda como as outras. Testado em `exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it`. Em primeira pessoa não há gesto, e o papel abre no toque, como antes.
+- **Aviso de `[E]`** (`shown_prompt`): é desenhado depois do ponto em que o HUD para quando a mochila ou o exame estão abertos; não fica nada por baixo das telas (conferido no código e nas fotos).
+- **Texto do crachá**: o bilhete do Rafael passou a dizer "no arquivo ao lado das TVs", que é onde a agenda está agora. Os outros textos que apontam lugar (armário do RH, mesas do sul, estante, quadro branco, ao lado do quadro geral, em frente ao elevador) continuam certos. O aviso do começo da noite já dizia "mochila [B]".
+
+**Achado, do território dos armários (não mexi):** em terceira pessoa, parado no lugar de ler o e-mail impresso (a primeira pista da noite) e olhando para ele, o aviso é `[E] Abrir a gaveta`: uma gaveta ganha do papel. O mesmo no lugar do recibo, que oferece `[E] Pegar mapa` (este pode ser anterior). Agenda e aviso do RH também dão "Abrir a gaveta", mas esses estão dentro de gavetas, é o esperado.
+
+Testes depois da junção: `rust/` 531 passam; `bevy/` 65 + 541 passam; clippy limpo nos dois. Fotos de inventário e celular tiradas pelo mesmo executável em `juncao/`.

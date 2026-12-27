@@ -172,7 +172,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         }
         Clue::Badge => (
             "Crachá esquecido",
-            lines(&["Rafael Prado", "Suporte de TI", "Se a rede cair: está tudo na minha agenda, na mesa das TVs."]),
+            lines(&["Rafael Prado", "Suporte de TI", "Se a rede cair: está tudo na minha agenda, no arquivo ao lado das TVs."]),
         ),
         Clue::WorkOrder => (
             "Ordem de serviço",

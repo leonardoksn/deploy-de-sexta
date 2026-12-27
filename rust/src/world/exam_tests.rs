@@ -283,13 +283,18 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
 #[test]
 fn exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it() {
     let mut o = quiet_office(3);
-    let clue = Clue::Email;
+    let clue = Clue::Roster;
     // Em terceira pessoa, que é onde há gesto; na primeira, o papel abre no toque.
     o.assisted = true;
     o.player.at = Errand::Read(clue).stand(&o);
     let aim = Errand::Read(clue).aim(&o);
     let look = Bot::look_at(&o, aim);
     o.tick(STEP, look);
+    for _ in 0..30 {
+        let look = Bot::look_at(&o, aim);
+        o.tick(STEP, look);
+    }
+    assert_eq!(o.prompt(), format!("[E] {}", clue_verb(clue)));
     o.tick(STEP, USE);
     // O gesto vem antes: a tela de exame só abre quando a mão fecha no papel.
     assert!(o.exam().is_none() && !o.puzzles.has_read(clue), "abriu sem o gesto");
@@ -334,3 +339,4 @@ fn exam_the_phone_and_the_inventory_do_not_fight_over_the_keys() {
     o.tick(STEP, OPEN);
     assert!(!o.pack.is_open && o.exam().is_none() && !o.wants_cursor())
 }
+
