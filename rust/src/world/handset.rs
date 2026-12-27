@@ -82,9 +82,10 @@ impl Office {
         }
     }
 
-    /// How loud the phone hisses, from 0 to 1: in the pocket or in the hand, through any wall.
+    /// How loud the phone hisses, from 0 to 1: in the pocket or in the hand, through any wall. Silent in a safe room.
     pub fn static_level(&self) -> f32 {
-        if !self.daniel.active || self.showdown.has_fallen() {
+        // Na sala segura não chia: ali ele não entra.
+        if !self.daniel.active || self.showdown.has_fallen() || self.is_safe() {
             return 0.0;
         }
         static_level(StageTuning::default(), self.daniel.at.distance(self.player.at))
