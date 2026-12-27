@@ -73,6 +73,10 @@ pub struct Input {
     /// O que se digita num painel aberto.
     pub digit: Option<u8>,
     pub erase: bool,
+    /// No exame de um item: `V` vira, a roda do mouse aproxima e as setas no fundo giram (direita, cima).
+    pub flip: bool,
+    pub wheel: i32,
+    pub spin: (i32, i32),
     pub focused: bool,
 }
 
@@ -94,6 +98,9 @@ impl Default for Input {
             drag: false,
             digit: None,
             erase: false,
+            flip: false,
+            wheel: 0,
+            spin: (0, 0),
             focused: true,
         }
     }
@@ -354,6 +361,9 @@ impl Session {
                 self.office.close_panel()
             } else if input.escape && self.office.player.paper.is_open {
                 self.office.close_plan()
+            } else if input.escape && self.office.pack.is_open && self.office.pack.exam.is_some() {
+                // Do exame volta-se ao inventário.
+                self.office.pack.exam = None
             } else if input.escape && (self.office.pack.is_open || self.office.chest.is_open) {
                 self.office.pack.is_open = false;
                 self.office.chest.is_open = false
@@ -383,12 +393,26 @@ impl Session {
 
     /// Se o cursor fica preso: só anda solto nos menus e sobre um painel aberto, que desenha o dele.
     pub fn catches_pointer(&self) -> bool {
-        self.screen == Screen::Playing && !self.office.wants_pointer()
+        self.screen == Screen::Playing && !self.office.wants_pointer() && !self.office.wants_cursor()
     }
 
     /// Com um painel aberto, o mouse, os números e o Enter são dele. O que sobra é de quem anda.
     fn hand_on_panel(&mut self, input: Input) -> Controls {
         let c = input.controls;
+        if self.office.wants_cursor() {
+            // No inventário e no exame o clique é do cursor, e não da mão; `E` e Enter fazem o mesmo.
+            self.office.touch_pack(PackTouch {
+                at: (input.pointer_x, input.pointer_y),
+                moved: input.pointer_moved,
+                click: input.click,
+                held: input.drag,
+                flip: input.flip,
+                wheel: input.wheel,
+                spin: input.spin,
+            });
+            let fires = c.fire_pressed && !input.click;
+            return Controls { use_pressed: c.use_pressed || (input.confirm && !c.fire_pressed), fire_pressed: fires, ..c };
+        }
         if !self.office.wants_pointer() {
             return c;
         }

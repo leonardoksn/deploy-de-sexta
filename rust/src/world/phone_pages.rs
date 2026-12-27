@@ -80,7 +80,8 @@ impl Office {
 
     /// Ao lado do painel aberto, o que ele leu e que fala dessa sabotagem, em poucas palavras.
     pub fn clue_card(&self, job: Job) -> Option<Entry> {
-        let read = CLUES.into_iter().filter(|clue| clue.job() == Some(job) && self.puzzles.has_read(*clue));
+        // Só o que já foi visto do lado em que está escrito: o cartão, por exemplo, diz o dia atrás.
+        let read = CLUES.into_iter().filter(|clue| clue.job() == Some(job) && self.has_read_whole(*clue));
         let told: Vec<String> =
             read.map(|clue| clue_jotting(clue, &self.puzzles.solutions)).filter(|text| !text.is_empty()).collect();
         (!told.is_empty()).then(|| Entry { job: Some(job), ..entry("ANOTADO", &told.join("\n"), Tone::Plain) })

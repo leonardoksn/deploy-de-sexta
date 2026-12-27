@@ -21,6 +21,7 @@ const KEY_W: i32 = 87;
 const KEY_M: i32 = 77;
 const KEY_X: i32 = 88;
 const KEY_Z: i32 = 90;
+const KEY_V: i32 = 86;
 const KEY_ESCAPE: i32 = 256;
 const KEY_ENTER: i32 = 257;
 const KEY_TAB: i32 = 258;
@@ -315,6 +316,7 @@ impl Game {
         let (at, moved) = rl::mouse();
         let pointer = Frame::of_window().in_block(at);
         let use_key = pressed(&[KEY_E]);
+        let held = |arrow: i32, letter: i32| i32::from(rl::is_key_down(arrow) || rl::is_key_down(letter));
         Input {
             controls: read_controls(moved, presses, rl::is_key_down),
             up: pressed(&[KEY_UP, KEY_W]),
@@ -332,6 +334,9 @@ impl Game {
             drag: click || (!self.captured && rl::is_button_down(0)),
             digit: (0..10).find(|digit| pressed(&[KEY_0 + digit, KEY_PAD_0 + digit])).map(|digit| digit as u8),
             erase: pressed(&[KEY_BACKSPACE, KEY_DELETE]),
+            flip: pressed(&[KEY_V]),
+            wheel: rl::wheel(),
+            spin: (held(KEY_RIGHT, KEY_D) - held(KEY_LEFT, KEY_A), held(KEY_UP, KEY_W) - held(KEY_DOWN, KEY_S)),
             focused: rl::is_focused(),
         }
     }
@@ -403,9 +408,6 @@ impl Game {
         if o.shows_phone() && self.session.screen == Screen::Playing {
             self.ui.paint_phone(self.renderer.phone, o)
         }
-        if o.pack.is_open {
-            self.renderer.paint_things(o)
-        }
         self.renderer.draw(&self.session.office, camera, danger);
         rl::begin_texture(self.renderer.screen);
         self.renderer.fit_interface();
@@ -422,7 +424,7 @@ impl Game {
                 ui.draw_plan(&s.office)
             }
             if s.office.pack.is_open && s.screen == Screen::Playing {
-                ui.draw_pack(&s.office, &s.hud, &self.renderer.things)
+                ui.draw_pack(&s.office, &s.hud)
             }
             if s.office.chest.is_open && s.screen == Screen::Playing {
                 ui.draw_chest(&s.office, &s.hud)

@@ -928,6 +928,126 @@ impl Shots<'_> {
         self.office().player.handset = Handset::default();
     }
 
+    /// O inventário e o exame de um item: as fileiras, a ficha, o cursor do mouse e os dois lados do que tem verso.
+    fn inventory(&mut self) {
+        self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
+        self.office().without_daniel();
+        self.wait(20);
+        for thing in [Thing::Mug, Thing::Extinguisher, Thing::Stapler] {
+            self.office().stow(Carried { thing, charge: 0.7 });
+        }
+        for find in [Find::StorageKey, Find::OfficeKey, Find::Card] {
+            self.office().pockets.take(find)
+        }
+        let read = [
+            Clue::Email,
+            Clue::Card,
+            Clue::Roster,
+            Clue::Receipt,
+            Clue::Tag,
+            Clue::Planner,
+            Clue::Badge,
+            Clue::PostIt,
+            Clue::Photo,
+            Clue::Napkin,
+        ];
+        for clue in read {
+            self.office().read_clue(clue);
+            self.office().close_panel()
+        }
+        self.wait(4);
+        let open = Controls { pack_pressed: true, ..Controls::default() };
+        self.office().tick(TICK, open);
+        let mut shot = |shots: &mut Self, name: &str| {
+            shots.wait(2);
+            shots.session().hud = Hud::default();
+            shots.save(&format!("inv-{name}"))
+        };
+        shot(self, "01-mochila");
+        for slot in [1, 2] {
+            self.office().pack.cursor = slot;
+            shot(self, &format!("01-mochila-vaga-{}", slot + 1))
+        }
+        // O aviso, quem fala e a mensagem têm lugar embaixo das fileiras.
+        self.office().pack.cursor = 0;
+        self.wait(2);
+        self.session().hud = Hud::default();
+        self.session().hud.take(&Cue::Notice("O que você ler pelo andar fica guardado na mochila [B].".to_string()), 5.0);
+        self.save("inv-01-mochila-com-aviso");
+        (self.office().pack.row, self.office().pack.column) = (Tier::Pockets, 1);
+        shot(self, "02-ficha-da-chave");
+        (self.office().pack.row, self.office().pack.column) = (Tier::Papers, 1);
+        shot(self, "03-ficha-do-cartao");
+        // O mouse: a luva dos painéis, e a vaga debaixo dela realçada sem ser a escolhida.
+        let cell = cell_area(Tier::Papers, 7);
+        let over = PackTouch { at: (cell.x + 12.0, cell.z + 12.0), moved: true, ..PackTouch::default() };
+        self.office().touch_pack(over);
+        shot(self, "04-cursor-do-mouse");
+        let key = card_key_area(CardKey::Examine);
+        self.office().touch_pack(PackTouch { at: (key.x + 40.0, key.z + 7.0), moved: true, ..PackTouch::default() });
+        shot(self, "05-botao-realcado");
+        // A chave do depósito: de frente, de perfil, o verso com a fita, e o verso de perto.
+        self.office().pack.pointer = None;
+        let both_sides = |shots: &mut Self, item: Kept, name: &str, shot: &mut dyn FnMut(&mut Self, &str)| {
+            shots.office().examine(item, false);
+            shot(shots, &format!("{name}-frente"));
+            if let Some(exam) = &mut shots.office().pack.exam {
+                exam.flip()
+            }
+            shot(shots, &format!("{name}-verso"))
+        };
+        both_sides(self, Kept::Pocket(Find::StorageKey), "10-chave", &mut shot);
+        if let Some(exam) = &mut self.office().pack.exam {
+            exam.zoom_by(4);
+            exam.turn(-4, 3)
+        }
+        shot(self, "10-chave-verso-perto");
+        if let Some(exam) = &mut self.office().pack.exam {
+            (exam.yaw, exam.pitch, exam.zoom) = (60, 20, 0)
+        }
+        shot(self, "10-chave-girada");
+        // Os papéis, cada um no formato dele.
+        for (clue, name) in [
+            (Clue::Card, "20-cartao"),
+            (Clue::Receipt, "21-recibo"),
+            (Clue::Badge, "22-cracha"),
+            (Clue::Email, "23-email"),
+            (Clue::PostIt, "24-postit"),
+            (Clue::Photo, "25-foto"),
+        ] {
+            both_sides(self, Kept::Paper(clue), name, &mut shot)
+        }
+        // A meio caminho de virar, com o mouse arrastando, e de perto.
+        self.office().examine(Kept::Paper(Clue::Receipt), false);
+        let from = (160.0, 90.0);
+        self.office().touch_pack(PackTouch { at: from, moved: true, click: true, held: true, ..PackTouch::default() });
+        self.wait(1);
+        self.office().touch_pack(PackTouch { at: (from.0 + 32.0, from.1 - 10.0), moved: true, held: true, ..PackTouch::default() });
+        shot(self, "30-recibo-arrastado");
+        self.office().examine(Kept::Paper(Clue::Card), false);
+        if let Some(exam) = &mut self.office().pack.exam {
+            exam.flip();
+            exam.zoom_by(3);
+        }
+        let flip = exam_key_area(ExamKey::Flip);
+        self.office().touch_pack(PackTouch { at: (flip.x + 30.0, flip.z + 6.0), moved: true, ..PackTouch::default() });
+        shot(self, "31-cartao-verso-perto");
+        self.office().pack.pointer = None;
+        // As coisas da mochila e dos bolsos, com o modelo delas.
+        let things = THINGS.map(Kept::Carried);
+        for (i, item) in things.into_iter().chain([Kept::Pocket(Find::Card), Kept::Badge]).enumerate() {
+            self.office().examine(item, false);
+            shot(self, &format!("4{i}-coisa"))
+        }
+        both_sides(self, Kept::Badge, "50-cracha-do-gerente", &mut shot);
+        // Os outros papéis, de frente e de costas.
+        for clue in [Clue::Roster, Clue::Tag, Clue::Planner, Clue::WorkOrder, Clue::Minutes, Clue::Legend, Clue::Menu, Clue::Notice, Clue::Napkin] {
+            let name = format!("6-{clue:?}").to_lowercase();
+            both_sides(self, Kept::Paper(clue), &name, &mut shot)
+        }
+        self.office().pack = Pack::default()
+    }
+
     /// Achar os papéis: o lampejo de longe, o painel sem a pista, o que se procura no celular e na planta.
     fn search(&mut self) {
         // O primeiro papel, a três distâncias, com a lanterna apagada e acesa, no auge do lampejo.
@@ -1610,6 +1730,7 @@ impl Game {
         shots.phone();
         shots.movements();
         shots.puzzles();
+        shots.inventory();
         shots.search();
         shots.menus();
         shots.far_away();

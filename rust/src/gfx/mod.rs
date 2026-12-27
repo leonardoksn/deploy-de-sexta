@@ -2,6 +2,7 @@
 
 mod close_up;
 mod coarse;
+mod exam_screen;
 mod font;
 #[cfg(test)]
 mod font_tests;
@@ -31,6 +32,7 @@ mod scrap;
 mod scrap_tests;
 pub mod shaders;
 mod sheets;
+mod turntable;
 
 pub use close_up::*;
 pub use font::*;
@@ -41,10 +43,11 @@ pub use hud::*;
 pub use interface::*;
 pub use letters::*;
 pub use loading::*;
+#[cfg(test)]
 pub use pack_screen::*;
 pub use packed::*;
 pub use paint::*;
 pub use paper::*;
 pub use phone::*;
 pub use renderer::*;
-pub use sheets::*;
+pub use exam_screen::*;

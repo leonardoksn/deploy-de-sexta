@@ -64,12 +64,12 @@ fn pack_open_the_floor_goes_on_and_the_player_stands_still() {
     let (at, clock) = (o.player.at, o.elapsed);
     go_on(&mut o, 0.5, Controls { ahead: 1.0, run: true, turn: 0.1, light_pressed: false, ..NOTHING });
     assert!(o.pack.is_open && o.elapsed > clock + 0.4 && flat_distance(o.player.at, at) < 0.01 && o.player.yaw == 0.0);
-    // To the right, round the end and back; E puts it in the hand and closes.
+    // To the right, round the end and back; the space bar puts it in the hand and closes. E examines it.
     for step in [1, 1, 1, 1, 1] {
         o.tick(STEP, Controls { step, ..NOTHING });
     }
     assert!(o.pack.cursor == 1);
-    o.tick(STEP, Controls { use_pressed: true, ..NOTHING });
+    o.tick(STEP, Controls { fire_pressed: true, ..NOTHING });
     assert!(!o.pack.is_open && o.held() == Some(Thing::Key));
 }
 

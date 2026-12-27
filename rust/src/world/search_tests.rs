@@ -114,7 +114,7 @@ fn search_the_night_begins_by_telling_about_the_papers_once() {
     for _ in 0..(30.0 / STEP) as usize {
         s.office.tick(STEP, Controls::default());
         let lines = s.office.cues.drain(..);
-        told += lines.filter(|c| matches!(c, Cue::Notice(t) if t.contains("ler") && t.contains("celular"))).count();
+        told += lines.filter(|c| matches!(c, Cue::Notice(t) if t.contains("ler") && t.contains("mochila"))).count();
     }
     assert_eq!(told, 1);
 }

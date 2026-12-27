@@ -1,5 +1,5 @@
 //! Os objetos do escritório que se leem: onde cada um está, o que diz e o modelo dele. Cada um tem o seu
-//! formato, e nenhum traz uma resposta inteira. A leitura de perto está em `gfx/sheets.rs`.
+//! formato, e nenhum traz uma resposta inteira. A pintura de cada um, frente e verso, está em `gfx/sheets.rs`.
 
 use crate::prelude::*;
 
@@ -122,7 +122,8 @@ const BOOKED_AT: [&str; LEVERS] = ["07:50", "08:05", "08:20", "08:40", "09:15", 
 pub const BIRTHDAY_OF: &str = "Cida";
 const ROSTER: [(&str, usize); 5] = [("Beto", 5), ("Cida", 0), ("Helena", 8), ("Rafael", 3), ("Sônia", 10)];
 
-/// O nome do objeto e o que está escrito nele, linha por linha: é o que se lê de perto e o que o celular guarda.
+/// O nome do objeto e o que está escrito nele, linha por linha: é o que se lê de perto, e o que o inventário
+/// guarda. As linhas do verso vêm por último, a partir de `clue_back_from`.
 pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
     let lines = |all: &[&str]| all.iter().map(|line| line.to_string()).collect::<Vec<_>>();
     let (day, month) = s.birthday();
@@ -138,10 +139,12 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         Clue::Card => (
             "Cartão de aniversário",
             vec![
+                // A frente, impressa; o resto está escrito à mão do outro lado.
+                "Parabéns!".into(),
                 format!("{BIRTHDAY_OF}!"),
                 format!("Dia {day} tem bolo."),
                 "A folga do mês já está na escala, nas mesas do sul.".into(),
-                "Parabéns! Todos do RH".into(),
+                "Todos do RH".into(),
             ],
         ),
         Clue::Roster => {

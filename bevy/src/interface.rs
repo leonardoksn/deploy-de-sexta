@@ -84,23 +84,6 @@ struct Figure {
 #[derive(Component)]
 pub struct PageCamera;
 
-/// As coisas da mochila aberta, em três dimensões: cada uma longe do andar, diante de uma câmera só dela.
-#[derive(Component)]
-pub struct Stand {
-    slot: usize,
-}
-
-#[derive(Component)]
-pub struct StandCamera {
-    slot: usize,
-}
-
-const STAND_SIDE: u32 = 384;
-
-fn stand_at(slot: usize) -> Vec3 {
-    Vec3::new(slot as f32 * 20.0, -200.0, 0.0)
-}
-
 /// A cor como a tela a mostra, e o quanto ela cobre. O Bevy mistura as cores antes da curva da tela, e a
 /// raylib, depois: sem esta conta, um escuro a 70% deixaria ver bem mais do que lá.
 fn screen_color(c: rl::Color) -> [f32; 4] {
@@ -182,17 +165,9 @@ impl Pages {
 
 pub fn raise(world: &mut World) {
     let screens = Screens::new(game_font()).expect("as figuras fazem parte do programa");
-    let mut images = world.resource_mut::<Assets<Image>>();
-    let stands = screens
-        .things
-        .map(|_| images.add(Image::new_target_texture(STAND_SIDE, STAND_SIDE, TextureFormat::Rgba8UnormSrgb, None)));
     let mut materials = world.resource_mut::<Assets<ColorMaterial>>();
     let mut looks = HashMap::default();
     looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, &mut materials));
-    for (thing, target) in screens.things.iter().zip(&stands) {
-        let size = Vec2::splat(thing.texture.width as f32);
-        looks.insert(Sheet::Picture(thing.texture.id), figure_of(Some(target.clone()), size, &mut materials));
-    }
     world.insert_non_send(Pages { screens, pieces: Vec::new(), looks });
     let onto = world.resource::<Onto>().0.clone();
     let mut camera = world.spawn((
@@ -212,40 +187,6 @@ pub fn raise(world: &mut World) {
     ));
     if let Some(target) = onto {
         camera.insert(RenderTarget::Image(target.into()));
-    }
-    for (slot, target) in stands.into_iter().enumerate() {
-        world.spawn((Stand { slot }, Transform::from_translation(stand_at(slot)), Visibility::default()));
-        world.spawn((
-            StandCamera { slot },
-            Camera3d::default(),
-            Camera {
-                order: -1 - slot as isize,
-                is_active: false,
-                clear_color: ClearColorConfig::Custom(Color::NONE),
-                ..default()
-            },
-            RenderTarget::Image(target.into()),
-            Msaa::Off,
-            bevy::core_pipeline::prepass::DepthPrepass,
-            bevy::core_pipeline::prepass::DeferredPrepass,
-            bevy::core_pipeline::tonemapping::Tonemapping::None,
-            bevy::core_pipeline::tonemapping::DebandDither::Disabled,
-            bevy::camera::Exposure { ev100: crate::camera::PLAIN_EXPOSURE },
-            Projection::Perspective(PerspectiveProjection {
-                fov: 38_f32.to_radians(),
-                near: 0.03,
-                far: 5.0,
-                aspect_ratio: 1.0,
-                ..default()
-            }),
-        ));
-        for (at, color, strong) in [
-            (Vec3::new(0.5, 0.9, 0.8), Color::linear_rgb(1.0, 0.93, 0.83), 60.0),
-            (Vec3::new(-0.8, 0.3, 0.4), Color::linear_rgb(0.58, 0.75, 1.0), 22.0),
-        ] {
-            let lamp = PointLight { color, intensity: strong, range: 4.0, ..default() };
-            world.spawn((lamp, Transform::from_translation(stand_at(slot) + at)));
-        }
     }
 }
 
@@ -351,58 +292,6 @@ pub fn draw(
     }
     for (piece, _) in pages.pieces.iter().skip(count) {
         commands.entity(*piece).insert(Visibility::Hidden);
-    }
-}
-
-/// Põe diante de cada câmera o que está em cada lugar da mochila.
-#[allow(clippy::too_many_arguments)]
-pub fn show_things(
-    mut commands: Commands,
-    now: Res<Match>,
-    models: Res<crate::andar::Models>,
-    mut paint: ResMut<crate::materiais::Paint>,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-    mut stands: Query<(Entity, &Stand, &mut Transform), Without<StandCamera>>,
-    mut cameras: Query<(&StandCamera, &mut Camera, &mut Transform), Without<Stand>>,
-    mut shown: Local<[Option<jogo::Thing>; jogo::PACK_SLOTS]>,
-) {
-    let o = now.office();
-    let is_open = o.pack.is_open && now.session.screen == jogo::Screen::Playing;
-    let thing_in = |slot: usize| o.pack.slots[slot].map(|carried| carried.thing);
-    for (camera, mut eye, mut at) in &mut cameras {
-        let thing = thing_in(camera.slot).filter(|_| is_open);
-        if eye.is_active != thing.is_some() {
-            eye.is_active = thing.is_some()
-        }
-        let Some(thing) = thing else { continue };
-        // As mesmas distâncias de `paint_things` em `rust/src/gfx/renderer.rs`.
-        let (middle, away) = match thing {
-            jogo::Thing::Extinguisher => (0.25, 0.95),
-            jogo::Thing::Stapler => (0.04, 0.36),
-            jogo::Thing::Fuse => (0.05, 0.2),
-            jogo::Thing::Key => (0.0, 0.27),
-            jogo::Thing::Crowbar => (0.03, 0.9),
-            jogo::Thing::Mug | jogo::Thing::Coffee => (0.06, 0.29),
-        };
-        let ahead = Vec3::new(0.0, -0.38, -0.925).normalize();
-        *at = Transform::from_translation(stand_at(camera.slot) + Vec3::Y * middle - ahead * away).looking_to(ahead, Vec3::Y)
-    }
-    if !is_open {
-        return;
-    }
-    for (stand, Stand { slot }, mut at) in &mut stands {
-        let thing = thing_in(*slot);
-        if shown[*slot] != thing {
-            shown[*slot] = thing;
-            commands.entity(stand).despawn_related::<Children>();
-            for piece in thing.and_then(|thing| models.0.get(&jogo::Shape::Thing(thing as usize))).into_iter().flatten() {
-                crate::andar::part_of(&mut commands, stand, piece, 1.0, &mut paint, &mut materials);
-            }
-        }
-        // A chave é deitada: aparece em pé.
-        let lean = if matches!(thing, Some(jogo::Thing::Key | jogo::Thing::Crowbar)) { 60.0_f32 } else { 0.0 };
-        let turn = (o.elapsed * 50.0 + *slot as f32 * 70.0).to_radians();
-        at.rotation = Quat::from_rotation_y(turn) * Quat::from_rotation_x(lean.to_radians())
     }
 }
 

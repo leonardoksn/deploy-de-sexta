@@ -218,7 +218,8 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u
     let who = "Cida";
     assert!(said(Clue::Email).iter().any(|l| l.contains(&format!("aniversário da {who}"))));
     let card = said(Clue::Card);
-    assert!(card[0].starts_with(who));
+    // A frente é impressa; o nome e o dia estão escritos atrás.
+    assert!(card[clue_back_from(Clue::Card)].starts_with(who));
     let day = number(card.iter().find(|l| l.starts_with("Dia")).expect("o dia"));
     let month = after(&said(Clue::Roster), who);
     let month = MONTHS.iter().position(|m| *m == month).expect("um mês") as u8 + 1;

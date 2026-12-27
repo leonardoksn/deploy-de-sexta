@@ -162,6 +162,13 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         foam: _,
         told: _,
         told_left: _,
+        // O inventário aberto e o item diante dos olhos são do momento; o que se carrega conta como já virado.
+        row: _,
+        column: _,
+        pointer: _,
+        exam: _,
+        touch: _,
+        unturned: _,
     } = pack;
     saved!(all, carried(slots), hand);
     let Chest { slots, is_open: _, on_chest: _, cursor: _, held_ahead: _ } = chest;
