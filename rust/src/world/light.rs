@@ -54,6 +54,9 @@ impl Office {
                 decay: 1.0,
             })
         }
+        if let Some(light) = self.cupboard_light() {
+            lights.push(light)
+        }
         if self.elevator.ratio > 0.0 {
             lights.push(Light {
                 at: ELEVATOR.point(v3(0.0, 2.1, -0.9)),
@@ -117,10 +120,16 @@ impl Office {
         if self.sees_in_the_dark {
             return true;
         }
+        // Aberto e com quem joga diante dele, o que o armário guarda se vê: ele tem a luz dele.
+        if self.peering.is_some_and(|i| self.kept_in(i) == Some(target)) {
+            return true;
+        }
         let shines = match target {
             Target::Task(_) | Target::Brewer(_) | Target::SaveSpot(_) | Target::Chest(_) => true,
             // A porta se acha pelo tato: quem está diante dela abre no escuro.
             Target::Door(_) => true,
+            // O armário e a gaveta também; o que há dentro pede luz.
+            Target::Cupboard(i) => self.gap_to_cupboard(i) <= BY_HAND,
             Target::Place(i) => self.gap_to_hideout(i) <= BY_HAND,
             // Sem luz própria, a caixa se acha pelo tato, como um armário.
             Target::Breaker(i) => flat_distance(self.player.at, SECTORS[i].breaker.at) <= BY_HAND,

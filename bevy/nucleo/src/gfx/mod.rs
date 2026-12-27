@@ -4,6 +4,8 @@
 mod close_up;
 #[path = "../../../../rust/src/gfx/coarse.rs"]
 mod coarse;
+#[path = "../../../../rust/src/gfx/exam_screen.rs"]
+mod exam_screen;
 #[path = "../../../../rust/src/gfx/font.rs"]
 mod font;
 #[cfg(test)]
@@ -55,6 +57,8 @@ mod scrap_tests;
 mod screens;
 #[path = "../../../../rust/src/gfx/sheets.rs"]
 mod sheets;
+#[path = "../../../../rust/src/gfx/turntable.rs"]
+mod turntable;
 
 pub use close_up::*;
 pub use font::*;
@@ -65,10 +69,11 @@ pub use hud::*;
 pub use interface::*;
 pub use letters::*;
 pub use loading::*;
+#[cfg(test)]
 pub use pack_screen::*;
 pub use packed::*;
 pub use paint::*;
 pub use paper::*;
 pub use phone::*;
 pub use screens::*;
-pub use sheets::*;
+pub use exam_screen::*;

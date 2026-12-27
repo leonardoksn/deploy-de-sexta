@@ -1,5 +1,5 @@
 //! Os objetos do escritório que se leem: onde cada um está, o que diz e o modelo dele. Cada um tem o seu
-//! formato, e nenhum traz uma resposta inteira. A leitura de perto está em `gfx/sheets.rs`.
+//! formato, e nenhum traz uma resposta inteira. A pintura de cada um, frente e verso, está em `gfx/sheets.rs`.
 
 use crate::prelude::*;
 
@@ -52,8 +52,8 @@ pub fn clue_place(clue: Clue, rooms: [u8; 2]) -> CluePlace {
         Clue::Receipt => on_wall(8.88, 1.4, -27.3, -90.0, (7.9, -27.3)),
         // No aparelho que ficou na frente da estante da TI.
         Clue::Tag => on_wall(-27.5, 1.3, -29.47, 0.0, (-27.5, -28.7)),
-        // Na mesa dos televisores.
-        Clue::Planner => on_table(-22.3, 0.62, -29.32, 8.0, (-22.3, -28.4)),
+        // Na segunda gaveta do arquivo ao lado dos televisores.
+        Clue::Planner => filed(PLANNER_FILE, 8.0),
         // No balcão da recepção.
         Clue::Badge => on_table(1.62, 1.14, -36.9, -65.0, (0.8, -36.9)),
         Clue::WorkOrder => on_long_table(rooms[0], -14.0),
@@ -65,7 +65,8 @@ pub fn clue_place(clue: Clue, rooms: [u8; 2]) -> CluePlace {
         // A parede dos servidores, de frente para o elevador.
         Clue::Photo => on_wall(-7.6, 1.5, -42.88, 0.0, (-7.6, -41.9)),
         Clue::Menu => on_wall(-21.0, 1.5, -68.62, 180.0, (-21.0, -69.6)),
-        Clue::Notice => on_wall(11.4, 1.5, -15.12, 180.0, (11.4, -16.1)),
+        // Arquivado no RH.
+        Clue::Notice => filed(NOTICE_FILE, -12.0),
         // Na ponta de uma mesa da copa.
         Clue::Napkin => on_table(-4.15, 0.76, -75.05, 24.0, (-5.0, -75.0)),
     }
@@ -122,7 +123,8 @@ const BOOKED_AT: [&str; LEVERS] = ["07:50", "08:05", "08:20", "08:40", "09:15", 
 pub const BIRTHDAY_OF: &str = "Cida";
 const ROSTER: [(&str, usize); 5] = [("Beto", 5), ("Cida", 0), ("Helena", 8), ("Rafael", 3), ("Sônia", 10)];
 
-/// O nome do objeto e o que está escrito nele, linha por linha: é o que se lê de perto e o que o celular guarda.
+/// O nome do objeto e o que está escrito nele, linha por linha: é o que se lê de perto, e o que o inventário
+/// guarda. As linhas do verso vêm por último, a partir de `clue_back_from`.
 pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
     let lines = |all: &[&str]| all.iter().map(|line| line.to_string()).collect::<Vec<_>>();
     let (day, month) = s.birthday();
@@ -138,10 +140,12 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         Clue::Card => (
             "Cartão de aniversário",
             vec![
+                // A frente, impressa; o resto está escrito à mão do outro lado.
+                "Parabéns!".into(),
                 format!("{BIRTHDAY_OF}!"),
                 format!("Dia {day} tem bolo."),
                 "A folga do mês já está na escala, nas mesas do sul.".into(),
-                "Parabéns! Todos do RH".into(),
+                "Todos do RH".into(),
             ],
         ),
         Clue::Roster => {
@@ -168,7 +172,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         }
         Clue::Badge => (
             "Crachá esquecido",
-            lines(&["Rafael Prado", "Suporte de TI", "Se a rede cair: está tudo na minha agenda, na mesa das TVs."]),
+            lines(&["Rafael Prado", "Suporte de TI", "Se a rede cair: está tudo na minha agenda, no arquivo ao lado das TVs."]),
         ),
         Clue::WorkOrder => (
             "Ordem de serviço",

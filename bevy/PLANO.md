@@ -1,6 +1,6 @@
 # Plano da migração para o Bevy
 
-Motor: **Bevy 0.20.1**, versão exata. A versão raylib em `rust/` continua sendo a oficial até a paridade, e nada dela é apagado.
+Motor: **Bevy 0.20.1**, versão exata. A migração terminou: a versão do Bevy é a publicada. Este plano fica como registro da arquitetura. `rust/` continua, porque as regras são de lá.
 
 O usuário quer que o jogo cresça: mais andares, mais inimigos e física. A ordem de prioridade é gráficos, dinâmica e shaders; desempenho vem depois.
 

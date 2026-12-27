@@ -60,6 +60,18 @@ pub struct Pack {
     /// What the hand and the bag had when that was last told on the screen, and for how much longer it is.
     pub told: (Option<usize>, [Option<Thing>; PACK_SLOTS]),
     pub told_left: f32,
+    /// A fileira do inventário em que o cursor está, e a vaga dela quando não é a da mochila.
+    pub row: Tier,
+    pub column: usize,
+    /// Onde o mouse está; `None` com quem usa só o teclado.
+    pub pointer: Option<(f32, f32)>,
+    /// O item diante dos olhos, e para que lado.
+    pub exam: Option<Exam>,
+    /// O mouse e as teclas deste quadro, para o inventário e o exame.
+    pub touch: PackTouch,
+    /// As pistas com algo escrito atrás que ainda não foram viradas. Não se salva: o que se carrega conta como
+    /// visto dos dois lados.
+    pub unturned: [bool; CLUES.len()],
 }
 
 impl Pack {
@@ -154,11 +166,16 @@ impl Office {
         if c.pack_pressed && self.player.passage.is_none() {
             self.pack.is_open ^= true;
             self.pack.cursor = self.pack.hand.unwrap_or(0);
+            (self.pack.row, self.pack.pointer, self.pack.exam) = (Tier::Pack, None, None);
             self.put_phone_away();
             self.sting(S_STEP_PLAYER, -14.0)
         }
+        // Fechada por quem a fechou, ela não deixa nada diante dos olhos.
+        if !self.wants_cursor() {
+            self.pack.exam = None
+        }
         if self.pack.is_open {
-            self.browse_pack(c);
+            self.browse_pack(delta, c);
             c = Controls { crouch: c.crouch, ..Controls::default() }
         } else if let Some(slot) = c.slot_pressed {
             self.choose_slot(slot.min(PACK_SLOTS - 1))
@@ -199,23 +216,6 @@ impl Office {
     /// changes, and never with the hands busy.
     pub fn tells_hand(&self) -> bool {
         self.pack.told_left > 0.0 && self.doing().is_none()
-    }
-
-    fn browse_pack(&mut self, c: Controls) {
-        let count = PACK_SLOTS as i32;
-        self.pack.cursor = (self.pack.cursor as i32 + c.step).rem_euclid(count) as usize;
-        if let Some(slot) = c.slot_pressed {
-            self.pack.cursor = slot.min(PACK_SLOTS - 1)
-        }
-        if c.use_pressed || c.fire_pressed {
-            let slot = self.pack.cursor;
-            if self.pack.slots[slot].is_some() && self.pack.hand != Some(slot) {
-                self.choose_slot(slot)
-            }
-            self.pack.is_open = false
-        } else if c.throw_pressed && self.player.spot.is_none() {
-            self.put_down(self.pack.cursor)
-        }
     }
 
     fn tick_drinking(&mut self, delta: f32) {

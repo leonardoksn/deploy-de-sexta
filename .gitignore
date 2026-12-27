@@ -1,13 +1,6 @@
-# Cache do Godot 4
-.godot/
-
-# Builds e exportações
-builds/
+# Compilação do Rust e pacotes
+target/
 build/
-export/
-exports/
-*.pck
-export_credentials.cfg
 
 # Saídas geradas (screenshots etc.)
 artifacts/

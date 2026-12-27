@@ -737,29 +737,67 @@ impl Shots<'_> {
         self.office().player.paper = PaperMap::default();
     }
 
-    /// O celular: cada página, a pista de cada painel e a mensagem que chega com ele na mão.
+    /// Aponta o mouse para um lugar da tela do celular, sem clicar.
+    fn point_at_phone(&mut self, spot: Area) {
+        let margin = Frame::of_window().middle();
+        let corner = phone_corner_in_block(margin);
+        let at = (corner.0 + (spot.x + spot.width * 0.6) * PHONE_ZOOM, corner.1 + (spot.z + spot.depth * 0.6) * PHONE_ZOOM);
+        self.office().touch_phone(PhoneTouch { at, moved: true, click: false, margin });
+    }
+
+    /// O celular: a tela inicial, cada aplicativo, o que o teclado e o mouse escolhem e a mensagem que chega com
+    /// ele na mão. E o painel com o que se anotou ao lado.
     fn phone(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_daniel();
         self.session().hud = Hud::default();
-        for (page, name) in
-            [(PhonePage::Messages, "mensagens"), (PhonePage::Clues, "pistas"), (PhonePage::Objectives, "objetivos")]
-        {
-            self.office().player.handset = Handset { page, ..Handset::held(1.0) };
-            self.save(&format!("c-pagina-{name}-vazia"));
+        let held = |page| Handset { page, ..Handset::held(1.0) };
+        self.office().player.handset = held(PhonePage::Home);
+        self.save("c-inicio");
+        self.office().player.handset.choice = 2;
+        self.save("c-inicio-teclado-na-lanterna");
+        self.office().player.handset = held(PhonePage::Home);
+        self.point_at_phone(app_area(1));
+        self.save("c-inicio-mouse-nas-mensagens");
+        for (page, name) in [(PhonePage::Messages, "mensagens"), (PhonePage::Objectives, "fazer"), (PhonePage::Lamp, "lanterna")] {
+            self.office().player.handset = held(page);
+            self.save(&format!("c-{name}-vazia"));
         }
-        for clue in CLUES {
-            self.office().puzzles.read_clue(clue);
+        self.office().player.handset = Handset { relight: true, ..held(PhonePage::Lamp) };
+        self.save("c-lanterna-acesa");
+        self.office().player.handset = held(PhonePage::Objectives);
+        self.point_at_phone(PHONE_DOWN);
+        self.save("c-fazer-mouse-na-seta");
+        // Com a noite andada: portas em que ele bateu, um painel feito e mensagens velhas e novas.
+        for door in [D_STORAGE, D_PANTRY] {
+            (self.office().doors[door].tried, self.office().doors[door].locked) = (true, true);
         }
-        for (page, name) in [(PhonePage::Clues, "pistas"), (PhonePage::Objectives, "objetivos")] {
-            for screen in [0, 1] {
-                self.office().player.handset = Handset { page, scroll: screen, ..Handset::held(1.0) };
-                self.save(&format!("c-pagina-{name}-{screen}"));
-            }
+        self.office().finish_job(Job::Mail);
+        self.pass_cues();
+        self.session().hud = Hud::default();
+        for screen in [0, 2, 4] {
+            self.office().player.handset = Handset { scroll: screen, ..held(PhonePage::Objectives) };
+            self.save(&format!("c-fazer-{screen}"));
         }
+        // As mensagens da noite, postas direto na lista: duas já vistas e uma que acabou de chegar.
+        let board = name_of(FROM_THE_BOARD);
+        for (sender, text, minute) in [("Portaria", line_of(FROM_THE_BOARD, 0), 7.0), (board, "Precisamos mostrar segunda.", 23.0)] {
+            self.office().speech.read.push((sender.to_string(), text.to_string()));
+            self.office().speech.read_at.push(60.0 * minute);
+        }
+        self.office().speech.see();
+        self.office().speech.read.push((names().manager.clone(), "Cadê você?".to_string()));
+        self.office().speech.read_at.push(60.0 * 39.0);
+        self.office().elapsed = 60.0 * 39.0;
+        self.office().player.handset = Handset { choice: 1, ..held(PhonePage::Home) };
+        self.save("c-inicio-com-mensagem-nova");
+        self.office().player.handset = Handset { new_from: 2, ..held(PhonePage::Messages) };
+        self.save("c-mensagens");
+        self.office().player.handset.scroll = 1;
+        self.save("c-mensagens-1");
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_daniel();
-        // Diante do painel de rede: o celular abre na pista dele, e o painel a tem ao lado.
+        // Diante de cada painel, com os papéis lidos: o que se anotou vai ao lado dele.
         for job in JOBS {
             let name = ["disjuntores", "cabos", "terminal", "teclado"][job.index()];
             self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
@@ -771,10 +809,6 @@ impl Shots<'_> {
                 self.office().puzzles.read_clue(clue);
             }
             self.session().hud = Hud::default();
-            self.office().take_phone_out();
-            self.office().player.handset.raise = 1.0;
-            self.save(&format!("c-pista-no-celular-{name}"));
-            self.office().player.handset = Handset::default();
             self.office().open_panel(job);
             self.wait(2);
             for _ in 0..3 {
@@ -802,7 +836,7 @@ impl Shots<'_> {
         self.wait(2);
         self.pass_cues();
         self.session().hud.take(&Cue::Notice("Saia do fogo!".to_string()), 5.0);
-        self.save("c-chega-nos-objetivos");
+        self.save("c-chega-na-tela-inicial");
         self.office().player.handset.page = PhonePage::Messages;
         self.save("c-chega-nas-mensagens");
         self.office().player.handset = Handset::default();
@@ -918,14 +952,126 @@ impl Shots<'_> {
             self.pass_cues();
             self.save(&format!("92-papel-{name}"));
         }
+    }
+
+    /// O inventário e o exame de um item: as fileiras, a ficha, o cursor do mouse e os dois lados do que tem verso.
+    fn inventory(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
-        for clue in CLUES {
-            self.office().puzzles.read_clue(clue);
+        self.office().without_daniel();
+        self.wait(20);
+        for thing in [Thing::Mug, Thing::Extinguisher, Thing::Stapler] {
+            self.office().stow(Carried { thing, charge: 0.7 });
         }
+        for find in [Find::StorageKey, Find::OfficeKey, Find::Card] {
+            self.office().pockets.take(find)
+        }
+        let read = [
+            Clue::Email,
+            Clue::Card,
+            Clue::Roster,
+            Clue::Receipt,
+            Clue::Tag,
+            Clue::Planner,
+            Clue::Badge,
+            Clue::PostIt,
+            Clue::Photo,
+            Clue::Napkin,
+        ];
+        for clue in read {
+            self.office().read_clue(clue);
+            self.office().close_panel()
+        }
+        self.wait(4);
+        let open = Controls { pack_pressed: true, ..Controls::default() };
+        self.office().tick(TICK, open);
+        let mut shot = |shots: &mut Self, name: &str| {
+            shots.wait(2);
+            shots.session().hud = Hud::default();
+            shots.save(&format!("inv-{name}"))
+        };
+        shot(self, "01-mochila");
+        for slot in [1, 2] {
+            self.office().pack.cursor = slot;
+            shot(self, &format!("01-mochila-vaga-{}", slot + 1))
+        }
+        // O aviso, quem fala e a mensagem têm lugar embaixo das fileiras.
+        self.office().pack.cursor = 0;
+        self.wait(2);
         self.session().hud = Hud::default();
-        self.office().player.handset = Handset { page: PhonePage::Clues, ..Handset::held(1.0) };
-        self.save("93-pistas-no-celular");
-        self.office().player.handset = Handset::default();
+        self.session().hud.take(&Cue::Notice("O que você ler pelo andar fica guardado na mochila [B].".to_string()), 5.0);
+        self.save("inv-01-mochila-com-aviso");
+        (self.office().pack.row, self.office().pack.column) = (Tier::Pockets, 1);
+        shot(self, "02-ficha-da-chave");
+        (self.office().pack.row, self.office().pack.column) = (Tier::Papers, 1);
+        shot(self, "03-ficha-do-cartao");
+        // O mouse: a luva dos painéis, e a vaga debaixo dela realçada sem ser a escolhida.
+        let cell = cell_area(Tier::Papers, 7);
+        let over = PackTouch { at: (cell.x + 12.0, cell.z + 12.0), moved: true, ..PackTouch::default() };
+        self.office().touch_pack(over);
+        shot(self, "04-cursor-do-mouse");
+        let key = card_key_area(CardKey::Examine);
+        self.office().touch_pack(PackTouch { at: (key.x + 40.0, key.z + 7.0), moved: true, ..PackTouch::default() });
+        shot(self, "05-botao-realcado");
+        // A chave do depósito: de frente, de perfil, o verso com a fita, e o verso de perto.
+        self.office().pack.pointer = None;
+        let both_sides = |shots: &mut Self, item: Kept, name: &str, shot: &mut dyn FnMut(&mut Self, &str)| {
+            shots.office().examine(item, false);
+            shot(shots, &format!("{name}-frente"));
+            if let Some(exam) = &mut shots.office().pack.exam {
+                exam.flip()
+            }
+            shot(shots, &format!("{name}-verso"))
+        };
+        both_sides(self, Kept::Pocket(Find::StorageKey), "10-chave", &mut shot);
+        if let Some(exam) = &mut self.office().pack.exam {
+            exam.zoom_by(4);
+            exam.turn(-4, 3)
+        }
+        shot(self, "10-chave-verso-perto");
+        if let Some(exam) = &mut self.office().pack.exam {
+            (exam.yaw, exam.pitch, exam.zoom) = (60, 20, 0)
+        }
+        shot(self, "10-chave-girada");
+        // Os papéis, cada um no formato dele.
+        for (clue, name) in [
+            (Clue::Card, "20-cartao"),
+            (Clue::Receipt, "21-recibo"),
+            (Clue::Badge, "22-cracha"),
+            (Clue::Email, "23-email"),
+            (Clue::PostIt, "24-postit"),
+            (Clue::Photo, "25-foto"),
+        ] {
+            both_sides(self, Kept::Paper(clue), name, &mut shot)
+        }
+        // A meio caminho de virar, com o mouse arrastando, e de perto.
+        self.office().examine(Kept::Paper(Clue::Receipt), false);
+        let from = (160.0, 90.0);
+        self.office().touch_pack(PackTouch { at: from, moved: true, click: true, held: true, ..PackTouch::default() });
+        self.wait(1);
+        self.office().touch_pack(PackTouch { at: (from.0 + 32.0, from.1 - 10.0), moved: true, held: true, ..PackTouch::default() });
+        shot(self, "30-recibo-arrastado");
+        self.office().examine(Kept::Paper(Clue::Card), false);
+        if let Some(exam) = &mut self.office().pack.exam {
+            exam.flip();
+            exam.zoom_by(3);
+        }
+        let flip = exam_key_area(ExamKey::Flip);
+        self.office().touch_pack(PackTouch { at: (flip.x + 30.0, flip.z + 6.0), moved: true, ..PackTouch::default() });
+        shot(self, "31-cartao-verso-perto");
+        self.office().pack.pointer = None;
+        // As coisas da mochila e dos bolsos, com o modelo delas.
+        let things = THINGS.map(Kept::Carried);
+        for (i, item) in things.into_iter().chain([Kept::Pocket(Find::Card), Kept::Badge]).enumerate() {
+            self.office().examine(item, false);
+            shot(self, &format!("4{i}-coisa"))
+        }
+        both_sides(self, Kept::Badge, "50-cracha-do-gerente", &mut shot);
+        // Os outros papéis, de frente e de costas.
+        for clue in [Clue::Roster, Clue::Tag, Clue::Planner, Clue::WorkOrder, Clue::Minutes, Clue::Legend, Clue::Menu, Clue::Notice, Clue::Napkin] {
+            let name = format!("6-{clue:?}").to_lowercase();
+            both_sides(self, Kept::Paper(clue), &name, &mut shot)
+        }
+        self.office().pack = Pack::default()
     }
 
     /// Achar os papéis: o lampejo de longe, o painel sem a pista, o que se procura no celular e na planta.
@@ -969,11 +1115,6 @@ impl Shots<'_> {
         self.office().puzzles.read_clue(Clue::Email);
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
-        for (screen, name) in [(0, "a"), (1, "b")] {
-            self.office().player.handset = Handset { page: PhonePage::Clues, scroll: screen, ..Handset::held(1.0) };
-            self.save(&format!("99-pistas-lidas-{name}"));
-        }
-        self.office().player.handset = Handset::default();
         for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte")] {
             self.office().player.paper = PaperMap::held(wing);
             self.save(&format!("99-mapa-com-marca-{name}"));
@@ -1375,6 +1516,119 @@ impl Shots<'_> {
         self.save("x-extintor");
     }
 
+    /// Os armários e as gavetas do cenário, fechados e abertos, e a tela sem os avisos de abrir e pegar.
+    fn cupboards(&mut self) {
+        let find = |o: &Office, case: Case, holds: Holds| {
+            o.cupboards.iter().position(|c| c.case == case && c.holds == holds).expect("há um assim")
+        };
+        // De pé a `back` da frente e `side` para o lado, na terceira pessoa ou de perto, pelos olhos.
+        let stand = |shots: &mut Self, i: usize, back: f32, side: f32, third: bool| {
+            let c = shots.office().cupboards[i];
+            let b = c.front();
+            let aim = b.lo.add(b.hi).scale(0.5);
+            let at = c.before(back).add(turn_y(v3(side, 0.0, 0.0), radians(c.stand.yaw)));
+            let at = shots.office().grid.nearest_point(at);
+            shots.pose(at, aim, true);
+            let o = shots.office();
+            o.without_daniel();
+            o.assisted = third;
+            aim
+        };
+        let take = |shots: &mut Self, name: &str, aim: Vec3| {
+            shots.look(aim);
+            shots.wait(20);
+            shots.session().hud = Hud::default();
+            shots.save(name)
+        };
+        let o = self.office();
+        let rooms: [(&str, Vec<usize>, f32, f32); 4] = [
+            ("rh", (0..o.cupboards.len()).filter(|i| o.cupboards[*i].stand.at.x == NOTICE_FILE.at.x).collect(), 1.3, 1.0),
+            ("juridico", vec![find(o, Case::File, Holds::Thing(Thing::Stapler)), find(o, Case::Doors, Holds::Sheets)], 1.3, -1.0),
+            ("recepcao", vec![find(o, Case::Doors, Holds::Thing(Thing::Fuse))], 1.3, 1.0),
+            ("mesas", vec![find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)) + 1], 1.1, 0.9),
+        ];
+        for (name, open, back, side) in rooms {
+            let aim = stand(self, open[0], back, side, true);
+            take(self, &format!("z-arm-{name}-fechado"), aim);
+            for i in open {
+                self.office().finish_cupboard(i)
+            }
+            take(self, &format!("z-arm-{name}-aberto"), aim);
+        }
+        // Diante de cada um, com `E`: a mão vai ao puxador e o plano próximo entra. Com a lanterna e sem ela.
+        let o = self.office();
+        let near: [(&str, usize, bool); 7] = [
+            ("gaveta-com-pista", find(o, Case::File, Holds::Clue(Clue::Planner)), true),
+            ("gaveta-vazia", find(o, Case::Pedestal, Holds::Nothing), true),
+            ("gaveta-com-folhas", find(o, Case::Pedestal, Holds::Sheets), true),
+            ("gaveta-com-grampeador", find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), true),
+            ("armario-com-fusivel", find(o, Case::Doors, Holds::Thing(Thing::Fuse)), true),
+            ("no-escuro-com-pista", find(o, Case::File, Holds::Clue(Clue::Notice)), false),
+            ("no-escuro-com-caneca", find(o, Case::Pedestal, Holds::Thing(Thing::Mug)), false),
+        ];
+        for (name, i, torch) in near {
+            let aim = stand(self, i, 0.6, 0.0, true);
+            if !torch {
+                self.office().player.battery.toggle()
+            }
+            self.look(aim);
+            self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
+            // A mão a caminho do puxador, ainda no plano da sala.
+            for _ in 0..600 {
+                if self.office().reaching.is_none_or(|now| now.going() > 0.85) {
+                    break;
+                }
+                self.wait(1)
+            }
+            if name == "gaveta-vazia" {
+                self.session().hud = Hud::default();
+                self.save("z-arm-mao-no-puxador")
+            }
+            self.wait(50);
+            // Com algo à vista em cima da mesa, o primeiro toque foi dele.
+            if !self.office().shuts[i].is_open {
+                self.look(aim);
+                self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
+                self.wait(70)
+            }
+            self.session().hud = Hud::default();
+            self.save(&format!("z-arm-{name}"));
+            let o = self.office();
+            eprintln!("z-arm-{name}: aberto = {}, regra \"{}\", tela \"{}\"", o.shuts[i].is_open, o.prompt(), o.shown_prompt());
+            // Dois passos para trás: o plano da sala volta.
+            if name == "gaveta-com-grampeador" {
+                o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
+                self.look(aim);
+                self.wait(20);
+                self.session().hud = Hud::default();
+                self.save("z-arm-afastou")
+            }
+        }
+        // A tela diante de uma porta, de uma gaveta e de uma coisa de pegar: nenhum aviso; trancada, sim.
+        let d = self.office().doors[D_STORAGE].spot;
+        let door = placed_yaw(d.at, d.yaw);
+        let side = if zone_of(door.transform_point3(v3(0.0, 0.0, 1.0))) == Some(Z_STORAGE) { -1.0 } else { 1.0 };
+        let at = door.transform_point3(v3(0.2, 0.0, 0.9 * side));
+        self.pose(at, d.at.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.without_daniel();
+        o.assisted = true;
+        o.unlock_door(D_STORAGE);
+        take(self, "z-arm-sem-aviso-porta", d.at.add(v3(0.0, 1.2, 0.0)));
+        eprintln!("z-arm-sem-aviso-porta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
+        self.office().set_locks();
+        self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
+        take(self, "z-arm-aviso-trancada", d.at.add(v3(0.0, 1.2, 0.0)));
+        eprintln!("z-arm-aviso-trancada: tela \"{}\"", self.office().shown_prompt());
+        let i = find(self.office(), Case::Pedestal, Holds::Thing(Thing::Mug));
+        let aim = stand(self, i, 0.75, 0.0, true);
+        take(self, "z-arm-sem-aviso-gaveta", aim);
+        eprintln!("z-arm-sem-aviso-gaveta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
+        self.office().finish_cupboard(i);
+        take(self, "z-arm-sem-aviso-pegar", aim);
+        eprintln!("z-arm-sem-aviso-pegar: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
+    }
+
     fn gestures(&mut self) {
         let (at, look) = (v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5));
         for (name, torch, raise, drinking, hurt) in [
@@ -1484,6 +1738,130 @@ impl Shots<'_> {
                 self.session().hud = Hud::default();
                 self.save(&format!("{name}-{suffix}"));
             }
+        }
+    }
+
+    /// Os alcances da mão na terceira pessoa: pegar de cada altura e de cada lado, e a porta. De cada um, o toque,
+    /// o braço a caminho, a mão encostando, o quadro em que ela fecha, logo depois e a volta.
+    fn reaches(&mut self) {
+        // Um móvel dessa altura com lugar para ficar de pé ao lado: onde ficar e a beirada do tampo.
+        let by = |o: &Office, low: f32, high: f32| {
+            let solids = o.solids.iter().filter(|s| s.lo.y < 0.1 && s.hi.y > low && s.hi.y < high && s.hi.x - s.lo.x > 0.5);
+            solids.copied().find_map(|s| {
+                let middle = v3((s.lo.x + s.hi.x) * 0.5, 0.0, (s.lo.z + s.hi.z) * 0.5);
+                let sides = [(v3(0.0, 0.0, 1.0), s.hi.z - middle.z), (v3(0.0, 0.0, -1.0), middle.z - s.lo.z)];
+                sides.into_iter().find_map(|(out, half)| {
+                    let stand = middle.add(out.scale(half + 0.42));
+                    let top = middle.add(out.scale(half - 0.16)).add(v3(0.0, s.hi.y, 0.0));
+                    let free = flat_distance(o.grid.nearest_point(stand), stand) < 0.05
+                        && line_clear(&o.solids, stand.add(v3(0.0, s.hi.y + 0.2, 0.0)), top.add(v3(0.0, 0.2, 0.0)), BLOCKS_BODY);
+                    free.then_some((stand, top))
+                })
+            })
+        };
+        let open = v3(-3.0, 0.0, -34.5);
+        let o = self.office();
+        let desk = by(o, DESK_HEIGHT - 0.02, DESK_HEIGHT + 0.02).unwrap_or((open, open.add(v3(-0.55, DESK_HEIGHT, 0.0))));
+        let tall = by(o, 1.55, 1.95).unwrap_or((open, open.add(v3(-0.45, 1.75, 0.0))));
+        // O nome, onde ficar, onde está a coisa, quanto o corpo está virado para o lado dela, lanterna, agachado.
+        let takes: [(&str, Vec3, Vec3, f32, bool, bool); 9] = [
+            ("h-chao", open, open.add(v3(-0.5, 0.0, 0.0)), 0.0, false, false),
+            ("h-chao-lanterna", open, open.add(v3(-0.5, 0.0, 0.1)), 0.0, true, false),
+            ("h-chao-agachado", open, open.add(v3(-0.5, 0.0, 0.0)), 0.0, false, true),
+            ("h-mesa", desk.0, desk.1, 0.0, false, false),
+            ("h-alto", tall.0, tall.1, 0.0, false, false),
+            ("h-esquerda", desk.0, desk.1, 1.1, false, false),
+            ("h-direita", desk.0, desk.1, -1.1, false, false),
+            ("h-direita-lanterna", desk.0, desk.1, -1.1, true, false),
+            ("h-atras", open, open.add(v3(-0.8, 0.0, 0.0)), 2.9, false, false),
+        ];
+        for (name, at, thing, turned, torch, crouch) in takes {
+            self.pose(at, thing, torch);
+            let o = self.office();
+            o.without_daniel();
+            o.assisted = true;
+            o.pickups.clear();
+            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true, charge: 1.0 }];
+            (o.player.at, o.player.pitch) = (at, 0.0);
+            o.player.yaw = yaw_of(v3(thing.x - at.x, 0.0, thing.z - at.z)) + turned;
+            Shots::work_light(o);
+            let c = Controls { crouch, ..Controls::default() };
+            for _ in 0..if crouch { 40 } else { 2 } {
+                o.tick(TICK, c)
+            }
+            eprintln!("{name}: alvo {:?}", o.near_target());
+            o.tick(TICK, Controls { use_pressed: true, ..c });
+            self.reach_frames(name, c)
+        }
+        // A porta: andando, correndo, de cada lado, fechando atrás de si e trancada.
+        let o = self.office();
+        let free = (0..o.doors.len())
+            .find(|i| !o.doors[*i].locked && !o.doors[*i].spot.is_glass && bolt_of(*i) == Bolt::Free && ROOM_DOORS.contains(i))
+            .unwrap_or(0);
+        // O nome, a porta, o lado, correndo, fechando, trancada, de lanterna.
+        let doors: [(&str, usize, f32, bool, bool, bool, bool); 8] = [
+            ("h-abrir-andando", free, 1.0, false, false, false, false),
+            ("h-abrir-do-outro-lado", free, -1.0, false, false, false, false),
+            ("h-abrir-lanterna", free, 1.0, false, false, false, true),
+            ("h-abrir-correndo", free, 1.0, true, false, false, false),
+            ("h-abrir-correndo-do-outro-lado", free, -1.0, true, false, false, false),
+            ("h-fechar", free, 1.0, false, true, false, false),
+            ("h-fechar-correndo", free, 1.0, true, true, false, false),
+            ("h-trancada", D_PANTRY, 1.0, false, false, true, false),
+        ];
+        for (name, i, side, run, shut, locked, torch) in doors {
+            self.pose(open, open.add(v3(-1.0, 1.4, 0.0)), torch);
+            let o = self.office();
+            o.without_daniel();
+            o.assisted = true;
+            let spot = o.doors[i].spot;
+            let side = if locked { -o.doors[i].inside } else { side };
+            (o.doors[i].locked, o.doors[i].is_open, o.doors[i].angle) = (locked, shut, if shut { spot.open_degrees } else { 0.0 });
+            o.solids[o.doors[i].solid].layer = if shut { 0 } else { spot.shut_layer() };
+            // Fechando, ele acabou de passar: está do lado para onde a folha abre, de costas para o vão.
+            let leaf = -spot.open_degrees.signum();
+            let (z, x) = if shut { (0.5 * leaf, -0.2) } else { (if run { 1.5 } else { 1.05 } * side, 0.15) };
+            o.player.at = placed_yaw(spot.at, spot.yaw).transform_point3(v3(x, 0.0, z));
+            let toward = v3(spot.at.x - o.player.at.x, 0.0, spot.at.z - o.player.at.z);
+            o.player.yaw = yaw_of(if shut { toward.scale(-1.0) } else { toward });
+            o.player.pitch = 0.0;
+            Shots::work_light(o);
+            let c = Controls { ahead: 1.0, run, ..Controls::default() };
+            for _ in 0..if shut { 1 } else if run { 16 } else { 8 } {
+                o.tick(TICK, c)
+            }
+            eprintln!("{name}: alvo {:?}, porta {i}", o.near_target());
+            o.tick(TICK, Controls { use_pressed: true, ..c });
+            self.reach_frames(name, c)
+        }
+    }
+
+    /// Uma luz de trabalho por cima de quem joga, só para a foto: no escuro do jogo não se veria a mão encostar.
+    fn work_light(o: &mut Office) {
+        let at = o.player.at.add(v3(0.0, 2.5, 0.0));
+        o.fixed_lights.push(Light { at, color: v3(1.0, 0.9, 0.75).scale(2.2), reach: 6.0, layers: L_OPEN | L_MOVING, decay: 1.0 })
+    }
+
+    /// Seis momentos do alcance que acabou de começar.
+    fn reach_frames(&mut self, name: &str, c: Controls) {
+        type Moment = fn(&Fetching) -> bool;
+        let moments: [Moment; 6] = [
+            |now| now.seconds > 0.0,
+            |now| now.going() >= 0.5,
+            |now| now.seconds + 1.5 * TICK >= now.grab,
+            |now| now.has_grabbed(),
+            |now| now.coming() >= 0.22,
+            |now| now.coming() >= 0.5,
+        ];
+        for (part, is_time) in moments.into_iter().enumerate() {
+            for _ in 0..240 {
+                if self.office().reaching.is_none_or(|now| is_time(&now)) {
+                    break;
+                }
+                self.office().tick(TICK, c)
+            }
+            self.session().hud = Hud::default();
+            self.save(&format!("{name}-{part}"));
         }
     }
 
@@ -1610,10 +1988,12 @@ impl Game {
         shots.phone();
         shots.movements();
         shots.puzzles();
+        shots.inventory();
         shots.search();
         shots.menus();
         shots.far_away();
         shots.gestures();
+        shots.reaches();
         shots.rooms();
         shots.havens();
         shots.locks();
@@ -1621,6 +2001,7 @@ impl Game {
         shots.sweep();
         shots.acts();
         shots.signals();
+        shots.cupboards();
         shots.all_saved
     }
 

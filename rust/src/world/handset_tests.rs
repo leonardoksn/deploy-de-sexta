@@ -1,5 +1,6 @@
 //! The phone at the last moment.
 
+use crate::game::session_tests::playing_session;
 use crate::prelude::*;
 
 /// Nothing between the player and his face, whether he comes or the fire does.
@@ -26,4 +27,109 @@ fn capture_the_phone_is_not_in_the_hand() {
     fire.heat = 0.99;
     assert!(wait_for(&mut o, 10.0, |o| !o.running) && caught_by(&o) == Some(Reason::Fire));
     assert!(!o.player.handset.is_in_hand() && !o.player.handset.is_out);
+}
+
+/// Uma partida com o aparelho já diante dos olhos, na tela inicial.
+fn with_phone_out() -> Session {
+    let mut s = playing_session();
+    s.office.without_daniel();
+    s.office.player.handset = Handset::held(1.0);
+    s
+}
+
+/// O meio de um lugar da tela, no bloco de 320 por 240, como o mouse conta.
+fn over(spot: Area, margin: (f32, f32)) -> Input {
+    let corner = phone_corner_in_block(margin);
+    let at = (corner.0 + (spot.x + spot.width * 0.5) * PHONE_ZOOM, corner.1 + (spot.z + spot.depth * 0.5) * PHONE_ZOOM);
+    Input { pointer_x: at.0, pointer_y: at.1, pointer_moved: true, margin, ..Default::default() }
+}
+
+/// O mouse é do aparelho enquanto ele está diante dos olhos: o que fica debaixo dele é o escolhido, e o clique
+/// abre. Numa janela larga o aparelho fica mais para o lado, e o mouse o acha do mesmo jeito.
+#[test]
+fn handset_the_mouse_chooses_what_is_under_it_and_the_click_opens() {
+    for margin in [(0.0, 0.0), (53.0, 0.0), (120.0, 0.0), (0.0, 40.0)] {
+        let mut s = with_phone_out();
+        assert!(!s.catches_pointer() && s.office.player.handset.pointer.is_none());
+        s.advance(STEP, over(app_area(1), margin));
+        let hand = s.office.player.handset;
+        assert!(hand.pointer.is_some() && hand.chosen() == Some(PhoneSpot::App(1)) && hand.page == PhonePage::Home);
+        assert!(s.office.phone_hover(margin) == Some(PhoneSpot::App(1)), "{margin:?}");
+        s.advance(STEP, Input { click: true, drag: true, ..over(app_area(1), margin) });
+        assert!(s.office.player.handset.page == PhonePage::Messages, "{margin:?}");
+        // As setas de rolar não são de quem usa o teclado, mas o mouse as acha.
+        s.advance(STEP, over(PHONE_DOWN, margin));
+        assert!(s.office.phone_hover(margin) == Some(PhoneSpot::Down));
+        assert!(s.office.player.handset.chosen() == Some(PhoneSpot::Back));
+        s.advance(STEP, Input { click: true, drag: true, ..over(PHONE_BACK, margin) });
+        let hand = s.office.player.handset;
+        assert!(hand.page == PhonePage::Home && hand.chosen() == Some(PhoneSpot::App(1)) && hand.is_out);
+        // Fora de tudo, o clique não faz nada.
+        s.advance(STEP, Input { click: true, pointer_x: 4.0, pointer_y: 4.0, pointer_moved: true, margin, ..Default::default() });
+        assert!(s.office.player.handset.page == PhonePage::Home && s.office.player.handset.is_out);
+        // Guardado, o mouse volta a ser de quem joga, e o cursor some.
+        s.advance(STEP, Input { controls: Controls { phone_pressed: true, ..Default::default() }, ..Default::default() });
+        assert!(s.office.player.handset.pointer.is_none());
+        (0..60).for_each(|_| s.advance(STEP, Input::default()));
+        assert!(!s.office.player.handset.is_in_hand() && s.catches_pointer());
+    }
+}
+
+/// O clique no aparelho não atira nem arremessa: nem no confronto ele vira outra coisa.
+#[test]
+fn handset_a_click_on_the_phone_never_fires() {
+    let mut s = with_phone_out();
+    s.office.take_gun();
+    let rounds = s.office.showdown.rounds;
+    let click = Controls { fire_pressed: true, fire_held: true, ..Default::default() };
+    s.advance(STEP, Input { controls: click, click: true, drag: true, ..over(app_area(0), (0.0, 0.0)) });
+    let hand = s.office.player.handset;
+    assert!(hand.is_out && hand.page == PhonePage::Objectives && s.office.showdown.rounds == rounds);
+}
+
+/// O Esc volta: de um aplicativo para a tela inicial, dela para o bolso, e só então pausa.
+#[test]
+fn handset_escape_goes_back_one_screen_and_then_puts_it_away() {
+    let mut s = with_phone_out();
+    let escape = Input { escape: true, ..Default::default() };
+    s.office.press_phone(PhoneSpot::App(1));
+    s.advance(STEP, escape);
+    let hand = s.office.player.handset;
+    assert!(s.screen == Screen::Playing && hand.is_out && hand.page == PhonePage::Home);
+    s.advance(STEP, escape);
+    assert!(s.screen == Screen::Playing && !s.office.player.handset.is_out);
+    (0..60).for_each(|_| s.advance(STEP, Input::default()));
+    s.advance(STEP, escape);
+    assert!(s.screen == Screen::Paused);
+}
+
+/// O Enter abre como o `E`, e as setas para os lados escolhem como as de cima e de baixo.
+#[test]
+fn handset_enter_opens_and_the_side_arrows_choose() {
+    let mut s = with_phone_out();
+    s.advance(STEP, Input { side: 1, ..Default::default() });
+    s.advance(STEP, Input { side: 1, ..Default::default() });
+    assert!(s.office.player.handset.chosen() == Some(PhoneSpot::App(2)));
+    s.advance(STEP, Input { side: -1, ..Default::default() });
+    s.advance(STEP, Input { confirm: true, ..Default::default() });
+    assert!(s.office.player.handset.page == PhonePage::Messages);
+    // O espaço confirma nos menus, mas aqui é de quem atira: não abre nada.
+    s.advance(STEP, Input { escape: true, ..Default::default() });
+    let space = Controls { fire_pressed: true, ..Default::default() };
+    s.advance(STEP, Input { controls: space, confirm: true, ..Default::default() });
+    assert!(s.office.player.handset.page == PhonePage::Home);
+}
+
+/// Cada lugar da tela cabe nela, e nenhum cobre o outro.
+#[test]
+fn handset_every_spot_fits_the_screen_and_is_found_by_its_middle() {
+    for page in [PhonePage::Home, PhonePage::Objectives, PhonePage::Messages, PhonePage::Lamp] {
+        let spots = phone_spots(page);
+        assert!(!phone_choices(page).is_empty(), "{page:?}");
+        for (spot, a) in &spots {
+            assert!(a.x >= 0.0 && a.z >= 0.0 && a.x + a.width <= PHONE_SCREEN.0 && a.z + a.depth <= PHONE_SCREEN.1, "{spot:?}");
+            assert!(phone_spot_at(page, (a.x + a.width * 0.5, a.z + a.depth * 0.5)) == Some(*spot), "{page:?} {spot:?}");
+        }
+    }
+    assert!(phone_spot_at(PhonePage::Home, (90.0, 60.0)).is_none());
 }

@@ -160,6 +160,8 @@ pub enum Target {
     Stash(usize),
     /// O que vai para os bolsos.
     Find(Find),
+    /// Um armário ou uma gaveta do cenário, que abre e fecha.
+    Cupboard(usize),
 }
 
 pub struct Office {
@@ -185,6 +187,8 @@ pub struct Office {
     pub closed_hideouts: usize,
     /// Terceira pessoa: veja `assist.rs`.
     pub assisted: bool,
+    /// A mão indo pegar algo ou abrir uma porta: veja `reaching.rs`.
+    pub reaching: Option<Fetching>,
     /// Seconds in which he still cannot catch anybody: just after going through a door.
     pub grace: f32,
     pub life: Life,
@@ -216,6 +220,12 @@ pub struct Office {
     pub pockets: Pockets,
     /// Gavetas e armários abertos.
     pub stashes: [bool; STASHES.len()],
+    /// Os armários e as gavetas do cenário, e como está cada um.
+    pub cupboards: Vec<Cupboard>,
+    pub shuts: Vec<Shut>,
+    /// O que a mão está puxando, e o aberto diante do qual quem joga está: veja `cupboards.rs`.
+    pub pulling: Option<usize>,
+    pub peering: Option<usize>,
     /// O que a portaria já contou sobre as trancas.
     /// Há quanto tempo se segura o crachá numa porta que ele trancou.
     pub unlocking: f32,
@@ -344,6 +354,7 @@ impl Office {
             hideouts: places.map(|place| Hideout { place: *place, front: 0.0, open_left: 0.0 }).collect::<Vec<_>>(),
             closed_hideouts: plan.places.len(),
             assisted: false,
+            reaching: None,
             grace: 0.0,
             life: Life::new(LifeTuning::default()),
             grabbed_left: 0.0,
@@ -366,6 +377,10 @@ impl Office {
             pack: Pack::default(),
             pockets: Pockets::default(),
             stashes: [false; STASHES.len()],
+            cupboards: plan.cupboards.clone(),
+            shuts: Vec::new(),
+            pulling: None,
+            peering: None,
             unlocking: 0.0,
             he_locks: HE_LOCKS_DOORS,
             flight: None,
@@ -410,6 +425,7 @@ impl Office {
             heartbeat_left: 0.0,
             lamp_clock: 0.0,
         };
+        o.stock_cupboards();
         o.place_elevator();
         o.keep_one_key(seed);
         o.draw_room_doors(seed);
@@ -428,7 +444,7 @@ impl Office {
         self.running = true;
         // Só no começo da noite: quem continua um salvamento já sabe.
         if self.intro_sent == 0 {
-            self.notice("O que você ler pelo andar fica guardado no celular.")
+            self.notice("O que você ler pelo andar fica guardado na mochila [B].")
         }
     }
 
@@ -460,6 +476,7 @@ impl Office {
         self.tick_arrival();
         self.tick_later();
         self.tick_doors(delta);
+        self.tick_cupboards(delta);
         self.tick_flight(delta);
         self.tick_breakers(delta);
         self.tick_brewers(delta);

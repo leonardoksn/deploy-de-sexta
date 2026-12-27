@@ -1,6 +1,6 @@
 # Deploy de Sexta em Rust
 
-Port do jogo para Rust, com a raylib para janela, vídeo, teclado, mouse e placa de som. Partiu da versão Godot v0.4.1, mas o andar, a missão e o final já são outros, com gráficos no estilo do PlayStation 2, 30 quadros por segundo por padrão, menus que quase não usam o processador e um programa só, sem pasta de assets. A versão principal continua sendo a do Godot, na raiz do repositório; as diferenças estão no fim desta página.
+As regras do jogo, o andar, as falas e o som, usados também pela versão publicada, a do [Bevy](../bevy/README.md). Aqui há ainda um programa próprio, com a raylib para janela, vídeo, teclado, mouse e placa de som: gráficos no estilo do PlayStation 2, 30 quadros por segundo por padrão, um arquivo só, sem pasta de assets, e que roda sem placa de vídeo.
 
 ## Versões
 
@@ -136,16 +136,17 @@ xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure dan
 | Shift, dos dois lados | correr |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa (só no Bevy) | mirar: trava no Daniel se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
-| E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; passar para a próxima fala; confirmar nos menus |
+| E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: borrifar o extintor (segurando), beber o café, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
 | Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
-| Tab | tirar o celular do bolso e guardar; com ele na mão, Espaço ou o clique passa por Fazer, Msg e Pistas. O jogo continua: anda-se devagar, sem correr e sem lanterna |
+| Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
 | M | abrir e guardar a planta de papel do andar, depois de achá-la caída no corredor principal, perto do depósito; `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
-| B | abrir e fechar a mochila; o jogo continua |
+| B | abrir e fechar a mochila (o inventário); o jogo continua. Setas ou mouse escolhem, E ou Enter examina, Espaço põe na mão, R larga |
+| Setas, V, Z e X, examinando um item | girar em degraus de 5 graus (ou arrastando o mouse), virar ao contrário, aproximar e afastar (ou a roda do mouse); Esc volta |
 | 1 a 4 | pôr na mão o que está naquele espaço, ou guardar |
 | Esc | sai do painel aberto; pausa; fecha as opções |
 | WASD ou setas, com um painel aberto | escolher no painel; `E` age. O jogo continua |
@@ -179,11 +180,11 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 3. Pegar o crachá no bolso dele. O escritório começa a pegar fogo.
 4. Correr até a escada, ao lado da Recepção, e usar o crachá. É o único final.
 
-O fogo avança trecho por trecho e fecha um caminho, mas sempre deixa outro que dá tempo de percorrer. Nenhum número conta o tempo: o alarme bate cada vez mais depressa até ele chegar à saída, e nos últimos 10 s sobe de tom e a tela pisca com ele. O calor se vê no vermelho da imagem e se ouve na tosse. Ficar nele por 1,5 s é o fim, e a partida recomeça do zero. No trecho que fecha o caminho, passar de 1,2 m para dentro mata em 0,25 s: não dá para atravessar correndo. O elevador não funciona. Os números ficam em `FireTuning` (`src/rules/tuning.rs`), e `cargo test --locked fire_ -- --include-ignored --nocapture` mostra quanto tempo sobra.
+O fogo avança trecho por trecho e fecha um caminho, mas sempre deixa outro que dá tempo de percorrer. Nenhum número conta o tempo: o alarme bate cada vez mais depressa até ele chegar à saída, e nos últimos 10 s sobe de tom e a tela pisca com ele. O calor se vê no vermelho da imagem e se ouve na tosse. Ficar nele por 1,5 s é o fim: volta-se ao último salvamento da partida; sem nenhum, ao último ponto de controle ou, antes dele, ao começo. No trecho que fecha o caminho, passar de 1,2 m para dentro mata em 0,25 s: não dá para atravessar correndo. O elevador não funciona. Os números ficam em `FireTuning` (`src/rules/tuning.rs`), e `cargo test --locked fire_ -- --include-ignored --nocapture` mostra quanto tempo sobra.
 
 ## Alas e trancas
 
-O andar abre aos poucos. Nenhuma luz diz que uma porta está trancada: ao tentar, a maçaneta trava, o Leo diz por quê uma vez e a planta ganha o X. O crachá do Leo está bloqueado: apagar o ponto imprime um crachá provisório, que abre o corta-fogo do corredor principal. Derrubar a rede solta as fechaduras eletrônicas da ala norte. Duas portas são barradas e abrem só por um lado (atalhos de volta). O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. Toda porta com tranca tem uma luz: vermelha trancada, verde destrancada. Do estágio 1 em diante o Daniel tranca os corta-fogo atrás de si (segurar `E` destranca). Detalhes e planta em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
+O andar abre aos poucos. Nenhuma luz diz que uma porta está trancada: ao tentar, a maçaneta trava, o Leo diz por quê uma vez e a planta ganha o X. O crachá do Leo está bloqueado: apagar o ponto imprime um crachá provisório, que abre o corta-fogo do corredor principal. Derrubar a rede solta as fechaduras eletrônicas da ala norte. Duas portas são barradas e abrem só por um lado (atalhos de volta). O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. Do estágio 1 em diante o Daniel tranca os corta-fogo atrás de si (segurar `E` destranca). Detalhes e planta em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
 ## O Daniel por estágios
 
@@ -225,13 +226,15 @@ São quatro espaços. Lanterna, celular e o que é da missão ficam nos bolsos. 
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o Daniel ouve |
 | Caneca e grampeador | arremessar | ver abaixo |
 
+A mochila aberta é o inventário inteiro: os quatro espaços, o que há de examinável nos bolsos (chaves e crachás) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, sobre o andar escurecido, que continua: ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
+
 O que é largado fica no chão, ao alcance, e o Daniel não recolhe. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Elas destrancam quando a arma sai da caixa, para o crachá nunca ficar preso com o Daniel lá dentro. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
 
 ## Salas seguras e salvamento
 
 O depósito (sul) e a despensa (fundo), trancados à chave até ela ser achada, são salas seguras: o Daniel não entra, não vê nem ouve quem está dentro e desiste na porta, onde espera 4 segundos antes de ir embora. Em cada uma há uma impressora matricial, que salva a partida com `E`, e um baú de 8 lugares, o mesmo nas duas (`W`/`S` escolhe, `A`/`D` troca de lado, `E` passa a coisa, `B` fecha). Depois de pegar a arma não se salva mais.
 
-O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento do andar antigo é recusado com um aviso no título. O título ganha **Continuar**, e ficar sem vida volta ao último salvamento da partida. Um campo novo no estado da partida precisa ser classificado em `src/world/snapshot_tests.rs` (salvo ou não) para o teste compilar.
+O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento do andar antigo é recusado com um aviso no título. O título ganha **Continuar**, e ficar sem vida volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Um campo novo no estado da partida precisa ser classificado em `src/world/snapshot_tests.rs` (salvo ou não) para o teste compilar.
 
 ## As falas
 
@@ -282,18 +285,9 @@ O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTun
 - **Sons:** as gravações são lidas de dentro do próprio programa enquanto tocam. Eco e abafamento são calculados na hora, só para o que está soando.
 - **Memória:** as malhas saem da memória comum depois de irem para a placa, e as listas de cada quadro são reaproveitadas.
 
-## Diferenças em relação ao Godot
+## Números do Daniel e da luz
 
-- **Captura:** não há ponto de controle. Ser pego recomeça a partida do zero: missão, itens, portas, ajudas e o tempo da tela final.
-- **Missão e final:** só se sai depois de derrubar o Daniel e fugir do incêndio.
-- **Fuga:** correr não cansa. Na perseguição, o Daniel para 0,4 s antes de correr, corre a 3,8 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Nos testes, quem reage, sai da vista e se esconde escapa em cerca de metade das vezes; correr em linha reta quase nunca salva, e ficar parado ou andar dá sempre captura. O café acelera 18% por 10 s.
-- **Andar:** é outro, feito a partir de uma planta aprovada, com 26 áreas em 54 m por 73,5 m.
-- **Celular e mochila:** só existem aqui.
-- **Despistar:** arremesso, porta batida, disjuntores e qualquer mesa como esconderijo só existem aqui.
-- **Escuro:** sem a lanterna quase tudo é preto e nada responde no escuro. Com ela, o Daniel vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar; a tela não diz a distância. A bateria dura 300 s (eram 170).
-- **Som:** a caneca, o grampeador e os sons do confronto e do fogo são gerados por `sounds/generate.py`. Zumbem só as três lâmpadas mais próximas e estalam no máximo três ao mesmo tempo.
-- **Perseguição:** o Daniel passa um pouco mais perto dos móveis e alcança todo lugar onde o jogador cabe. No Godot, o fundo do nicho entre os racks dos servidores às vezes escapa.
-- **Visual:** no Alto, o jeito dos jogos do PlayStation 2; no Leve, o do primeiro PlayStation, com poucos polígonos e vértices que tremem. O do Godot é de blocos.
-- **Luz:** as contas são as de um shader próprio, parecidas com as do Godot. No Leve, só a lanterna faz sombra; no Alto, também a lâmpada mais próxima.
-- **Menus:** desenhados à mão, com três opções a mais: os quadros por segundo, os gráficos e a qualidade.
-- **Título e captura:** a imagem de fundo fica parada. No Godot as lâmpadas piscam e os balões balançam ali. Animar só o título levaria o gasto dele, sem placa de vídeo, de menos de 1% para cerca de 30% de um núcleo.
+- **Fuga:** correr não cansa. Na perseguição, o Daniel para 0,4 s antes de correr, corre a 3,8 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
+- **Lanterna:** com ela, o Daniel vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
+- **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.
+- **Sombras:** no Leve, só a lanterna faz sombra; no Alto, também a lâmpada mais próxima.

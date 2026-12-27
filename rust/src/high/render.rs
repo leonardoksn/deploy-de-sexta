@@ -130,12 +130,6 @@ impl Styled {
     pub fn enable_sheet(&self) {
         gl::enable_layers(self.sheet)
     }
-
-    /// With the program of the surfaces in use: what it draws is not in the room, but by itself.
-    pub fn stand_apart(&self) {
-        rl::set_uniform(self.pictures.size_slot, &[[1.0, 1.0, 0.0, 1.0]]);
-        rl::set_uniform(self.pictures.caster, &[[0.0; 4]])
-    }
 }
 
 /// Two faces, a little curled at the ends.

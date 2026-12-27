@@ -77,6 +77,7 @@ impl Office {
             Target::Breaker(i) => out(SECTORS[i].breaker, 0.0, 0.25),
             Target::Body => self.badge_on_body().into_iter().collect(),
             Target::Stash(i) => out(STASHES[i].stand, 0.0, 0.42),
+            Target::Cupboard(i) => vec![self.cupboards[i].before(0.2)],
             Target::Find(find) => self.find_at(find).into_iter().collect(),
         }
     }

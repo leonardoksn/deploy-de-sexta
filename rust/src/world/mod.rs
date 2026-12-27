@@ -20,11 +20,17 @@ mod closed_tests;
 mod collision;
 #[cfg(test)]
 mod collision_tests;
+mod cupboards;
+#[cfg(test)]
+mod cupboards_tests;
 mod daniel;
 mod encaixe;
 #[cfg(test)]
 mod encaixe_tests;
 mod errands;
+mod exam;
+#[cfg(test)]
+mod exam_tests;
 #[cfg(test)]
 mod escape_tests;
 mod fire;
@@ -99,6 +105,9 @@ mod plan;
 mod plan_tests;
 mod player;
 mod puzzles;
+mod reaching;
+#[cfg(test)]
+mod reaching_tests;
 #[cfg(test)]
 mod puzzles_tests;
 #[cfg(test)]
@@ -146,8 +155,10 @@ pub use collision::*;
 pub use daniel::*;
 pub use encaixe::*;
 pub use errands::*;
+pub use exam::*;
 pub use fire::*;
 pub use fixtures::*;
+pub use cupboards::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;
@@ -175,6 +186,7 @@ pub use plan::*;
 pub use player::*;
 pub use panel_hand::*;
 pub use puzzles::*;
+pub use reaching::*;
 #[cfg_attr(not(test), allow(unused_imports))]
 pub use robot::*;
 pub use search::*;

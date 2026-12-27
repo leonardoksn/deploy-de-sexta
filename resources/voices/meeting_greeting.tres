@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="VoiceLine" format=3]
-
-[ext_resource type="Script" path="res://scenes/manager/voice_line.gd" id="1_script"]
-[ext_resource type="AudioStream" path="res://assets/sounds/voice_m_espera.wav" id="2_stream"]
-
-[resource]
-script = ExtResource("1_script")
-text = "Essa reunião dava para ser um e-mail."
-stream = ExtResource("2_stream")

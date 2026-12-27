@@ -3,7 +3,7 @@
 
 Uso: python3 tools/generate_sounds.py
 A saída é determinística. Nenhum som vem de terceiros.
-Os loops levam um bloco "smpl", que o Godot detecta na importação.
+Os loops levam um bloco "smpl", com os pontos do loop.
 """
 import math
 import random
@@ -97,8 +97,8 @@ def seamless(s, seconds):
     return out
 
 
-# Falas do Gerente: vêm de tools/generate_manager_voice.sh. A síntese abaixo ainda roda
-# para gastar o mesmo rng, mas não grava por cima.
+# Falas antigas do Gerente, que o jogo não usa mais (as de hoje vêm de rust/sounds/generate_voices.py).
+# A síntese abaixo ainda roda para gastar o mesmo rng, mas não grava nada.
 MANAGER_VOICE = {"voice_" + n for n in (
     "minutinho alinhamento online achei rapidinho cade sistema despesas convocacao "
     "sei quem onde saida").split()}
@@ -291,7 +291,7 @@ def main():
         "voice_achei": ("X i _ a S E i", 118, 88, 1.0),
         "voice_rapidinho": ("E _ R a p i d i N U", 122, 94, 1.15),
         "voice_cade": ("k a d e _ v o s e", 78, 108, 0.85),
-        # Falam de um sistema sem dizer o nome: os nomes ficam só em resources/names.tres.
+        # Falam de um sistema sem dizer o nome: os nomes ficam só em rust/src/names.cfg.
         "voice_sistema": ("E _ s o p R i _ U _ s i s t e m a", 98, 76, 1.05),
         "voice_despesas": ("v i _ k i _ v o s e _ n a U _ l a n s o", 82, 104, 1.05),
         "voice_convocacao": ("X i _ m a n d e i _ u m a _ k o n v o k a s a U", 90, 72, 1.1),

@@ -18,20 +18,107 @@ fn press(o: &mut Office, c: Controls) {
     o.tick(STEP, c)
 }
 
-fn space(o: &mut Office) {
-    press(o, Controls { fire_pressed: true, ..Controls::default() })
+fn use_key(o: &mut Office) {
+    press(o, Controls { use_pressed: true, ..Controls::default() })
 }
 
+fn arrow(o: &mut Office, list_step: i32) {
+    press(o, Controls { list_step, ..Controls::default() })
+}
+
+/// A tela inicial tem os três aplicativos, e nenhum deles é o das pistas: os papéis moram no inventário.
 #[test]
-fn phone_pages_go_round_with_space() {
+fn phone_home_has_three_apps_and_the_arrows_go_round_them() {
     let mut o = with_phone();
-    let mut pages = vec![o.player.handset.page];
-    for _ in 0..PHONE_PAGES.len() {
-        space(&mut o);
-        pages.push(o.player.handset.page)
-    }
     use PhonePage::*;
-    assert!(pages == [Objectives, Messages, Clues, Objectives], "{pages:?}");
+    assert!(PHONE_PAGES.map(|(page, _)| page) == [Objectives, Messages, Lamp]);
+    assert!(o.player.handset.page == Home && o.player.handset.chosen() == Some(PhoneSpot::App(0)));
+    let mut chosen = Vec::new();
+    for _ in 0..PHONE_PAGES.len() {
+        arrow(&mut o, 1);
+        chosen.push(o.player.handset.chosen())
+    }
+    assert!(chosen == [Some(PhoneSpot::App(1)), Some(PhoneSpot::App(2)), Some(PhoneSpot::App(0))], "{chosen:?}");
+    arrow(&mut o, -1);
+    assert!(o.player.handset.chosen() == Some(PhoneSpot::App(2)));
+}
+
+/// Cada ícone abre o aplicativo dele, e o Voltar devolve à tela inicial com o mesmo ícone escolhido.
+#[test]
+fn phone_e_opens_the_chosen_app_and_back_returns_to_its_icon() {
+    for (app, (page, _)) in PHONE_PAGES.into_iter().enumerate() {
+        let mut o = with_phone();
+        for _ in 0..app {
+            arrow(&mut o, 1)
+        }
+        use_key(&mut o);
+        assert!(o.player.handset.page == page, "{page:?}");
+        // Na lanterna o primeiro escolhido é o botão dela; nas listas, só há o Voltar.
+        if page == PhonePage::Lamp {
+            assert!(o.player.handset.chosen() == Some(PhoneSpot::Lamp));
+            arrow(&mut o, 1)
+        }
+        assert!(o.player.handset.chosen() == Some(PhoneSpot::Back));
+        use_key(&mut o);
+        let hand = o.player.handset;
+        assert!(hand.page == PhonePage::Home && hand.chosen() == Some(PhoneSpot::App(app)) && hand.is_out);
+    }
+}
+
+/// O `E` é da tela: com o aparelho diante dos olhos, não abre porta nem pega nada, e o aviso de `E` some.
+#[test]
+fn phone_out_keeps_the_use_key_for_itself() {
+    let mut o = night();
+    let task = Errand::Task(Job::Network);
+    o.player.at = task.stand(&o);
+    for _ in 0..3 {
+        let aim = Bot::look_at(&o, task.aim(&o));
+        press(&mut o, aim)
+    }
+    assert!(o.target() == Some(Target::Task(Job::Network)) && o.prompt().contains("[E]"), "{}", o.prompt());
+    o.player.handset = Handset::held(1.0);
+    assert!(o.prompt().is_empty());
+    use_key(&mut o);
+    assert!(o.panel.is_none() && o.player.handset.page == PhonePage::Objectives && o.player.handset.is_out);
+    // Guardado, o `E` volta a ser do andar.
+    press(&mut o, Controls { phone_pressed: true, ..Controls::default() });
+    stay(&mut o, 1.0);
+    use_key(&mut o);
+    assert!(o.panel == Some(Panel::Job(Job::Network)));
+}
+
+/// O botão da lanterna faz o mesmo que a tecla dela: guarda o aparelho, e a luz acende com a mão livre.
+#[test]
+fn phone_lamp_button_lights_the_flashlight_like_its_key() {
+    let mut o = with_phone();
+    o.press_phone(PhoneSpot::App(2));
+    assert!(o.player.handset.page == PhonePage::Lamp && !o.player.battery.is_on);
+    use_key(&mut o);
+    assert!(!o.player.handset.is_out && o.player.handset.relight);
+    stay(&mut o, 1.0);
+    assert!(!o.player.handset.is_in_hand() && o.player.battery.is_on);
+    // Com ela acesa ao tirar o aparelho, o botão a deixa apagada para quando ele for guardado.
+    press(&mut o, Controls { phone_pressed: true, ..Controls::default() });
+    assert!(o.player.handset.relight && !o.player.battery.is_on);
+    o.press_phone(PhoneSpot::App(2));
+    use_key(&mut o);
+    assert!(o.player.handset.is_out && !o.player.handset.relight);
+    press(&mut o, Controls { phone_pressed: true, ..Controls::default() });
+    stay(&mut o, 1.0);
+    assert!(!o.player.handset.is_in_hand() && !o.player.battery.is_on);
+}
+
+/// Com mensagem por ler, o aparelho já sai do bolso com o ícone delas escolhido.
+#[test]
+fn phone_comes_out_on_the_home_screen_with_the_new_message_chosen() {
+    let mut o = night();
+    o.player.handset.page = PhonePage::Objectives;
+    o.take_phone_out();
+    assert!(o.player.handset.page == PhonePage::Home && o.player.handset.chosen() == Some(PhoneSpot::App(0)));
+    o.put_phone_away();
+    o.send("Portaria", "Primeira");
+    o.take_phone_out();
+    assert!(o.player.handset.chosen() == Some(PhoneSpot::App(1)));
 }
 
 #[test]
@@ -45,11 +132,14 @@ fn phone_counts_the_unread_messages_until_their_page_is_seen() {
     o.send("Diretoria", "Segunda");
     stay(&mut o, 20.0);
     assert!(o.unread_messages() == 2, "{}", o.unread_messages());
-    space(&mut o);
+    arrow(&mut o, 1);
+    use_key(&mut o);
     assert!(o.player.handset.page == PhonePage::Messages && o.unread_messages() == 0);
-    // A mais nova primeiro, as duas marcadas como novas desta vez.
+    // A mais nova primeiro, as duas marcadas como novas desta vez, cada uma com a hora em que chegou.
     let entries = o.page_entries(PhonePage::Messages);
-    assert!(entries[0].heading == "* Diretoria" && entries[1].heading == "* Portaria");
+    assert!(entries[0].heading == "Diretoria" && entries[1].heading == "Portaria");
+    assert!(entries[..2].iter().all(|e| e.tone == Tone::Gold && e.hour.starts_with("18:")));
+    assert!(entries[2..].iter().all(|e| e.tone == Tone::Plain));
 }
 
 #[test]
@@ -64,8 +154,14 @@ fn phone_lists_scroll_one_entry_at_a_time_and_stop_at_the_ends() {
         step(&mut o, 1);
     }
     assert!(o.player.handset.scroll == last);
-    space(&mut o);
-    assert!(o.player.handset.scroll == 0);
+    // As setas da tela, que são do mouse, fazem o mesmo.
+    o.press_phone(PhoneSpot::Up);
+    assert!(o.player.handset.scroll == last - 1);
+    o.press_phone(PhoneSpot::Down);
+    o.press_phone(PhoneSpot::Down);
+    assert!(o.player.handset.scroll == last);
+    use_key(&mut o);
+    assert!(o.player.handset.page == PhonePage::Home && o.player.handset.scroll == 0);
 }
 
 #[test]
@@ -78,31 +174,9 @@ fn phone_objectives_say_what_is_left_in_plain_words() {
     assert!(o.page_entries(PhonePage::Objectives).iter().any(|e| e.tone == Tone::Done));
 }
 
-fn clue_page(o: &Office) -> Vec<Entry> {
-    o.page_entries(PhonePage::Clues)
-}
-
 fn read_everything(o: &mut Office) {
     for clue in CLUES {
         o.puzzles.read_clue(clue);
-    }
-}
-
-/// Guarda o que se leu com as palavras do objeto, e só o que se leu.
-#[test]
-fn phone_clues_keep_only_what_was_read_in_the_words_of_the_object() {
-    let mut o = night();
-    assert_eq!(clue_page(&o)[0].heading, "Nada ainda");
-    o.open_panel(Job::Mail);
-    o.close_panel();
-    assert_eq!(clue_page(&o)[0].heading, "Nada ainda", "o painel não põe pista no celular");
-    o.puzzles.read_clue(Clue::PostIt);
-    o.puzzles.read_clue(Clue::Menu);
-    let page = clue_page(&o);
-    assert_eq!(page.len(), 2);
-    for (entry, clue) in page.iter().zip([Clue::PostIt, Clue::Menu]) {
-        let (name, lines) = clue_text(clue, &o.puzzles.solutions);
-        assert!(entry.heading == name && entry.text == lines.join("\n"));
     }
 }
 
@@ -118,7 +192,7 @@ fn phone_never_puts_an_answer_together() {
         let cables: String = CABLE_NAMES.iter().zip(s.cables).map(|(name, port)| format!("{name}{}", port + 1)).collect();
         let answers = [digits(&s.terminal, 0), digits(&s.breakers, 1), cables];
         let mut entries: Vec<Entry> =
-            [PhonePage::Objectives, PhonePage::Messages, PhonePage::Clues].into_iter().flat_map(|p| o.page_entries(p)).collect();
+            [PhonePage::Objectives, PhonePage::Messages].into_iter().flat_map(|p| o.page_entries(p)).collect();
         entries.extend(JOBS.iter().filter_map(|job| o.clue_card(*job)));
         for e in entries {
             let bare: String = format!("{}{}", e.heading, e.text).to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
@@ -140,7 +214,7 @@ fn phone_tells_no_place_before_anything_is_read() {
         o.open_panel(job);
         o.close_panel();
     }
-    let pages = [PhonePage::Objectives, PhonePage::Messages, PhonePage::Clues];
+    let pages = [PhonePage::Objectives, PhonePage::Messages];
     let all: Vec<Entry> = pages.into_iter().flat_map(|p| o.page_entries(p)).collect();
     assert!(all.iter().any(|e| e.text == "Achar um jeito de abrir o depósito."));
     for e in &all {
@@ -152,33 +226,13 @@ fn phone_tells_no_place_before_anything_is_read() {
 }
 
 #[test]
-fn phone_taken_out_before_a_panel_opens_on_its_clue() {
-    let mut o = night();
-    read_everything(&mut o);
-    for job in JOBS {
-        o.player.at = Errand::Task(job).stand(&o);
-        o.player.handset = Handset::default();
-        o.take_phone_out();
-        let hand = o.player.handset;
-        assert!(hand.page == PhonePage::Clues, "{job:?}");
-        assert!(clue_page(&o)[hand.scroll].job == Some(job), "{job:?}");
-    }
-    // Longe de qualquer painel, fica na página em que estava.
-    o.player.at = v3(-4.0, 0.0, -30.0);
-    o.player.handset = Handset::default();
-    o.take_phone_out();
-    assert!(o.player.handset.page == PhonePage::Objectives);
-}
-
-#[test]
-fn phone_tab_with_the_panel_open_goes_to_the_clue_of_that_panel() {
+fn phone_tab_with_the_panel_open_closes_it_and_shows_the_home_screen() {
     let mut o = night();
     read_everything(&mut o);
     o.player.at = Errand::Task(Job::Network).stand(&o);
     o.open_panel(Job::Network);
     press(&mut o, Controls { phone_pressed: true, ..Controls::default() });
-    assert!(o.panel.is_none() && o.player.handset.page == PhonePage::Clues);
-    assert!(clue_page(&o)[o.player.handset.scroll].job == Some(Job::Network));
+    assert!(o.panel.is_none() && o.player.handset.is_out && o.player.handset.page == PhonePage::Home);
 }
 
 #[test]
@@ -191,6 +245,6 @@ fn phone_panel_has_its_clue_beside_it_once_read() {
     assert!(o.clue_card(Job::Network).is_none());
     read_everything(&mut o);
     for job in JOBS {
-        assert!(o.clue_card(job).is_some_and(|e| e.job == Some(job)), "{job:?}");
+        assert!(o.clue_card(job).is_some_and(|e| e.job == Some(job) && !e.text.is_empty()), "{job:?}");
     }
 }

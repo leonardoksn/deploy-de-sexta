@@ -86,9 +86,13 @@ impl Office {
             .filter(|clue| !self.puzzles.has_read(*clue))
             .map(|clue| {
                 // O que está trancado no armário pisca por fora: há algo ali dentro.
-                let at = match self.is_clue_out(clue) {
-                    true => self.glint_of(self.clue_place(clue)),
-                    false => STASHES[ST_HR].stand.point(v3(0.12, 1.15, 0.38)),
+                let at = match (self.is_clue_out(clue), self.clue_cupboard(clue)) {
+                    (true, _) => self.glint_of(self.clue_place(clue)),
+                    (false, Some(i)) => {
+                        let b = self.cupboards[i].front();
+                        b.lo.add(b.hi).scale(0.5)
+                    }
+                    (false, None) => STASHES[ST_HR].stand.point(v3(0.12, 1.15, 0.38)),
                 };
                 (at, Some(clue))
             })

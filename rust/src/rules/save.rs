@@ -272,6 +272,9 @@ saved_fields! {
     /// As que ela mostra com a seta.
     doors_crossed: Vec<bool> = Vec::new(),
     stashes: [bool; 3] = [false; 3],
+    /// Os armários e as gavetas do cenário: abertos agora, e os que já foram abertos alguma vez.
+    cupboards_open: Vec<bool> = Vec::new(),
+    cupboards_opened: Vec<bool> = Vec::new(),
     pickups_taken: Vec<bool> = Vec::new(),
     loose: Vec<SavedLoose> = Vec::new(),
     pack: [Option<Carried>; PACK_SLOTS] = [None; PACK_SLOTS],

@@ -66,13 +66,17 @@ impl Office {
         self.sting(S_FLASHLIGHT, -12.0)
     }
 
-    /// Ler é guardar: daí em diante está no celular. Na primeira vez ele comenta.
+    /// Ler é guardar: daí em diante está no inventário. Na primeira vez ele comenta, e o que estiver escrito atrás
+    /// fica por virar.
     pub fn read_clue(&mut self, clue: Clue) {
         if !self.puzzles.has_read(clue) {
             self.puzzles.read_clue(clue);
+            self.pack.unturned[clue as usize] = clue_back_from(clue) != usize::MAX;
             self.chat(Speaker::Leo, LEO_READS, clue as usize)
         }
         self.panel = Some(Panel::Clue(clue));
+        self.pack.exam = Some(Exam::of(Kept::Paper(clue), true));
+        self.pack.pointer = None;
         self.drop_act();
         self.sting(S_PICKUP, -6.0)
     }
@@ -86,8 +90,11 @@ impl Office {
     }
 
     pub fn close_panel(&mut self) {
-        if self.panel.take().is_some() {
+        if let Some(panel) = self.panel.take() {
             self.puzzles.holding = None;
+            if matches!(panel, Panel::Clue(_)) {
+                self.pack.exam = None
+            }
         }
     }
 
@@ -121,8 +128,13 @@ impl Office {
             return c;
         }
         match panel {
-            Panel::Clue(_) if c.use_pressed => self.close_panel(),
-            Panel::Clue(_) => {}
+            // O papel recém-pego se examina como qualquer item: gira, vira e chega perto.
+            Panel::Clue(_) => {
+                let touch = std::mem::take(&mut self.pack.touch);
+                if self.turn_exam(delta, c, touch) {
+                    self.close_panel()
+                }
+            }
             // A lista do que falta: `E` fecha e vai procurar; uma seta mostra o painel.
             Panel::Job(_) if self.briefing => {
                 if c.use_pressed {

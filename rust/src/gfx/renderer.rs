@@ -77,6 +77,9 @@ struct Movers {
     fallen_plan: GpuMesh,
     drawer: GpuMesh,
     stash_door: GpuMesh,
+    small_drawer: GpuMesh,
+    cupboard_leaf: GpuMesh,
+    kept_sheet: GpuMesh,
     /// In the order of `THINGS`.
     things: [GpuMesh; THINGS.len()],
     fist: GpuMesh,
@@ -123,8 +126,8 @@ fn sharpness(is_high: bool, frame: Frame) -> i32 {
     if is_high { (frame.scale as i32).clamp(2, 6) } else { 1 }
 }
 
-/// The finished picture, the screen of the phone and the things of the open backpack.
-fn canvas(frame: Frame, scale: i32) -> (RenderTexture, RenderTexture, [RenderTexture; PACK_SLOTS]) {
+/// The finished picture and the screen of the phone.
+fn canvas(frame: Frame, scale: i32) -> (RenderTexture, RenderTexture) {
     rl::owned_by(Owner::Canvas, || {
         let sized = |width: i32, height: i32| {
             let picture = rl::render_texture(width, height);
@@ -132,12 +135,9 @@ fn canvas(frame: Frame, scale: i32) -> (RenderTexture, RenderTexture, [RenderTex
             crate::high::gl::filter(picture.texture.id, scale > 1);
             picture
         };
-        // The things are drawn twice as large, for their edges to be smooth.
-        let side = THING_PIXELS * if scale > 1 { scale * 2 } else { 1 };
         (
             sized(frame.width as i32 * scale, frame.height as i32 * scale),
             sized((PHONE_SHOWN.0 * scale as f32) as i32, (PHONE_SHOWN.1 * scale as f32) as i32),
-            [(); PACK_SLOTS].map(|_| sized(side, side)),
         )
     })
 }
@@ -162,8 +162,6 @@ pub struct Renderer {
     pub screen: RenderTexture,
     /// What the phone in the hand shows.
     pub phone: RenderTexture,
-    /// The things in the open backpack.
-    pub things: [RenderTexture; PACK_SLOTS],
     chunks: Vec<GpuChunk>,
     /// Each kind of furniture, with less and less detail.
     models: Vec<[GpuMesh; 4]>,
@@ -275,6 +273,9 @@ fn build_movers(detail: u8) -> Movers {
         fallen_plan: made(&|m| m.fallen_plan()),
         drawer: made(&|m| m.drawer_front()),
         stash_door: made(&|m| m.stash_door()),
+        small_drawer: made(&|m| m.small_drawer()),
+        cupboard_leaf: made(&|m| m.cupboard_leaf()),
+        kept_sheet: made(&|m| m.face_with(placed(Vec3::ZERO, v3(-90.0, 0.0, 0.0)), 0.21, 0.297, SHEET)),
         things: THINGS.map(|thing| made(&|m| m.thing_of(thing))),
         fist: made(&Mesh::hand_that_holds),
         puff: made(&Mesh::puff),
@@ -434,7 +435,7 @@ impl Renderer {
         // All of that went to the video memory: gives back what it took to build.
         rl::return_memory();
         let scale = sharpness(is_high, frame);
-        let (screen, phone, things) = canvas(frame, scale);
+        let (screen, phone) = canvas(frame, scale);
         Some(Renderer {
             surface,
             slots,
@@ -443,7 +444,6 @@ impl Renderer {
             scale,
             screen,
             phone,
-            things,
             chunks,
             models,
             pieces,
@@ -480,7 +480,7 @@ impl Renderer {
         let (style, frame) = (Style::of(quality), self.frame);
         // The pictures of the room are as fine as the quality.
         rl::release(Owner::Canvas);
-        (self.screen, self.phone, self.things) = canvas(frame, self.scale);
+        (self.screen, self.phone) = canvas(frame, self.scale);
         rl::release(Owner::Quality);
         let made = rl::owned_by(Owner::Quality, || {
             let (surface, slots) = surface_program(Some(style))?;
@@ -503,7 +503,7 @@ impl Renderer {
         }
         self.scale = scale;
         rl::release(Owner::Canvas);
-        (self.screen, self.phone, self.things) = canvas(frame, scale);
+        (self.screen, self.phone) = canvas(frame, scale);
         if let Some(light) = &mut self.light {
             light.scene = coarse_scene(frame)
         }
@@ -864,6 +864,9 @@ impl Renderer {
                 LockPart::Card => m.badge,
                 LockPart::Key => m.things[Thing::Key as usize],
                 LockPart::Plan => m.fallen_plan,
+                LockPart::SmallDrawer => m.small_drawer,
+                LockPart::CupboardLeaf => m.cupboard_leaf,
+                LockPart::Sheet => m.kept_sheet,
                 LockPart::Lever => m.breaker_lever,
                 LockPart::Handle => m.door_handle,
                 LockPart::Mug => m.things[Thing::Coffee as usize],
@@ -979,58 +982,6 @@ impl Renderer {
         self.mover(self.movers.things[thing as usize], at.mul(grip_of(thing)), glow);
         let torch = camera.eye.add(right.scale(0.18)).sub(up.scale(0.16));
         rl::set_uniform(self.slots.torch_at, &[[torch.x, torch.y, torch.z, camera.torch]]);
-    }
-
-    /// Each thing of the open backpack, turning in front of a lamp of its own.
-    pub fn paint_things(&mut self, o: &Office) {
-        for (slot, carried) in o.pack.slots.iter().enumerate() {
-            let Some(carried) = carried else { continue };
-            self.sent = vec![usize::MAX];
-            let (middle, away) = match carried.thing {
-                Thing::Extinguisher => (0.25, 0.95),
-                Thing::Stapler => (0.04, 0.36),
-                Thing::Fuse => (0.05, 0.2),
-                Thing::Key => (0.0, 0.27),
-                Thing::Crowbar => (0.03, 0.9),
-                Thing::Mug | Thing::Coffee => (0.06, 0.29),
-            };
-            rl::begin_texture(self.things[slot]);
-            rl::clear(Color { r: 0, g: 0, b: 0, a: 0 });
-            rl::flush();
-            rl::enable_depth_test();
-            rl::disable_blend();
-            rl::enable_program(self.surface);
-            let ahead = v3(0.0, -0.38, -0.925).normalize_or_zero();
-            let eye = v3(0.0, middle, 0.0).sub(ahead.scale(away));
-            let view = Mat4::perspective(radians(38.0), 1.0, 0.03, 5.0).mul(Mat4::look_to(eye, ahead, Vec3::Y));
-            rl::set_uniform(self.slots.grid, &[[BLOCK.0 * 0.5, BLOCK.1 * 0.5]]);
-            rl::set_uniform(self.slots.view, &view.0);
-            rl::set_uniform(self.slots.smoke, &[[0.0]]);
-            rl::set_uniform(self.slots.lit, &[[0.0]]);
-            rl::set_uniform(self.slots.eye, &[[eye.x, eye.y, eye.z]]);
-            rl::set_uniform(self.slots.torch_at, &[[0.0; 4]]);
-            rl::set_uniform(self.slots.him, &[[0.0; 4]]);
-            rl::set_uniform(self.slots.light_count, &[[2.0]]);
-            rl::set_uniform(self.slots.light_at, &[[0.5, 0.9, 0.8, 4.0], [-0.8, 0.3, 0.4, 4.0]]);
-            // Nothing after this one brings out the light of the high graphics.
-            let strong = if self.is_high() { 1.7 } else { 1.0 };
-            let colors = [[1.5, 1.4, 1.25, 1.0], [0.35, 0.45, 0.6, 1.0]];
-            rl::set_uniform(self.slots.light_color, &colors.map(|[r, g, b, decay]| [r * strong, g * strong, b * strong, decay]));
-            if let Some(styled) = &self.styled {
-                styled.stand_apart()
-            }
-            rl::texture_slot(1);
-            rl::enable_texture(self.shadow.depth);
-            rl::texture_slot(0);
-            self.enable_sheet();
-            // The key lies down: it is shown standing.
-            let lean = if matches!(carried.thing, Thing::Key | Thing::Crowbar) { 60.0 } else { 0.0 };
-            let turn = placed_yaw(NO_TURN, o.elapsed * 50.0 + slot as f32 * 70.0).mul(placed(NO_TURN, v3(lean, 0.0, 0.0)));
-            self.mover(self.movers.things[carried.thing as usize], turn, 1.0);
-            self.leave_surfaces();
-            rl::enable_blend();
-            rl::end_texture();
-        }
     }
 
     /// The hand and the phone, lit by its own screen.

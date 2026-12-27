@@ -423,7 +423,7 @@ impl Office {
         // Ao abrir, ela ainda está baixa nos primeiros graus.
         let door = &self.doors[i];
         let opening = if door.is_open && door.angle != 0.0 { (1.0 - door.angle.abs() / 40.0).max(0.0) } else { 0.0 };
-        38.0 * turned.max(opening)
+        38.0 * turned.max(opening).max(self.handle_pressed(i))
     }
 }
 

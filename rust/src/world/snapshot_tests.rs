@@ -48,6 +48,12 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         later,
         pockets,
         stashes,
+        // Never saved: the furniture of the plan.
+        cupboards: _,
+        // Never saved: a gesture, and where the player stands.
+        pulling: _,
+        peering: _,
+        shuts,
         // Never saved: built from the plan, the same every time.
         tuning: _,
         grid: _,
@@ -91,6 +97,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         breaths: _,
         // Never saved: options of who plays, and dice.
         assisted: _,
+        // Never saved: a gesture of some tenths of a second.
+        reaching: _,
         crouch_toggle: _,
         with_daniel: _,
         rng: _,
@@ -138,6 +146,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, doors);
     let Pockets { finds } = pockets;
     saved!(all, finds, stashes);
+    let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
+    saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
     saved!(all, quarters);
     let Brewers { progress, rest_left, .. } = brewers;
@@ -162,6 +172,13 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         foam: _,
         told: _,
         told_left: _,
+        // O inventário aberto e o item diante dos olhos são do momento; o que se carrega conta como já virado.
+        row: _,
+        column: _,
+        pointer: _,
+        exam: _,
+        touch: _,
+        unturned: _,
     } = pack;
     saved!(all, carried(slots), hand);
     let Chest { slots, is_open: _, on_chest: _, cursor: _, held_ahead: _ } = chest;
@@ -232,6 +249,10 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.stashes = [true, false, true];
+    // Uma gaveta aberta, e uma que já foi aberta e fechada.
+    o.finish_cupboard(3);
+    o.finish_cupboard(5);
+    o.finish_cupboard(5);
     o.life.hurt(2);
     o.brewers.progress = [0.5, 0.25];
     o.brewers.rest_left = [0.0, 90.0];

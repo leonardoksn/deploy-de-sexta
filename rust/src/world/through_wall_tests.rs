@@ -260,7 +260,8 @@ fn every_thing_to_pick_up_answers_to_the_key_in_both_cameras_from_where_one_can_
             }
         }
         o.loose.clear();
-        for item in pickups {
+        // As pilhas das gavetas têm o teste delas, em `cupboards_tests.rs`.
+        for item in pickups.into_iter().filter(|item| !item.taken) {
             let at = item.spot.at;
             o.pickups = vec![item];
             seen += 1;

@@ -1,15 +1,11 @@
-//! A leitura de perto dos objetos do andar: cada um com a sua cara, pintado na memória com as palavras de
-//! `clue_text` e mandado à placa de vídeo como uma figura só. O desenho não depende de nada baixado.
+//! A pintura dos objetos que se leem: cada um com a sua cara, frente e verso, pintado na memória com as palavras
+//! de `clue_text`. Quem os mostra, girando, é `exam_screen.rs`. O desenho não depende de nada baixado.
 
-use super::interface::{Anchor, Interface, SUBTITLE_WIDTH, ink};
-use super::coarse::figure;
 use super::pen::{Face, Leaf, Letters, Tint, shake, tint};
-use super::rl::{self, Owner, Rect, Texture};
 use crate::prelude::*;
 
-/// O tamanho em que se pinta, e onde a figura cai no miolo de 320 por 240.
+/// O tamanho em que se pinta cada face.
 const CANVAS: (f32, f32) = (928.0, 720.0);
-const PLACE: Rect = Rect { x: 51.0, y: 4.0, width: 218.0, height: 169.0 };
 
 const BLACK: Tint = tint(0x24211f, 1.0);
 const FADED: Tint = tint(0x4a4640, 0.9);
@@ -18,25 +14,47 @@ const RED: Tint = tint(0xa81d18, 1.0);
 const CABLE_INKS: [Tint; CABLES] =
     [tint(0xb32018, 1.0), tint(0xd9a516, 1.0), tint(0x2450b8, 1.0), tint(0xf2f0e8, 1.0)];
 
-/// A figura já na placa, e do que ela é.
-#[derive(Default)]
-pub struct ClueSheet {
-    letters: Option<Letters>,
-    shown: Option<(Clue, Solutions, Texture)>,
-}
-
 /// O que se pinta, com a letra e o dado que faz tremer.
-struct Easel<'a> {
-    leaf: Leaf,
+pub(super) struct Easel<'a> {
+    pub(super) leaf: Leaf,
     letters: &'a Letters,
     dice: Rng,
     /// Letras que não couberam na largura dada, ou que as fontes não têm: só os testes olham.
-    faults: Vec<String>,
+    pub(super) faults: Vec<String>,
     /// Só pinta onde já há papel: brilho, dobra e gordura.
     masked: bool,
 }
 
-impl Easel<'_> {
+impl<'a> Easel<'a> {
+    /// Uma folha em branco, deste tamanho.
+    pub(super) fn on(letters: &'a Letters, (width, height): (usize, usize), seed: u64) -> Easel<'a> {
+        Easel { leaf: Leaf::new(width, height), letters, dice: Rng::seeded(seed), faults: Vec::new(), masked: false }
+    }
+
+    /// A mesma silhueta vista por trás, toda de uma cor: o verso de uma folha.
+    pub(super) fn behind(&mut self, front: &Leaf, paper: Tint) {
+        let width = front.width;
+        for (i, p) in self.leaf.pixels.iter_mut().enumerate() {
+            let across = width - 1 - i % width;
+            if front.pixels[i - i % width + across][3] > 0.5 {
+                *p = paper
+            }
+        }
+    }
+
+    /// Recorta: o que estava ali deixa de ser papel.
+    fn cut(&mut self, (x, y): (f32, f32), side: f32) {
+        let width = self.leaf.width;
+        for row in (y - side).max(0.0) as usize..((y + side).max(0.0) as usize).min(self.leaf.height) {
+            for column in (x - side).max(0.0) as usize..((x + side).max(0.0) as usize).min(width) {
+                // Um losango.
+                if (column as f32 + 0.5 - x).abs() + (row as f32 + 0.5 - y).abs() < side {
+                    self.leaf.pixels[row * width + column] = [0.0; 4]
+                }
+            }
+        }
+    }
+
     fn blend(&mut self, i: usize, color: Tint, cover: f32) {
         let part = color[3] * cover;
         let under = self.leaf.pixels[i];
@@ -51,7 +69,7 @@ impl Easel<'_> {
     }
 
     /// Um retângulo girado, com os cantos arredondados. `(x, y)` é o meio dele.
-    fn slab(&mut self, (x, y): (f32, f32), (w, h): (f32, f32), round: f32, turn: f32, color: Tint) {
+    pub(super) fn slab(&mut self, (x, y): (f32, f32), (w, h): (f32, f32), round: f32, turn: f32, color: Tint) {
         let (sin, cos) = turn.to_radians().sin_cos();
         let reach = w.hypot(h) * 0.5 + 1.0;
         let (width, height) = (self.leaf.width, self.leaf.height);
@@ -69,27 +87,27 @@ impl Easel<'_> {
     }
 
     /// O mesmo, pelo canto de cima e da esquerda, reto.
-    fn fill(&mut self, x: f32, y: f32, w: f32, h: f32, color: Tint) {
+    pub(super) fn fill(&mut self, x: f32, y: f32, w: f32, h: f32, color: Tint) {
         self.slab((x + w * 0.5, y + h * 0.5), (w, h), 0.0, 0.0, color)
     }
 
-    fn disc(&mut self, at: (f32, f32), radius: f32, color: Tint) {
+    pub(super) fn disc(&mut self, at: (f32, f32), radius: f32, color: Tint) {
         self.slab(at, (radius * 2.0, radius * 2.0), radius, 0.0, color)
     }
 
-    fn stroke(&mut self, points: &[(f32, f32)], width: f32, color: Tint, wob: f32) {
+    pub(super) fn stroke(&mut self, points: &[(f32, f32)], width: f32, color: Tint, wob: f32) {
         self.leaf.stroke(&mut self.dice, points, width, color, wob)
     }
 
     /// O mesmo, só sobre o papel.
-    fn glaze(&mut self, at: (f32, f32), size: (f32, f32), round: f32, turn: f32, color: Tint) {
+    pub(super) fn glaze(&mut self, at: (f32, f32), size: (f32, f32), round: f32, turn: f32, color: Tint) {
         self.masked = true;
         self.slab(at, size, round, turn, color);
         self.masked = false
     }
 
     /// Uma mancha que some aos poucos.
-    fn stain(&mut self, (x, y): (f32, f32), radius: f32, color: Tint) {
+    pub(super) fn stain(&mut self, (x, y): (f32, f32), radius: f32, color: Tint) {
         for i in 0..12 {
             let r = radius * (1.0 - i as f32 / 13.0);
             let at = (x + shake(&mut self.dice, radius * 0.07), y + shake(&mut self.dice, radius * 0.07));
@@ -98,7 +116,7 @@ impl Easel<'_> {
     }
 
     /// Uma foto ruim: pontos grandes, poucas cores e o grão do filme, como as figuras do resto do jogo.
-    fn low_res(&mut self, (x, y): (usize, usize), (w, h): (usize, usize), cell: usize) {
+    pub(super) fn low_res(&mut self, (x, y): (usize, usize), (w, h): (usize, usize), cell: usize) {
         let width = self.leaf.width;
         for top in (y..y + h).step_by(cell) {
             for left in (x..x + w).step_by(cell) {
@@ -120,7 +138,7 @@ impl Easel<'_> {
     }
 
     /// Uma moldura de linhas retas.
-    fn frame(&mut self, x: f32, y: f32, w: f32, h: f32, thick: f32, color: Tint) {
+    pub(super) fn frame(&mut self, x: f32, y: f32, w: f32, h: f32, thick: f32, color: Tint) {
         self.fill(x, y, w, thick, color);
         self.fill(x, y + h - thick, w, thick, color);
         self.fill(x, y, thick, h, color);
@@ -150,7 +168,7 @@ impl Easel<'_> {
     /// Escreve a partir da esquerda, em quantas linhas precisar, e devolve onde vem a próxima. `y` é o meio da
     /// primeira.
     #[allow(clippy::too_many_arguments)]
-    fn write(&mut self, face: Face, text: &str, (x, y): (f32, f32), limit: f32, size: f32, step: f32, color: Tint) -> f32 {
+    pub(super) fn write(&mut self, face: Face, text: &str, (x, y): (f32, f32), limit: f32, size: f32, step: f32, color: Tint) -> f32 {
         let mut y = y;
         for line in self.wrap(face, text, size, limit) {
             let wide = self.letters.width_of(face, &line, size);
@@ -171,13 +189,13 @@ impl Easel<'_> {
     }
 
     /// Uma linha só, pelo meio.
-    fn center(&mut self, face: Face, text: &str, (x, y): (f32, f32), limit: f32, size: f32, color: Tint) {
+    pub(super) fn center(&mut self, face: Face, text: &str, (x, y): (f32, f32), limit: f32, size: f32, color: Tint) {
         let wide = self.letters.width_of(face, text, size);
         self.write(face, text, (x - wide * 0.5, y), limit, size, 0.0, color);
     }
 
     /// Papel de verdade: manchas largas, vincos e grão, só onde há papel.
-    fn age(&mut self, strong: f32) {
+    pub(super) fn age(&mut self, strong: f32) {
         let (width, height) = (self.leaf.width, self.leaf.height);
         let stains: Vec<(f32, f32, f32, bool)> = (0..46)
             .map(|i| {
@@ -239,7 +257,7 @@ impl Easel<'_> {
     }
 
     /// Fita adesiva, sempre um pouco amarela.
-    fn tape(&mut self, at: (f32, f32), size: (f32, f32), turn: f32) {
+    pub(super) fn tape(&mut self, at: (f32, f32), size: (f32, f32), turn: f32) {
         self.slab(at, size, 0.0, turn, tint(0xd9c98e, 0.62))
     }
 
@@ -267,42 +285,37 @@ impl Easel<'_> {
                 self.age(1.2)
             }
             Clue::Card => {
-                // Aberto: a capa por dentro, com os desenhos, e o lado em que todos escreveram.
-                self.slab((246.0, 360.0), (420.0, 620.0), 6.0, -1.2, tint(0xb8505c, 1.0));
-                self.fill(455.0, 52.0, 14.0, 616.0, tint(0x3a1a1c, 0.5));
+                // Fechado: a capa impressa, com os desenhos. O que escreveram está do outro lado.
+                self.slab((464.0, 360.0), (420.0, 620.0), 6.0, 0.0, tint(0xb8505c, 1.0));
                 for (x, y, r, color) in [
-                    (130.0, 190.0, 58.0, 0xd8a33a),
-                    (244.0, 140.0, 66.0, 0x3f7f8a),
-                    (356.0, 206.0, 56.0, 0xcfc6a8),
+                    (348.0, 190.0, 58.0, 0xd8a33a),
+                    (462.0, 140.0, 66.0, 0x3f7f8a),
+                    (574.0, 206.0, 56.0, 0xcfc6a8),
                 ] {
                     let string: Vec<(f32, f32)> = (0..=12)
                         .map(|i| {
                             let t = i as f32 / 12.0;
-                            (x + (244.0 - x) * t * t, y + r + (424.0 - y - r) * t)
+                            (x + (462.0 - x) * t * t, y + r + (414.0 - y - r) * t)
                         })
                         .collect();
                     self.stroke(&string, 3.0, tint(0x3a1a1c, 0.9), 1.0);
                     self.disc((x, y), r, tint(color, 1.0));
                     self.disc((x - r * 0.3, y - r * 0.35), r * 0.2, tint(0xffffff, 0.35))
                 }
-                for (y, w, color) in [(574.0, 250.0, 0xe6d3a0), (508.0, 190.0, 0x6a3420), (448.0, 130.0, 0xe6d3a0)] {
-                    self.slab((246.0, y), (w, 62.0), 8.0, 0.0, tint(color, 1.0));
+                for (y, w, color) in [(554.0, 250.0, 0xe6d3a0), (488.0, 190.0, 0x6a3420), (428.0, 130.0, 0xe6d3a0)] {
+                    self.slab((464.0, y), (w, 62.0), 8.0, 0.0, tint(color, 1.0));
                     // O glacê escorre.
                     let drops = (w / 24.0) as usize;
                     for i in 0..drops {
-                        let x = 246.0 - w * 0.5 + w * (i as f32 + 0.5) / drops as f32;
+                        let x = 464.0 - w * 0.5 + w * (i as f32 + 0.5) / drops as f32;
                         let long = 20.0 + 16.0 * ((i * 7 % 5) as f32 / 4.0);
                         self.slab((x, y - 31.0 + long * 0.5), (24.0, long), 11.0, 0.0, tint(0xc9707c, 1.0))
                     }
                 }
-                self.slab((246.0, 400.0), (10.0, 40.0), 3.0, 0.0, tint(0x8fb0b8, 1.0));
-                self.slab((246.0, 372.0), (12.0, 20.0), 6.0, 0.0, tint(0xf0b030, 1.0));
-                self.low_res((30, 44), (434, 634), 5);
-                self.slab((682.0, 360.0), (420.0, 620.0), 6.0, 0.8, tint(0xe2d5b4, 1.0));
-                self.center(Hand, line(0), (682.0, 128.0), 380.0, 116.0, tint(0x9c1f3a, 1.0));
-                let y = self.write(Hand, line(1), (512.0, 236.0), 350.0, 70.0, 70.0, PEN);
-                let y = self.write(Hand, line(2), (512.0, y + 14.0), 350.0, 52.0, 56.0, tint(0x1f6a33, 1.0));
-                self.write(Hand, line(3), (520.0, y + 20.0), 340.0, 48.0, 52.0, tint(0x5a2a7a, 1.0));
+                self.slab((464.0, 380.0), (10.0, 40.0), 3.0, 0.0, tint(0x8fb0b8, 1.0));
+                self.slab((464.0, 352.0), (12.0, 20.0), 6.0, 0.0, tint(0xf0b030, 1.0));
+                self.low_res((248, 44), (434, 634), 5);
+                self.center(Type, line(0), (464.0, 632.0), 380.0, 56.0, tint(0xf6e6c4, 1.0));
                 self.age(0.9)
             }
             Clue::Roster => {
@@ -344,30 +357,23 @@ impl Easel<'_> {
                 self.age(1.0)
             }
             Clue::Receipt => {
-                // A prancheta, a presilha e a via do recibo com o picote embaixo.
-                self.slab((464.0, 372.0), (560.0, 690.0), 18.0, 0.0, tint(0x6e4c2c, 1.0));
-                for i in 0..60 {
-                    let y = 34.0 + 11.3 * i as f32;
-                    self.stroke(&[(190.0, y), (460.0, y + 3.0), (738.0, y)], 1.4, tint(0x3a2412, 0.35), 2.0)
-                }
+                // A via do recibo, tirada da prancheta, com o picote embaixo. A letra dela está atrás.
                 self.slab((468.0, 392.0), (440.0, 580.0), 0.0, 1.4, tint(0xdcc985, 1.0));
-                for i in 0..23 {
-                    self.slab((266.0 + 19.0 * i as f32, 686.0), (14.0, 14.0), 0.0, 45.0, tint(0x6e4c2c, 1.0))
+                for i in 0..24 {
+                    self.cut((258.0 + 19.0 * i as f32, 677.0 + 0.46 * i as f32), 9.0)
                 }
-                self.slab((464.0, 60.0), (280.0, 66.0), 10.0, 0.0, tint(0x8d9090, 1.0));
-                self.slab((464.0, 50.0), (260.0, 12.0), 6.0, 0.0, tint(0xc8cccc, 0.8));
-                self.slab((464.0, 36.0), (90.0, 40.0), 14.0, 0.0, tint(0x5b5e60, 1.0));
-                self.center(Type, "RECIBO DE ENTREGA", (468.0, 144.0), 400.0, 38.0, tint(0x7a1f1a, 1.0));
-                self.center(Type, "n. 0283", (590.0, 188.0), 160.0, 28.0, RED);
-                self.fill(272.0, 214.0, 392.0, 2.0, FADED);
-                let y = self.write(Type, line(0), (276.0, 250.0), 390.0, 34.0, 42.0, BLACK);
+                // Onde a presilha mordeu.
+                self.glaze((464.0, 112.0), (240.0, 16.0), 4.0, 1.4, tint(0x5a4a2a, 0.3));
+                self.center(Type, "RECIBO DE ENTREGA", (468.0, 150.0), 400.0, 38.0, tint(0x7a1f1a, 1.0));
+                self.center(Type, "n. 0283", (590.0, 192.0), 160.0, 28.0, RED);
+                self.fill(272.0, 216.0, 392.0, 2.0, FADED);
+                let y = self.write(Type, line(0), (276.0, 256.0), 390.0, 34.0, 42.0, BLACK);
                 self.write(Type, line(1), (276.0, y + 6.0), 390.0, 32.0, 42.0, BLACK);
-                self.write(Hand, line(2), (280.0, 452.0), 380.0, 66.0, 66.0, PEN);
                 // A rubrica.
                 let sign: Vec<(f32, f32)> =
-                    (0..26).map(|i| (420.0 + 8.0 * i as f32, 614.0 + 26.0 * (i as f32 * 1.3).sin() * (1.0 - i as f32 / 40.0))).collect();
+                    (0..26).map(|i| (420.0 + 8.0 * i as f32, 594.0 + 26.0 * (i as f32 * 1.3).sin() * (1.0 - i as f32 / 40.0))).collect();
                 self.stroke(&sign, 3.5, PEN, 2.0);
-                self.fill(400.0, 648.0, 250.0, 2.0, FADED);
+                self.fill(400.0, 628.0, 250.0, 2.0, FADED);
                 self.age(1.3)
             }
             Clue::Tag => {
@@ -439,39 +445,31 @@ impl Easel<'_> {
             }
             Clue::Badge => {
                 let blue = tint(0x24396e, 1.0);
-                // A frente e, ao lado, o verso com o bilhete.
-                for x in [250.0, 680.0] {
-                    self.slab((x + 6.0, 402.0), (380.0, 592.0), 26.0, 0.0, tint(0x000000, 0.4));
-                    self.slab((x, 396.0), (380.0, 592.0), 26.0, 0.0, tint(0xcfd2cc, 1.0));
-                    self.slab((x, 128.0), (74.0, 16.0), 8.0, 0.0, tint(0x181818, 1.0))
-                }
+                self.slab((464.0, 396.0), (380.0, 592.0), 26.0, 0.0, tint(0xcfd2cc, 1.0));
+                self.slab((464.0, 128.0), (74.0, 16.0), 8.0, 0.0, tint(0x181818, 1.0));
                 // A presilha, sem a cordinha.
-                self.slab((250.0, 104.0), (34.0, 60.0), 8.0, 0.0, tint(0xb9b4a4, 0.9));
-                self.slab((250.0, 58.0), (62.0, 56.0), 10.0, 0.0, tint(0x7e8284, 1.0));
-                self.slab((250.0, 50.0), (44.0, 20.0), 6.0, 0.0, tint(0xb6babb, 1.0));
-                self.fill(62.0, 156.0, 376.0, 66.0, blue);
-                self.center(Type, "GRUPO KOCH", (250.0, 192.0), 340.0, 42.0, tint(0xe6e8e2, 1.0));
-                self.slab((250.0, 366.0), (236.0, 262.0), 4.0, 0.0, tint(0x7d8c94, 1.0));
-                self.slab((250.0, 466.0), (196.0, 64.0), 26.0, 0.0, tint(0x2a3140, 1.0));
-                self.fill(152.0, 470.0, 196.0, 27.0, tint(0x2a3140, 1.0));
-                self.slab((250.0, 420.0), (44.0, 60.0), 8.0, 0.0, tint(0xa87a5c, 1.0));
-                self.slab((250.0, 352.0), (104.0, 134.0), 48.0, 0.0, tint(0xbd8e6e, 1.0));
-                self.slab((250.0, 300.0), (114.0, 54.0), 24.0, 0.0, tint(0x241a16, 1.0));
+                self.slab((464.0, 104.0), (34.0, 60.0), 8.0, 0.0, tint(0xb9b4a4, 0.9));
+                self.slab((464.0, 58.0), (62.0, 56.0), 10.0, 0.0, tint(0x7e8284, 1.0));
+                self.slab((464.0, 50.0), (44.0, 20.0), 6.0, 0.0, tint(0xb6babb, 1.0));
+                self.fill(276.0, 156.0, 376.0, 66.0, blue);
+                self.center(Type, "GRUPO KOCH", (464.0, 192.0), 340.0, 42.0, tint(0xe6e8e2, 1.0));
+                self.slab((464.0, 366.0), (236.0, 262.0), 4.0, 0.0, tint(0x7d8c94, 1.0));
+                self.slab((464.0, 466.0), (196.0, 64.0), 26.0, 0.0, tint(0x2a3140, 1.0));
+                self.fill(366.0, 470.0, 196.0, 27.0, tint(0x2a3140, 1.0));
+                self.slab((464.0, 420.0), (44.0, 60.0), 8.0, 0.0, tint(0xa87a5c, 1.0));
+                self.slab((464.0, 352.0), (104.0, 134.0), 48.0, 0.0, tint(0xbd8e6e, 1.0));
+                self.slab((464.0, 300.0), (114.0, 54.0), 24.0, 0.0, tint(0x241a16, 1.0));
                 // O flash pegou os olhos fechados.
-                for x in [226.0, 274.0] {
+                for x in [440.0, 488.0] {
                     self.stroke(&[(x - 12.0, 350.0), (x + 12.0, 351.0)], 4.0, tint(0x3a2418, 1.0), 0.5)
                 }
-                self.stroke(&[(232.0, 394.0), (268.0, 391.0)], 4.0, tint(0x6a3428, 1.0), 0.5);
+                self.stroke(&[(446.0, 394.0), (482.0, 391.0)], 4.0, tint(0x6a3428, 1.0), 0.5);
                 // A sombra do lado, as orelhas já no contorno, e a foto ruim de sempre.
-                self.slab((286.0, 366.0), (34.0, 110.0), 17.0, 0.0, tint(0x5a3626, 0.35));
-                self.slab((252.0, 372.0), (12.0, 30.0), 5.0, 0.0, tint(0x7a4a34, 0.5));
-                self.low_res((132, 235), (236, 262), 6);
-                self.center(Type, line(0), (250.0, 552.0), 350.0, 44.0, BLACK);
-                self.center(Type, line(1), (250.0, 602.0), 350.0, 34.0, FADED);
-                self.fill(492.0, 176.0, 376.0, 54.0, tint(0x1c1a18, 1.0));
-                self.slab((680.0, 440.0), (330.0, 360.0), 0.0, -2.0, tint(0xddd2a4, 1.0));
-                self.tape((680.0, 262.0), (150.0, 44.0), 2.0);
-                self.write(Hand, line(2), (530.0, 320.0), 300.0, 54.0, 58.0, PEN);
+                self.slab((500.0, 366.0), (34.0, 110.0), 17.0, 0.0, tint(0x5a3626, 0.35));
+                self.slab((466.0, 372.0), (12.0, 30.0), 5.0, 0.0, tint(0x7a4a34, 0.5));
+                self.low_res((346, 235), (236, 262), 6);
+                self.center(Type, line(0), (464.0, 552.0), 350.0, 44.0, BLACK);
+                self.center(Type, line(1), (464.0, 602.0), 350.0, 34.0, FADED);
                 self.age(0.8)
             }
             Clue::WorkOrder => {
@@ -546,7 +544,7 @@ impl Easel<'_> {
                 self.write(Hand, line(1), (222.0, y + 20.0), 440.0, 50.0, 54.0, PEN);
                 self.age(0.9)
             }
-            Clue::Photo => self.paint_photo(line(0), line(1)),
+            Clue::Photo => self.paint_photo(line(0)),
             Clue::Menu => {
                 self.slab((464.0, 360.0), (880.0, 620.0), 0.0, 0.0, tint(0x35583a, 1.0));
                 self.slab((464.0, 360.0), (816.0, 556.0), 0.0, 0.0, tint(0xd9cfa2, 1.0));
@@ -610,7 +608,7 @@ impl Easel<'_> {
     }
 
     /// Revelada em loja: gente estourada pelo flash, o fundo no escuro e a hora em laranja no canto.
-    fn paint_photo(&mut self, when: &str, below: &str) {
+    fn paint_photo(&mut self, when: &str) {
         self.slab((464.0, 360.0), (900.0, 690.0), 4.0, 0.0, tint(0xd8d5c8, 1.0));
         let (left, top, wide, tall) = (44.0, 44.0, 840.0, 540.0);
         self.fill(left, top, wide, tall, tint(0x1c1310, 1.0));
@@ -672,52 +670,161 @@ impl Easel<'_> {
         for (off, color) in [(4.0, tint(0x3a0c00, 0.8)), (0.0, tint(0xff7a1c, 1.0))] {
             self.center(Face::Type, when, (780.0 + off, 540.0 + off), 200.0, 62.0, color)
         }
-        self.write(Face::Hand, below, (84.0, 640.0), 760.0, 60.0, 50.0, PEN);
+    }
+
+    /// O verso: a mesma silhueta, o que estiver escrito atrás e a sujeira de cada um.
+    fn paint_back(&mut self, clue: Clue, s: &Solutions, front: &Leaf) {
+        let (_, text) = clue_text(clue, s);
+        let line = |i: usize| text[i].as_str();
+        use Face::{Hand, Type};
+        let paper = match clue {
+            Clue::Email | Clue::Notice => 0xd3d1c6,
+            Clue::Card => 0xe2d5b4,
+            Clue::Roster => 0xc2c4b6,
+            Clue::Receipt => 0xd6c688,
+            Clue::Tag => 0x2a2d2f,
+            Clue::Planner => 0x4a1c18,
+            Clue::Badge => 0xc6c9c3,
+            Clue::WorkOrder => 0xd8a4a6,
+            Clue::Minutes => 0x7f8384,
+            Clue::Legend => 0xc2b27a,
+            Clue::PostIt => 0xcdb23a,
+            Clue::Photo => 0xcfccc0,
+            Clue::Menu => 0xcfc59a,
+            Clue::Napkin => 0xdad6c8,
+        };
+        self.behind(front, tint(paper, 1.0));
+        match clue {
+            Clue::Email => self.mug_ring((560.0, 300.0), 104.0),
+            Clue::Card => {
+                // O lado em que todos escreveram.
+                self.center(Hand, line(1), (464.0, 128.0), 380.0, 116.0, tint(0x9c1f3a, 1.0));
+                let y = self.write(Hand, line(2), (294.0, 236.0), 350.0, 70.0, 70.0, PEN);
+                let y = self.write(Hand, line(3), (294.0, y + 14.0), 350.0, 52.0, 56.0, tint(0x1f6a33, 1.0));
+                self.write(Hand, line(4), (302.0, y + 20.0), 340.0, 48.0, 52.0, tint(0x5a2a7a, 1.0));
+            }
+            Clue::Roster => {
+                for (x, y) in [(40.0, 54.0), (888.0, 54.0), (42.0, 664.0), (886.0, 664.0)] {
+                    self.disc((x, y), 6.0, tint(0x2a2a24, 0.8));
+                    self.glaze((x, y), (40.0, 40.0), 20.0, 0.0, tint(0x6a5a3a, 0.15))
+                }
+            }
+            Clue::Receipt => {
+                // O relevo do que se bateu à máquina na frente, e a letra dela.
+                for i in 0..3 {
+                    self.glaze((464.0, 256.0 + 44.0 * i as f32), (360.0 - 60.0 * i as f32, 5.0), 2.0, -1.4, tint(0xffffff, 0.16))
+                }
+                self.write(Hand, line(2), (286.0, 420.0), 370.0, 66.0, 66.0, PEN);
+            }
+            Clue::Tag => {
+                // As saídas de ar, os parafusos e a poeira.
+                for i in 0..9 {
+                    self.glaze((300.0, 250.0 + 24.0 * i as f32), (360.0, 10.0), 5.0, 0.0, tint(0x0c0d0e, 0.9))
+                }
+                for (x, y) in [(40.0, 110.0), (888.0, 110.0), (40.0, 610.0), (888.0, 610.0)] {
+                    self.disc((x, y), 13.0, tint(0x777b7c, 1.0))
+                }
+                self.glaze((690.0, 380.0), (260.0, 150.0), 6.0, 0.0, tint(0xc8c8c0, 0.75));
+                self.center(Type, "100-240V", (690.0, 360.0), 240.0, 34.0, BLACK);
+                self.center(Type, "NAO ABRIR", (690.0, 404.0), 240.0, 30.0, RED);
+                for (x, y, r) in [(250.0, 180.0, 150.0), (640.0, 560.0, 190.0), (160.0, 520.0, 110.0)] {
+                    self.stain((x, y), r, tint(0x8a8474, 0.035))
+                }
+            }
+            Clue::Planner => {
+                // A capa: o couro falso gasto nos cantos e o ano em dourado.
+                for (x, y) in [(30.0, 60.0), (898.0, 60.0), (30.0, 660.0), (898.0, 660.0)] {
+                    self.stain((x, y), 70.0, tint(0x9a6a4a, 0.05))
+                }
+                self.glaze((464.0, 366.0), (26.0, 640.0), 6.0, 0.0, tint(0x2a0e0c, 0.7));
+                self.center(Type, "AGENDA", (250.0, 330.0), 300.0, 60.0, tint(0xb89a4a, 0.9));
+                self.glaze((250.0, 372.0), (200.0, 4.0), 0.0, 0.0, tint(0xb89a4a, 0.8));
+            }
+            Clue::Badge => {
+                self.fill(276.0, 176.0, 376.0, 54.0, tint(0x1c1a18, 1.0));
+                self.slab((464.0, 440.0), (330.0, 360.0), 0.0, 2.0, tint(0xddd2a4, 1.0));
+                self.tape((464.0, 262.0), (150.0, 44.0), -2.0);
+                self.write(Hand, line(2), (314.0, 320.0), 300.0, 54.0, 58.0, PEN);
+            }
+            Clue::WorkOrder => {
+                // O carbono da via de cima, borrado e ao contrário.
+                for (y, wide) in [(118.0, 380.0), (222.0, 520.0), (272.0, 470.0), (322.0, 500.0), (458.0, 510.0), (506.0, 440.0)] {
+                    let points: Vec<(f32, f32)> = (0..=8).map(|i| (700.0 - wide * i as f32 / 8.0, y + 5.0 * (i as f32 * 2.1).sin())).collect();
+                    self.stroke(&points, 9.0, tint(0x3a3a5a, 0.22), 3.0)
+                }
+                for (x, y, r) in [(380.0, 300.0, 120.0), (560.0, 520.0, 90.0)] {
+                    self.stain((x, y), r, tint(0x3a3a5a, 0.03))
+                }
+            }
+            Clue::Minutes => {
+                // As costas do quadro: a chapa, as travessas e os dois ganchos.
+                for y in [150.0, 570.0] {
+                    self.glaze((464.0, y), (880.0, 26.0), 0.0, 0.0, tint(0x5a5e60, 1.0))
+                }
+                for x in [250.0, 678.0] {
+                    self.glaze((x, 58.0), (60.0, 40.0), 6.0, 0.0, tint(0x2a2c2e, 1.0));
+                    self.disc((x, 58.0), 9.0, tint(0x9a9e9f, 1.0))
+                }
+                self.glaze((720.0, 640.0), (200.0, 46.0), 0.0, 0.0, tint(0xd8d4c4, 0.9));
+                self.center(Type, "SALA DE REUNIAO", (720.0, 640.0), 190.0, 22.0, BLACK);
+            }
+            Clue::Legend => {
+                for (x, y, turn) in [(66.0, 70.0, 44.0), (862.0, 70.0, -44.0), (66.0, 650.0, -44.0), (862.0, 650.0, 44.0)] {
+                    self.tape((x, y), (150.0, 50.0), turn)
+                }
+                self.glaze((300.0, 330.0), (70.0, 900.0), 0.0, -32.0, tint(0xffffff, 0.07));
+            }
+            Clue::PostIt => {
+                // A faixa de cola, com o que grudou nela.
+                self.glaze((476.0, 122.0), (556.0, 84.0), 0.0, 3.0, tint(0x8a7420, 0.5));
+                for i in 0..40 {
+                    let at = (210.0 + 13.0 * i as f32, 100.0 + 44.0 * self.dice.unit_f32());
+                    let (long, turn) = (3.0 + 9.0 * self.dice.unit_f32(), 60.0 * self.dice.unit_f32());
+                    self.glaze(at, (long, 2.0), 1.0, turn, tint(0x3a3426, 0.6))
+                }
+            }
+            Clue::Photo => {
+                // O papel da loja e a caneta de alguém.
+                for i in 0..5 {
+                    self.center(Type, "FOTO EXPRESSA", (240.0 + 110.0 * i as f32, 110.0 + 130.0 * i as f32), 400.0, 30.0, tint(0x8a8a80, 0.25))
+                }
+                self.write(Hand, line(1), (150.0, 330.0), 640.0, 66.0, 70.0, PEN);
+                self.tape((464.0, 40.0), (190.0, 60.0), -3.0);
+            }
+            Clue::Menu => {
+                for (x, y, r) in [(368.0, 520.0, 74.0), (288.0, 230.0, 40.0), (678.0, 590.0, 50.0), (600.0, 300.0, 90.0)] {
+                    self.stain((x, y), r, tint(0x8a6a20, 0.04))
+                }
+            }
+            Clue::Notice => {
+                for (x, turn) in [(742.0, -42.0), (186.0, 42.0)] {
+                    self.tape((x, 24.0), (150.0, 46.0), turn)
+                }
+            }
+            Clue::Napkin => {
+                // A tinta que atravessou.
+                for row in 0..3 {
+                    let y = 214.0 + 76.0 * row as f32;
+                    let points: Vec<(f32, f32)> = (0..=10).map(|i| (700.0 - 44.0 * i as f32, y + 7.0 * (i as f32 * 1.7 + row as f32).sin())).collect();
+                    self.stroke(&points, 12.0, tint(0x20242e, 0.1), 4.0)
+                }
+                self.fill(462.0, 84.0, 3.0, 560.0, tint(0x857f6e, 0.4));
+                self.fill(184.0, 362.0, 560.0, 3.0, tint(0x857f6e, 0.4));
+            }
+        }
+        self.age(1.1)
     }
 }
 
-/// O objeto pintado, e o que saiu errado na escrita dele.
-fn painted(letters: &Letters, clue: Clue, s: &Solutions) -> (Leaf, Vec<String>) {
-    let leaf = Leaf::new(CANVAS.0 as usize, CANVAS.1 as usize);
-    let mut easel = Easel { leaf, letters, dice: Rng::seeded(900 + clue as u64), faults: Vec::new(), masked: false };
-    easel.paint(clue, s);
-    (easel.leaf, easel.faults)
-}
-
-impl ClueSheet {
-    fn ready(&mut self, clue: Clue, s: &Solutions) -> Option<Texture> {
-        if let Some((_, _, texture)) = self.shown.as_ref().filter(|(of, by, _)| *of == clue && by == s) {
-            return Some(*texture);
-        }
-        if self.letters.is_none() {
-            self.letters = Some(Letters::read()?)
-        }
-        let (leaf, _) = painted(self.letters.as_ref()?, clue, s);
-        let pixels: Vec<[u8; 4]> = leaf.pixels.iter().map(|p| p.map(|level| (level * 255.0 + 0.5) as u8)).collect();
-        rl::release(Owner::Paper(3));
-        let texture = rl::owned_by(Owner::Paper(3), || figure(&pixels, leaf.width));
-        self.shown = Some((clue, *s, texture));
-        Some(texture)
-    }
-}
-
-impl Interface {
-    /// Embaixo do objeto, o que ele comenta e a tecla.
-    pub(super) fn draw_under_a_clue(&self, h: &Hud) {
-        let middle = (self.frame.width * 0.5).floor();
-        if h.subtitle_left > 0.0 {
-            self.text(&h.subtitle, middle, 177.0, SUBTITLE_WIDTH, Anchor::Middle, 1.0, ink(0.95, 0.72, 0.6, 1.0));
-        }
-        self.text("[E] ou Esc: largar", middle, 205.0, 0.0, Anchor::Middle, 1.0, ink(0.6, 0.6, 0.56, 1.0));
-    }
-
-    /// O objeto na mão, de perto, por cima do andar escurecido.
-    pub(super) fn draw_clue(&self, o: &Office, clue: Clue) {
-        let Some(texture) = self.clue.borrow_mut().ready(clue, &o.puzzles.solutions) else { return };
-        let whole = Rect { x: 0.0, y: 0.0, width: texture.width as f32, height: texture.height as f32 };
-        let light = if o.player.battery.is_on { 1.0 } else { 0.8 };
-        rl::draw_texture(texture, whole, PLACE, ink(light, light, light, 1.0))
-    }
+/// O objeto pintado, frente e verso, e o que saiu errado na escrita dele.
+pub(super) fn painted(letters: &Letters, clue: Clue, s: &Solutions) -> (Leaf, Leaf, Vec<String>) {
+    let size = (CANVAS.0 as usize, CANVAS.1 as usize);
+    let mut front = Easel::on(letters, size, 900 + clue as u64);
+    front.paint(clue, s);
+    let mut back = Easel::on(letters, size, 950 + clue as u64);
+    back.paint_back(clue, s, &front.leaf);
+    front.faults.extend(back.faults);
+    (front.leaf, back.leaf, front.faults)
 }
 
 #[cfg(test)]
@@ -725,14 +832,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sheets_every_word_of_every_object_is_written_and_fits() {
+    fn sheets_every_word_of_every_object_is_written_and_fits_on_both_sides() {
         let letters = Letters::read().expect("as letras fazem parte do programa");
         for seed in [1, 2, 3] {
             let s = Solutions::draw(seed);
             for clue in CLUES {
-                let (leaf, faults) = painted(&letters, clue, &s);
+                let (front, back, faults) = painted(&letters, clue, &s);
                 assert!(faults.is_empty(), "{clue:?} semente {seed}: {faults:?}");
-                assert!(leaf.pixels.iter().filter(|p| p[3] > 0.9).count() > 200_000, "{clue:?} quase vazio");
+                let solid = |leaf: &Leaf| leaf.pixels.iter().filter(|p| p[3] > 0.5).count();
+                assert!(solid(&front) > 150_000, "{clue:?} quase vazio");
+                // O verso tem a silhueta da frente, vista por trás.
+                assert!(solid(&back).abs_diff(solid(&front)) < 20_000, "{clue:?}: o verso não é do tamanho da frente");
+                let (width, row) = (front.width, 360 * front.width);
+                let edge = |leaf: &Leaf, mut columns: Box<dyn Iterator<Item = usize>>| columns.find(|x| leaf.pixels[row + x][3] > 0.5);
+                let left = edge(&front, Box::new(0..width)).expect("há papel");
+                let right = edge(&back, Box::new((0..width).rev())).expect("há verso");
+                assert!((width - 1 - right).abs_diff(left) <= 2, "{clue:?}: o verso não está espelhado")
             }
         }
     }

@@ -312,11 +312,66 @@ def panel_wrong() -> list[float]:
     return out
 
 
+def rasp(out: list[float], rng: random.Random, start: float, long: float, loud: float, low: float, high: float, grit: float) -> None:
+    """Uma coisa que corre sobre outra: ruído preso numa faixa que sobe, aos solavancos."""
+    first, held, band = int(RATE * start), 0.0, 0.0
+    for i in range(min(int(RATE * long), len(out) - first)):
+        t = i / RATE
+        cut = (low + (high - low) * t / long) / RATE
+        held += min(1.0, math.tau * cut) * (rng.uniform(-1, 1) - held)
+        band += 0.3 * (held - band)
+        jolt = 0.55 + 0.45 * math.copysign(1.0, math.sin(math.tau * grit * t * (1.0 + t * 3.0)))
+        out[first + i] += loud * (held - band * 0.5) * jolt * min(1.0, t * 90, (long - t) * 60)
+
+
+def drawer_open() -> list[float]:
+    """Gaveta de aço: o trinco que solta, o trilho seco e a pancada no fim do curso, com a lata que responde."""
+    rng, out = random.Random(61), [0.0] * int(RATE * 0.62)
+    thud(out, rng, 0.0, 0.45, (640, 1510), 70, 0.9)
+    rasp(out, rng, 0.03, 0.2, 0.8, 900, 2600, 46)
+    thud(out, rng, 0.23, 1.0, (118, 283, 961), 30, 1.0)
+    thud(out, rng, 0.245, 0.3, (431, 1217, 2380), 11, 0.0)
+    return out
+
+
+def drawer_shut() -> list[float]:
+    """A mesma, de volta: o trilho mais curto e a frente que bate na caixa."""
+    rng, out = random.Random(62), [0.0] * int(RATE * 0.55)
+    rasp(out, rng, 0.0, 0.15, 0.7, 2400, 1000, 52)
+    thud(out, rng, 0.15, 1.0, (96, 241, 760), 26, 1.2)
+    thud(out, rng, 0.165, 0.4, (377, 1090, 1980), 9, 0.0)
+    thud(out, rng, 0.21, 0.25, (140, 520), 60, 0.6)
+    return out
+
+
+def cupboard_open() -> list[float]:
+    """Porta de madeira: o fecho de ímã que larga e a dobradiça que geme curto."""
+    rng, out = random.Random(63), [0.0] * int(RATE * 0.5)
+    thud(out, rng, 0.0, 1.0, (210, 470), 75, 0.7)
+    phase = 0.0
+    for i in range(int(RATE * 0.2)):
+        t = i / RATE
+        phase += (330 + 520 * t + 40 * math.sin(math.tau * 23 * t)) / RATE
+        out[int(RATE * 0.04) + i] += 0.2 * (phase % 1.0 - 0.5) * math.sin(math.pi * t / 0.2) ** 2
+    thud(out, rng, 0.26, 0.3, (150, 330), 55, 0.5)
+    return out
+
+
+def cupboard_shut() -> list[float]:
+    """As duas folhas batem no móvel oco, uma logo depois da outra."""
+    rng, out = random.Random(64), [0.0] * int(RATE * 0.5)
+    thud(out, rng, 0.0, 1.0, (132, 298, 505), 36, 0.8)
+    thud(out, rng, 0.055, 0.7, (149, 322, 540), 40, 0.7)
+    thud(out, rng, 0.07, 0.2, (88,), 16, 0.0)
+    return out
+
+
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
+CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 
 
 if __name__ == "__main__":
-    for make in PANELS:
+    for make in PANELS + CUPBOARDS:
         save(make.__name__, make())
     save("psst", psst())
     save("spray", spray())

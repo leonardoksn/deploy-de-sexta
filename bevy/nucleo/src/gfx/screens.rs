@@ -11,8 +11,6 @@ pub struct Screens {
     pub ui: Interface,
     /// A tela do celular.
     pub phone: RenderTexture,
-    /// As coisas da mochila aberta.
-    pub things: [RenderTexture; PACK_SLOTS],
 }
 
 impl Screens {
@@ -21,7 +19,6 @@ impl Screens {
         Some(Screens {
             ui: Interface::new(font)?,
             phone: rl::render_texture(PHONE_SCREEN.0 as i32, PHONE_SCREEN.1 as i32),
-            things: [(); PACK_SLOTS].map(|_| rl::render_texture(THING_PIXELS, THING_PIXELS)),
         })
     }
 
@@ -41,7 +38,7 @@ impl Screens {
                 ui.draw_plan(o)
             }
             if o.pack.is_open && s.screen == Screen::Playing {
-                ui.draw_pack(o, &s.hud, &self.things)
+                ui.draw_pack(o, &s.hud)
             }
             if o.chest.is_open && s.screen == Screen::Playing {
                 ui.draw_chest(o, &s.hud)

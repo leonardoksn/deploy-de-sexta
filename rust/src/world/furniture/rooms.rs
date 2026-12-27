@@ -133,6 +133,7 @@ impl Plan {
         self.flower(v3(-5.0, 0.4, -32.9), L_OPEN);
         self.case(v3(3.2, 0.012, 2.4), v3(-5.0, 0.006, -32.5), FABRIC_DARK, L_OPEN);
         self.mount("guirlanda", Stand { at: v3(-11.3, 1.65, -40.66), yaw: 180.0 }, L_OPEN, Mesh::wreath);
+        self.low_cupboard(v3(-7.4, 0.0, -30.82), 180.0, Holds::Thing(Thing::Fuse), L_OPEN);
         self.thing("árvore", 0, placed_yaw(TREE_AT, 0.0), L_OPEN, Mesh::christmas_tree);
         self.solid(TREE_AT.add(v3(0.0, 1.0, 0.0)), v3(1.0, 2.0, 1.0));
         self.solid(TREE_AT.add(v3(-0.9, 0.15, 0.5)), v3(0.4, 0.3, 0.36))
@@ -195,6 +196,9 @@ impl Plan {
         for x in [-20.1_f32, -19.6, -19.0] {
             self.thing("computador", 0, placed_yaw(v3(x, 0.76, -17.7), 180.0 + x * 40.0 % 9.0), L_IT, Mesh::old_computer)
         }
+        // O arquivo da agenda, entre a estante e os televisores, e um armário baixo na parede oeste.
+        self.cabinet(PLANNER_FILE.at, PLANNER_FILE.yaw, Holds::Clue(Clue::Planner), L_IT);
+        self.low_cupboard(v3(-29.73, 0.0, -24.5), 90.0, Holds::Nothing, L_IT);
         self.plant(-29.5, -17.5, 1.3, L_IT);
         self.plant(-15.6, -29.7, 1.0, L_IT)
     }
@@ -204,8 +208,9 @@ impl Plan {
         for (i, x) in [-26.6_f32, -22.2, -17.6].into_iter().enumerate() {
             self.shelf(v3(x, 0.0, -7.9), 0.0, 3.4, 60 + i as u64, L_LEGAL)
         }
-        self.cabinet(v3(-24.4, 0.0, -8.0), 180.0, L_LEGAL);
-        self.cabinet(v3(-20.0, 0.0, -8.0), 180.0, L_LEGAL);
+        self.cabinet(v3(-24.4, 0.0, -8.0), 180.0, Holds::Thing(Thing::Stapler), L_LEGAL);
+        self.cabinet(v3(-20.0, 0.0, -8.0), 180.0, Holds::Nothing, L_LEGAL);
+        self.low_cupboard(v3(-15.27, 0.0, -13.5), -90.0, Holds::Sheets, L_LEGAL);
         self.plant(-15.6, -16.3, 1.3, L_LEGAL)
     }
 
@@ -233,8 +238,13 @@ impl Plan {
         }
         self.office_desk(v3(12.4, 0.0, -23.2), 180.0, L_HR);
         self.office_desk(v3(12.4, 0.0, -18.4), 0.0, L_HR);
-        for z in [-24.6_f32, -23.9, -23.2, -22.5] {
-            self.cabinet(v3(15.65, 0.0, z), -90.0, L_HR)
+        for (z, holds) in [
+            (-24.6_f32, Holds::Batteries),
+            (NOTICE_FILE.at.z, Holds::Clue(Clue::Notice)),
+            (-23.2, Holds::Nothing),
+            (-22.5, Holds::Sheets),
+        ] {
+            self.cabinet(v3(NOTICE_FILE.at.x, 0.0, z), NOTICE_FILE.yaw, holds, L_HR)
         }
         self.hang(1.6, 0.9, Stand { at: v3(12.5, 1.55, -25.88), yaw: 0.0 }, WHITEBOARD, L_HR);
         self.plant(15.5, -25.4, 1.3, L_HR);
@@ -248,7 +258,7 @@ impl Plan {
             self.locker(v3(x, 0.0, -14.7), 0.0, L_OPEN)
         }
         // Closes the nook between the last one and the wall.
-        self.cabinet(v3(15.62, 0.0, -14.65), 0.0, L_OPEN)
+        self.cabinet(v3(15.62, 0.0, -14.65), 0.0, Holds::Nothing, L_OPEN)
     }
 
     /// Stalls and sinks under a mirror.
@@ -310,6 +320,7 @@ impl Plan {
                 }
             }
         }
+        self.low_cupboard(v3(16.5, 0.0, -33.77), 180.0, Holds::Batteries, L_AUDITORIUM);
         self.plant(23.4, -42.4, 1.0, L_AUDITORIUM)
     }
 
@@ -326,6 +337,12 @@ impl Plan {
                 self.chair(v3(x - 1.65, 0.0, z + along), -90.0 + turn, L_OPEN);
                 self.chair(v3(x + 1.65, 0.0, z + along + 0.2), 90.0 - turn, L_OPEN)
             }
+            // Um armário baixo no fundo de cada sala, longe da porta.
+            let (back, yaw) = if i < 2 { (a.z + a.depth - 0.32, 180.0) } else { (a.z + 0.32, 0.0) };
+            let holds = [Holds::Nothing, Holds::Sheets, Holds::Thing(Thing::Stapler), Holds::Nothing][i];
+            // Na sala 2 esse canto é o do armário de se esconder.
+            let along = if i == 1 { a.x + 1.6 } else { a.x + a.width - 1.6 };
+            self.low_cupboard(v3(along, 0.0, back), yaw, holds, L_OPEN);
             if i % 2 == 0 {
                 let side = if west { -1.0 } else { 1.0 };
                 // The wall between the two rooms of the row.
@@ -346,6 +363,7 @@ impl Plan {
             self.chair(v3(x + 2.65, 0.0, z + along + 0.2), 90.0 - turn, L_OPEN)
         }
         self.hang(2.4, 1.1, Stand { at: v3(x, 1.5, a.z + 0.07), yaw: 0.0 }, WHITEBOARD, L_OPEN);
+        self.low_cupboard(v3(a.x + 0.27, 0.0, a.z + 6.0), 90.0, Holds::Nothing, L_OPEN);
         self.plant(a.x + 0.6, a.z + 0.6, 1.3, L_OPEN);
         self.plant(a.x + 0.6, a.z + a.depth - 0.6, 1.0, L_OPEN);
         self.light(v3(-2.0, 1.5, -64.0), v3(0.5, 0.75, 0.85), 0.9, 4.5, L_OPEN)
@@ -363,6 +381,7 @@ impl Plan {
             self.thing("puff", i as u64 % 2, placed_yaw(v3(x, 0.0, z), 30.0 * i as f32), L_OPEN, Mesh::beanbag);
             self.solid(v3(x, 0.3, z), v3(1.2, 0.6, 1.2))
         }
+        self.low_cupboard(v3(-11.25, 0.0, -80.73), 0.0, Holds::Thing(Thing::Mug), L_OPEN);
         // The tables, on the side of the kitchen.
         let mut i = 0;
         for x in [-14.0_f32, -8.5, -3.0] {

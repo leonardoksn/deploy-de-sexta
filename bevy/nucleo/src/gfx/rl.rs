@@ -74,6 +74,8 @@ pub enum Owner {
     Paper(u8),
     /// O painel em close: o objeto, o papel ao lado e as peças soltas.
     Panel(u8),
+    /// A tela do celular: cada figura dela que ainda pode servir de novo.
+    Phone(u8),
 }
 
 /// Uma figura feita pelas telas, para quem desenha mandar à placa.
