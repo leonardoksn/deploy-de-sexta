@@ -136,7 +136,7 @@ xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure dan
 | Shift, dos dois lados | correr |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa (só no Bevy) | mirar: trava no Daniel se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
-| E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; passar para a próxima fala; confirmar nos menus |
+| E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: borrifar o extintor (segurando), beber o café, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
@@ -145,7 +145,8 @@ xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure dan
 | F | lanterna |
 | Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
 | M | abrir e guardar a planta de papel do andar, depois de achá-la caída no corredor principal, perto do depósito; `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
-| B | abrir e fechar a mochila; o jogo continua |
+| B | abrir e fechar a mochila (o inventário); o jogo continua. Setas ou mouse escolhem, E ou Enter examina, Espaço põe na mão, R larga |
+| Setas, V, Z e X, examinando um item | girar em degraus de 5 graus (ou arrastando o mouse), virar ao contrário, aproximar e afastar (ou a roda do mouse); Esc volta |
 | 1 a 4 | pôr na mão o que está naquele espaço, ou guardar |
 | Esc | sai do painel aberto; pausa; fecha as opções |
 | WASD ou setas, com um painel aberto | escolher no painel; `E` age. O jogo continua |
@@ -224,6 +225,8 @@ São quatro espaços. Lanterna, celular e o que é da missão ficam nos bolsos. 
 | Chave | abre a sala 1; vai direto para o bolso | não se gasta |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o Daniel ouve |
 | Caneca e grampeador | arremessar | ver abaixo |
+
+A mochila aberta é o inventário inteiro: os quatro espaços, o que há de examinável nos bolsos (chaves e crachás) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, sobre o andar escurecido, que continua: ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
 
 O que é largado fica no chão, ao alcance, e o Daniel não recolhe. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Elas destrancam quando a arma sai da caixa, para o crachá nunca ficar preso com o Daniel lá dentro. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
 

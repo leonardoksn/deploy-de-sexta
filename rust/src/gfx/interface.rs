@@ -15,8 +15,8 @@ pub struct Interface {
     pub(super) sheet: RefCell<PaperSheet>,
     /// O painel em close, como foi pintado da última vez.
     pub(super) bench: RefCell<Bench>,
-    /// O objeto que se lê de perto, como foi pintado por último.
-    pub(super) clue: RefCell<ClueSheet>,
+    /// As figurinhas do inventário e o item que se examina, como foram pintados por último.
+    pub(super) exam: RefCell<ExamArt>,
     /// A tela do celular, como foi pintada das últimas vezes.
     pub(super) handset: RefCell<PhoneSheet>,
     /// The shape of the picture that is being drawn on.
@@ -76,7 +76,7 @@ pub fn text_column(frame: Frame, phone: bool, wide: f32) -> (f32, f32) {
     (((end + 4.0) * 0.5).floor(), wide.min(end - 4.0))
 }
 
-fn notice_ink(h: &Hud) -> Color {
+pub(super) fn notice_ink(h: &Hud) -> Color {
     ink(0.7, 0.7, 0.66, 0.85 * h.notice_left.min(0.5) * 2.0)
 }
 
@@ -113,7 +113,7 @@ impl Interface {
             layout: RefCell::default(),
             sheet: RefCell::default(),
             bench: RefCell::default(),
-            clue: RefCell::default(),
+            exam: RefCell::default(),
             handset: RefCell::default(),
             frame: Frame::default(),
         })
@@ -248,10 +248,16 @@ impl Interface {
         // Over the open backpack there is only what does not wait; the messages are in `draw_pack`.
         if o.pack.is_open || o.chest.is_open {
             self.in_middle(|| {
-                if h.notice_left > 0.0 {
+                // O inventário e o exame de um item têm o lugar deles para o aviso.
+                if h.notice_left > 0.0 && o.chest.is_open {
                     self.text(&h.notice, 160.0, NOTICE_TOP, PROMPT_WIDTH, Anchor::Middle, 1.0, notice_ink(h));
                 }
             });
+            return;
+        }
+        // O papel recém-pego se examina na mesma tela dos itens do inventário, e ela é tudo o que há para ver.
+        if let Some(exam) = o.exam() {
+            self.draw_exam(o, h, exam);
             return;
         }
         if o.shows_plan() {
@@ -287,10 +293,6 @@ impl Interface {
         }
         // A panel in close is all there is to read.
         if o.panel.is_some() {
-            if let Some(Panel::Clue(clue)) = o.panel {
-                self.in_middle(|| self.draw_clue(o, clue));
-                self.draw_under_a_clue(h)
-            }
             return;
         }
         let (middle, limit) = column(PROMPT_WIDTH);

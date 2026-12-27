@@ -130,7 +130,9 @@ pub fn follow(
     passage: Res<Passage>,
     mut moved: Local<u64>,
 ) {
-    if keys.as_ref().is_some_and(|keys| keys.just_pressed(KeyCode::KeyV)) {
+    // No inventário e no exame de um item, `V` vira o item e `X` o afasta.
+    let examines = now.session.screen == jogo::Screen::Playing && now.office().wants_cursor();
+    if !examines && keys.as_ref().is_some_and(|keys| keys.just_pressed(KeyCode::KeyV)) {
         chase.mode = match chase.mode {
             Mode::Behind => Mode::First,
             Mode::First => Mode::Behind,
@@ -150,7 +152,7 @@ pub fn follow(
     }
     let delta = time.delta_secs();
     // Com a planta aberta, `X` é dela.
-    let recentre = !chase.hiding && !o.player.paper.is_open && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
+    let recentre = !chase.hiding && !o.player.paper.is_open && !examines && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
     // Nas fotos, `DEPLOY_GIRO=graus,recuo,subida` põe a câmera ao lado e mais perto: de trás, o corpo tapa a mão.
     let orbit: Vec<f32> = std::env::var("DEPLOY_GIRO")
         .ok()

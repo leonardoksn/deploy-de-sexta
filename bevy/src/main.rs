@@ -283,7 +283,6 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
                     vitrine::write_boards,
                     personagens::sculpt,
                     personagens::direct,
-                    interface::show_things,
                 )
                     .chain()
                     .run_if(resource_exists::<personagens::Sculpted>),

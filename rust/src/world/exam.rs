@@ -1,0 +1,567 @@
+//! O inventário aberto e o exame de um item: o que há em cada fileira, onde fica cada vaga, o que o cursor e as
+//! teclas fazem e para que lado o item está virado. Nada aqui desenha: as telas estão em `gfx/pack_screen.rs` e
+//! `gfx/exam_screen.rs`.
+//!
+//! As medidas são as do bloco de 320 por 240, como o mouse conta.
+
+use crate::prelude::*;
+
+/// Quanto o item gira de cada vez. É de propósito: ele anda em degraus, como nos jogos da época.
+pub const TURN_STEP: i32 = 5;
+/// Até onde ele se inclina para cima e para baixo.
+pub const TILT_LIMIT: i32 = 65;
+/// Os degraus de aproximar: do mais longe ao mais perto.
+pub const ZOOM_FAR: i32 = -2;
+pub const ZOOM_NEAR: i32 = 5;
+/// Graus por ponto do bloco, ao arrastar.
+const DRAG_TURN: f32 = 1.8;
+/// Com a tecla no fundo: quanto espera antes de repetir, e de quanto em quanto tempo repete.
+const HOLD_WAIT: f32 = 0.22;
+const HOLD_EVERY: f32 = 0.045;
+
+/// Quantas vagas de papel cabem numa linha, e quantas linhas.
+pub const PAPER_COLUMNS: usize = 8;
+
+/// Uma coisa do inventário.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kept {
+    /// Da mochila.
+    Carried(Thing),
+    /// Dos bolsos.
+    Pocket(Find),
+    /// O crachá do Daniel.
+    Badge,
+    /// Um papel ou objeto de pista já lido.
+    Paper(Clue),
+}
+
+/// As fileiras do inventário, de cima para baixo.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub enum Tier {
+    #[default]
+    Pack,
+    Pockets,
+    Papers,
+}
+
+/// Um comando da tela de exame, que também é um botão.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum ExamKey {
+    Flip,
+    Nearer,
+    Farther,
+    Leave,
+}
+
+pub const EXAM_KEYS: [ExamKey; 4] = [ExamKey::Flip, ExamKey::Nearer, ExamKey::Farther, ExamKey::Leave];
+
+/// Um botão da ficha do item escolhido.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum CardKey {
+    Examine,
+    Hold,
+    Drop,
+}
+
+pub const CARD_KEYS: [CardKey; 3] = [CardKey::Examine, CardKey::Hold, CardKey::Drop];
+
+/// O que há debaixo do cursor no inventário.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Spot {
+    Cell(Tier, usize),
+    Key(CardKey),
+}
+
+const fn area(x: f32, z: f32, width: f32, depth: f32) -> Area {
+    Area { x, z, width, depth }
+}
+
+/// A ficha do item, à direita.
+pub const CARD: Area = area(202.0, 8.0, 114.0, 158.0);
+/// Onde o item aparece no exame, e a faixa de baixo com o nome e a descrição.
+pub const STAGE: Area = area(8.0, 2.0, 304.0, 164.0);
+pub const LEGEND_TOP: f32 = 168.0;
+
+/// Onde fica uma vaga.
+pub fn cell_area(row: Tier, i: usize) -> Area {
+    match row {
+        Tier::Pack => area(8.0 + 38.0 * i as f32, 20.0, 36.0, 36.0),
+        Tier::Pockets => area(8.0 + 30.0 * i as f32, 72.0, 28.0, 28.0),
+        Tier::Papers => area(8.0 + 24.0 * (i % PAPER_COLUMNS) as f32, 116.0 + 24.0 * (i / PAPER_COLUMNS) as f32, 22.0, 22.0),
+    }
+}
+
+pub fn card_key_area(key: CardKey) -> Area {
+    // De baixo para cima: examinar é o que todo item tem.
+    area(CARD.x + 6.0, CARD.z + CARD.depth - 18.0 - 15.0 * key as usize as f32, CARD.width - 12.0, 13.0)
+}
+
+pub fn exam_key_area(key: ExamKey) -> Area {
+    area(6.0 + 78.0 * key as usize as f32, 222.0, 74.0, 13.0)
+}
+
+fn holds(a: Area, (x, y): (f32, f32)) -> bool {
+    x >= a.x && x < a.x + a.width && y >= a.z && y < a.z + a.depth
+}
+
+/// O que o ponteiro e as teclas que não andam fizeram num quadro, nas medidas do bloco.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct PackTouch {
+    pub at: (f32, f32),
+    pub moved: bool,
+    pub click: bool,
+    pub held: bool,
+    /// `V`: vira o item ao contrário.
+    pub flip: bool,
+    /// A roda do mouse: para a frente aproxima.
+    pub wheel: i32,
+    /// As setas no fundo: para a direita e para cima.
+    pub spin: (i32, i32),
+}
+
+/// Um item diante dos olhos.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Exam {
+    pub item: Kept,
+    /// Em graus, sempre um múltiplo de `TURN_STEP`: de 0 a 355 em volta, e de `-TILT_LIMIT` a `TILT_LIMIT`.
+    pub yaw: i32,
+    pub pitch: i32,
+    pub zoom: i32,
+    /// Pego do andar agora, e não reaberto do inventário: largar volta ao andar.
+    pub from_floor: bool,
+    /// O botão debaixo do cursor.
+    pub hover: Option<ExamKey>,
+    /// O que o arrasto ainda não completou de um degrau.
+    carry: (f32, f32),
+    is_dragging: bool,
+    last: (f32, f32),
+    /// Quanto falta para a tecla no fundo repetir.
+    hold_left: f32,
+}
+
+impl Exam {
+    pub fn of(item: Kept, from_floor: bool) -> Exam {
+        // Um papel vem de frente, para ser lido; uma coisa, de três quartos, para se ver que tem volume.
+        let (yaw, pitch) = if matches!(item, Kept::Paper(_)) { (0, 0) } else { (25, 10) };
+        // O modelo de uma coisa é medido para caber inteiro de qualquer lado: o que é baixo e comprido, ou pequeno,
+        // começa mais perto.
+        let zoom = match item {
+            Kept::Carried(Thing::Key) | Kept::Pocket(Find::StorageKey | Find::PantryKey | Find::OfficeKey) => 2,
+            Kept::Carried(Thing::Stapler | Thing::Mug | Thing::Coffee) => 1,
+            _ => 0,
+        };
+        Exam {
+            item,
+            yaw,
+            pitch,
+            zoom,
+            from_floor,
+            hover: None,
+            carry: (0.0, 0.0),
+            is_dragging: false,
+            last: (0.0, 0.0),
+            hold_left: 0.0,
+        }
+    }
+
+    /// Se o lado de trás é o que está à vista.
+    pub fn shows_back(&self) -> bool {
+        self.yaw > 90 && self.yaw < 270
+    }
+
+    /// Gira em degraus inteiros: para a direita e para cima.
+    pub fn turn(&mut self, right: i32, up: i32) {
+        self.yaw = (self.yaw + right * TURN_STEP).rem_euclid(360);
+        self.pitch = (self.pitch + up * TURN_STEP).clamp(-TILT_LIMIT, TILT_LIMIT)
+    }
+
+    pub fn flip(&mut self) {
+        self.yaw = (self.yaw + 180).rem_euclid(360)
+    }
+
+    /// Devolve se mudou.
+    pub fn zoom_by(&mut self, steps: i32) -> bool {
+        let before = self.zoom;
+        self.zoom = (self.zoom + steps).clamp(ZOOM_FAR, ZOOM_NEAR);
+        self.zoom != before
+    }
+
+    /// Quantas vezes maior que o normal.
+    pub fn scale(&self) -> f32 {
+        1.0 + 0.15 * self.zoom as f32
+    }
+}
+
+/// A linha de `clue_text` em que começa o que está escrito no verso. Quem não tem nada atrás devolve o fim.
+pub fn clue_back_from(clue: Clue) -> usize {
+    match clue {
+        Clue::Card | Clue::Photo => 1,
+        Clue::Receipt | Clue::Badge => 2,
+        _ => usize::MAX,
+    }
+}
+
+/// Se o que se anota desta pista está no verso dela.
+pub fn jots_from_back(clue: Clue) -> bool {
+    clue == Clue::Card
+}
+
+impl Kept {
+    pub fn name(self, s: &Solutions) -> String {
+        match self {
+            Kept::Carried(thing) => capital(thing.name()),
+            Kept::Pocket(find) => capital(find.name()),
+            Kept::Badge => format!("Crachá do {}", names().manager),
+            Kept::Paper(clue) => clue_text(clue, s).0.to_string(),
+        }
+    }
+
+    /// Uma frase sobre o lado que está à vista.
+    pub fn told(self, back: bool) -> String {
+        let (front, behind) = self.sides();
+        (if back { behind } else { front }).replace("{gerente}", &names().manager)
+    }
+
+    /// O que se diz da frente e do verso.
+    fn sides(self) -> (&'static str, &'static str) {
+        match self {
+            Kept::Carried(Thing::Mug) => {
+                ("Caneca. O barulho dela quebrando chama o {gerente}.", "No fundo, um resto de café seco. Nada escrito.")
+            }
+            Kept::Carried(Thing::Stapler) => {
+                ("Grampeador. Faz menos barulho, e dá para pegar de volta.", "Embaixo, a etiqueta de patrimônio descascou.")
+            }
+            Kept::Carried(Thing::Extinguisher) => (
+                "Extintor de pó. Abre caminho no fogo por um tempo.",
+                "Atrás, a ficha de inspeção. A última assinatura tem dois anos.",
+            ),
+            Kept::Carried(Thing::Fuse) => {
+                ("Fusível de vidro. Religa as luzes de um setor.", "Do outro lado, o filamento inteiro. Este ainda serve.")
+            }
+            Kept::Carried(Thing::Coffee) => {
+                ("Café da máquina, ainda morno. Dá pernas por um tempo.", "A alça lascada. Alguém largou este pela metade.")
+            }
+            Kept::Carried(Thing::Crowbar) => {
+                ("Pé de cabra. Na mão, força o que está emperrado.", "Na outra face, a tinta lascada e um nome riscado a prego.")
+            }
+            Kept::Carried(Thing::Key) | Kept::Pocket(Find::OfficeKey) => (
+                "Chave de escritório, num chaveiro vermelho. Abre as salas trancadas.",
+                "Atrás do chaveiro, nada. Nem nome, nem sala.",
+            ),
+            Kept::Pocket(Find::StorageKey) => (
+                "Uma chave pequena, de cadeado. Tem algo colado do outro lado.",
+                "Uma fita crepe, escrita a caneta: \"DEP.\" É a do depósito.",
+            ),
+            Kept::Pocket(Find::PantryKey) => (
+                "Chave chata, de armário de cozinha. Estava com o Beto.",
+                "Do outro lado, gordura e um número gasto. Nada que ajude.",
+            ),
+            Kept::Pocket(Find::Card) => (
+                "Crachá provisório, de visitante. Passa nas leitoras das portas.",
+                "No verso, as regras de uso em letra miúda. Ninguém nunca leu.",
+            ),
+            Kept::Pocket(Find::Plan) => ("A planta do andar, dobrada em quatro.", "O verso em branco."),
+            Kept::Badge => ("O crachá do gerente. É o que a saída pede.", "Atrás, um adesivo: \"Sextou? Só depois do deploy.\""),
+            Kept::Paper(Clue::Email) => {
+                ("Um e-mail do TI para o RH, com uma resposta à caneta no pé.", "Verso em branco. Só a marca de uma caneca.")
+            }
+            Kept::Paper(Clue::Card) => (
+                "Um cartão vermelho, com a frente impressa. Falta ver o que escreveram do outro lado.",
+                "Do outro lado: o dia do bolo, e onde procurar o mês.",
+            ),
+            Kept::Paper(Clue::Roster) => {
+                ("A escala de plantão, com as folgas marcadas.", "Atrás, quatro furos de tachinha e mais nada.")
+            }
+            Kept::Paper(Clue::Receipt) => {
+                ("Uma via de recibo. Diz quem ficou com uma chave.", "Atrás, a letra dela: onde a chave ficou.")
+            }
+            Kept::Paper(Clue::Tag) => (
+                "A frente do aparelho da estante, com as portas anotadas em fita.",
+                "Por trás, só o plástico e a poeira da estante.",
+            ),
+            Kept::Paper(Clue::Planner) => ("A agenda do Rafael, aberta na sexta.", "A capa, de couro falso, gasta nos cantos."),
+            Kept::Paper(Clue::Badge) => {
+                ("Crachá de plástico, com a foto meio apagada.", "Colado atrás, um bilhete para quem achar.")
+            }
+            Kept::Paper(Clue::WorkOrder) => {
+                ("A via rosa de uma ordem de serviço do eletricista.", "No verso, o carbono borrado da via de cima.")
+            }
+            Kept::Paper(Clue::Minutes) => {
+                ("As reservas do dia, como estavam no quadro branco da reunião.", "As costas do quadro: chapa e dois ganchos.")
+            }
+            Kept::Paper(Clue::Legend) => {
+                ("O cartão plastificado que fica ao lado do quadro geral.", "O verso, sem nada. O plástico amarelou.")
+            }
+            Kept::Paper(Clue::PostIt) => {
+                ("Um quadrado amarelo, arrancado de um monitor.", "Só a faixa de cola, cheia de poeira.")
+            }
+            Kept::Paper(Clue::Photo) => (
+                "Foto revelada da confraternização. A câmera gravou a hora no canto.",
+                "No verso, a caneta de alguém: de quando é a foto.",
+            ),
+            Kept::Paper(Clue::Menu) => ("O cardápio da semana, com gordura de dedo.", "Atrás, a mesma gordura."),
+            Kept::Paper(Clue::Notice) => {
+                ("Um aviso do RH. Alguém respondeu à caneta.", "Verso em branco, com os restos da fita.")
+            }
+            Kept::Paper(Clue::Napkin) => {
+                ("Um guardanapo da copa, usado como bilhete.", "Do outro lado a tinta vazou. Lê-se ao contrário.")
+            }
+        }
+    }
+}
+
+impl Office {
+    /// O que está nos bolsos e se pode examinar. A planta tem a tela dela.
+    pub fn pocket_items(&self) -> Vec<Kept> {
+        let finds = FINDS.into_iter().filter(|find| *find != Find::Plan && self.pockets.has(*find)).map(Kept::Pocket);
+        finds.chain(self.mission.has_badge.then_some(Kept::Badge)).collect()
+    }
+
+    /// Os papéis e objetos de pista já lidos, pela ordem de `CLUES`.
+    pub fn paper_items(&self) -> Vec<Kept> {
+        CLUES.into_iter().filter(|clue| self.puzzles.has_read(*clue)).map(Kept::Paper).collect()
+    }
+
+    /// O que há numa fileira. Uma vaga vazia da mochila também se escolhe.
+    pub fn row_items(&self, row: Tier) -> Vec<Option<Kept>> {
+        match row {
+            Tier::Pack => self.pack.slots.iter().map(|slot| slot.map(|carried| Kept::Carried(carried.thing))).collect(),
+            Tier::Pockets => self.pocket_items().into_iter().map(Some).collect(),
+            Tier::Papers => self.paper_items().into_iter().map(Some).collect(),
+        }
+    }
+
+    /// Onde o cursor está: a fileira e a vaga dela.
+    pub fn chosen_cell(&self) -> (Tier, usize) {
+        let pack = &self.pack;
+        match pack.row {
+            Tier::Pack => (Tier::Pack, pack.cursor),
+            row => (row, pack.column.min(self.row_items(row).len().saturating_sub(1))),
+        }
+    }
+
+    pub fn chosen_item(&self) -> Option<Kept> {
+        let (row, i) = self.chosen_cell();
+        self.row_items(row).get(i).copied().flatten()
+    }
+
+    /// O item que está sendo examinado, com a mochila aberta ou recém-pego do andar.
+    pub fn exam(&self) -> Option<&Exam> {
+        let is_shown = self.pack.is_open || matches!(self.panel, Some(Panel::Clue(_)));
+        self.pack.exam.as_ref().filter(|_| is_shown)
+    }
+
+    /// Se o mouse é do inventário ou do exame, e não de quem olha em volta.
+    pub fn wants_cursor(&self) -> bool {
+        self.pack.is_open || matches!(self.panel, Some(Panel::Clue(_)))
+    }
+
+    /// O que o cursor toca no inventário.
+    pub fn spot_at(&self, at: (f32, f32)) -> Option<Spot> {
+        let key = CARD_KEYS.into_iter().find(|key| self.card_has(*key) && holds(card_key_area(*key), at));
+        key.map(Spot::Key).or_else(|| {
+            [Tier::Pack, Tier::Pockets, Tier::Papers].into_iter().find_map(|row| {
+                (0..self.row_items(row).len()).find(|i| holds(cell_area(row, *i), at)).map(|i| Spot::Cell(row, i))
+            })
+        })
+    }
+
+    /// Os botões que a ficha mostra para o item escolhido.
+    pub fn card_has(&self, key: CardKey) -> bool {
+        match (key, self.chosen_item()) {
+            (_, None) => false,
+            (CardKey::Examine, Some(_)) => true,
+            (CardKey::Hold | CardKey::Drop, Some(item)) => matches!(item, Kept::Carried(_)),
+        }
+    }
+
+    /// O mouse e as teclas que não andam, para o inventário e o exame deste quadro.
+    pub fn touch_pack(&mut self, touch: PackTouch) {
+        self.pack.touch = touch
+    }
+
+    /// Se a pista já foi vista do lado em que está o que se anota dela.
+    pub fn has_read_whole(&self, clue: Clue) -> bool {
+        self.puzzles.has_read(clue) && !(jots_from_back(clue) && self.pack.unturned[clue as usize])
+    }
+
+    /// Põe o item diante dos olhos.
+    pub fn examine(&mut self, item: Kept, from_floor: bool) {
+        self.pack.exam = Some(Exam::of(item, from_floor));
+        self.sting(S_PICKUP, -10.0)
+    }
+
+    fn move_cursor(&mut self, step: i32, lift: i32) {
+        let rows = [Tier::Pack, Tier::Pockets, Tier::Papers];
+        let (row, at) = self.chosen_cell();
+        let count = |row: Tier| self.row_items(row).len() as i32;
+        let (mut row, mut at) = (row, at as i32);
+        if step != 0 {
+            // Passando da ponta, segue na fileira seguinte que tenha alguma coisa.
+            at += step;
+            if at < 0 || at >= count(row) {
+                let mut next = row as i32;
+                loop {
+                    next = (next + step).rem_euclid(rows.len() as i32);
+                    if count(rows[next as usize]) > 0 {
+                        break;
+                    }
+                }
+                row = rows[next as usize];
+                at = if step > 0 { 0 } else { count(row) - 1 }
+            }
+        }
+        if lift != 0 {
+            let x = cell_area(row, at as usize).x + cell_area(row, at as usize).width * 0.5;
+            // Dentro dos papéis, uma linha para cima ou para baixo.
+            let within = at + lift * PAPER_COLUMNS as i32;
+            if row == Tier::Papers && within >= 0 && within < count(row) {
+                at = within
+            } else {
+                let mut next = row as i32;
+                loop {
+                    next = (next + lift).rem_euclid(rows.len() as i32);
+                    if count(rows[next as usize]) > 0 {
+                        break;
+                    }
+                }
+                if rows[next as usize] != row {
+                    row = rows[next as usize];
+                    // A vaga mais perto, na linha que fica do lado de onde se veio.
+                    let cells = 0..count(row);
+                    let line = |i: &i32| if lift > 0 { *i < PAPER_COLUMNS as i32 } else { *i / 8 == (count(row) - 1) / 8 };
+                    let off = |i: &i32| {
+                        ((cell_area(row, *i as usize).x + cell_area(row, *i as usize).width * 0.5 - x).abs() * 8.0) as i32
+                    };
+                    at = cells.filter(|i| row != Tier::Papers || line(i)).min_by_key(off).unwrap_or(0)
+                }
+            }
+        }
+        self.choose_cell(row, at.max(0) as usize)
+    }
+
+    fn choose_cell(&mut self, row: Tier, i: usize) {
+        self.pack.row = row;
+        match row {
+            Tier::Pack => self.pack.cursor = i.min(PACK_SLOTS - 1),
+            _ => self.pack.column = i,
+        }
+    }
+
+    /// O que as teclas e o mouse fazem com o inventário aberto.
+    pub(crate) fn browse_pack(&mut self, delta: f32, c: Controls) {
+        let touch = std::mem::take(&mut self.pack.touch);
+        if self.pack.exam.is_some() {
+            if self.turn_exam(delta, c, touch) {
+                self.pack.exam = None;
+                self.sting(S_PICKUP, -14.0)
+            }
+            return;
+        }
+        if touch.moved || touch.click {
+            self.pack.pointer = Some(touch.at)
+        }
+        if c.step != 0 || c.lift != 0 {
+            // Quem usa as setas largou o mouse.
+            self.pack.pointer = None;
+            self.move_cursor(c.step, c.lift);
+            self.sting(S_FLASHLIGHT, -22.0)
+        }
+        if let Some(slot) = c.slot_pressed {
+            self.choose_cell(Tier::Pack, slot)
+        }
+        let mut wanted = None;
+        if touch.click {
+            match self.spot_at(touch.at) {
+                Some(Spot::Key(key)) => wanted = Some(key),
+                // O clique no que já está escolhido examina.
+                Some(Spot::Cell(row, i)) if (row, i) == self.chosen_cell() => wanted = Some(CardKey::Examine),
+                Some(Spot::Cell(row, i)) => {
+                    self.choose_cell(row, i);
+                    self.sting(S_FLASHLIGHT, -22.0)
+                }
+                None => {}
+            }
+        }
+        let wanted = wanted
+            .or(c.use_pressed.then_some(CardKey::Examine))
+            .or(c.fire_pressed.then_some(CardKey::Hold))
+            .or(c.throw_pressed.then_some(CardKey::Drop));
+        match (wanted, self.chosen_item()) {
+            (Some(CardKey::Examine), Some(item)) => self.examine(item, false),
+            (Some(CardKey::Hold), _) if self.pack.row == Tier::Pack => {
+                let slot = self.pack.cursor;
+                if self.pack.slots[slot].is_some() && self.pack.hand != Some(slot) {
+                    self.choose_slot(slot)
+                }
+                self.pack.is_open = false
+            }
+            (Some(CardKey::Drop), _) if self.pack.row == Tier::Pack && self.player.spot.is_none() => {
+                self.put_down(self.pack.cursor)
+            }
+            (Some(_), _) => self.sting(S_DENIED, -18.0),
+            (None, _) => {}
+        }
+    }
+
+    /// As teclas e o mouse sobre o item que se examina. Devolve se ele foi largado.
+    pub(crate) fn turn_exam(&mut self, delta: f32, c: Controls, touch: PackTouch) -> bool {
+        let Some(mut exam) = self.pack.exam else { return false };
+        let before = exam;
+        if touch.moved || touch.click {
+            self.pack.pointer = Some(touch.at)
+        }
+        let under = EXAM_KEYS.into_iter().find(|key| holds(exam_key_area(*key), touch.at));
+        exam.hover = under.filter(|_| self.pack.pointer.is_some());
+        let pressed = under.filter(|_| touch.click);
+        // As setas: um degrau no toque, e outros enquanto a tecla fica no fundo.
+        let tapped = (c.step, -c.lift);
+        if tapped != (0, 0) {
+            self.pack.pointer = None;
+            exam.hover = None;
+            exam.turn(tapped.0, tapped.1);
+            exam.hold_left = HOLD_WAIT
+        } else if touch.spin != (0, 0) {
+            exam.hold_left -= delta;
+            while exam.hold_left <= 0.0 {
+                exam.turn(touch.spin.0, touch.spin.1);
+                exam.hold_left += HOLD_EVERY
+            }
+        } else {
+            exam.hold_left = 0.0
+        }
+        // O arrasto: o que o ponteiro andou vira degraus inteiros.
+        if touch.click && under.is_none() {
+            (exam.is_dragging, exam.last, exam.carry) = (true, touch.at, (0.0, 0.0))
+        }
+        exam.is_dragging &= touch.held;
+        if exam.is_dragging {
+            exam.carry.0 += (touch.at.0 - exam.last.0) * DRAG_TURN;
+            exam.carry.1 += (exam.last.1 - touch.at.1) * DRAG_TURN;
+            exam.last = touch.at;
+            let steps = ((exam.carry.0 / TURN_STEP as f32) as i32, (exam.carry.1 / TURN_STEP as f32) as i32);
+            exam.carry.0 -= (steps.0 * TURN_STEP) as f32;
+            exam.carry.1 -= (steps.1 * TURN_STEP) as f32;
+            exam.turn(steps.0, steps.1)
+        }
+        if touch.flip || pressed == Some(ExamKey::Flip) {
+            exam.flip()
+        }
+        let nearer = i32::from(c.wing_pressed || pressed == Some(ExamKey::Nearer))
+            - i32::from(c.here_pressed || pressed == Some(ExamKey::Farther))
+            + touch.wheel.signum();
+        let zoomed = nearer != 0 && exam.zoom_by(nearer);
+        if exam.shows_back() != before.shows_back() {
+            self.sting(S_PICKUP, -12.0)
+        } else if zoomed {
+            self.sting(S_FLASHLIGHT, -20.0)
+        }
+        if exam.shows_back()
+            && let Kept::Paper(clue) = exam.item
+        {
+            self.pack.unturned[clue as usize] = false
+        }
+        self.pack.exam = Some(exam);
+        c.use_pressed || pressed == Some(ExamKey::Leave)
+    }
+}

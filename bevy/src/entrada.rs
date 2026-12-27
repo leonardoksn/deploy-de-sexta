@@ -1,7 +1,7 @@
 //! Teclado, mouse e janela, do Bevy para o jogo.
 
 use crate::partida::Match;
-use bevy::input::mouse::AccumulatedMouseMotion;
+use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, MonitorSelection, PrimaryWindow, WindowMode};
 use nucleo::prelude as jogo;
@@ -66,6 +66,7 @@ pub fn read(
     keys: Res<ButtonInput<KeyCode>>,
     mouse: Res<ButtonInput<MouseButton>>,
     moved: Res<AccumulatedMouseMotion>,
+    wheel: Res<AccumulatedMouseScroll>,
     window: Single<(&Window, &CursorOptions), With<PrimaryWindow>>,
     mut last: Local<Option<Vec2>>,
 ) {
@@ -80,6 +81,7 @@ pub fn read(
     let pointer = frame.in_block((at.x, at.y));
     let click = !captured && mouse.just_pressed(MouseButton::Left);
     let use_key = keys.just_pressed(KeyE);
+    let held = |arrow: KeyCode, letter: KeyCode| i32::from(keys.any_pressed([arrow, letter]));
     // Com o cursor solto, o movimento é dele, e não de quem olha.
     let turned = if captured { moved.delta } else { Vec2::ZERO };
     entered.0 = Input {
@@ -98,6 +100,10 @@ pub fn read(
         drag: click || (!captured && mouse.pressed(MouseButton::Left)),
         digit: (0..10_u8).find(|digit| keys.any_just_pressed(DIGITS[*digit as usize])),
         erase: keys.any_just_pressed([Backspace, Delete, NumpadBackspace]),
+        // No exame de um item. A roda só conta com o cursor solto.
+        flip: keys.just_pressed(KeyV),
+        wheel: if captured { 0 } else { wheel.delta.y.round() as i32 },
+        spin: (held(ArrowRight, KeyD) - held(ArrowLeft, KeyA), held(ArrowUp, KeyW) - held(ArrowDown, KeyS)),
         side: i32::from(keys.just_pressed(ArrowRight)) - i32::from(keys.just_pressed(ArrowLeft)),
         margin: frame.middle(),
         focused: window.focused,

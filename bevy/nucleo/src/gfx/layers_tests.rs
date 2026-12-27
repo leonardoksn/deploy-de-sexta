@@ -33,7 +33,7 @@ impl Stage {
     fn busy(&mut self) {
         let h = &mut self.session.hud;
         h.take(&Cue::Line { who: Speaker::Leo, text: LINE.to_string(), seconds: 5.0, subtitle: true }, 5.0);
-        h.take(&Cue::Notice("O que você ler pelo andar fica guardado no celular.".to_string()), 5.0);
+        h.take(&Cue::Notice("O que você ler pelo andar fica guardado na mochila [B].".to_string()), 5.0);
         h.take(&Cue::Message { sender: "Portaria".to_string(), text: LINE.to_string(), urgent: true }, 5.0);
         h.show_objective(LINE);
         let o = &mut self.session.office;
@@ -170,10 +170,34 @@ fn layers_backpack_chest_panels_and_papers() {
     s.session.office.chest.is_open = true;
     s.check("baú");
     s.session.office.chest.is_open = false;
+    // O papel recém-pego e os itens do inventário se examinam na mesma tela, de frente e de costas.
     for clue in CLUES {
-        s.session.office.panel = Some(Panel::Clue(clue));
+        s.session.office.read_clue(clue);
         s.check(&format!("papel {clue:?}"));
+        if let Some(exam) = &mut s.session.office.pack.exam {
+            exam.flip()
+        }
+        s.check(&format!("verso do papel {clue:?}"));
     }
+    s.session.office.close_panel();
+    s.session.office.pack.is_open = true;
+    for row in [Tier::Pack, Tier::Pockets, Tier::Papers] {
+        for (i, item) in s.session.office.row_items(row).into_iter().enumerate() {
+            (s.session.office.pack.row, s.session.office.pack.cursor, s.session.office.pack.column) = (row, i.min(3), i);
+            s.session.office.pack.exam = None;
+            s.check(&format!("ficha {item:?}"));
+            let Some(item) = item else { continue };
+            for back in [false, true] {
+                let mut exam = Exam::of(item, false);
+                if back {
+                    exam.flip()
+                }
+                s.session.office.pack.exam = Some(exam);
+                s.check(&format!("exame {item:?} {back}"));
+            }
+        }
+    }
+    s.session.office.pack = Pack::default();
     for job in JOBS {
         s.session.office.panel = Some(Panel::Job(job));
         s.session.office.hand.raise = 1.0;

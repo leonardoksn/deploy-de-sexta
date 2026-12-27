@@ -109,6 +109,7 @@ unsafe extern "C" {
     fn IsKeyDown(key: c_int) -> bool;
     fn GetMousePosition() -> Vector2;
     fn GetMouseDelta() -> Vector2;
+    fn GetMouseWheelMove() -> f32;
     fn IsMouseButtonDown(button: c_int) -> bool;
     fn GetScreenWidth() -> c_int;
     fn GetScreenHeight() -> c_int;
@@ -468,6 +469,12 @@ pub fn copy_to_window(from: RenderTexture, (left, top): (i32, i32), width: i32, 
         rlBlitFramebuffer(0, 0, from.texture.width, from.texture.height, left, bottom, left + width, bottom + height, COLOR);
         rlDisableFramebuffer();
     }
+}
+
+/// Quantos dentes a roda do mouse andou desde a última leitura: para a frente é positivo.
+pub fn wheel() -> i32 {
+    // SAFETY: não entra ponteiro nenhum, e a raylib foi aberta por esta mesma linha de execução.
+    unsafe { GetMouseWheelMove() }.round() as i32
 }
 
 /// Where the mouse is, and how much it moved since the last poll.

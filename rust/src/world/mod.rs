@@ -28,6 +28,9 @@ mod encaixe;
 #[cfg(test)]
 mod encaixe_tests;
 mod errands;
+mod exam;
+#[cfg(test)]
+mod exam_tests;
 #[cfg(test)]
 mod escape_tests;
 mod fire;
@@ -151,6 +154,7 @@ pub use collision::*;
 pub use daniel::*;
 pub use encaixe::*;
 pub use errands::*;
+pub use exam::*;
 pub use fire::*;
 pub use fixtures::*;
 pub use cupboards::*;

@@ -444,7 +444,7 @@ impl Office {
         self.running = true;
         // Só no começo da noite: quem continua um salvamento já sabe.
         if self.intro_sent == 0 {
-            self.notice("O que você ler pelo andar fica guardado no celular.")
+            self.notice("O que você ler pelo andar fica guardado na mochila [B].")
         }
     }
 
