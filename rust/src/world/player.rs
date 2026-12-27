@@ -408,6 +408,7 @@ impl Office {
             Target::Chest(_) => "[E] Abrir o baú".to_string(),
             Target::Door(i) => self.door_prompt(i),
             Target::Stash(i) => self.stash_prompt(i),
+            Target::Cupboard(i) => self.cupboard_prompt(i),
             Target::Find(find) => format!("[E] Pegar {}", find.name()),
             Target::Place(i) => {
                 if self.hideouts[i].place.open {
@@ -439,6 +440,33 @@ impl Office {
                     format!("[E] Apagar as luzes: {}", SECTORS[i].name)
                 }
             }
+        }
+    }
+
+    /// O que vai para a tela: só o aviso que conta o que não se sabe olhando. Abrir, fechar e pegar não
+    /// se avisam: a cabeça de quem joga já vira para o que dá para usar. `prompt` continua dizendo tudo,
+    /// para as regras e para os testes.
+    pub fn shown_prompt(&self) -> String {
+        if self.is_prompt_plain() { String::new() } else { self.prompt() }
+    }
+
+    /// Se o que `E` faz agora é só abrir, fechar ou pegar.
+    pub fn is_prompt_plain(&self) -> bool {
+        let busy = self.player.passage.is_some() || self.pack.is_open || self.chest.is_open || self.panel.is_some();
+        if busy || self.work_prompt().is_some() || self.player.spot.is_some() {
+            return false;
+        }
+        match self.target() {
+            Some(Target::Door(i)) => {
+                let d = &self.doors[i];
+                let knows_it_locked = self.is_locked_to_player(i) && d.tried;
+                let has_bar = d.locked && bolt_of(i) == Bolt::Bar;
+                !knows_it_locked && !has_bar
+            }
+            Some(Target::Stash(i)) => !STASHES[i].is_jammed,
+            Some(Target::Loose(i)) => self.pack.count() < PACK_SLOTS || self.loose[i].thing == Thing::Key,
+            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
+            _ => false,
         }
     }
 
@@ -545,6 +573,12 @@ impl Office {
                 best = Some(Target::Breaker(i));
             }
         }
+        // Aberto, o que o armário guarda vem antes dele: quem olha para dentro quer pegar.
+        if let Some(Target::Cupboard(i)) = best
+            && let Some(kept) = self.kept_in_sight(i, from, to)
+        {
+            best = Some(kept)
+        }
         // Any desk will do, but only for whoever is already low; the chair is part of it.
         if best.is_none() && self.player.crouching {
             for i in self.closed_hideouts..self.hideouts.len() {
@@ -586,6 +620,11 @@ impl Office {
         for i in (0..STASHES.len()).filter(|i| !self.stashes[*i]) {
             if flat_distance(self.player.at, STASHES[i].stand.at) < 5.0 {
                 boxes.push((Target::Stash(i), stash_box(i)))
+            }
+        }
+        for i in 0..self.cupboards.len() {
+            if flat_distance(self.player.at, self.cupboards[i].stand.at) < 5.0 && self.is_cupboard_for_use(i) {
+                boxes.push((Target::Cupboard(i), self.cupboards[i].front()))
             }
         }
         for find in FINDS {
@@ -654,6 +693,7 @@ impl Office {
             Target::SaveSpot(_) => self.use_save_spot(),
             Target::Chest(_) => self.open_chest(),
             Target::Stash(i) => self.open_stash(i),
+            Target::Cupboard(i) => self.use_cupboard(i),
             Target::Find(find) => self.take_find(find),
             // The work itself is in `hold_target`.
             Target::Brewer(_) => {}

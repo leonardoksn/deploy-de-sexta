@@ -160,6 +160,8 @@ pub enum Target {
     Stash(usize),
     /// O que vai para os bolsos.
     Find(Find),
+    /// Um armário ou uma gaveta do cenário, que abre e fecha.
+    Cupboard(usize),
 }
 
 pub struct Office {
@@ -218,6 +220,9 @@ pub struct Office {
     pub pockets: Pockets,
     /// Gavetas e armários abertos.
     pub stashes: [bool; STASHES.len()],
+    /// Os armários e as gavetas do cenário, e como está cada um.
+    pub cupboards: Vec<Cupboard>,
+    pub shuts: Vec<Shut>,
     /// O que a portaria já contou sobre as trancas.
     /// Há quanto tempo se segura o crachá numa porta que ele trancou.
     pub unlocking: f32,
@@ -369,6 +374,8 @@ impl Office {
             pack: Pack::default(),
             pockets: Pockets::default(),
             stashes: [false; STASHES.len()],
+            cupboards: plan.cupboards.clone(),
+            shuts: Vec::new(),
             unlocking: 0.0,
             he_locks: HE_LOCKS_DOORS,
             flight: None,
@@ -413,6 +420,7 @@ impl Office {
             heartbeat_left: 0.0,
             lamp_clock: 0.0,
         };
+        o.stock_cupboards();
         o.place_elevator();
         o.keep_one_key(seed);
         o.draw_room_doors(seed);
@@ -463,6 +471,7 @@ impl Office {
         self.tick_arrival();
         self.tick_later();
         self.tick_doors(delta);
+        self.tick_cupboards(delta);
         self.tick_flight(delta);
         self.tick_breakers(delta);
         self.tick_brewers(delta);

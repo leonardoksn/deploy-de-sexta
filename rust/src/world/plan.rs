@@ -134,6 +134,8 @@ pub struct Plan {
     pub glass_doors: Vec<usize>,
     pub places: Vec<HidingPlace>,
     pub items: Vec<ItemSpot>,
+    /// Os armários e as gavetas que abrem: veja `cupboards.rs`.
+    pub cupboards: Vec<Cupboard>,
     pub balloons: Vec<Balloons>,
     /// Lying under the desks nobody uses, where whoever crouches fits.
     pub covers: Vec<Stand>,
@@ -240,6 +242,7 @@ impl Plan {
             glass_doors: Vec::new(),
             places: Vec::new(),
             items: Vec::new(),
+            cupboards: Vec::new(),
             balloons: Vec::new(),
             covers: Vec::new(),
             barriers: Vec::new(),
@@ -255,6 +258,7 @@ impl Plan {
         p.havens();
         p.breakers();
         p.locks();
+        p.clear_cupboards();
         p.readers();
         p.shade();
         p.loose_things();

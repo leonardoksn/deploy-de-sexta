@@ -62,6 +62,8 @@ impl Office {
             doors_tried: self.doors.iter().map(|d| d.tried).collect(),
             doors_crossed: self.doors.iter().map(|d| d.crossed).collect(),
             stashes: self.stashes,
+            cupboards_open: self.shuts.iter().map(|s| s.is_open).collect(),
+            cupboards_opened: self.shuts.iter().map(|s| s.was_opened).collect(),
             pickups_taken: self.pickups.iter().map(|p| p.taken).collect(),
             loose,
             pack: self.pack.slots,
@@ -121,6 +123,11 @@ impl Office {
             o.solids[door.solid].layer = if door.is_open { 0 } else { door.spot.shut_layer() };
         }
         o.stashes = s.stashes;
+        for (i, shut) in o.shuts.iter_mut().enumerate() {
+            shut.is_open = s.cupboards_open.get(i).copied().unwrap_or(false);
+            shut.was_opened = s.cupboards_opened.get(i).copied().unwrap_or(false);
+            shut.out = if shut.is_open { 1.0 } else { 0.0 }
+        }
         flags(&mut o.pockets.finds, &s.finds);
         o.pockets.finds[Find::Plan as usize] = s.plan;
         o.refresh_his_way();

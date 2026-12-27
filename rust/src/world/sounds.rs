@@ -110,6 +110,12 @@ pub const S_PANEL_UNPLUG: usize = 90;
 pub const S_PANEL_RIGHT: usize = 91;
 pub const S_PANEL_WRONG: usize = 92;
 
+/// As gavetas de aço e as portas de madeira do cenário. Feitos por `rust/sounds/generate.py`.
+pub const S_DRAWER_OPEN: usize = 93;
+pub const S_DRAWER_SHUT: usize = 94;
+pub const S_CUPBOARD_OPEN: usize = 95;
+pub const S_CUPBOARD_SHUT: usize = 96;
+
 /// At the instant the player is hurt.
 pub const S_HURT_GASP: usize = 56;
 /// The breath of whoever is hurt, one after the other so that it does not repeat.
@@ -137,7 +143,7 @@ pub fn murmur_of(who: Speaker, seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 93] = [
+pub const SOUNDS: [SoundSpec; 97] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -233,6 +239,10 @@ pub const SOUNDS: [SoundSpec; 93] = [
     spec("panel_unplug", 3.0, 12.0),
     spec("panel_right", 4.0, 18.0),
     spec("panel_wrong", 6.0, 30.0),
+    spec("drawer_open", 3.0, 12.0),
+    spec("drawer_shut", 3.0, 12.0),
+    spec("cupboard_open", 3.0, 12.0),
+    spec("cupboard_shut", 3.0, 12.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -352,6 +362,10 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "panel_unplug",
             "panel_right",
             "panel_wrong",
+            "drawer_open",
+            "drawer_shut",
+            "cupboard_open",
+            "cupboard_shut",
         ]
     }
 }

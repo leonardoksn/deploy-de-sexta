@@ -121,6 +121,8 @@ impl Office {
             Target::Task(_) | Target::Brewer(_) | Target::SaveSpot(_) | Target::Chest(_) => true,
             // A porta se acha pelo tato: quem está diante dela abre no escuro.
             Target::Door(_) => true,
+            // O armário e a gaveta também; o que há dentro pede luz.
+            Target::Cupboard(i) => self.gap_to_cupboard(i) <= BY_HAND,
             Target::Place(i) => self.gap_to_hideout(i) <= BY_HAND,
             // Sem luz própria, a caixa se acha pelo tato, como um armário.
             Target::Breaker(i) => flat_distance(self.player.at, SECTORS[i].breaker.at) <= BY_HAND,

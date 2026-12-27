@@ -303,7 +303,7 @@ impl Interface {
             under += self.text(&h.objective, middle + sway, under, limit, Anchor::Middle, 1.0, color) + 2.0;
         }
         // From the bottom up: the prompt, what else can be done, and what is being said.
-        let prompt = o.prompt();
+        let prompt = o.shown_prompt();
         let bottom = if phone && o.showdown.is_on() { AMMO_TOP - 2.0 + low } else { PROMPT_BOTTOM + low };
         let mut top = prompt_top(&self.font, &prompt, limit) - PROMPT_BOTTOM + bottom;
         self.line(&prompt, middle + sway, top, limit, ink(0.86, 0.86, 0.8, 0.8));

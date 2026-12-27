@@ -246,7 +246,7 @@ impl Office {
 
     /// O cartão do armário só aparece com ele aberto.
     pub fn is_clue_out(&self, clue: Clue) -> bool {
-        clue != Clue::Card || self.stashes[ST_HR]
+        (clue != Clue::Card || self.stashes[ST_HR]) && self.clue_cupboard(clue).is_none_or(|i| self.shuts[i].out >= 1.0)
     }
 
     /// As portas que quem joga não passa, saindo dali com o que tem.
@@ -373,6 +373,10 @@ pub enum LockPart {
     Card,
     Key,
     Plan,
+    /// A gaveta de uma mesa, a folha de um armário baixo e uma folha de papel guardada.
+    SmallDrawer,
+    CupboardLeaf,
+    Sheet,
     /// A alavanca de um disjuntor.
     Lever,
     /// A maçaneta de uma porta, dos dois lados.
@@ -444,6 +448,7 @@ impl Office {
             let axis = v3(DOOR_WIDTH * 0.5 + HANDLE_X, DOOR_HEIGHT * 0.5 - 0.01, 0.0);
             all.push((LockPart::Handle, door.leaf().mul(placed(axis, v3(0.0, 0.0, self.handle_turn(i)))), 1.0))
         }
+        self.cupboard_parts(&mut all);
         all.extend(self.act_parts());
         all
     }
