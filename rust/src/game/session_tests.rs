@@ -386,10 +386,12 @@ fn map_comes_out_of_the_pocket_with_tab_and_the_game_goes_on() {
     assert!(p.handset.raise == 1.0 && s.office.elapsed > clock + 0.9);
     // It walks, slowly, and never runs.
     assert!(!p.running && flat_distance(from, p.at) > 0.5 && p.velocity.length() < p.tuning.walk_speed * 0.6);
-    // The click changes the page and throws nothing.
+    // The space throws nothing, and `E` opens what is chosen on the screen.
     s.office.hold_only(Thing::Mug);
     walk(&mut s, 1, Controls { fire_pressed: true, ..Default::default() });
-    assert!(s.office.player.handset.page == PhonePage::Messages && s.office.held().is_some() && s.office.flight.is_none());
+    assert!(s.office.player.handset.page == PhonePage::Home && s.office.held().is_some() && s.office.flight.is_none());
+    walk(&mut s, 1, Controls { use_pressed: true, ..Default::default() });
+    assert!(s.office.player.handset.page == PhonePage::Objectives && s.office.player.handset.is_out);
     press_tab(&mut s);
     assert!(!s.office.player.handset.is_out && !s.office.player.battery.is_on);
     walk(&mut s, 40, Controls::default());

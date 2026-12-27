@@ -295,6 +295,8 @@ pub fn draw(
     let pages = &mut *pages;
     let mut all = Vec::new();
     let frame = Frame::of(pixels.x as f32, pixels.y as f32);
+    // Quem aponta o mouse para o celular sem janela, nas fotos, conta com este tamanho.
+    rl::set_window_size(pixels.x as f32, pixels.y as f32);
     pages.screens.fit(frame);
     pages.receive(&mut images, &mut materials);
     // Os menus contam pixels de verdade; a câmera, os que o sistema aumenta.
@@ -313,11 +315,15 @@ pub fn draw(
             && let Some((glass, width, height)) = jogo::phone_glass(&s.office, view.0)
         {
             let (wide, tall) = jogo::PHONE_SCREEN;
+            // A figura da tela traz a borda do aparelho em volta dela.
+            let edge = jogo::PHONE_BEZEL;
             let page = rl::take_page(pages.screens.phone.id);
-            let page: Vec<Mark> = page.into_iter().filter_map(|m| clipped(m, wide, tall)).collect();
+            let shifted = |m: Mark| Mark { to: Area { x: m.to.x + edge, y: m.to.y + edge, ..m.to }, ..m };
+            let page: Vec<Mark> =
+                page.into_iter().filter_map(|m| clipped(shifted(m), wide + edge * 2.0, tall + edge * 2.0)).collect();
             let (glass, lens) = (placed(glass), projection.get_clip_from_view());
             let on_glass = |x: f32, y: f32| {
-                let p = Vec3::new((x / wide - 0.5) * width, (0.5 - y / tall) * height, 0.0);
+                let p = Vec3::new(((x - edge) / wide - 0.5) * width, (0.5 - (y - edge) / tall) * height, 0.0);
                 let seen = lens.project_point3(glass.transform_point(p));
                 Vec2::new(seen.x, seen.y) * size * 0.5
             };

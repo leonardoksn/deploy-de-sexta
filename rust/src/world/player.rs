@@ -391,6 +391,10 @@ impl Office {
         if self.player.passage.is_some() || self.pack.is_open || self.chest.is_open || self.panel.is_some() {
             return String::new();
         }
+        // Com o celular diante dos olhos, o `E` é da tela dele.
+        if self.player.handset.is_out {
+            return String::new();
+        }
         if self.player.spot.is_some() {
             return "[E] Sair (agachado, sem barulho)".to_string();
         }

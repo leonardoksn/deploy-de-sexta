@@ -1,5 +1,8 @@
 //! The phone in the player's hand: comes out of the pocket, is looked at and goes back. The floor does
 //! not wait, and meanwhile there is no running and no flashlight.
+//!
+//! A tela dele é a de um smartphone: uma tela inicial com três ícones, e cada aplicativo numa janela com o
+//! botão de voltar. Aqui fica o que se escolhe e o que um toque faz; o desenho está em `gfx/phone.rs`.
 
 use crate::prelude::*;
 
@@ -11,16 +14,88 @@ pub const READING_PACE: f32 = 0.55;
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum PhonePage {
+    /// A tela inicial, com o relógio e os ícones.
     #[default]
+    Home,
     Objectives,
     Messages,
-    /// O que os papéis lidos disseram.
-    Clues,
+    /// O botão que acende e apaga a lanterna.
+    Lamp,
 }
 
-/// Na ordem em que o Espaço passa, com o nome que vai no rodapé.
+/// Os aplicativos da tela inicial, na ordem dos ícones, com o nome que vai embaixo de cada um.
 pub const PHONE_PAGES: [(PhonePage, &str); 3] =
-    [(PhonePage::Objectives, "Fazer"), (PhonePage::Messages, "Msg"), (PhonePage::Clues, "Pistas")];
+    [(PhonePage::Objectives, "Fazer"), (PhonePage::Messages, "Mensagens"), (PhonePage::Lamp, "Lanterna")];
+
+/// O que se toca na tela.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum PhoneSpot {
+    /// Um ícone da tela inicial, pela ordem de `PHONE_PAGES`.
+    App(usize),
+    Back,
+    /// O botão da lanterna.
+    Lamp,
+    /// As setas que rolam uma lista, para quem usa o mouse.
+    Up,
+    Down,
+}
+
+const fn spot(x: f32, z: f32, width: f32, depth: f32) -> Area {
+    Area { x, z, width, depth }
+}
+
+/// A moldura de um ícone da tela inicial, nos pontos da tela do aparelho.
+pub fn app_area(app: usize) -> Area {
+    spot(10.0 + 60.0 * app as f32, 142.0, 40.0, 40.0)
+}
+
+/// A linha de baixo de um aplicativo: voltar, e as duas setas.
+pub const PHONE_BACK: Area = spot(4.0, 198.0, 110.0, 18.0);
+pub const PHONE_UP: Area = spot(118.0, 198.0, 27.0, 18.0);
+pub const PHONE_DOWN: Area = spot(149.0, 198.0, 27.0, 18.0);
+pub const PHONE_LAMP: Area = spot(4.0, 40.0, 172.0, 44.0);
+
+/// O que há para tocar numa página, e onde. Primeiro o que as setas do teclado escolhem, na ordem delas.
+pub fn phone_spots(page: PhonePage) -> Vec<(PhoneSpot, Area)> {
+    match page {
+        PhonePage::Home => (0..PHONE_PAGES.len()).map(|app| (PhoneSpot::App(app), app_area(app))).collect(),
+        PhonePage::Lamp => vec![(PhoneSpot::Lamp, PHONE_LAMP), (PhoneSpot::Back, PHONE_BACK)],
+        PhonePage::Objectives | PhonePage::Messages => {
+            vec![(PhoneSpot::Back, PHONE_BACK), (PhoneSpot::Up, PHONE_UP), (PhoneSpot::Down, PHONE_DOWN)]
+        }
+    }
+}
+
+/// O que as setas e o `E` alcançam: tudo menos as setas de rolar, que são do mouse.
+pub fn phone_choices(page: PhonePage) -> Vec<PhoneSpot> {
+    let all = phone_spots(page).into_iter().map(|(spot, _)| spot);
+    all.filter(|spot| !matches!(spot, PhoneSpot::Up | PhoneSpot::Down)).collect()
+}
+
+/// O que se toca num ponto da tela.
+pub fn phone_spot_at(page: PhonePage, (x, y): (f32, f32)) -> Option<PhoneSpot> {
+    // O nome embaixo do ícone também é ele, e um pouco além da beirada ainda vale.
+    let holds = |spot: PhoneSpot, a: Area| {
+        let below = if matches!(spot, PhoneSpot::App(_)) { 16.0 } else { 1.0 };
+        x >= a.x - 1.0 && x < a.x + a.width + 1.0 && y >= a.z - 1.0 && y < a.z + a.depth + below
+    };
+    phone_spots(page).into_iter().find(|(spot, a)| holds(*spot, *a)).map(|(spot, _)| spot)
+}
+
+/// In whole pixels, with the steps.
+pub fn phone_sway(p: &Player) -> (f32, f32) {
+    let pace = (p.velocity.length() / p.tuning.walk_speed).min(1.0);
+    ((p.bob.sin() * 2.0 * pace).round(), (-(p.bob.sin().abs()) * 2.0 * pace).round())
+}
+
+/// O ponteiro do mouse num quadro, no bloco de 320 por 240, e quanto de imagem sobra em volta do bloco.
+#[derive(Clone, Copy, Default)]
+pub struct PhoneTouch {
+    pub at: (f32, f32),
+    pub moved: bool,
+    pub click: bool,
+    pub margin: (f32, f32),
+}
 
 #[derive(Clone, Copy, Default)]
 pub struct Handset {
@@ -29,12 +104,16 @@ pub struct Handset {
     /// 0 in the pocket, 1 in front of the eyes.
     pub raise: f32,
     pub page: PhonePage,
+    /// O que está escolhido na página de agora, pela ordem de `phone_choices`.
+    pub choice: usize,
     /// A primeira entrada à vista numa página de texto.
     pub scroll: usize,
     /// Quantas mensagens já tinham sido vistas quando a página delas foi aberta: as outras vão marcadas.
     pub new_from: usize,
     /// The flashlight comes back on when the hand is free.
     pub relight: bool,
+    /// Onde o cursor do mouse está, no bloco; `None` com quem usa só o teclado.
+    pub pointer: Option<(f32, f32)>,
 }
 
 impl Handset {
@@ -51,6 +130,20 @@ impl Handset {
     pub fn pace(&self) -> f32 {
         if self.is_in_hand() { READING_PACE } else { 1.0 }
     }
+
+    /// O que está escolhido agora.
+    pub fn chosen(&self) -> Option<PhoneSpot> {
+        let all = phone_choices(self.page);
+        all.get(self.choice.min(all.len().saturating_sub(1))).copied()
+    }
+
+    fn open(&mut self, page: PhonePage) {
+        // De volta à tela inicial, o ícone de onde se veio continua escolhido.
+        let from = PHONE_PAGES.iter().position(|(app, _)| *app == self.page);
+        self.choice = if page == PhonePage::Home { from.unwrap_or(0) } else { 0 };
+        self.page = page;
+        self.scroll = 0
+    }
 }
 
 impl Office {
@@ -63,12 +156,19 @@ impl Office {
             && !self.chest.is_open
     }
 
+    /// Se o mouse é do aparelho, e não de quem olha em volta.
+    pub fn phone_takes_pointer(&self) -> bool {
+        self.shows_phone() && self.player.handset.is_out
+    }
+
     pub fn take_phone_out(&mut self) {
+        let unread = self.unread_messages() > 0;
         let hand = &mut self.player.handset;
         hand.is_out = true;
-        hand.scroll = 0;
-        self.turn_to_panel_clue();
-        let hand = &mut self.player.handset;
+        // Sempre na tela inicial, já com o ícone do que chegou escolhido.
+        hand.open(PhonePage::Home);
+        hand.choice = usize::from(unread);
+        hand.pointer = None;
         // Out again before it got to the pocket, it still remembers.
         hand.relight |= self.player.battery.is_on;
         self.player.battery.turn_off();
@@ -78,6 +178,7 @@ impl Office {
     pub fn put_phone_away(&mut self) {
         if self.player.handset.is_out {
             self.player.handset.is_out = false;
+            self.player.handset.pointer = None;
             self.sting(S_STEP_PLAYER, -18.0)
         }
     }
@@ -98,24 +199,16 @@ impl Office {
         if self.player.handset.is_in_hand() {
             c.run = false;
             let shoots = c.fire_pressed && self.showdown.is_on();
-            if c.fire_pressed && !shoots && self.player.handset.is_out {
-                let hand = &mut self.player.handset;
-                let now = PHONE_PAGES.iter().position(|(page, _)| *page == hand.page).unwrap_or(0);
-                hand.page = PHONE_PAGES[(now + 1) % PHONE_PAGES.len()].0;
-                hand.scroll = 0;
-                self.sting(S_FLASHLIGHT, -14.0)
-            }
             if self.player.handset.is_out {
-                self.tick_screen(&c)
+                self.tick_screen(&c);
+                // Com ele diante dos olhos, o `E` é da tela.
+                c.use_pressed = false;
+                c.use_held = false
             }
             if c.light_pressed {
                 self.player.handset.relight = true;
             }
             if c.light_pressed || c.throw_pressed || shoots {
-                self.put_phone_away()
-            }
-            // The other hand does for a door.
-            if c.use_pressed && !matches!(self.target(), None | Some(Target::Door(_))) {
                 self.put_phone_away()
             }
             c.light_pressed = false;
@@ -137,17 +230,98 @@ impl Office {
         c
     }
 
-    /// Rola a página e marca as mensagens vistas.
+    /// As setas escolhem ou rolam, o `E` abre, e as mensagens à vista ficam vistas.
     fn tick_screen(&mut self, c: &Controls) {
-        let last = self.page_entries(self.player.handset.page).len().saturating_sub(1);
-        let hand = &mut self.player.handset;
-        hand.scroll = hand.scroll.saturating_add_signed(c.list_step as isize).min(last);
+        let page = self.player.handset.page;
+        if c.list_step != 0 {
+            let choices = phone_choices(page).len();
+            if choices > 1 {
+                let hand = &mut self.player.handset;
+                hand.choice = (hand.choice.min(choices - 1) as i32 + c.list_step).rem_euclid(choices as i32) as usize;
+                self.sting(S_FLASHLIGHT, -24.0)
+            } else {
+                self.scroll_phone(c.list_step)
+            }
+        }
+        if c.use_pressed
+            && let Some(spot) = self.player.handset.chosen()
+        {
+            self.press_phone(spot)
+        }
         if self.player.handset.page == PhonePage::Messages {
             // Quem chega com a página aberta já vai marcado como visto na próxima vez.
             if self.speech.unread_read() > 0 {
                 self.player.handset.new_from = self.speech.read.len() - self.speech.unread_read();
                 self.speech.see()
             }
+        }
+    }
+
+    fn scroll_phone(&mut self, by: i32) {
+        let last = self.page_entries(self.player.handset.page).len().saturating_sub(1);
+        let hand = &mut self.player.handset;
+        hand.scroll = hand.scroll.saturating_add_signed(by as isize).min(last)
+    }
+
+    /// Um toque num lugar da tela, venha do mouse ou do teclado.
+    pub fn press_phone(&mut self, spot: PhoneSpot) {
+        match spot {
+            PhoneSpot::App(app) => self.player.handset.open(PHONE_PAGES[app % PHONE_PAGES.len()].0),
+            PhoneSpot::Back => self.player.handset.open(PhonePage::Home),
+            PhoneSpot::Up => self.scroll_phone(-1),
+            PhoneSpot::Down => self.scroll_phone(1),
+            // O mesmo que a tecla dela: a luz acende quando a mão fica livre. Já marcada para acender, desmarca.
+            PhoneSpot::Lamp if self.player.handset.relight => self.player.handset.relight = false,
+            PhoneSpot::Lamp => {
+                self.player.handset.relight = true;
+                self.put_phone_away()
+            }
+        }
+        self.sting(S_FLASHLIGHT, -14.0)
+    }
+
+    /// O Esc: de um aplicativo para a tela inicial, e dela para o bolso.
+    pub fn back_on_phone(&mut self) {
+        if self.player.handset.page == PhonePage::Home {
+            self.put_phone_away()
+        } else {
+            self.press_phone(PhoneSpot::Back)
+        }
+    }
+
+    /// Um ponto do bloco nos pontos da tela do aparelho. `None` enquanto ele não está parado diante dos olhos.
+    pub fn phone_point(&self, at: (f32, f32), margin: (f32, f32)) -> Option<(f32, f32)> {
+        let hand = &self.player.handset;
+        if !self.shows_phone() || hand.raise < 1.0 {
+            return None;
+        }
+        let (corner, sway) = (phone_corner_in_block(margin), phone_sway(&self.player));
+        Some(((at.0 - corner.0 - sway.0) / PHONE_ZOOM, (at.1 - corner.1 + sway.1) / PHONE_ZOOM))
+    }
+
+    /// O que está debaixo do cursor do mouse.
+    pub fn phone_hover(&self, margin: (f32, f32)) -> Option<PhoneSpot> {
+        let at = self.phone_point(self.player.handset.pointer?, margin)?;
+        phone_spot_at(self.player.handset.page, at)
+    }
+
+    /// O mouse sobre o aparelho: o que está debaixo dele fica escolhido, e o clique abre.
+    pub fn touch_phone(&mut self, t: PhoneTouch) {
+        if !self.phone_takes_pointer() {
+            return;
+        }
+        if t.moved || t.click {
+            self.player.handset.pointer = Some(t.at)
+        }
+        if !(t.moved || t.click) {
+            return;
+        }
+        let Some(spot) = self.phone_hover(t.margin) else { return };
+        if let Some(choice) = phone_choices(self.player.handset.page).iter().position(|of| *of == spot) {
+            self.player.handset.choice = choice
+        }
+        if t.click {
+            self.press_phone(spot)
         }
     }
 }

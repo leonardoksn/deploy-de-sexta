@@ -737,29 +737,67 @@ impl Shots<'_> {
         self.office().player.paper = PaperMap::default();
     }
 
-    /// O celular: cada página, a pista de cada painel e a mensagem que chega com ele na mão.
+    /// Aponta o mouse para um lugar da tela do celular, sem clicar.
+    fn point_at_phone(&mut self, spot: Area) {
+        let margin = Frame::of_window().middle();
+        let corner = phone_corner_in_block(margin);
+        let at = (corner.0 + (spot.x + spot.width * 0.6) * PHONE_ZOOM, corner.1 + (spot.z + spot.depth * 0.6) * PHONE_ZOOM);
+        self.office().touch_phone(PhoneTouch { at, moved: true, click: false, margin });
+    }
+
+    /// O celular: a tela inicial, cada aplicativo, o que o teclado e o mouse escolhem e a mensagem que chega com
+    /// ele na mão. E o painel com o que se anotou ao lado.
     fn phone(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_daniel();
         self.session().hud = Hud::default();
-        for (page, name) in
-            [(PhonePage::Messages, "mensagens"), (PhonePage::Clues, "pistas"), (PhonePage::Objectives, "objetivos")]
-        {
-            self.office().player.handset = Handset { page, ..Handset::held(1.0) };
-            self.save(&format!("c-pagina-{name}-vazia"));
+        let held = |page| Handset { page, ..Handset::held(1.0) };
+        self.office().player.handset = held(PhonePage::Home);
+        self.save("c-inicio");
+        self.office().player.handset.choice = 2;
+        self.save("c-inicio-teclado-na-lanterna");
+        self.office().player.handset = held(PhonePage::Home);
+        self.point_at_phone(app_area(1));
+        self.save("c-inicio-mouse-nas-mensagens");
+        for (page, name) in [(PhonePage::Messages, "mensagens"), (PhonePage::Objectives, "fazer"), (PhonePage::Lamp, "lanterna")] {
+            self.office().player.handset = held(page);
+            self.save(&format!("c-{name}-vazia"));
         }
-        for clue in CLUES {
-            self.office().puzzles.read_clue(clue);
+        self.office().player.handset = Handset { relight: true, ..held(PhonePage::Lamp) };
+        self.save("c-lanterna-acesa");
+        self.office().player.handset = held(PhonePage::Objectives);
+        self.point_at_phone(PHONE_DOWN);
+        self.save("c-fazer-mouse-na-seta");
+        // Com a noite andada: portas em que ele bateu, um painel feito e mensagens velhas e novas.
+        for door in [D_STORAGE, D_PANTRY] {
+            (self.office().doors[door].tried, self.office().doors[door].locked) = (true, true);
         }
-        for (page, name) in [(PhonePage::Clues, "pistas"), (PhonePage::Objectives, "objetivos")] {
-            for screen in [0, 1] {
-                self.office().player.handset = Handset { page, scroll: screen, ..Handset::held(1.0) };
-                self.save(&format!("c-pagina-{name}-{screen}"));
-            }
+        self.office().finish_job(Job::Mail);
+        self.pass_cues();
+        self.session().hud = Hud::default();
+        for screen in [0, 2, 4] {
+            self.office().player.handset = Handset { scroll: screen, ..held(PhonePage::Objectives) };
+            self.save(&format!("c-fazer-{screen}"));
         }
+        // As mensagens da noite, postas direto na lista: duas já vistas e uma que acabou de chegar.
+        let board = name_of(FROM_THE_BOARD);
+        for (sender, text, minute) in [("Portaria", line_of(FROM_THE_BOARD, 0), 7.0), (board, "Precisamos mostrar segunda.", 23.0)] {
+            self.office().speech.read.push((sender.to_string(), text.to_string()));
+            self.office().speech.read_at.push(60.0 * minute);
+        }
+        self.office().speech.see();
+        self.office().speech.read.push((names().manager.clone(), "Cadê você?".to_string()));
+        self.office().speech.read_at.push(60.0 * 39.0);
+        self.office().elapsed = 60.0 * 39.0;
+        self.office().player.handset = Handset { choice: 1, ..held(PhonePage::Home) };
+        self.save("c-inicio-com-mensagem-nova");
+        self.office().player.handset = Handset { new_from: 2, ..held(PhonePage::Messages) };
+        self.save("c-mensagens");
+        self.office().player.handset.scroll = 1;
+        self.save("c-mensagens-1");
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_daniel();
-        // Diante do painel de rede: o celular abre na pista dele, e o painel a tem ao lado.
+        // Diante de cada painel, com os papéis lidos: o que se anotou vai ao lado dele.
         for job in JOBS {
             let name = ["disjuntores", "cabos", "terminal", "teclado"][job.index()];
             self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
@@ -771,10 +809,6 @@ impl Shots<'_> {
                 self.office().puzzles.read_clue(clue);
             }
             self.session().hud = Hud::default();
-            self.office().take_phone_out();
-            self.office().player.handset.raise = 1.0;
-            self.save(&format!("c-pista-no-celular-{name}"));
-            self.office().player.handset = Handset::default();
             self.office().open_panel(job);
             self.wait(2);
             for _ in 0..3 {
@@ -802,7 +836,7 @@ impl Shots<'_> {
         self.wait(2);
         self.pass_cues();
         self.session().hud.take(&Cue::Notice("Saia do fogo!".to_string()), 5.0);
-        self.save("c-chega-nos-objetivos");
+        self.save("c-chega-na-tela-inicial");
         self.office().player.handset.page = PhonePage::Messages;
         self.save("c-chega-nas-mensagens");
         self.office().player.handset = Handset::default();
@@ -918,14 +952,6 @@ impl Shots<'_> {
             self.pass_cues();
             self.save(&format!("92-papel-{name}"));
         }
-        self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
-        for clue in CLUES {
-            self.office().puzzles.read_clue(clue);
-        }
-        self.session().hud = Hud::default();
-        self.office().player.handset = Handset { page: PhonePage::Clues, ..Handset::held(1.0) };
-        self.save("93-pistas-no-celular");
-        self.office().player.handset = Handset::default();
     }
 
     /// Achar os papéis: o lampejo de longe, o painel sem a pista, o que se procura no celular e na planta.
@@ -969,11 +995,6 @@ impl Shots<'_> {
         self.office().puzzles.read_clue(Clue::Email);
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
-        for (screen, name) in [(0, "a"), (1, "b")] {
-            self.office().player.handset = Handset { page: PhonePage::Clues, scroll: screen, ..Handset::held(1.0) };
-            self.save(&format!("99-pistas-lidas-{name}"));
-        }
-        self.office().player.handset = Handset::default();
         for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte")] {
             self.office().player.paper = PaperMap::held(wing);
             self.save(&format!("99-mapa-com-marca-{name}"));
