@@ -211,6 +211,9 @@ impl Palco for Studio {
                 (0..studio.settle).for_each(|_| studio.frame())
             }
             drawn = studio.meshes();
+            if studio.still && crate::contas::wanted() {
+                studio.tell_floor()
+            }
             if studio.still && std::env::var_os("DEPLOY_PRINTS").is_some() {
                 studio.press_print()
             }
@@ -245,6 +248,38 @@ impl Palco for Studio {
 }
 
 impl Studio {
+    fn tell_floor(&mut self) {
+        let label = bevy::app::AppLabel::intern(&RenderApp);
+        let main = self.apps.main.world_mut();
+        let render = self.apps.sub_apps.get(&label).expect("há uma placa").world();
+        if self.spent.2 < 1000 {
+            crate::contas::tell_stock(main, render)
+        }
+        crate::contas::tell_view(main, render);
+        let whole = self.cost();
+        let unseen = crate::contas::take_unseen(self.world());
+        let count = unseen.len();
+        let without = self.cost();
+        crate::contas::put_back(self.world(), unseen);
+        crate::contas::stop_physics(self.world(), true);
+        let still = self.cost();
+        crate::contas::stop_physics(self.world(), false);
+        let again = self.cost();
+        for (name, (wall, own)) in [("inteiro", whole), ("sem o que não se vê", without), ("sem física", still), ("inteiro de novo", again)] {
+            println!("CUSTO;{name};{count};{wall:.3};{own:.3}")
+        }
+    }
+
+    /// Milissegundos por quadro: do mundo à placa, e de processador em todas as linhas de execução.
+    fn cost(&mut self) -> (f64, f64) {
+        const FRAMES: u32 = 150;
+        (0..10).for_each(|_| self.frame());
+        let (made, own) = (self.spent.0, crate::contas::own_seconds());
+        (0..FRAMES).for_each(|_| self.frame());
+        let each = 1000.0 / f64::from(FRAMES);
+        (f64::from(self.spent.0 - made) * each, (crate::contas::own_seconds() - own) * each)
+    }
+
     /// O que cada passo do desenho custou, em média, do mais caro para o mais barato.
     fn tell_costs(&mut self) {
         let costs = self.world().resource::<bevy::diagnostic::DiagnosticsStore>();
