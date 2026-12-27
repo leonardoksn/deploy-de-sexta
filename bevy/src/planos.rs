@@ -804,4 +804,23 @@ mod tests {
             assert!(all > 0 && seen * 100 >= all * 80, "{}: {seen}/{all}", shot.name)
         }
     }
+
+    #[test]
+    #[ignore = "medida: cargo test --release medida_ -- --ignored --nocapture"]
+    fn medida_de_quanto_demora_escolher_o_plano_de_cada_esconderijo() {
+        let o = jogo::Office::new(&jogo::Plan::build(jogo::Font { glyphs: Vec::new() }), 16);
+        let mut all: Vec<(f32, usize)> = (0..o.hideouts.len())
+            .map(|i| {
+                let began = std::time::Instant::now();
+                std::hint::black_box(hideout_view(&o, i));
+                (began.elapsed().as_secs_f32() * 1000.0, i)
+            })
+            .collect();
+        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        for (ms, i) in all {
+            let at = o.hideouts[i].place.entrance;
+            let zone = jogo::zone_of(at).map_or("nenhuma", |zone| jogo::ZONES[zone].name);
+            eprintln!("{ms:.1} ms: {i}, {zone}, x {:.1}, z {:.1}", at.x, at.z)
+        }
+    }
 }
