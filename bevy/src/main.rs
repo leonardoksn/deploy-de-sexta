@@ -163,6 +163,10 @@ fn by_robot(seed: usize) -> ExitCode {
     session.settings = kept_settings(settings_path().as_deref());
     asked_graphics(&mut session.settings);
     session.settings.fullscreen = false;
+    let models = folder_of_program().join("modelos");
+    if !models.is_dir() {
+        eprintln!("robô: sem a pasta {}, o Leo pode ficar invisível e a medição não vale", models.display())
+    }
     let keys = robo::Keys::new(&plan, seed);
     let mut app = in_window(plan, session, PresentMode::AutoVsync, true);
     robo::sit_down(&mut app, keys);
