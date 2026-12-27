@@ -1,6 +1,7 @@
 //! Deploy de Sexta no Bevy.
 //!
 //!   deploy-de-sexta-bevy                          joga
+//!   deploy-de-sexta-bevy robo [semente]           um robô joga a noite inteira em uma janela, até o fim dela
 //!   deploy-de-sexta-bevy janela <cena> <segundos> joga sozinho em uma janela e diz a velocidade
 //!   deploy-de-sexta-bevy fotos [pasta] [nomes]    uma foto de cada situação, sem janela
 //!   deploy-de-sexta-bevy medir <cena> <segundos>  uma cena sem janela, na velocidade que der
@@ -24,8 +25,8 @@ mod fotos;
 mod gestos;
 mod interface;
 mod luzes;
-mod olhar;
 mod materiais;
+mod olhar;
 mod partida;
 #[cfg(test)]
 mod partida_testes;
@@ -35,6 +36,8 @@ mod planos;
 mod porta;
 mod print;
 mod retro;
+mod ritmo;
+mod robo;
 mod som;
 mod terceira;
 mod vitrine;
@@ -66,7 +69,9 @@ fn main() -> ExitCode {
         jogo::use_names(&text)
     }
     match arg(0) {
-        "" => play(),
+        "" if std::env::var_os("DEPLOY_ROBO").is_none() => play(),
+        "" => by_robot(robo::SEED),
+        "robo" => by_robot(arg(1).parse().unwrap_or(robo::SEED)),
         "janela" => watched(arg(1), arg(2).parse().unwrap_or(20.0)),
         "fotos" => {
             let folder = PathBuf::from(if args.len() > 1 { arg(1) } else { "." });
@@ -130,10 +135,14 @@ fn clock_seed() -> usize {
     now.map_or(1, |now| now.as_millis() as usize)
 }
 
+fn kept_settings(path: Option<&Path>) -> jogo::Settings {
+    let saved = path.filter(|path| path.exists()).map(jogo::load_settings);
+    saved.unwrap_or_else(|| jogo::Settings { frame_limit: 60, ..jogo::Settings::default() })
+}
+
 fn play() -> ExitCode {
     let path = settings_path();
-    let saved = path.as_deref().filter(|path| path.exists()).map(jogo::load_settings);
-    let settings = saved.unwrap_or_else(|| jogo::Settings { frame_limit: 60, ..jogo::Settings::default() });
+    let settings = kept_settings(path.as_deref());
     let plan = Plan::build(interface::game_font());
     let mut session = Session::new(&plan, clock_seed());
     session.settings = settings;
@@ -141,6 +150,22 @@ fn play() -> ExitCode {
     let mut app = in_window(plan, session, PresentMode::AutoVsync, true);
     app.insert_resource(print::Folder(path.as_deref().map(print::folder_beside)));
     app.insert_resource(partida::Kept(path));
+    let ended = app.run();
+    som::Sound::close();
+    if ended == AppExit::Success { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+/// O jogo de verdade, com as preferências de quem o tem, mas sem gravar nada: nem elas, nem a partida.
+fn by_robot(seed: usize) -> ExitCode {
+    let plan = Plan::build(interface::game_font());
+    // Começar a partida passa à semente seguinte.
+    let mut session = Session::new(&plan, seed.wrapping_sub(1));
+    session.settings = kept_settings(settings_path().as_deref());
+    asked_graphics(&mut session.settings);
+    session.settings.fullscreen = false;
+    let keys = robo::Keys::new(&plan, seed);
+    let mut app = in_window(plan, session, PresentMode::AutoVsync, true);
+    robo::sit_down(&mut app, keys);
     let ended = app.run();
     som::Sound::close();
     if ended == AppExit::Success { ExitCode::SUCCESS } else { ExitCode::FAILURE }
@@ -161,8 +186,9 @@ fn in_window(plan: Plan, session: Session, present_mode: PresentMode, with_sound
         .insert_non_send(som::Sound::new(with_sound))
         .add_systems(Update, (entrada::read.in_set(Turn::Read), partida::play.in_set(Turn::Play)))
         .add_systems(Update, terceira::steer.after(Turn::Read).before(Turn::Play))
-        .add_systems(Update, entrada::set_window.after(Turn::Play))
+        .add_systems(Update, entrada::set_window.after(Turn::Play).run_if(robo::is_away))
         .add_systems(Last, (partida::save_on_exit, partida::pace).chain());
+    ritmo::watch(&mut app);
     app
 }
 
@@ -250,11 +276,12 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     if std::env::var_os("DEPLOY_CONTA").is_some() {
         app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
     }
-    app.init_resource::<terceira::Chase>().init_resource::<porta::Passage>().init_resource::<gestos::Lamp>().init_resource::<olhar::Look>();
-    app.add_systems(PreUpdate, olhar::restore).add_systems(
-        PostUpdate,
-        olhar::turn.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate),
-    );
+    app.init_resource::<terceira::Chase>()
+        .init_resource::<porta::Passage>()
+        .init_resource::<gestos::Lamp>()
+        .init_resource::<olhar::Look>();
+    app.add_systems(PreUpdate, olhar::restore)
+        .add_systems(PostUpdate, olhar::turn.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate));
     // Nas fotos, `DEPLOY_PRINTS` diz onde gravar; no jogo, `play` põe a pasta dos dados.
     app.insert_resource(print::Folder(std::env::var_os("DEPLOY_PRINTS").map(PathBuf::from)))
         .init_resource::<print::Notice>()

@@ -108,7 +108,8 @@ mod search;
 mod search_tests;
 #[cfg(test)]
 mod through_wall_tests;
-#[cfg(test)]
+// Fora dos testes, só a versão no Bevy joga com ele.
+#[cfg_attr(not(test), allow(dead_code))]
 mod robot;
 #[cfg(test)]
 mod robot_tests;
@@ -174,6 +175,8 @@ pub use plan::*;
 pub use player::*;
 pub use panel_hand::*;
 pub use puzzles::*;
+#[cfg_attr(not(test), allow(unused_imports))]
+pub use robot::*;
 pub use search::*;
 pub use sabotagem::*;
 pub use scenery::*;
@@ -188,6 +191,6 @@ pub use walls::*;
 /// The tests share their helpers.
 #[cfg(test)]
 pub use {
-    mesh_tests::*, mission_tests::*, noise_tests::*, office_tests::*, plan_tests::*, puzzles_tests::*, reach_tests::*, robot::*, scenery_tests::*,
+    mesh_tests::*, mission_tests::*, noise_tests::*, office_tests::*, plan_tests::*, puzzles_tests::*, reach_tests::*, scenery_tests::*,
     showdown_tests::*, speech_tests::*, tricks_tests::*,
 };

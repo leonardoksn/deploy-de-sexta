@@ -11,7 +11,14 @@ pub const EARLY: f32 = 11.0;
 /// Quanto demora para ler um papel.
 const READING_SECONDS: f32 = 3.0;
 
+/// Passa um passo do tempo com estas teclas.
+pub type Clock = Box<dyn FnMut(&mut Office, Controls) + Send>;
+
 pub struct Robot {
+    /// Quem faz o tempo passar. Sem ninguém, como nos testes, é ele mesmo, sem esperar.
+    pub clock: Option<Clock>,
+    /// Onde estava no último passo do caminho.
+    pub walked_to: Vec3,
     pub careless: bool,
     /// The three or four it does, in this order.
     pub order: Vec<Job>,
@@ -49,6 +56,8 @@ pub struct Robot {
 impl Default for Robot {
     fn default() -> Robot {
         Robot {
+            clock: None,
+            walked_to: Vec3::default(),
             careless: false,
             order: order_for(0),
             keys: Controls::default(),
@@ -95,9 +104,16 @@ impl Robot {
         self.release()
     }
 
+    fn tick(&mut self, o: &mut Office, c: Controls) {
+        match &mut self.clock {
+            Some(clock) => clock(o, c),
+            None => o.tick(STEP_SECONDS, c),
+        }
+    }
+
     pub fn step(&mut self, o: &mut Office) {
         let alarm = o.panel_alarm;
-        o.tick(STEP_SECONDS, self.keys);
+        self.tick(o, self.keys);
         self.mistakes += usize::from(o.panel_alarm > alarm);
         if self.lost {
             self.watch(o)
@@ -396,7 +412,7 @@ impl Robot {
         let mut hands = Gunslinger::new(self.hands, self.seed);
         while o.running && o.showdown.is_on() {
             let c = hands.controls(o);
-            o.tick(STEP_SECONDS, c)
+            self.tick(o, c)
         }
     }
 
@@ -487,9 +503,15 @@ impl Robot {
     pub fn set_course(&mut self, o: &Office, target: Vec3) {
         self.way = forward_way(o, o.player.at, target);
         self.cursor = 0;
+        self.walked_to = o.player.at;
     }
 
     pub fn steer(&mut self, o: &Office, target: Vec3) {
+        // Levado para o outro lado de uma porta, refaz o caminho.
+        if self.clock.is_some() && flat_distance(self.walked_to, o.player.at) > 0.8 {
+            self.set_course(o, target)
+        }
+        self.walked_to = o.player.at;
         while self.cursor < self.way.len() && flat_distance(o.player.at, self.way[self.cursor]) < 0.25 {
             self.cursor += 1;
         }
@@ -915,13 +937,13 @@ impl Gunslinger {
     }
 
     pub fn controls(&mut self, o: &Office) -> Controls {
-        let turned = |look: Controls| Controls { turn: look.turn.clamp(-7.0 * STEP, 7.0 * STEP), ..look };
+        let turned = |look: Controls| Controls { turn: look.turn.clamp(-7.0 * STEP_SECONDS, 7.0 * STEP_SECONDS), ..look };
         let gap = gap_to_him(o);
         let sees = line_clear(&o.solids, o.eye(), o.daniel.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY);
         let near = if self.kind == Fighter::Stands { 0.0 } else { 4.5 };
         if o.showdown.rounds > 0 && sees && gap < 16.0 && (gap > near || o.showdown.stun_left > 0.25 && gap > 3.0) {
             self.way.clear();
-            self.settle -= STEP;
+            self.settle -= STEP_SECONDS;
             let to = o.daniel.at.add(v3(0.0, 1.2, 0.0)).sub(o.eye());
             let look = Bot::look_at(o, o.eye().add(to));
             let aimed = Controls { turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
@@ -942,7 +964,7 @@ impl Gunslinger {
         while self.way.last().is_some_and(|p| flat_distance(o.player.at, *p) < 0.3) {
             self.way.pop();
         }
-        self.rethink -= STEP;
+        self.rethink -= STEP_SECONDS;
         if self.way.is_empty() || self.rethink <= 0.0 {
             self.rethink = 1.2;
             self.choose(o)
@@ -957,7 +979,7 @@ impl Gunslinger {
         if o.is_groping() && !o.player.battery.is_on {
             return Controls { light_pressed: true, ..turned(look) };
         }
-        self.door_rest -= STEP;
+        self.door_rest -= STEP_SECONDS;
         if let Some(Target::Door(i)) = o.target()
             && !o.doors[i].is_open
             && self.door_rest <= 0.0
@@ -973,7 +995,7 @@ impl Gunslinger {
         let limit = o.elapsed + seconds;
         while o.running && !o.showdown.has_fallen() && o.elapsed < limit {
             let c = self.controls(o);
-            o.tick(STEP, c)
+            o.tick(STEP_SECONDS, c)
         }
     }
 }

@@ -16,6 +16,7 @@ Pede o Rust 1.101 e um driver Vulkan.
 ```sh
 cargo build --release
 target/release/deploy-de-sexta-bevy                       # joga
+target/release/deploy-de-sexta-bevy robo [semente]        # um robô joga a noite inteira em uma janela
 target/release/deploy-de-sexta-bevy janela daniel 20      # joga sozinho em uma janela e diz a velocidade
 target/release/deploy-de-sexta-bevy fotos <pasta> [nomes] # uma foto de cada situação, sem janela
 target/release/deploy-de-sexta-bevy medir daniel 20       # sem janela, na velocidade que der
@@ -82,4 +83,6 @@ estava.
 - `DEPLOY_TELA=1920x1080`: o tamanho das imagens sem janela.
 - `DEPLOY_JANELA=1`: `janela` não ocupa a tela inteira.
 - `DEPLOY_SEM=ssr,ssao,taa,nevoa,contato,final,adiado,retro`: desliga essas partes.
+- `DEPLOY_ROBO=1`: o mesmo que `robo`. Ele usa as suas opções, mas não grava nem elas nem a partida.
+- `DEPLOY_RITMO=arquivo.csv`: grava a cada segundo os quadros, a sala e o estado da partida, em qualquer modo com janela.
 - `DEPLOY_CONTA=1`: o tempo de cada etapa da placa de vídeo.

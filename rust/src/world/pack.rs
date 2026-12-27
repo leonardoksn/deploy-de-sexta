@@ -321,7 +321,7 @@ impl Office {
 
     // --- The keys
     /// Whether the point is in a room that the player cannot get into.
-    #[cfg(test)]
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn is_shut_away(&self, at: Vec3) -> bool {
         const ROOMS: [(usize, usize); 3] = [(D_ROOM_1, Z_ROOM_1), (D_STORAGE, Z_STORAGE), (D_PANTRY, Z_PANTRY)];
         let zone = zone_of(at);
