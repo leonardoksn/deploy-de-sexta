@@ -314,7 +314,8 @@ impl Game {
         let pressed = |keys: &[i32]| presses.has(keys);
         let click = !self.captured && presses.click;
         let (at, moved) = rl::mouse();
-        let pointer = Frame::of_window().in_block(at);
+        let frame = Frame::of_window();
+        let pointer = frame.in_block(at);
         let use_key = pressed(&[KEY_E]);
         let held = |arrow: i32, letter: i32| i32::from(rl::is_key_down(arrow) || rl::is_key_down(letter));
         Input {
@@ -337,6 +338,8 @@ impl Game {
             flip: pressed(&[KEY_V]),
             wheel: rl::wheel(),
             spin: (held(KEY_RIGHT, KEY_D) - held(KEY_LEFT, KEY_A), held(KEY_UP, KEY_W) - held(KEY_DOWN, KEY_S)),
+            side: i32::from(pressed(&[KEY_RIGHT])) - i32::from(pressed(&[KEY_LEFT])),
+            margin: frame.middle(),
             focused: rl::is_focused(),
         }
     }

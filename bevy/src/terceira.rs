@@ -152,9 +152,14 @@ pub fn follow(
     }
     let delta = time.delta_secs();
     // Com a planta aberta, `X` é dela.
-    let recentre =
-        !chase.hiding && !o.player.paper.is_open && !examines && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
-    let yaw = now.camera.yaw;
+    let recentre = !chase.hiding && !o.player.paper.is_open && !examines && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
+    // Nas fotos, `DEPLOY_GIRO=graus,recuo,subida` põe a câmera ao lado e mais perto: de trás, o corpo tapa a mão.
+    let orbit: Vec<f32> = std::env::var("DEPLOY_GIRO")
+        .ok()
+        .filter(|_| chase.instant)
+        .map_or_else(Vec::new, |all| all.split(',').filter_map(|n| n.trim().parse().ok()).collect());
+    let yaw = now.camera.yaw + orbit.first().map_or(0.0, |turn| turn.to_radians());
+    let (far, rise) = (orbit.get(1).copied().unwrap_or(BACK), orbit.get(2).copied().unwrap_or(RISE));
 
     // Agachado, a câmera desce só um pouco: descendo junto, o corpo pareceria do mesmo tamanho.
     let t = o.player.tuning;
@@ -173,7 +178,7 @@ pub fn follow(
         chase.yaw = yaw;
         chase.reach = 1.0;
         chase.anchor = head;
-        chase.height = head.y + RISE;
+        chase.height = head.y + rise;
     }
     chase.anchor = chase.anchor.lerp(head, 1.0 - (-FOLLOW * delta).exp());
     // Pelo caminho mais curto.
@@ -202,10 +207,10 @@ pub fn follow(
     chase.aim += (aiming - chase.aim) * (1.0 - (-PULL * 2.0 * delta).exp());
     let working = if o.doing().is_some() { 1.0 } else { 0.0 };
     chase.work += (working - chase.work) * if chase.instant { 1.0 } else { 1.0 - (-PULL * 1.6 * delta).exp() };
-    let back = BACK - AIM_CLOSER * chase.aim - WORK_CLOSER * chase.work;
+    let back = far - AIM_CLOSER * chase.aim - WORK_CLOSER * chase.work;
     let mut wanted = chase.anchor - ahead * back + right * (ASIDE + AIM_ASIDE * chase.aim + WORK_ASIDE * chase.work);
     // Alta quando dá; por baixo da verga quando é por uma porta que se olha.
-    let high = (head.y + RISE - WORK_LOWER * chase.work - flat.pitch * 1.6 * (1.0 - chase.work)).clamp(1.0, jogo::HEIGHT - 0.4);
+    let high = (head.y + rise - WORK_LOWER * chase.work - flat.pitch * 1.6 * (1.0 - chase.work)).clamp(1.0, jogo::HEIGHT - 0.4);
     let low = high.min(UNDER_DOORS);
     let room = |y: f32| clear(o, head, wanted.with_y(y));
     let best = if room(high) >= room(low) - 0.05 { high } else { low };

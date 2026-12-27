@@ -21,6 +21,7 @@ mod estoque;
 mod facho;
 mod fisica;
 mod fotos;
+mod alcance;
 mod gestos;
 mod interface;
 mod luzes;
@@ -254,6 +255,10 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     app.add_systems(PreUpdate, olhar::restore).add_systems(
         PostUpdate,
         olhar::turn.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate),
+    );
+    app.init_resource::<alcance::Reacher>().add_systems(PreUpdate, alcance::restore).add_systems(
+        PostUpdate,
+        alcance::reach.after(bevy::app::AnimationSystems).after(olhar::turn).before(TransformSystems::Propagate),
     );
     // Nas fotos, `DEPLOY_PRINTS` diz onde gravar; no jogo, `play` põe a pasta dos dados.
     app.insert_resource(print::Folder(std::env::var_os("DEPLOY_PRINTS").map(PathBuf::from)))

@@ -91,6 +91,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         breaths: _,
         // Never saved: options of who plays, and dice.
         assisted: _,
+        // Never saved: a gesture of some tenths of a second.
+        reaching: _,
         crouch_toggle: _,
         with_daniel: _,
         rng: _,

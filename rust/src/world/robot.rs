@@ -158,6 +158,11 @@ impl Robot {
             self.keys.use_pressed = !self.careless && (self.is_in_danger(o) || self.is_chased(o));
             self.step(o)
         }
+        // E o braço leva uns décimos de segundo até a mão fechar no que se pega.
+        self.keys.use_pressed = false;
+        while o.running && o.reaching.is_some_and(|now| !now.has_grabbed()) {
+            self.step(o)
+        }
     }
 
     /// In or out of a hiding place, there is nothing else to do.

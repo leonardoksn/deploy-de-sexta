@@ -22,13 +22,10 @@ fn before_a_door(o: &mut Office) -> usize {
 }
 
 #[test]
-fn light_a_door_neither_shows_nor_opens_until_the_flashlight_is_on_it() {
+fn light_a_door_is_found_by_hand_and_opens_without_the_flashlight() {
     let mut o = dark_office(3);
     let i = before_a_door(&mut o);
-    assert!(o.prompt().is_empty() && o.is_groping());
-    o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
-    assert!(!o.doors[i].is_open && notices(&o).contains("Lanterna: F"));
-    o.tick(STEP, Controls { light_pressed: true, ..Default::default() });
+    assert!(!o.player.battery.is_on && !o.is_groping());
     assert!(o.prompt() == "[E] Abrir porta");
     o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
     assert!(o.doors[i].is_open);
@@ -133,8 +130,9 @@ fn light_most_of_the_floor_is_black() {
 #[test]
 fn light_the_fire_lights_what_is_around_it() {
     let mut o = dark_office(3);
-    before_a_door(&mut o);
-    assert!(o.prompt().is_empty());
+    let door = before_a_door(&mut o);
+    let at = o.doors[door].spot.at.add(v3(0.0, 1.2, 0.0));
+    assert!(!o.is_lit(at));
     sabotage_three(&mut o);
     fell_him(&mut o);
     o.take_badge();
@@ -145,7 +143,7 @@ fn light_the_fire_lights_what_is_around_it() {
         p.starts = if i == here { 1.0 } else { 90.0 };
     }
     stay(&mut o, 0.5);
-    assert!(!o.prompt().is_empty(), "{}", o.light_at(o.player.at));
+    assert!(o.is_lit(at), "{}", o.light_at(o.player.at));
 }
 
 /// With every battery of the floor already used, the phone still opens doors.

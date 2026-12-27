@@ -164,6 +164,10 @@ mod tests {
         o.tick_player(STEP, Controls::default());
         assert!(!o.pickups[0].taken);
         o.tick_player(STEP, press());
+        // A mão ainda vai até ele: veja `reaching.rs`.
+        for _ in 0..60 {
+            o.tick_player(STEP, Controls::default())
+        }
         assert!(o.pickups[0].taken)
     }
 

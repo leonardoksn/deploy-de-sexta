@@ -104,12 +104,14 @@ pub fn read(
         flip: keys.just_pressed(KeyV),
         wheel: if captured { 0 } else { wheel.delta.y.round() as i32 },
         spin: (held(ArrowRight, KeyD) - held(ArrowLeft, KeyA), held(ArrowUp, KeyW) - held(ArrowDown, KeyS)),
+        side: i32::from(keys.just_pressed(ArrowRight)) - i32::from(keys.just_pressed(ArrowLeft)),
+        margin: frame.middle(),
         focused: window.focused,
     }
 }
 
-/// Tela cheia ou janela, e o cursor preso só enquanto se anda. No painel aberto ele fica solto, mas escondido: quem
-/// o desenha é o painel.
+/// Tela cheia ou janela, e o cursor preso só enquanto se anda. No painel aberto e com o celular na mão ele fica
+/// solto, mas escondido: quem o desenha é o painel, ou o celular.
 pub fn set_window(now: Res<Match>, window: Single<(&mut Window, &mut CursorOptions), With<PrimaryWindow>>) {
     let (mut window, mut cursor) = window.into_inner();
     let mode = window_mode(now.session.settings.fullscreen);

@@ -77,6 +77,10 @@ pub struct Input {
     pub flip: bool,
     pub wheel: i32,
     pub spin: (i32, i32),
+    /// As setas para os lados, e só elas: com o celular na mão, `A` e `D` são de quem anda.
+    pub side: i32,
+    /// Quanto de imagem sobra de cada lado do bloco de 320 por 240: diz onde o celular está.
+    pub margin: (f32, f32),
     pub focused: bool,
 }
 
@@ -101,6 +105,8 @@ impl Default for Input {
             flip: false,
             wheel: 0,
             spin: (0, 0),
+            side: 0,
+            margin: (0.0, 0.0),
             focused: true,
         }
     }
@@ -367,10 +373,13 @@ impl Session {
             } else if input.escape && (self.office.pack.is_open || self.office.chest.is_open) {
                 self.office.pack.is_open = false;
                 self.office.chest.is_open = false
+            } else if input.escape && self.office.phone_takes_pointer() {
+                self.office.back_on_phone()
             } else if input.escape || !input.focused {
                 self.go(Screen::Paused)
             } else {
                 let controls = self.hand_on_panel(input);
+                let controls = self.hand_on_phone(input, controls);
                 self.play(delta, controls)
             }
             return;
@@ -391,9 +400,34 @@ impl Session {
         self.use_menu(input)
     }
 
-    /// Se o cursor fica preso: só anda solto nos menus e sobre um painel aberto, que desenha o dele.
+    /// Se o cursor fica preso: só anda solto nos menus, sobre um painel aberto e sobre o celular, que desenham o
+    /// deles.
     pub fn catches_pointer(&self) -> bool {
-        self.screen == Screen::Playing && !self.office.wants_pointer() && !self.office.wants_cursor()
+        self.screen == Screen::Playing && !self.office.wants_pointer()
+            && !self.office.wants_cursor()
+            && !self.office.phone_takes_pointer()
+    }
+
+    /// Com o celular diante dos olhos, o mouse, o Enter e as setas para os lados são dele.
+    fn hand_on_phone(&mut self, input: Input, c: Controls) -> Controls {
+        if !self.office.phone_takes_pointer() {
+            return c;
+        }
+        self.office.touch_phone(PhoneTouch {
+            at: (input.pointer_x, input.pointer_y),
+            moved: input.pointer_moved,
+            click: input.click,
+            margin: input.margin,
+        });
+        // O espaço é de quem atira, e o clique já fez o que tinha de fazer.
+        let enter = input.confirm && !c.fire_pressed;
+        Controls {
+            use_pressed: c.use_pressed || enter,
+            list_step: c.list_step + input.side,
+            fire_pressed: c.fire_pressed && !input.click,
+            fire_held: c.fire_held && !input.drag,
+            ..c
+        }
     }
 
     /// Com um painel aberto, o mouse, os números e o Enter são dele. O que sobra é de quem anda.

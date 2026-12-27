@@ -438,8 +438,8 @@ impl Plan {
             let layers = Plan::zone_layers(v3(x, 0.0, z));
             self.locker(v3(x, 0.0, z), yaw, layers)
         }
-        // The one of the RH is a desk.
-        self.hiding_desk(v3(14.5, 0.0, -16.5), 0.0, L_HR)
+        // The one of the RH is a desk, longe do armário emperrado para o E não confundir os dois.
+        self.hiding_desk(v3(11.0, 0.0, -16.5), 0.0, L_HR)
     }
 
     pub(super) fn spare_batteries(&mut self) {

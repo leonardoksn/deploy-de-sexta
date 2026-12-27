@@ -279,3 +279,58 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
         }
     }
 }
+
+#[test]
+fn exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it() {
+    let mut o = quiet_office(3);
+    let clue = Clue::Email;
+    // Em terceira pessoa, que é onde há gesto; na primeira, o papel abre no toque.
+    o.assisted = true;
+    o.player.at = Errand::Read(clue).stand(&o);
+    let aim = Errand::Read(clue).aim(&o);
+    let look = Bot::look_at(&o, aim);
+    o.tick(STEP, look);
+    o.tick(STEP, USE);
+    // O gesto vem antes: a tela de exame só abre quando a mão fecha no papel.
+    assert!(o.exam().is_none() && !o.puzzles.has_read(clue), "abriu sem o gesto");
+    let mut waited = 0;
+    while o.exam().is_none() && waited < 120 {
+        o.tick(STEP, NOTHING);
+        waited += 1
+    }
+    assert!(waited > 3 && waited < 120, "{waited} passos até abrir");
+    assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(clue) && exam.from_floor) && o.wants_cursor());
+    // Aberta, gira e guarda como as outras; o resto do gesto não a fecha.
+    for _ in 0..40 {
+        o.tick(STEP, Controls { step: 1, ..NOTHING })
+    }
+    assert!(o.exam().is_some_and(|exam| exam.yaw == 200 && exam.shows_back()));
+    o.tick(STEP, USE);
+    assert!(o.exam().is_none() && o.panel.is_none() && o.paper_items() == vec![Kept::Paper(clue)])
+}
+
+#[test]
+fn exam_the_phone_and_the_inventory_do_not_fight_over_the_keys() {
+    let mut o = quiet_office(3);
+    o.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+    o.puzzles.read_clue(Clue::Email);
+    o.take_phone_out();
+    for _ in 0..40 {
+        o.tick(STEP, NOTHING)
+    }
+    assert!(o.phone_takes_pointer() && !o.wants_cursor());
+    // Com o aparelho diante dos olhos, `E` é da tela dele: não examina nada nem mexe na mochila.
+    o.tick(STEP, USE);
+    assert!(o.exam().is_none() && !o.pack.is_open && o.held() == Some(Thing::Mug));
+    // A tecla do inventário guarda o celular e abre a mochila; aí o `E` é dela.
+    o.tick(STEP, OPEN);
+    assert!(o.pack.is_open && !o.phone_takes_pointer() && o.wants_cursor());
+    o.tick(STEP, USE);
+    assert!(o.exam().is_some_and(|exam| exam.item == Kept::Carried(Thing::Mug)));
+    // E o celular, pedido com a mochila aberta, espera ela fechar.
+    o.tick(STEP, Controls { phone_pressed: true, ..NOTHING });
+    assert!(o.pack.is_open && !o.phone_takes_pointer());
+    o.tick(STEP, USE);
+    o.tick(STEP, OPEN);
+    assert!(!o.pack.is_open && o.exam().is_none() && !o.wants_cursor())
+}

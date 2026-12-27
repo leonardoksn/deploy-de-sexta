@@ -214,7 +214,8 @@ impl Office {
         let c = self.tick_pack(delta, c);
         let c = self.tick_plan(delta, c);
         let c = self.tick_handset(delta, c);
-        let mut c = self.tick_work(delta, c);
+        let c = self.tick_work(delta, c);
+        let mut c = self.tick_reach(delta, c);
         let is_free = self.player.spot.is_none() && self.player.passage.is_none();
         if self.crouch_toggle {
             self.player.crouch_latched ^= c.crouch_pressed && is_free;
@@ -389,6 +390,10 @@ impl Office {
             return work;
         }
         if self.player.passage.is_some() || self.pack.is_open || self.chest.is_open || self.panel.is_some() {
+            return String::new();
+        }
+        // Com o celular diante dos olhos, o `E` é da tela dele.
+        if self.player.handset.is_out {
             return String::new();
         }
         if self.player.spot.is_some() {
@@ -632,7 +637,7 @@ impl Office {
             }
             return;
         };
-        if self.start_work(target) {
+        if self.start_work(target) || self.start_reach(target) {
             return;
         }
         match target {

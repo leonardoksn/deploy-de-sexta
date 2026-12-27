@@ -330,7 +330,9 @@ pub fn direct(
             let hidden = p.passage.is_some() || p.spot.is_some();
             let hideout = p.spot.or_else(|| p.passage.map(|way| way.place));
             let desk = hideout.is_some_and(|i| now.office().hideouts[i].place.low);
-            let low = desk || p.crouching && !hidden;
+            // O que está no chão se pega abaixado: o corpo desce pelo mesmo caminho de quem agacha.
+            let stoops = now.office().reaching.is_some_and(|reaching| reaching.stoops());
+            let low = desk || (p.crouching || stoops) && !hidden;
             let mut mix = crate::passos::wanted(speed, p.tuning.walk_speed, p.tuning.run_speed, low);
             mix.aim = p.aiming;
             mix.hurt = now.office().life.is_hurt() && rig.clips.contains_key("mancando");
@@ -381,7 +383,8 @@ pub fn direct(
                 actor.tick = None;
             }
             let mut gait = actor.gait;
-            gait.step(mix, walked, time.delta_secs());
+            // Uma foto não espera o corpo abaixar.
+            gait.step(mix, walked, if chase.instant { 1.0 } else { time.delta_secs() });
             actor.gait = gait;
             let mut arms = actor.arms;
             let hands = arms.step(now.office(), time.delta_secs(), chase.instant);
@@ -507,6 +510,7 @@ fn find_player(
     named: Query<(&Name, Option<&AnimationTargetId>)>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
     mut look: ResMut<crate::olhar::Look>,
+    mut reacher: ResMut<crate::alcance::Reacher>,
 ) {
     for part in children.iter_descendants(ready.entity) {
         let Ok(material) = dressed.get(part) else { continue };
@@ -556,6 +560,9 @@ fn find_player(
             }
             if let Some(i) = crate::olhar::BONES.iter().position(|(bone, _)| *bone == name.as_str()) {
                 look.bones[i] = Some(part);
+            }
+            if let Some(i) = crate::alcance::BONES.iter().position(|bone| *bone == name.as_str()) {
+                reacher.bones[i] = Some(part);
             }
             if name.as_str() == gestos::LAMP {
                 actor.lamp = Some(part);

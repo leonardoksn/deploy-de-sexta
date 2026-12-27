@@ -102,6 +102,9 @@ mod plan;
 mod plan_tests;
 mod player;
 mod puzzles;
+mod reaching;
+#[cfg(test)]
+mod reaching_tests;
 #[cfg(test)]
 mod puzzles_tests;
 #[cfg(test)]
@@ -178,6 +181,7 @@ pub use plan::*;
 pub use player::*;
 pub use panel_hand::*;
 pub use puzzles::*;
+pub use reaching::*;
 pub use search::*;
 pub use sabotagem::*;
 pub use scenery::*;

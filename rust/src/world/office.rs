@@ -185,6 +185,8 @@ pub struct Office {
     pub closed_hideouts: usize,
     /// Terceira pessoa: veja `assist.rs`.
     pub assisted: bool,
+    /// A mão indo pegar algo ou abrir uma porta: veja `reaching.rs`.
+    pub reaching: Option<Fetching>,
     /// Seconds in which he still cannot catch anybody: just after going through a door.
     pub grace: f32,
     pub life: Life,
@@ -344,6 +346,7 @@ impl Office {
             hideouts: places.map(|place| Hideout { place: *place, front: 0.0, open_left: 0.0 }).collect::<Vec<_>>(),
             closed_hideouts: plan.places.len(),
             assisted: false,
+            reaching: None,
             grace: 0.0,
             life: Life::new(LifeTuning::default()),
             grabbed_left: 0.0,

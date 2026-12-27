@@ -6,18 +6,17 @@ use crate::prelude::*;
 /// At arm's length of a phone: this many metres are one pixel of the picture.
 pub const PHONE_AWAY: f32 = 0.15;
 pub const PHONE_PIXEL: f32 = PHONE_AWAY * HALF_VIEW / 120.0;
-/// The screen of the phone in its own points, the resolution of a phone of 2008.
-pub const PHONE_SCREEN: (f32, f32) = (144.0, 176.0);
-/// Each of those points in pixels of the picture: the letters are a quarter larger than the rest.
-pub const PHONE_ZOOM: f32 = 1.25;
+/// A tela do aparelho nos pontos dela: os mesmos da imagem, como os painéis, para a grade ser uma só.
+pub const PHONE_SCREEN: (f32, f32) = (180.0, 220.0);
+/// Each of those points in pixels of the picture.
+pub const PHONE_ZOOM: f32 = 1.0;
 /// Of the screen, in pixels of the picture.
 pub const PHONE_SHOWN: (f32, f32) = (PHONE_SCREEN.0 * PHONE_ZOOM, PHONE_SCREEN.1 * PHONE_ZOOM);
-/// Where the line with the keys begins, in points of the phone.
-pub const PHONE_KEYS_TOP: f32 = 152.0;
 /// The corner of that screen once it is in front of the eyes, in the block of 320 by 240.
 const PHONE_CORNER: (f32, f32) = (132.0, 10.0);
 /// Farther to the side than this, the phone would be seen askew and the hand would leave it.
 const PHONE_ASIDE: f32 = 40.0;
+/// A borda do aparelho em volta da tela: fina, como a de um smartphone.
 pub const PHONE_BEZEL: f32 = 6.0;
 
 /// The left sleeve of who is always cold in the server room.
@@ -33,8 +32,14 @@ pub fn phone_shell(frame: Frame) -> Area {
 /// The corner of the screen of the phone in this picture: as far from its bottom as the hand is, and a little more
 /// to the right where there is room.
 pub fn phone_corner(frame: Frame) -> (f32, f32) {
-    let aside = frame.middle().0;
-    (PHONE_CORNER.0 + aside + aside.min(PHONE_ASIDE), PHONE_CORNER.1 + frame.corner().1)
+    let (middle, corner) = (frame.middle(), phone_corner_in_block(frame.middle()));
+    (corner.0 + middle.0, corner.1 + middle.1)
+}
+
+/// O mesmo canto, contado do bloco de 320 por 240 no meio da imagem, como o mouse conta. `margin` é o quanto de
+/// imagem sobra de cada lado do bloco.
+pub fn phone_corner_in_block(margin: (f32, f32)) -> (f32, f32) {
+    (PHONE_CORNER.0 + margin.0.min(PHONE_ASIDE), PHONE_CORNER.1 + margin.1)
 }
 
 /// Where a point in front of the eyes falls in the picture. None behind them.
