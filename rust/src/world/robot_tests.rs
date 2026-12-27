@@ -266,3 +266,15 @@ fn medida_da_corrida_entre_objetivos() {
     let longest = all.map(|(a, b)| (seconds(a.1, b.1), a.0, b.0)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
     eprintln!("MEDIDA corrida mais longa entre dois objetivos: {:.0} s, {} a {}", longest.0, longest.1, longest.2);
 }
+
+/// As 72 noites em terceira pessoa: nenhuma pode acabar com o robô parado.
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn robot_in_third_person_never_stands_stuck_in_72_nights() {
+    let stuck: Vec<String> = std::thread::scope(|all| {
+        let how = || Robot { third: true, ..Default::default() };
+        let parts: Vec<_> = (0..9).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, how(), true, 1200.0))).collect();
+        parts.into_iter().flat_map(|part| part.join().unwrap().times.split(' ').filter(|t| t.contains("tempo")).map(String::from).collect::<Vec<_>>()).collect()
+    });
+    assert!(stuck.is_empty(), "{stuck:?}");
+}

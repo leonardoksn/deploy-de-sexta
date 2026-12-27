@@ -1,3 +1,56 @@
+# Terceira rodada: o robô parado no corredor (sementes 4 e 15)
+
+Sobre `d518c92`. Reproduzi com `medida_de_como_acabam_as_noites_do_robo` (`bevy/src/robo.rs`, 24 sementes em
+três ritmos de quadro): parava a semente 4 no ritmo variável e a 15 a 60 fps, as duas em x 8,25, z -27,5.
+
+## Causa: a mesma nas duas noites
+
+O Daniel caiu ao pé da porta do depósito, com o crachá a 1,6 m do recibo pendurado na parede. O robô parava
+no lugar de pegar o crachá, que fica a 0,6 m do recibo, e o `E` ia no recibo, mais perto da mão que o corpo:
+
+- **semente 15:** o recibo já estava lido, e mesmo assim respondia: relia o recibo sem parar;
+- **semente 4:** o recibo estava por ler, e a regra "papel por ler ganha de tudo" (da segunda rodada) o punha
+  na frente do corpo. Lido o papel, a folha ficava aberta na tela e o robô, que nesse passo só anda e aperta
+  `E` no crachá, não a fechava.
+
+Não era posição dos objetos: é onde ele cai, que muda a cada noite.
+
+## Conserto (`assist.rs`, `near_target`)
+
+1. **Papel já lido nunca fica no caminho:** só responde se não houver mais nada ao alcance (relê-se pelo celular).
+2. **Entre coisas pequenas quase à mesma distância** (30 cm), vale a que está à frente do corpo: papel, item,
+   coisa solta, achado, gaveta. De costas para tudo, a mais perto, como antes.
+3. **Papel por ler ainda ganha**, menos do corpo dele quando o corpo está à frente e o papel de lado.
+
+O que tentei e não serviu, com números: valer "o que está à frente" para tudo (esconderijo, painel, porta)
+derrubou o robô das regras de 40 para 31 a 33 de 48, com 8 noites pego escondido em vez de 1. Ele aperta `E`
+antes de o corpo acabar de virar. Por isso a regra da frente ficou só entre as coisas pequenas e no caso do
+corpo. A porta continua com a regra que já tinha (a que está à frente).
+
+## Números
+
+| | Antes | Depois |
+|---|---|---|
+| 72 noites do robô do Bevy: paradas | 2 | **0** |
+| 72 noites do robô do Bevy: vence / pego | 66 / 4 | 62 / 10 |
+| Robô em terceira pessoa (48 noites) | 40 | **40** |
+
+A queda de 66 para 62 vitórias nas 72 é de noites que mudam de rumo com qualquer mudança de alvo; não achei
+nenhuma parada nem causa única, mas não investiguei as 4 uma a uma.
+
+Testes novos:
+- rápido: `a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_is_used` (o caso do
+  corredor montado à mão, e dois itens lado a lado);
+- lento: `robot_in_third_person_never_stands_stuck_in_72_nights` (o robô das regras, sementes 1 a 72).
+
+Rodados: `./test.sh` (534), Bevy `cargo test --release --workspace` (67 + 544), clippy nos dois, e os 10
+lentos de robô. O resto da suíte lenta não rodei.
+
+Pendência: o robô não fecha uma folha de papel aberta quando está no passo do crachá. Não toquei em
+`robot.rs`; com a regra 3 ele não chega mais a esse estado nas 72 noites.
+
+---
+
 # Segunda rodada: plano próximo, mão no puxador e prioridade de alvo
 
 Sobre a integração `5abf567` (juntada aqui). Fotos em `plano/` (Bevy).

@@ -462,3 +462,46 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
     wrong.dedup();
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
+
+/// As duas noites em que o robô parou no corredor: ele caído ao pé do recibo, e o `E` relendo o recibo.
+#[test]
+fn a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_is_used() {
+    let mut o = new_office(4);
+    o.without_daniel();
+    o.assisted = true;
+    // A planta de papel fica ali ao lado: aqui já foi pega.
+    o.pockets.take(Find::Plan);
+    o.showdown.stage = Stage::Fallen(60.0);
+    o.showdown.badge = v3(8.5, 0.45, -29.1);
+    o.player.at = v3(8.25, 0.0, -27.53);
+    let receipt = o.clue_place(Clue::Receipt).at;
+    let face = |o: &mut Office, at: Vec3| o.player.yaw = yaw_of(at.sub(o.player.at));
+    assert!(o.badge_on_body().is_some() && flat_distance(o.player.at, receipt) < 0.8);
+    // Por ler e à frente, o papel; por ler e de lado, o que está à frente.
+    face(&mut o, receipt);
+    assert_eq!(o.near_target(), Some(Target::Clue(Clue::Receipt)));
+    face(&mut o, v3(8.5, 0.0, -29.1));
+    assert_eq!(o.near_target(), Some(Target::Body));
+    face(&mut o, receipt);
+    o.puzzles.read_clue(Clue::Receipt);
+    // Lido, nunca mais: nem olhando para ele.
+    assert_eq!(o.near_target(), Some(Target::Body));
+    face(&mut o, v3(8.5, 0.0, -29.1));
+    assert_eq!(o.near_target(), Some(Target::Body));
+    // Sem mais nada ali, o papel lido ainda se relê.
+    o.mission.daniel_fell = true;
+    o.mission.has_badge = true;
+    face(&mut o, receipt);
+    assert_eq!(o.near_target(), Some(Target::Clue(Clue::Receipt)));
+    // Duas coisas de pegar lado a lado, à mesma distância: a que está à frente.
+    let mut o = new_office(4);
+    o.assisted = true;
+    o.solids.clear();
+    o.player.at = v3(0.0, 0.0, 200.0);
+    let spot = |x: f32| LooseSpot { thing: Thing::Stapler, at: v3(x, 0.8, 199.2), yaw: 0.0, thrown: false, charge: 1.0 };
+    o.loose = vec![spot(-0.35), spot(0.35)];
+    for (i, x) in [(0, -0.35), (1, 0.35)] {
+        face(&mut o, v3(x, 0.0, 199.2));
+        assert_eq!(o.near_target(), Some(Target::Loose(i)));
+    }
+}

@@ -9,8 +9,10 @@ const NEAR: f32 = 1.1;
 /// O que se pega se alcança mais longe: o meio de uma mesa de dois metros fica a mais de `NEAR` de quem
 /// encosta nela.
 pub const ITEM_REACH: f32 = 1.4;
-/// Dois armários a menos disto um do outro, medidos da mão, estão à mesma distância.
+/// Duas coisas a menos disto uma da outra, medidas da mão, estão à mesma distância.
 const SAME_REACH: f32 = 0.3;
+/// Até este ângulo da frente do corpo, em radianos, um papel por ler está à frente.
+const AHEAD: f32 = 0.9;
 /// Sem mirar, o tiro ainda o pega se ele está a até tantos graus de para onde o corpo está virado.
 const TOLERANCE: f32 = 12.0;
 /// Com que pressa o corpo vira para o alvo.
@@ -31,60 +33,79 @@ impl Office {
         (gap < reach && line_clear(&self.solids, eye, short, BLOCKS_BODY)).then_some(gap)
     }
 
-    /// O que `E` usa na terceira pessoa.
+    /// O que `E` usa na terceira pessoa: o que a mão alcança, de frente ou de costas. Entre o que está quase à
+    /// mesma distância vale o que está mais à frente do corpo; um papel por ler vem antes do resto, e um já lido
+    /// nunca fica no caminho de outra coisa.
     pub fn near_target(&self) -> Option<Target> {
-        let hand = self.within_hand();
-        let nearest = hand.iter().min_by(|a, b| a.1.total_cmp(&b.1)).map(|(target, _)| *target)?;
-        // Um papel por ler à mão vem antes de tudo: nem a gaveta da mesma mesa nem a planta ao lado o roubam.
-        let unread = hand.iter().filter(|(target, _)| matches!(target, Target::Clue(clue) if !self.puzzles.has_read(*clue)));
-        if let Some((clue, _)) = unread.min_by(|a, b| a.1.total_cmp(&b.1)) {
-            return Some(*clue);
+        let mut hand = self.in_hand();
+        let is_read = |target: &Target| matches!(target, Target::Clue(clue) if self.puzzles.has_read(*clue));
+        // O papel já lido só responde quando não há mais nada ali: relê-se pelo celular.
+        if hand.iter().any(|(target, ..)| !is_read(target)) {
+            hand.retain(|(target, ..)| !is_read(target))
         }
-        // O papel já lido não fica no caminho de fechar a gaveta em que está: relê-se pelo celular.
-        if let Target::Clue(clue) = nearest
-            && self.puzzles.has_read(clue)
-            && let Some(i) = self.clue_cupboard(clue)
-            && hand.iter().any(|(target, _)| *target == Target::Cupboard(i))
-        {
-            return Some(Target::Cupboard(i));
-        }
-        if let Target::Cupboard(first) = nearest {
-            // Arquivos lado a lado, gavetas de mesas vizinhas: dos que estão quase à mesma distância, vale o
-            // que está à frente.
-            let least = hand.iter().map(|(_, gap)| *gap).fold(f32::MAX, f32::min);
-            let turn = |i: usize| angle_difference(self.player.yaw, self.yaw_to(self.cupboards[i].before(0.0))).abs();
-            let beside = hand.iter().filter_map(|(target, gap)| match target {
-                Target::Cupboard(i) if *gap <= least + SAME_REACH => Some(*i),
-                _ => None,
-            });
-            let i = beside.min_by(|a, b| turn(*a).total_cmp(&turn(*b))).unwrap_or(first);
-            // Aberto, o que o armário guarda vem antes dele.
-            if let Some(kept) = self.kept_in(i).filter(|kept| hand.iter().any(|(target, _)| target == kept)) {
-                return Some(kept);
+        let turn = |at: Vec3| angle_difference(self.player.yaw, self.yaw_to(at)).abs();
+        // Dos que estão quase tão perto quanto o mais perto, o que está à frente.
+        let ahead = |all: &[(Target, f32, Vec3)]| {
+            let least = all.iter().map(|(_, gap, _)| *gap).fold(f32::MAX, f32::min);
+            let beside = all.iter().filter(|(_, gap, at)| *gap <= least + SAME_REACH && turn(*at) <= AHEAD);
+            let front = beside.min_by(|a, b| turn(a.2).total_cmp(&turn(b.2)));
+            // De costas para tudo, o mais perto.
+            front.or_else(|| all.iter().min_by(|a, b| a.1.total_cmp(&b.1))).map(|(target, _, at)| (*target, *at))
+        };
+        // Só entre o que se pega, se lê e se abre: um esconderijo, um painel ou o corpo dele valem pelo mais perto,
+        // que quem corre para um armário não escolhe com o olhar.
+        let is_small = |target: &Target| {
+            matches!(target, Target::Clue(_) | Target::Item(_) | Target::Loose(_) | Target::Find(_) | Target::Cupboard(_))
+        };
+        let (closest, ..) = *hand.iter().min_by(|a, b| a.1.total_cmp(&b.1))?;
+        let small: Vec<_> = hand.iter().copied().filter(|(target, ..)| is_small(target)).collect();
+        let nearest = if is_small(&closest) { ahead(&small).map_or(closest, |(target, _)| target) } else { closest };
+        // Um papel por ler à mão vem antes de tudo, de frente ou de lado: nem a gaveta da mesma mesa nem a planta
+        // ao lado o roubam. Entre dois por ler, o que está à frente.
+        let unread: Vec<_> = hand.iter().copied().filter(|(target, ..)| matches!(target, Target::Clue(_))).collect();
+        if let Some((clue, at)) = ahead(&unread) {
+            // Menos quando o papel está de lado e o que se tem à frente é o corpo dele, com o crachá: aí vale o que
+            // se olha. Só ele: o robô dos testes aperta `E` antes de o corpo acabar de virar para o que vai ler.
+            let big = hand.iter().filter(|(target, _, at)| *target == Target::Body && turn(*at) <= AHEAD);
+            match big.min_by(|a, b| a.1.total_cmp(&b.1)) {
+                Some((target, ..)) if turn(at) > AHEAD => return Some(*target),
+                _ => return Some(clue),
             }
-            // O que está à vista e se pega, em cima da mesa ou ao lado, também vem antes da gaveta.
-            let takes = |target: &Target| match *target {
-                Target::Item(_) | Target::Find(_) => true,
-                Target::Loose(k) => self.pack.count() < PACK_SLOTS || self.loose[k].thing == Thing::Key,
-                _ => false,
-            };
-            let in_sight = hand.iter().filter(|(target, _)| takes(target)).min_by(|a, b| a.1.total_cmp(&b.1));
-            return Some(in_sight.map_or(Target::Cupboard(i), |(target, _)| *target));
         }
-        if !matches!(nearest, Target::Door(_)) {
-            return Some(nearest);
+        // Duas portas no mesmo canto, como a do crachá e a do depósito: vale a que está à frente, a qualquer
+        // distância da mão.
+        if let Target::Door(_) = nearest {
+            let doors = hand.iter().filter(|(target, ..)| matches!(target, Target::Door(_)));
+            return doors.min_by(|a, b| turn(a.2).total_cmp(&turn(b.2))).map(|(target, ..)| *target);
         }
-        // Duas portas no mesmo canto, como a do crachá e a do depósito: vale a que está à frente.
-        let turn = |i: usize| angle_difference(self.player.yaw, self.yaw_to(self.doors[i].spot.at)).abs();
-        let doors = hand.iter().filter_map(|(target, _)| if let Target::Door(i) = target { Some(*i) } else { None });
-        doors.min_by(|a, b| turn(*a).total_cmp(&turn(*b))).map(Target::Door)
+        let Target::Cupboard(i) = nearest else { return Some(nearest) };
+        // Aberto, o que o armário guarda vem antes dele.
+        let has = |wanted: &Target| hand.iter().any(|(target, ..)| target == wanted);
+        if let Some(kept) = self.kept_in(i).filter(has) {
+            return Some(kept);
+        }
+        // O que está à vista e se pega, em cima da mesa ou ao lado, também vem antes da gaveta.
+        let takes = |target: &Target| match *target {
+            Target::Item(_) | Target::Find(_) => true,
+            Target::Loose(k) => self.pack.count() < PACK_SLOTS || self.loose[k].thing == Thing::Key,
+            _ => false,
+        };
+        let in_sight: Vec<_> = hand.iter().copied().filter(|(target, ..)| takes(target)).collect();
+        Some(ahead(&in_sight).map_or(Target::Cupboard(i), |(target, _)| target))
     }
 
     /// O que a mão alcança, e quanto falta andar até cada coisa.
+    #[cfg(test)]
     pub(crate) fn within_hand(&self) -> Vec<(Target, f32)> {
+        self.in_hand().into_iter().map(|(target, gap, _)| (target, gap)).collect()
+    }
+
+    /// O mesmo, com o meio de cada coisa.
+    fn in_hand(&self) -> Vec<(Target, f32, Vec3)> {
         let near = |(target, b): (Target, Solid)| {
             let reach = if matches!(target, Target::Item(_) | Target::Loose(_) | Target::Find(_)) { ITEM_REACH } else { NEAR };
-            self.near(b.lo, b.hi, reach).filter(|_| self.is_unobstructed(target)).map(|gap| (target, gap))
+            let found = self.near(b.lo, b.hi, reach).filter(|_| self.is_unobstructed(target));
+            found.map(|gap| (target, gap, b.lo.add(b.hi).scale(0.5)))
         };
         self.usable().into_iter().filter_map(near).collect()
     }
