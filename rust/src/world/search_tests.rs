@@ -201,6 +201,6 @@ fn search_the_head_turns_to_an_unread_paper_from_six_metres() {
     let place = o.clue_place(Clue::Email);
     // De pé ao sul dele, olhando para o norte.
     o.player.at = v3(place.at.x, 0.0, place.at.z + 2.0);
-    assert!(matches!(o.interest(None), Some((Interest::Thing(Target::Clue(Clue::Email)), _))));
+    assert!(matches!(o.interest(None), Some((Interest::Thing(Target::Clue(Clue::Email)), _))), "{:?}", o.interest(None));
     const { assert!(INTEREST_PAPER >= 6.0 && INTEREST_PAPER <= GLINT_REACH) }
 }

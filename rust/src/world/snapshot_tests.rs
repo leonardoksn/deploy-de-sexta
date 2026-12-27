@@ -48,6 +48,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         later,
         pockets,
         stashes,
+        // Never saved: the furniture of the plan.
+        cupboards: _,
+        shuts,
         // Never saved: built from the plan, the same every time.
         tuning: _,
         grid: _,
@@ -140,6 +143,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, doors);
     let Pockets { finds } = pockets;
     saved!(all, finds, stashes);
+    let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
+    saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
     saved!(all, quarters);
     let Brewers { progress, rest_left, .. } = brewers;
@@ -241,6 +246,10 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.stashes = [true, false, true];
+    // Uma gaveta aberta, e uma que já foi aberta e fechada.
+    o.finish_cupboard(3);
+    o.finish_cupboard(5);
+    o.finish_cupboard(5);
     o.life.hurt(2);
     o.brewers.progress = [0.5, 0.25];
     o.brewers.rest_left = [0.0, 90.0];

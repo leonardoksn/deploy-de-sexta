@@ -81,12 +81,13 @@ impl Mesh {
         }
     }
 
-    /// Four drawers; the front is +Z. One of them may be open.
+    /// Four drawers; the front is +Z. One of them may be open: never the second from the top, which is the
+    /// one that `E` pulls.
     pub fn cabinet(&mut self, variant: u64) {
         self.soft(HERE, v3(0.68, 1.28, 0.58), v3(0.0, 0.64, 0.0), 0.015, DRAWERS);
         for i in 0..4 {
             let y = 0.17 + 0.31 * i as f32;
-            let out = if variant == 1 && i == 2 { 0.22 } else { 0.0 };
+            let out = if variant == 1 && i == 1 { 0.22 } else { 0.0 };
             self.box_of(HERE, v3(0.62, 0.28, 0.02 + out), v3(0.0, y, 0.295 + out * 0.5), Look { tint: grey(1.1), ..DRAWERS });
             let z = 0.31 + out;
             if self.is_rich() {

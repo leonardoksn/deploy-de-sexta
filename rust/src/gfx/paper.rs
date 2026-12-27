@@ -974,7 +974,7 @@ impl Interface {
             self.text(text, middle, top, limit, Anchor::Middle, 1.0, color);
             bottom = top - 4.0
         };
-        above(&o.prompt(), ink(0.86, 0.86, 0.8, 1.0));
+        above(&o.shown_prompt(), ink(0.86, 0.86, 0.8, 1.0));
         if o.can_slam_now() {
             above("[Q] Bater a porta", ink(1.0, 0.8, 0.4, 1.0))
         }

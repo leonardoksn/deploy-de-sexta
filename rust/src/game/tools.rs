@@ -1516,6 +1516,96 @@ impl Shots<'_> {
         self.save("x-extintor");
     }
 
+    /// Os armários e as gavetas do cenário, fechados e abertos, e a tela sem os avisos de abrir e pegar.
+    fn cupboards(&mut self) {
+        let find = |o: &Office, case: Case, holds: Holds| {
+            o.cupboards.iter().position(|c| c.case == case && c.holds == holds).expect("há um assim")
+        };
+        // De pé a `back` da frente e `side` para o lado, na terceira pessoa ou de perto, pelos olhos.
+        let stand = |shots: &mut Self, i: usize, back: f32, side: f32, third: bool| {
+            let c = shots.office().cupboards[i];
+            let b = c.front();
+            let aim = b.lo.add(b.hi).scale(0.5);
+            let at = c.before(back).add(turn_y(v3(side, 0.0, 0.0), radians(c.stand.yaw)));
+            let at = shots.office().grid.nearest_point(at);
+            shots.pose(at, aim, true);
+            let o = shots.office();
+            o.without_daniel();
+            o.assisted = third;
+            aim
+        };
+        let take = |shots: &mut Self, name: &str, aim: Vec3| {
+            shots.look(aim);
+            shots.wait(20);
+            shots.session().hud = Hud::default();
+            shots.save(name)
+        };
+        let o = self.office();
+        let rooms: [(&str, Vec<usize>, f32, f32); 4] = [
+            ("rh", (0..o.cupboards.len()).filter(|i| o.cupboards[*i].stand.at.x == NOTICE_FILE.at.x).collect(), 1.3, 1.0),
+            ("juridico", vec![find(o, Case::File, Holds::Thing(Thing::Stapler)), find(o, Case::Doors, Holds::Sheets)], 1.3, -1.0),
+            ("recepcao", vec![find(o, Case::Doors, Holds::Thing(Thing::Fuse))], 1.3, 1.0),
+            ("mesas", vec![find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)) + 1], 1.1, 0.9),
+        ];
+        for (name, open, back, side) in rooms {
+            let aim = stand(self, open[0], back, side, true);
+            take(self, &format!("z-arm-{name}-fechado"), aim);
+            for i in open {
+                self.office().finish_cupboard(i)
+            }
+            take(self, &format!("z-arm-{name}-aberto"), aim);
+        }
+        // De perto, pelos olhos: uma gaveta com papel, uma vazia, uma com coisa de arremessar e um armário baixo.
+        let o = self.office();
+        let near: [(&str, usize, f32); 5] = [
+            ("gaveta-com-pista", find(o, Case::File, Holds::Clue(Clue::Planner)), 0.75),
+            ("gaveta-vazia", find(o, Case::Pedestal, Holds::Nothing), 0.7),
+            ("gaveta-com-folhas", find(o, Case::Pedestal, Holds::Sheets), 0.7),
+            ("gaveta-com-grampeador", find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), 0.7),
+            ("armario-com-fusivel", find(o, Case::Doors, Holds::Thing(Thing::Fuse)), 1.0),
+        ];
+        for (name, i, back) in near {
+            stand(self, i, back, 0.0, false);
+            self.office().finish_cupboard(i);
+            let aim = self.office().cupboards[i].inside();
+            take(self, &format!("z-arm-{name}"), aim);
+            // Com a mão nele, a câmera da terceira pessoa chega perto.
+            let o = self.office();
+            o.assisted = true;
+            o.acting.now = Some(Doing { act: Act::Drawer, target: Target::Cupboard(i), done: 0.0 });
+            self.save(&format!("z-arm-{name}-mao"));
+        }
+        // No escuro, sem lanterna: abre pelo tato.
+        let i = find(self.office(), Case::File, Holds::Clue(Clue::Notice));
+        let aim = stand(self, i, 1.2, 0.4, true);
+        self.office().player.battery.toggle();
+        self.office().finish_cupboard(i);
+        take(self, "z-arm-no-escuro", aim);
+        // A tela diante de uma porta, de uma gaveta e de uma coisa de pegar: nenhum aviso; trancada, sim.
+        let d = self.office().doors[D_STORAGE].spot;
+        let door = placed_yaw(d.at, d.yaw);
+        let side = if zone_of(door.transform_point3(v3(0.0, 0.0, 1.0))) == Some(Z_STORAGE) { -1.0 } else { 1.0 };
+        let at = door.transform_point3(v3(0.2, 0.0, 0.9 * side));
+        self.pose(at, d.at.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.without_daniel();
+        o.assisted = true;
+        o.unlock_door(D_STORAGE);
+        take(self, "z-arm-sem-aviso-porta", d.at.add(v3(0.0, 1.2, 0.0)));
+        eprintln!("z-arm-sem-aviso-porta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
+        self.office().set_locks();
+        self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
+        take(self, "z-arm-aviso-trancada", d.at.add(v3(0.0, 1.2, 0.0)));
+        eprintln!("z-arm-aviso-trancada: tela \"{}\"", self.office().shown_prompt());
+        let i = find(self.office(), Case::Pedestal, Holds::Thing(Thing::Mug));
+        let aim = stand(self, i, 0.75, 0.0, true);
+        take(self, "z-arm-sem-aviso-gaveta", aim);
+        eprintln!("z-arm-sem-aviso-gaveta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
+        self.office().finish_cupboard(i);
+        take(self, "z-arm-sem-aviso-pegar", aim);
+        eprintln!("z-arm-sem-aviso-pegar: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
+    }
+
     fn gestures(&mut self) {
         let (at, look) = (v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5));
         for (name, torch, raise, drinking, hurt) in [
@@ -1888,6 +1978,7 @@ impl Game {
         shots.sweep();
         shots.acts();
         shots.signals();
+        shots.cupboards();
         shots.all_saved
     }
 

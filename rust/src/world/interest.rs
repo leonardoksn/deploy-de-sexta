@@ -9,6 +9,8 @@ use crate::prelude::*;
 /// Até onde uma coisa puxa o olhar, e até onde o Daniel puxa.
 pub const INTEREST_REACH: f32 = 4.0;
 pub const INTEREST_DANIEL: f32 = 12.0;
+/// Uma porta destrancada, um armário e uma gaveta só de perto.
+pub const INTEREST_AT_HAND: f32 = 1.5;
 /// Um papel por ler puxa de mais longe.
 pub const INTEREST_PAPER: f32 = 6.0;
 /// Quanto para cada lado da frente do corpo, em radianos (80°): o pescoço nunca vira para trás.
@@ -51,20 +53,26 @@ impl Office {
         {
             return Some((Interest::Daniel, daniel));
         }
-        let found =
-            self.usable().into_iter().filter(|(target, _)| !matches!(target, Target::Door(i) if !self.doors[*i].locked));
+        let found = self.usable().into_iter();
+        let at_hand = self.target();
         let mut best: Option<(f32, Interest, Vec3)> = None;
         for (target, b) in found {
             let at = b.lo.add(b.hi).scale(0.5);
             let edge = v3(p.at.x.clamp(b.lo.x, b.hi.x), at.y, p.at.z.clamp(b.lo.z, b.hi.z));
             let interest = Interest::Thing(target);
             let keep = before == Some(interest);
+            // O que só abre e fecha puxa o olhar quando é nele que `E` age agora: a cabeça é o aviso.
+            let is_plain = matches!(target, Target::Cupboard(_)) || matches!(target, Target::Door(i) if !self.doors[i].locked);
+            if is_plain && at_hand != Some(target) {
+                continue;
+            }
             let reach = match target {
                 Target::Clue(clue) if !self.puzzles.has_read(clue) => INTEREST_PAPER,
+                _ if is_plain => INTEREST_AT_HAND,
                 _ => INTEREST_REACH,
             };
             let Some(gap) = look(at, edge, reach, keep) else { continue };
-            let score = if keep { gap - STICK } else { gap };
+            let score = if is_plain { -INTEREST_PAPER } else if keep { gap - STICK } else { gap };
             if best.is_none_or(|(least, ..)| score < least) && self.is_seen(target, at) {
                 best = Some((score, interest, at));
             }
