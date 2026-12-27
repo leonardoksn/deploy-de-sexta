@@ -1487,6 +1487,130 @@ impl Shots<'_> {
         }
     }
 
+    /// Os alcances da mão na terceira pessoa: pegar de cada altura e de cada lado, e a porta. De cada um, o toque,
+    /// o braço a caminho, a mão encostando, o quadro em que ela fecha, logo depois e a volta.
+    fn reaches(&mut self) {
+        // Um móvel dessa altura com lugar para ficar de pé ao lado: onde ficar e a beirada do tampo.
+        let by = |o: &Office, low: f32, high: f32| {
+            let solids = o.solids.iter().filter(|s| s.lo.y < 0.1 && s.hi.y > low && s.hi.y < high && s.hi.x - s.lo.x > 0.5);
+            solids.copied().find_map(|s| {
+                let middle = v3((s.lo.x + s.hi.x) * 0.5, 0.0, (s.lo.z + s.hi.z) * 0.5);
+                let sides = [(v3(0.0, 0.0, 1.0), s.hi.z - middle.z), (v3(0.0, 0.0, -1.0), middle.z - s.lo.z)];
+                sides.into_iter().find_map(|(out, half)| {
+                    let stand = middle.add(out.scale(half + 0.42));
+                    let top = middle.add(out.scale(half - 0.16)).add(v3(0.0, s.hi.y, 0.0));
+                    let free = flat_distance(o.grid.nearest_point(stand), stand) < 0.05
+                        && line_clear(&o.solids, stand.add(v3(0.0, s.hi.y + 0.2, 0.0)), top.add(v3(0.0, 0.2, 0.0)), BLOCKS_BODY);
+                    free.then_some((stand, top))
+                })
+            })
+        };
+        let open = v3(-3.0, 0.0, -34.5);
+        let o = self.office();
+        let desk = by(o, DESK_HEIGHT - 0.02, DESK_HEIGHT + 0.02).unwrap_or((open, open.add(v3(-0.55, DESK_HEIGHT, 0.0))));
+        let tall = by(o, 1.55, 1.95).unwrap_or((open, open.add(v3(-0.45, 1.75, 0.0))));
+        // O nome, onde ficar, onde está a coisa, quanto o corpo está virado para o lado dela, lanterna, agachado.
+        let takes: [(&str, Vec3, Vec3, f32, bool, bool); 9] = [
+            ("h-chao", open, open.add(v3(-0.5, 0.0, 0.0)), 0.0, false, false),
+            ("h-chao-lanterna", open, open.add(v3(-0.5, 0.0, 0.1)), 0.0, true, false),
+            ("h-chao-agachado", open, open.add(v3(-0.5, 0.0, 0.0)), 0.0, false, true),
+            ("h-mesa", desk.0, desk.1, 0.0, false, false),
+            ("h-alto", tall.0, tall.1, 0.0, false, false),
+            ("h-esquerda", desk.0, desk.1, 1.1, false, false),
+            ("h-direita", desk.0, desk.1, -1.1, false, false),
+            ("h-direita-lanterna", desk.0, desk.1, -1.1, true, false),
+            ("h-atras", open, open.add(v3(-0.8, 0.0, 0.0)), 2.9, false, false),
+        ];
+        for (name, at, thing, turned, torch, crouch) in takes {
+            self.pose(at, thing, torch);
+            let o = self.office();
+            o.without_daniel();
+            o.assisted = true;
+            o.pickups.clear();
+            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true, charge: 1.0 }];
+            (o.player.at, o.player.pitch) = (at, 0.0);
+            o.player.yaw = yaw_of(v3(thing.x - at.x, 0.0, thing.z - at.z)) + turned;
+            Shots::work_light(o);
+            let c = Controls { crouch, ..Controls::default() };
+            for _ in 0..if crouch { 40 } else { 2 } {
+                o.tick(TICK, c)
+            }
+            eprintln!("{name}: alvo {:?}", o.near_target());
+            o.tick(TICK, Controls { use_pressed: true, ..c });
+            self.reach_frames(name, c)
+        }
+        // A porta: andando, correndo, de cada lado, fechando atrás de si e trancada.
+        let o = self.office();
+        let free = (0..o.doors.len())
+            .find(|i| !o.doors[*i].locked && !o.doors[*i].spot.is_glass && bolt_of(*i) == Bolt::Free && ROOM_DOORS.contains(i))
+            .unwrap_or(0);
+        // O nome, a porta, o lado, correndo, fechando, trancada, de lanterna.
+        let doors: [(&str, usize, f32, bool, bool, bool, bool); 8] = [
+            ("h-abrir-andando", free, 1.0, false, false, false, false),
+            ("h-abrir-do-outro-lado", free, -1.0, false, false, false, false),
+            ("h-abrir-lanterna", free, 1.0, false, false, false, true),
+            ("h-abrir-correndo", free, 1.0, true, false, false, false),
+            ("h-abrir-correndo-do-outro-lado", free, -1.0, true, false, false, false),
+            ("h-fechar", free, 1.0, false, true, false, false),
+            ("h-fechar-correndo", free, 1.0, true, true, false, false),
+            ("h-trancada", D_PANTRY, 1.0, false, false, true, false),
+        ];
+        for (name, i, side, run, shut, locked, torch) in doors {
+            self.pose(open, open.add(v3(-1.0, 1.4, 0.0)), torch);
+            let o = self.office();
+            o.without_daniel();
+            o.assisted = true;
+            let spot = o.doors[i].spot;
+            let side = if locked { -o.doors[i].inside } else { side };
+            (o.doors[i].locked, o.doors[i].is_open, o.doors[i].angle) = (locked, shut, if shut { spot.open_degrees } else { 0.0 });
+            o.solids[o.doors[i].solid].layer = if shut { 0 } else { spot.shut_layer() };
+            // Fechando, ele acabou de passar: está do lado para onde a folha abre, de costas para o vão.
+            let leaf = -spot.open_degrees.signum();
+            let (z, x) = if shut { (0.5 * leaf, -0.2) } else { (if run { 1.5 } else { 1.05 } * side, 0.15) };
+            o.player.at = placed_yaw(spot.at, spot.yaw).transform_point3(v3(x, 0.0, z));
+            let toward = v3(spot.at.x - o.player.at.x, 0.0, spot.at.z - o.player.at.z);
+            o.player.yaw = yaw_of(if shut { toward.scale(-1.0) } else { toward });
+            o.player.pitch = 0.0;
+            Shots::work_light(o);
+            let c = Controls { ahead: 1.0, run, ..Controls::default() };
+            for _ in 0..if shut { 1 } else if run { 16 } else { 8 } {
+                o.tick(TICK, c)
+            }
+            eprintln!("{name}: alvo {:?}, porta {i}", o.near_target());
+            o.tick(TICK, Controls { use_pressed: true, ..c });
+            self.reach_frames(name, c)
+        }
+    }
+
+    /// Uma luz de trabalho por cima de quem joga, só para a foto: no escuro do jogo não se veria a mão encostar.
+    fn work_light(o: &mut Office) {
+        let at = o.player.at.add(v3(0.0, 2.5, 0.0));
+        o.fixed_lights.push(Light { at, color: v3(1.0, 0.9, 0.75).scale(2.2), reach: 6.0, layers: L_OPEN | L_MOVING, decay: 1.0 })
+    }
+
+    /// Seis momentos do alcance que acabou de começar.
+    fn reach_frames(&mut self, name: &str, c: Controls) {
+        type Moment = fn(&Fetching) -> bool;
+        let moments: [Moment; 6] = [
+            |now| now.seconds > 0.0,
+            |now| now.going() >= 0.5,
+            |now| now.seconds + 1.5 * TICK >= now.grab,
+            |now| now.has_grabbed(),
+            |now| now.coming() >= 0.22,
+            |now| now.coming() >= 0.5,
+        ];
+        for (part, is_time) in moments.into_iter().enumerate() {
+            for _ in 0..240 {
+                if self.office().reaching.is_none_or(|now| is_time(&now)) {
+                    break;
+                }
+                self.office().tick(TICK, c)
+            }
+            self.session().hud = Hud::default();
+            self.save(&format!("{name}-{part}"));
+        }
+    }
+
     fn menus(&mut self) {
         self.session().screen = Screen::Paused;
         self.save("30-pausa");
@@ -1614,6 +1738,7 @@ impl Game {
         shots.menus();
         shots.far_away();
         shots.gestures();
+        shots.reaches();
         shots.rooms();
         shots.havens();
         shots.locks();
