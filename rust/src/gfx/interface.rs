@@ -17,6 +17,8 @@ pub struct Interface {
     pub(super) bench: RefCell<Bench>,
     /// O objeto que se lê de perto, como foi pintado por último.
     pub(super) clue: RefCell<ClueSheet>,
+    /// A tela do celular, como foi pintada das últimas vezes.
+    pub(super) handset: RefCell<PhoneSheet>,
     /// The shape of the picture that is being drawn on.
     pub frame: Frame,
 }
@@ -112,6 +114,7 @@ impl Interface {
             sheet: RefCell::default(),
             bench: RefCell::default(),
             clue: RefCell::default(),
+            handset: RefCell::default(),
             frame: Frame::default(),
         })
     }
@@ -325,6 +328,7 @@ impl Interface {
         if h.notice_left > 0.0 && y + tall(&h.notice) <= top {
             self.line(&h.notice, middle + sway, y, limit, notice_ink(h));
         }
+        self.draw_phone_pointer(o)
     }
 
     /// What is left in the gun and, when it is empty, where there is more. How much he still takes shows only

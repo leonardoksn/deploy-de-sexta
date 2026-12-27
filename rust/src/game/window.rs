@@ -313,7 +313,8 @@ impl Game {
         let pressed = |keys: &[i32]| presses.has(keys);
         let click = !self.captured && presses.click;
         let (at, moved) = rl::mouse();
-        let pointer = Frame::of_window().in_block(at);
+        let frame = Frame::of_window();
+        let pointer = frame.in_block(at);
         let use_key = pressed(&[KEY_E]);
         Input {
             controls: read_controls(moved, presses, rl::is_key_down),
@@ -332,6 +333,8 @@ impl Game {
             drag: click || (!self.captured && rl::is_button_down(0)),
             digit: (0..10).find(|digit| pressed(&[KEY_0 + digit, KEY_PAD_0 + digit])).map(|digit| digit as u8),
             erase: pressed(&[KEY_BACKSPACE, KEY_DELETE]),
+            side: i32::from(pressed(&[KEY_RIGHT])) - i32::from(pressed(&[KEY_LEFT])),
+            margin: frame.middle(),
             focused: rl::is_focused(),
         }
     }

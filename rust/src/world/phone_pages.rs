@@ -1,4 +1,4 @@
-//! O texto das páginas do celular: mensagens, pistas e objetivos.
+//! O texto das páginas do celular: mensagens e objetivos. O que os papéis disseram mora no inventário.
 
 use crate::prelude::*;
 
@@ -11,11 +11,13 @@ pub enum Tone {
     Done,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, PartialEq, Default)]
 pub struct Entry {
     pub heading: String,
     pub text: String,
     pub tone: Tone,
+    /// A hora em que uma mensagem chegou.
+    pub hour: String,
     /// A sabotagem de que o objeto fala.
     pub job: Option<Job>,
 }
@@ -24,8 +26,11 @@ fn entry(heading: &str, text: &str, tone: Tone) -> Entry {
     Entry { heading: heading.to_string(), text: text.to_string(), tone, ..Entry::default() }
 }
 
-/// A que distância de um painel o celular já abre na pista dele.
-const BEFORE_PANEL: f32 = 2.5;
+/// The clock of the phone: the match begins at six in the evening.
+pub fn phone_clock(elapsed: f32) -> String {
+    let minutes = (elapsed / 60.0) as usize;
+    format!("{}:{:02}", 18 + minutes / 60, minutes % 60)
+}
 
 impl Office {
     /// O que fazer agora, em poucas palavras: a lista do que há vai ao lado.
@@ -46,36 +51,26 @@ impl Office {
     pub fn page_entries(&self, page: PhonePage) -> Vec<Entry> {
         match page {
             PhonePage::Messages => self.message_entries(),
-            PhonePage::Clues => self.clue_entries(),
             PhonePage::Objectives => self.objective_entries(),
+            PhonePage::Home | PhonePage::Lamp => Vec::new(),
         }
     }
 
+    /// A mais nova primeiro; as que chegaram desde a última vez vão em `Tone::Gold`.
     fn message_entries(&self) -> Vec<Entry> {
         let read = &self.speech.read;
         let new = read.len().saturating_sub(self.player.handset.new_from);
         let all: Vec<Entry> = read
             .iter()
+            .enumerate()
             .rev()
             .enumerate()
-            .map(|(i, (sender, text))| {
-                let fresh = i < new;
-                entry(&format!("{}{sender}", if fresh { "* " } else { "" }), text, if fresh { Tone::Gold } else { Tone::Plain })
+            .map(|(i, (at, (sender, text)))| {
+                let hour = phone_clock(self.speech.read_at.get(at).copied().unwrap_or(0.0));
+                Entry { hour, ..entry(sender, text, if i < new { Tone::Gold } else { Tone::Plain }) }
             })
             .collect();
         if all.is_empty() { vec![entry("Sem mensagens", "O que chegar fica guardado aqui.", Tone::Plain)] } else { all }
-    }
-
-    /// O que ele leu, com as palavras do objeto. Juntar as partes é com quem joga.
-    fn clue_entries(&self) -> Vec<Entry> {
-        let read = CLUES.into_iter().filter(|clue| self.puzzles.has_read(*clue));
-        let all: Vec<Entry> = read
-            .map(|clue| {
-                let (name, lines) = clue_text(clue, &self.puzzles.solutions);
-                Entry { job: clue.job(), ..entry(name, &lines.join("\n"), Tone::Plain) }
-            })
-            .collect();
-        if all.is_empty() { vec![entry("Nada ainda", "O que você ler pelo andar fica guardado aqui.", Tone::Plain)] } else { all }
     }
 
     /// Ao lado do painel aberto, o que ele leu e que fala dessa sabotagem, em poucas palavras.
@@ -84,16 +79,6 @@ impl Office {
         let told: Vec<String> =
             read.map(|clue| clue_jotting(clue, &self.puzzles.solutions)).filter(|text| !text.is_empty()).collect();
         (!told.is_empty()).then(|| Entry { job: Some(job), ..entry("ANOTADO", &told.join("\n"), Tone::Plain) })
-    }
-
-    /// Diante de um painel por sabotar, o celular abre no que se leu sobre ele.
-    pub(crate) fn turn_to_panel_clue(&mut self) {
-        let near = |job: &Job| !self.sabotage.is_done(*job) && flat_distance(self.player.at, job.stand().at) <= BEFORE_PANEL;
-        let Some(job) = JOBS.into_iter().find(near) else { return };
-        if let Some(at) = self.clue_entries().iter().position(|e| e.job == Some(job)) {
-            self.player.handset.page = PhonePage::Clues;
-            self.player.handset.scroll = at;
-        }
     }
 
     /// As portas em que ele bateu e que continuam fechadas: o que falta, sem dizer com quê.

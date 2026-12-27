@@ -63,6 +63,8 @@ pub struct Speech {
     buzzed: usize,
     /// Who sent and what it said, of every message already read, the oldest first: the phone keeps them.
     pub read: Vec<(String, String)>,
+    /// A hora da noite em que cada uma delas chegou, na mesma ordem.
+    pub read_at: Vec<f32>,
     /// Quantas delas já foram vistas na página de mensagens.
     seen: usize,
     /// Until Daniel's words can come again.
@@ -89,6 +91,7 @@ impl Speech {
             message_left: 0.0,
             buzzed: 0,
             read: Vec::new(),
+            read_at: Vec::new(),
             seen: 0,
             rest: 0.0,
             sent: 0,
@@ -261,6 +264,9 @@ impl Office {
             let kept = (mail.sender.clone(), mail.text.clone());
             // The one an urgent message covered comes again, and is kept only once.
             if !self.speech.read.contains(&kept) {
+                // Quem pôs mensagens direto na lista não disse a hora delas.
+                self.speech.read_at.resize(self.speech.read.len(), 0.0);
+                self.speech.read_at.push(self.elapsed);
                 self.speech.read.push(kept)
             }
             self.speech.reading = Some(mail)

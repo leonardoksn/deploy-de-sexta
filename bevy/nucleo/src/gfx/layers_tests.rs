@@ -101,12 +101,18 @@ fn hold_phone(o: &mut Office, page: PhonePage, scroll: usize) {
 fn layers_every_page_of_the_phone_with_everything_being_said() {
     let mut s = Stage::new();
     s.busy();
-    for (page, _) in PHONE_PAGES {
+    for page in [PhonePage::Home, PhonePage::Objectives, PhonePage::Messages, PhonePage::Lamp] {
         let entries = s.session.office.page_entries(page).len().max(1);
         for scroll in 0..entries {
             hold_phone(&mut s.session.office, page, scroll);
             s.check(&format!("{page:?} {scroll}"));
         }
+    }
+    // Com a lanterna marcada para acender, e com o cursor do mouse sobre a tela.
+    s.session.office.player.handset = Handset { relight: true, pointer: Some((200.0, 120.0)), ..Handset::held(1.0) };
+    for page in [PhonePage::Home, PhonePage::Lamp] {
+        s.session.office.player.handset.page = page;
+        s.check(&format!("{page:?} com o mouse"));
     }
 }
 
