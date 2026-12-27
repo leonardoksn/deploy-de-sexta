@@ -2,6 +2,7 @@
 //! miolo de 320 por 240, por cima do jogo, que continua.
 
 use super::coarse::figure;
+use super::early::{Early, make_behind, with_letters};
 use super::interface::{Anchor, Interface, ink};
 use super::objects::*;
 use super::pen::Letters;
@@ -22,6 +23,15 @@ struct Shown {
 /// Cada objeto se pinta uma vez só por jogo aberto: leva perto de um segundo, que não cabe em abrir um painel.
 static SHEETS: [OnceLock<Sheets>; 4] = [const { OnceLock::new() }; 4];
 
+/// As peças soltas, que todos os painéis usam.
+fn loose_parts() -> &'static (Vec<[u8; 4]>, usize) {
+    static PARTS: OnceLock<(Vec<[u8; 4]>, usize)> = OnceLock::new();
+    PARTS.get_or_init(|| {
+        let parts = paint_parts();
+        (parts.lit(false), parts.width)
+    })
+}
+
 fn sheets(letters: &Letters, job: Job) -> &'static Sheets {
     SHEETS[job as usize].get_or_init(|| paint_object(letters, job))
 }
@@ -30,7 +40,10 @@ fn sheets(letters: &Letters, job: Job) -> &'static Sheets {
 pub(super) fn paint_ahead() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
-        std::thread::spawn(|| Letters::read().map(|letters| JOBS.map(|job| sheets(&letters, job).width)));
+        std::thread::spawn(|| {
+            loose_parts();
+            Letters::read().map(|letters| JOBS.map(|job| sheets(&letters, job).width))
+        });
     })
 }
 
@@ -43,6 +56,9 @@ struct Tools {
     flash: Texture,
 }
 
+/// Uma figura e quantos pontos de largura.
+type Painted = (Vec<[u8; 4]>, usize);
+
 /// O que já foi pintado para os painéis e fica guardado entre um quadro e outro.
 #[derive(Default)]
 pub struct Bench {
@@ -50,6 +66,10 @@ pub struct Bench {
     tools: Option<Tools>,
     shown: Option<Shown>,
     scrap: Option<(Scrap, Texture)>,
+    /// O papel de cada painel, pintado por trás assim que muda o que se sabe dele.
+    scraps: [Option<(Scrap, Early<Option<Painted>>)>; JOBS.len()],
+    /// De qual deles é a vez de conferir: um por quadro.
+    turn: usize,
 }
 
 impl Bench {
@@ -63,12 +83,12 @@ impl Bench {
     fn tools(&mut self) -> Tools {
         *self.tools.get_or_insert_with(|| {
             rl::owned_by(Owner::Panel(2), || {
-                let parts = paint_parts();
+                let (parts, parts_width) = loose_parts();
                 let (lights, lights_width) = paint_lights();
                 let (hand, hand_width) = paint_hand();
                 let (flash, flash_width) = paint_flash();
                 Tools {
-                    parts: figure(&parts.lit(false), parts.width),
+                    parts: figure(parts, *parts_width),
                     lights: figure(&lights, lights_width),
                     hand: figure(&hand, hand_width),
                     flash: figure(&flash, flash_width),
@@ -94,14 +114,39 @@ impl Bench {
         Some(())
     }
 
+    /// Adianta o papel de cada painel. Vale a cada quadro.
+    pub(super) fn prepare(&mut self, o: &Office) {
+        self.turn = (self.turn + 1) % JOBS.len();
+        let job = JOBS[self.turn];
+        if o.sabotage.is_done(job) {
+            return;
+        }
+        let scrap = scrap_of(o, job);
+        if self.scraps[self.turn].as_ref().is_none_or(|(of, _)| *of != scrap) {
+            let of = scrap.clone();
+            let paper = Early::new(move || with_letters(|letters| paint_scrap(letters, &of, of.seed())));
+            make_behind([paper.clone()]);
+            self.scraps[self.turn] = Some((scrap, paper))
+        }
+    }
+
     /// O papel com isto escrito.
     pub(super) fn paper(&mut self, scrap: Scrap) -> Option<Texture> {
         if let Some((_, texture)) = self.scrap.as_ref().filter(|(now, _)| *now == scrap) {
             return Some(*texture);
         }
-        let (pixels, width) = paint_scrap(self.letters()?, &scrap, scrap.seed());
         rl::release(Owner::Panel(1));
-        let texture = rl::owned_by(Owner::Panel(1), || figure(&pixels, width));
+        let ahead = self.scraps.iter().flatten().find(|(of, _)| *of == scrap).map(|(_, paper)| paper.clone());
+        let texture = match &ahead {
+            Some(paper) => {
+                let (pixels, width) = paper.get().as_ref()?;
+                rl::owned_by(Owner::Panel(1), || figure(pixels, *width))
+            }
+            None => {
+                let (pixels, width) = paint_scrap(self.letters()?, &scrap, scrap.seed());
+                rl::owned_by(Owner::Panel(1), || figure(&pixels, width))
+            }
+        };
         self.scrap = Some((scrap, texture));
         Some(texture)
     }

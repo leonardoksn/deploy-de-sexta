@@ -16,6 +16,8 @@ const BAYER: [f32; 16] = [0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 
 const CRISP: f32 = 0.7;
 /// Os números daqui em diante são das figuras, e não de texturas da placa.
 const FIRST: u32 = 1 << 30;
+/// Com menos pontos do que isto, abrir outras linhas de execução custa mais do que a conta.
+const WORTH_SHARING: usize = 64 * 64;
 /// Tamanhos diferentes que se guardam de uma mesma figura. Passando disso, serve o mais parecido.
 const SIZES: usize = 24;
 
@@ -81,8 +83,9 @@ pub fn on_grid(texture: Texture, from: Rect, to: Rect) -> (Texture, Rect, Rect) 
 pub fn lowered(pixels: &[[u8; 4]], width: usize, (to_width, to_height): (usize, usize)) -> Vec<[u8; 4]> {
     let height = pixels.len() / width;
     let (across, down) = (width as f32 / to_width as f32, height as f32 / to_height as f32);
+    let is_shared = to_width * to_height >= WORTH_SHARING;
     // Cor já multiplicada pelo quanto cobre.
-    let mean: Vec<[f32; 4]> = in_parallel(to_height, |row| {
+    let mean: Vec<[f32; 4]> = in_rows_of(is_shared, to_height, |row| {
         let (top, foot) = (row as f32 * down, (row + 1) as f32 * down);
         let line = (0..to_width).map(|column| {
             let (left, right) = (column as f32 * across, (column + 1) as f32 * across);
@@ -102,8 +105,7 @@ pub fn lowered(pixels: &[[u8; 4]], width: usize, (to_width, to_height): (usize, 
             sum.map(|level| level / weight.max(0.0001))
         });
         line.collect::<Vec<_>>()
-    })
-    .concat();
+    });
     let is_smaller = to_width < width;
     let at = |column: i32, row: i32| {
         mean[row.clamp(0, to_height as i32 - 1) as usize * to_width + column.clamp(0, to_width as i32 - 1) as usize]
@@ -128,7 +130,11 @@ pub fn lowered(pixels: &[[u8; 4]], width: usize, (to_width, to_height): (usize, 
         };
         [level(0), level(1), level(2), 255]
     };
-    in_parallel(to_height, |row| (row * to_width..(row + 1) * to_width).map(one).collect::<Vec<_>>()).concat()
+    in_rows_of(is_shared, to_height, |row| (row * to_width..(row + 1) * to_width).map(one).collect())
+}
+
+fn in_rows_of<T: Clone + Send>(is_shared: bool, rows: usize, row: impl Fn(usize) -> Vec<T> + Sync) -> Vec<T> {
+    if is_shared { in_parallel(rows, row).concat() } else { (0..rows).flat_map(row).collect() }
 }
 
 #[cfg(test)]

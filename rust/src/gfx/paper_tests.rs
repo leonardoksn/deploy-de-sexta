@@ -129,7 +129,7 @@ fn paper_what_it_costs_to_paint_stays_short() {
     let mut sheet = PaperSheet::default();
     for step in ["primeira", "outra ala"] {
         let clock = std::time::Instant::now();
-        sheet.write(&o, (Wing::Floor, notes.clone())).expect("as letras são lidas");
+        sheet.write(&o, (Wing::Floor, notes.clone()));
         let written = clock.elapsed();
         let (pixels, _) = sheet.light((600.0, 300.0), 1280).expect("a folha está escrita");
         println!("{step}: escrever {written:?}, iluminar {:?}, {} pontos", clock.elapsed() - written, pixels.len());

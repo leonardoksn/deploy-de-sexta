@@ -2,7 +2,8 @@
 //! (que vai pelo rebaixamento de `coarse.rs`, como os painéis), e embaixo o nome, o que se vê do lado à vista e os
 //! comandos. Aqui também se pintam as figurinhas do inventário, uma para cada coisa e para cada formato de papel.
 
-use super::coarse::figure;
+use super::coarse::{figure, lowered};
+use super::early::{Early, make_behind, with_letters};
 use super::interface::{Anchor, Interface, SUBTITLE_WIDTH, ink, notice_ink};
 use super::objects::{FINGERTIP, HAND_SIZE, paint_hand};
 use super::pen::{Face, Leaf, Letters, tint};
@@ -16,14 +17,52 @@ const FINE: usize = 3;
 /// O lado em que se pinta uma figurinha.
 const ICON: usize = 132;
 
+type Pixels = Vec<[u8; 4]>;
+/// A pintura de vários itens, cada uma feita por trás.
+type Painted = Vec<(Kept, Early<Option<Pixels>>)>;
+
+/// Tudo o que cabe numa vaga do inventário.
+fn every_item() -> impl Iterator<Item = Kept> {
+    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket));
+    CLUES.map(Kept::Paper).into_iter().chain(things).chain([Kept::Badge])
+}
+
+/// Uma folha pintada dos dois lados: leva vários quadros. O modelo de uma coisa cabe num só.
+fn is_sheet(item: Kept) -> bool {
+    matches!(item, Kept::Paper(_) | Kept::Badge | Kept::Pocket(Find::Card | Find::Plan))
+}
+
+/// O item nesta posição, na grade em que a tela o mostra.
+fn shot_of(model: &Model, exam: &Exam) -> Pixels {
+    let size = (STAGE.width as usize * FINE, STAGE.depth as usize * FINE);
+    let pixels = model.shot((exam.yaw as f32, exam.pitch as f32), exam.scale(), size);
+    lowered(&pixels, size.0, (STAGE.width as usize, STAGE.depth as usize))
+}
+
+/// A figurinha de um item: a de um papel é só o formato dele.
+fn icon_of(letters: &Letters, item: Kept) -> Pixels {
+    match item {
+        Kept::Paper(clue) => {
+            let mut e = Easel::on(letters, (ICON, ICON), 7);
+            paper_icon(&mut e, clue);
+            bytes(&e.leaf)
+        }
+        // De três quartos, sem depender do que as respostas da partida escrevem nele.
+        _ => model_of(letters, item, &Solutions::draw(1)).shot((25.0, 12.0), 1.0, (ICON, ICON)),
+    }
+}
+
 /// O que já foi pintado para o inventário e o exame, e fica guardado entre um quadro e outro.
 #[derive(Default)]
 pub struct ExamArt {
-    letters: Option<Letters>,
     icons: Vec<(Kept, Texture)>,
+    /// As figurinhas, pintadas por trás desde o começo.
+    painted_icons: Painted,
+    /// Como cada papel e cada crachá aparece ao abrir, já na grade, para as respostas desta partida.
+    fronts: Option<(Solutions, Painted)>,
     hand: Option<Texture>,
     /// O modelo do item que se examina, que custa pintar.
-    model: Option<(Kept, Solutions, Model)>,
+    model: Option<(Kept, Solutions, Early<Option<Model>>)>,
     /// A figura na placa, e de que posição ela é.
     shown: Option<((Kept, i32, i32, i32), Texture)>,
 }
@@ -322,29 +361,31 @@ fn paper_icon(e: &mut Easel, clue: Clue) {
 }
 
 impl ExamArt {
-    fn letters(&mut self) -> Option<&Letters> {
-        if self.letters.is_none() {
-            self.letters = Some(Letters::read()?)
+    /// Adianta o que se sabe que vai ser aberto. Vale a cada quadro: só trabalha quando as respostas mudam.
+    pub(super) fn prepare(&mut self, s: &Solutions) {
+        if self.painted_icons.is_empty() {
+            let icon = |item: Kept| (item, Early::new(move || with_letters(|letters| icon_of(letters, item))));
+            self.painted_icons = every_item().map(icon).collect();
+            make_behind(self.painted_icons.iter().map(|(_, icon)| icon.clone()))
         }
-        self.letters.as_ref()
+        if self.fronts.as_ref().is_none_or(|(of, _)| of != s) {
+            let s = *s;
+            let front = |item: Kept| {
+                let paint = move |letters: &Letters| shot_of(&model_of(letters, item, &s), &Exam::of(item, false));
+                (item, Early::new(move || with_letters(paint)))
+            };
+            let all: Vec<_> = every_item().filter(|item| is_sheet(*item)).map(front).collect();
+            make_behind(all.iter().map(|(_, front)| front.clone()));
+            self.fronts = Some((s, all))
+        }
     }
 
-    /// A figurinha de um item, pintada na primeira vez em que aparece.
     fn icon(&mut self, item: Kept) -> Option<Texture> {
         if let Some((_, texture)) = self.icons.iter().find(|(of, _)| *of == item) {
             return Some(*texture);
         }
-        let letters = self.letters()?;
-        let pixels = match item {
-            Kept::Paper(clue) => {
-                let mut e = Easel::on(letters, (ICON, ICON), 7);
-                paper_icon(&mut e, clue);
-                bytes(&e.leaf)
-            }
-            // De três quartos, sem depender do que as respostas da partida escrevem nele.
-            _ => model_of(letters, item, &Solutions::draw(1)).shot((25.0, 12.0), 1.0, (ICON, ICON)),
-        };
-        let texture = rl::owned_by(Owner::Paper(4), || figure(&pixels, ICON));
+        let painted = self.painted_icons.iter().find(|(of, _)| *of == item)?.1.get().as_ref()?;
+        let texture = rl::owned_by(Owner::Paper(4), || figure(painted, ICON));
         self.icons.push((item, texture));
         Some(texture)
     }
@@ -364,14 +405,29 @@ impl ExamArt {
             return Some(*texture);
         }
         if !is_same {
-            let model = model_of(self.letters()?, exam.item, s);
-            self.model = Some((exam.item, *s, model))
+            let (item, s) = (exam.item, *s);
+            let model = Early::new(move || with_letters(|letters| model_of(letters, item, &s)));
+            if is_sheet(item) {
+                // De frente ela já está pintada: o modelo só faz falta para virar.
+                make_behind([model.clone()])
+            }
+            self.model = Some((item, s, model))
         }
-        let (_, _, model) = self.model.as_ref()?;
-        let size = (STAGE.width as usize * FINE, STAGE.depth as usize * FINE);
-        let pixels = model.shot((exam.yaw as f32, exam.pitch as f32), exam.scale(), size);
+        // Virado antes de o verso secar, o papel fica como está por mais uns quadros: não vale parar o jogo.
+        let is_wet = is_same && self.model.as_ref().is_some_and(|(.., model)| !model.is_ready());
+        if is_wet && let Some((_, texture)) = self.shown.as_ref().filter(|(of, _)| of.0 == exam.item) {
+            return Some(*texture);
+        }
+        let first = Exam::of(exam.item, false);
+        let is_first = pose == (first.item, first.yaw, first.pitch, first.zoom);
+        let fronts = self.fronts.as_ref().filter(|(of, _)| is_first && of == s);
+        let front = fronts.and_then(|(_, all)| all.iter().find(|(of, _)| *of == exam.item));
+        let mut pixels = match front {
+            Some((_, front)) => front.get().clone()?,
+            None => shot_of(self.model.as_ref()?.2.get().as_ref()?, exam),
+        };
         rl::release(Owner::Paper(3));
-        let texture = rl::owned_by(Owner::Paper(3), || figure(&pixels, size.0));
+        let texture = rl::owned_by(Owner::Paper(3), || rl::grid_texture_from(&mut pixels, STAGE.width as usize));
         self.shown = Some((pose, texture));
         Some(texture)
     }
@@ -429,8 +485,8 @@ impl Interface {
                 rl::draw_texture(texture, whole, to_rect(STAGE), ink(light, light, light, 1.0))
             }
             // De lado, uma folha é só o fio dela.
-            let is_sheet = matches!(exam.item, Kept::Paper(_) | Kept::Badge | Kept::Pocket(Find::Card));
-            if is_sheet && exam.yaw % 180 == 90 {
+            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Badge | Kept::Pocket(Find::Card));
+            if is_flat && exam.yaw % 180 == 90 {
                 let tall = STAGE.depth * 0.8 * exam.scale().min(1.2) * radians(exam.pitch as f32).cos();
                 self.fill(159.0, STAGE.z + (STAGE.depth - tall) * 0.5, 1.0, tall, ink(0.7, 0.68, 0.6, 1.0))
             }

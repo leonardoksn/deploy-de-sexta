@@ -4,6 +4,8 @@
 mod close_up;
 #[path = "../../../../rust/src/gfx/coarse.rs"]
 mod coarse;
+#[path = "../../../../rust/src/gfx/early.rs"]
+mod early;
 #[path = "../../../../rust/src/gfx/exam_screen.rs"]
 mod exam_screen;
 #[path = "../../../../rust/src/gfx/font.rs"]
@@ -20,6 +22,8 @@ mod frame_tests;
 mod hud;
 #[cfg(test)]
 mod layers_tests;
+#[cfg(test)]
+mod medida_tests;
 #[path = "../../../../rust/src/gfx/interface.rs"]
 mod interface;
 #[path = "../../../../rust/src/gfx/letters.rs"]
