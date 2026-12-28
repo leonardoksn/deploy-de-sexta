@@ -860,16 +860,24 @@ pub struct PaperSheet {
 
 /// Quanto quem joga anda, em pontos da folha, até a luz ir atrás.
 const LIGHT_STEP: f32 = 14.0;
+/// Daqui a pegá-la, a pé, há tempo de pintar uma página.
+const NEAR_THE_PLAN: f32 = 5.0;
 
 impl PaperSheet {
     /// Adianta a folha que se abriria agora e, com ela nas mãos, as das outras alas. Vale a cada quadro: só
     /// trabalha quando muda o que há para anotar.
     pub(super) fn prepare(&mut self, o: &Office) {
-        if !o.pockets.has(Find::Plan) && !o.player.paper.is_in_hand() {
+        let is_kept = o.pockets.has(Find::Plan) || o.player.paper.is_in_hand();
+        // Pegar a planta já a abre, no andar inteiro.
+        if !is_kept && o.player.at.distance(PLAN_AT) > NEAR_THE_PLAN {
             return;
         }
         let notes = o.plan_notes();
-        let first = if o.player.paper.is_in_hand() { o.player.paper.wing } else { Wing::of(o.player.at) };
+        let first = match is_kept {
+            true if o.player.paper.is_in_hand() => o.player.paper.wing,
+            true => Wing::of(o.player.at),
+            false => Wing::Floor,
+        };
         let others = WINGS.into_iter().filter(|wing| *wing != first && o.player.paper.is_in_hand());
         let wanted: Vec<Wing> = [first].into_iter().chain(others).collect();
         self.inks.retain(|((wing, of), _)| wanted.contains(wing) && *of == notes);

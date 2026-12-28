@@ -73,7 +73,15 @@ fn medida_de_cada_tela_no_quadro_em_que_abre() {
         s.tell(&format!("celular {page:?}"))
     }
     s.office().player.handset = Handset::default();
-    s.office().pockets.take(Find::Plan);
+    // Como no jogo: chega-se perto dela, e pegar já a abre.
+    let home = s.office().player.at;
+    s.office().player.at = v3(PLAN_AT.x, home.y, PLAN_AT.z);
+    s.settle();
+    s.office().take_find(Find::Plan);
+    s.office().player.paper = PaperMap::held(Wing::Floor);
+    s.tell("planta, ao pegar");
+    s.settle();
+    s.office().player.at = home;
     s.settle();
     for wing in WINGS {
         s.office().player.paper = PaperMap::held(wing);
