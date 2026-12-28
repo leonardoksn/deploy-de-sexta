@@ -27,6 +27,8 @@ use std::path::Path;
 
 /// Abaixo disto, a luz própria de uma parte do corpo é só para ele não sumir no escuro.
 const SELF_LIT: f32 = 0.1;
+/// Um material do vilão mais liso do que isto brilha sob a lanterna.
+const POLISHED: f32 = 0.6;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
@@ -59,6 +61,10 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
 
 const IDLE: &str = "parado";
 const FALL: &str = "caindo";
+/// O corpo encolhido, para caber numa porta.
+const NARROW: &str = "estreito";
+/// Até onde do vão ele fica encolhido, para os lados e através dele.
+const DOORWAY: (f32, f32) = (0.8, 0.95);
 
 /// Em que ponto da animação ele está, de 0 a 1. `None` deixa ela correr sozinha. Os passos seguem o chão, e
 /// não o relógio: assim o pé não escorrega.
@@ -193,9 +199,20 @@ fn show_only(player: &mut AnimationPlayer, node: AnimationNodeIndex) -> &mut Act
     player.play(node)
 }
 
+/// Se o ponto está no vão de uma porta aberta, ou a um passo dele.
+fn is_in_doorway(o: &jogo::Office, at: jogo::Vec3) -> bool {
+    o.doors.iter().filter(|door| door.is_open).any(|door| {
+        let here = door.local(at);
+        here.x.abs() < DOORWAY.0 && here.z.abs() < DOORWAY.1
+    })
+}
+
 fn cues(o: &jogo::Office) -> Vec<Cue> {
     let foes = jogo::foes(o).into_iter().map(|foe| {
-        let clip = clip_of(foe.pose.stance, foe.pose.moving);
+        let clip = match foe.pose.stance {
+            Stance::Walk | Stance::Chase if is_in_doorway(o, foe.pose.at) => NARROW,
+            stance => clip_of(stance, foe.pose.moving),
+        };
         // Quem tem a animação da queda cai por ela, e não como uma tábua.
         let root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
         Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0 }
@@ -535,8 +552,11 @@ fn find_player(
                 own.reflectance = 0.0;
             }
         }
-        // O brilho do material somava à lanterna de perto, e a pele e o metal viravam o mesmo branco.
-        if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
+        // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro. O que é polido no arquivo brilha.
+        if !is_player
+            && let Some(mut own) = materials.get_mut(&material.0)
+            && own.perceptual_roughness > POLISHED
+        {
             own.reflectance = 0.0;
         }
         let Some(material) = materials.get(&material.0) else { continue };
@@ -550,14 +570,6 @@ fn find_player(
     let Some(rig) = cast.ready.get(&actor.role) else { return };
     let Some(player) = children.iter_descendants(ready.entity).find(|child| players.contains(*child)) else { return };
     commands.entity(player).insert(AnimationGraphHandle(rig.graph.clone()));
-    if actor.role == Role::Manager {
-        for part in children.iter_descendants(ready.entity) {
-            let Ok((name, _)) = named.get(part) else { continue };
-            if let Some(i) = crate::cabos::POINTS.iter().position(|point| *point == name.as_str()) {
-                commands.entity(part).insert(crate::cabos::Tied(i));
-            }
-        }
-    }
     if actor.role == Role::Player {
         for part in children.iter_descendants(ready.entity) {
             let Ok((name, target)) = named.get(part) else { continue };

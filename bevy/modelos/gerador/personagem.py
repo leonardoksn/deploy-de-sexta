@@ -20,15 +20,14 @@ WHO = {
                 'thigh': (.105, .960), 'calf': (.120, .500), 'foot': (.140, .100)},
         trunk={'pelvis': .985, 'neck_01': 1.550, 'head': 1.650},
         vao=[(.70, .285), (.95, .255), (1.18, .225), (1.33, .195)]),
-    # O vilão: um corpo pendurado por quatro cabos, de braços compridos e pés caídos. `cabos` são os pontos de amarração
-    # que ficam nas costas, dos dois lados: distância do meio e altura. `dedos` é até onde a mão desce, na régua de `ruler`.
+    # O vilão: muito alto, magro e curvado, de braços e dedos compridos.
     'vilao': dict(
-        height=2.16, target='../vilao.glb', abre=5, pesado={'andando': 15, 'correndo': 12},
-        passada={'correndo': .74}, cabos=(.095, 1.71), dedos=.50, clavicula=(.035, 1.80),
-        joints={'upperarm': (.215, 1.754), 'lowerarm': (.335, 1.432), 'hand': (.445, 1.098),
-                'thigh': (.105, 1.240), 'calf': (.118, .728), 'foot': (.118, .215)},
-        trunk={'pelvis': 1.300, 'neck_01': 1.826, 'head': 1.910},
-        vao=[(.70, .300), (.95, .290), (1.20, .270), (1.45, .235), (1.60, .212), (1.70, .200)]),
+        height=2.16, target='../vilao.glb', abre=5, pesado={'andando': 15, 'correndo': 12, 'parado': 13},
+        passada={'correndo': .74},
+        joints={'upperarm': (.205, 1.740), 'lowerarm': (.300, 1.465), 'hand': (.380, 1.085),
+                'thigh': (.105, 1.140), 'calf': (.150, .630), 'foot': (.195, .120)},
+        trunk={'pelvis': 1.180, 'neck_01': 1.830, 'head': 1.905},
+        vao=[(.70, .300), (.95, .280), (1.20, .255), (1.45, .215), (1.62, .195)]),
 }
 name_of = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'jogador'
 who = WHO[name_of]
@@ -111,9 +110,6 @@ def shift(bone, inherited):
     delta = new[bone.name] - old[bone.name] if bone.name in new else inherited
     if bone.name.startswith(('spine', 'clavicle')):
         delta = V((0, 0, lift))
-        if bone.name.startswith('clavicle') and 'clavicula' in who:
-            x, z = who['clavicula']
-            delta = V((-x if bone.name.endswith('_l') else x, old[bone.name].y, z + lift)) - old[bone.name]
     bone.head = bone.head + delta
     bone.tail = bone.tail + delta
     for child in bone.children:
@@ -186,7 +182,7 @@ def weigh(p):
     q = ruler(p)
     x = abs(q.x)
     # O vão entre a manga e o tronco: abaixo da axila, o que está fora desta linha é braço.
-    if who.get('dedos', .70) < q.z < 1.33 and abs(p.x) > np.interp(p.z, *zip(*who['vao'])):
+    if .70 < q.z < 1.33 and abs(p.x) > np.interp(p.z, *zip(*who['vao'])):
         return arm_weights(p, s)
     if q.z >= 1.33 and x > .12:
         # ombro: passa aos poucos do tronco para o braço
@@ -205,29 +201,6 @@ def weigh(p):
 
 
 weights = [{k: w for k, w in weigh(v.co).items() if w > .001} for v in mesh.vertices]
-# A pele em volta da argola do ombro sobe inteira com a clavícula: é por ali que o cabo puxa.
-PEAKS = {}
-if 'cabos' in who:
-    for s, sign in (('l', -1), ('r', 1)):
-        near = [v for v in mesh.vertices if .13 < sign * v.co.x < .30]
-        PEAKS[s] = max(near, key=lambda v: v.co.z).index
-        peak = mesh.vertices[PEAKS[s]].co.copy()
-        for v in mesh.vertices:
-            pull = 1 - ramp((v.co - peak).length, .05, .14)
-            if pull > 0:
-                weights[v.index] = mix((1 - pull, weights[v.index]), (pull, {f'clavicle_{s}': 1}))
-if 'cabos' in who:
-    # Pele nua: o braço içado estica a axila aos poucos, em vez de dobrá-la numa quina.
-    beside = [[] for _ in mesh.vertices]
-    for e in mesh.edges:
-        a, b = e.vertices
-        beside[a].append(b)
-        beside[b].append(a)
-    loose = [i for i, v in enumerate(mesh.vertices) if 1.45 < v.co.z < 1.84 and .10 < abs(v.co.x) < .33 and beside[i]]
-    for _ in range(4):
-        fresh = {i: mix((.5, weights[i]), *((.5 / len(beside[i]), weights[j]) for j in beside[i])) for i in loose}
-        for i, w in fresh.items():
-            weights[i] = w
 weights = [dict(sorted(w.items(), key=lambda i: -i[1])[:4]) for w in weights]
 
 # A malha às vezes solda a manga ao paletó abaixo do ombro, e o braço erguido levaria uma membrana junto:
@@ -243,8 +216,7 @@ soup.from_mesh(mesh)
 soup.verts.ensure_lookup_table()
 uv = soup.loops.layers.uv.active
 spot = {l.vert: l[uv].uv.copy() for f in soup.faces for l in f.loops}
-# Quem não tem roupa não tem manga soldada: nada sai.
-armpit = -1 if 'cabos' in who else who['joints']['upperarm'][1] - .10
+armpit = who['joints']['upperarm'][1] - .10
 bridges = [f for f in soup.faces
            if {1, -1} <= {side_of(v.index) for v in f.verts} and min(v.co.z for v in f.verts) < armpit]
 rim = {e for f in bridges for e in f.edges}
@@ -315,51 +287,6 @@ for v, w in zip(mesh.vertices, weights):
             for j in range(4):
                 blend[i][j] += skin[name][i][j] * amount / total
     v.co = blend.inverted() @ v.co
-
-# ---------------------------------------------------------------- argolas dos cabos
-
-ANCHORS = {}
-if 'cabos' in who:
-    def ring(soup, centre, across, up, radius=.030, thick=.0085, around=8, sides=4):
-        """Uma argola em pé: `up` aponta para onde o cabo puxa e `across` é o lado dela."""
-        out = across.cross(up)
-        rows = []
-        for i in range(around):
-            a = math.tau * i / around
-            away = across * math.cos(a) + up * math.sin(a)
-            rows.append([soup.verts.new(centre + away * (radius + thick * math.cos(b)) + out * thick * math.sin(b))
-                         for b in (math.tau * (j + .5) / sides for j in range(sides))])
-        return [soup.faces.new((rows[i][j], rows[(i + 1) % around][j], rows[(i + 1) % around][(j + 1) % sides],
-                                rows[i][(j + 1) % sides])) for i in range(around) for j in range(sides)]
-
-    # A cor é a de um ponto só da textura: o mais parecido com ferrugem escura.
-    skin_image = next(n for n in mesh.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE').image
-    wide, tall = skin_image.size
-    texels = np.array(skin_image.pixels[:], np.float32).reshape(tall, wide, 4)[..., :3]
-    row, column = np.unravel_index(np.argmin(((texels - np.array((.27, .15, .10))) ** 2).sum(-1)), (tall, wide))
-    rust = V(((column + .5) / wide, (row + .5) / tall))
-    x, z = who['cabos']
-    spots = []
-    for s, sign in (('l', -1), ('r', 1)):
-        spots.append((f'cabo_ombro_{s}', f'clavicle_{s}', mesh.vertices[PEAKS[s]].co.copy(), V((0, 0, 1))))
-        # nas costas: o ponto mais de trás naquela altura
-        near = [v.co for v in mesh.vertices if abs(v.co.x - sign * x) < .06 and abs(v.co.z + lift - z) < .06]
-        spots.append((f'cabo_costas_{s}', 'spine_03', min(near, key=lambda p: p.y).copy(), V((0, -.75, .66)).normalized()))
-    soup = bmesh.new()
-    soup.from_mesh(mesh)
-    uv = soup.loops.layers.uv.active
-    for name, bone, foot, up in spots:
-        before = len(soup.verts)
-        centre = foot + up * .022
-        faces = ring(soup, centre, V((1, 0, 0)), up)
-        bmesh.ops.recalc_face_normals(soup, faces=faces)
-        for face in faces:
-            for loop in face.loops:
-                loop[uv].uv = rust
-        weights += [{bone: 1.0}] * (len(soup.verts) - before)
-        ANCHORS[name] = (bone, centre + up * .030)
-    soup.to_mesh(mesh)
-    soup.free()
 
 body.name = mesh.name = 'corpo'
 # Facetado só nas quinas.
@@ -934,65 +861,6 @@ grab_clips()
 if name_of == 'jogador':
     gesture_clips()
 
-# O vilão parado: pendurado pelos ombros. O tronco pesa, a cabeça tomba para um lado e só as pontas dos pés tocam o chão.
-def hanging_clip():
-    for track in [t for t in animation.nla_tracks if t.name == 'parado']:
-        animation.nla_tracks.remove(track)
-    bpy.data.actions.remove(bpy.data.actions['parado'])
-
-    def turn(forward=0, right=0, around=0):
-        """Graus: o alto para a frente, o alto para a direita dele (+X), e em volta do eixo em pé."""
-        return (Quaternion((0, 0, 1), math.radians(around)) @ Quaternion((0, 1, 0), math.radians(right))
-                @ Quaternion((1, 0, 0), math.radians(-forward)))
-
-    def along(bone, child, x, y, z=-1):
-        """O osso do repouso até esta direção, pelo caminho mais curto."""
-        return (REST[child] - REST[bone]).rotation_difference(V((x, y, z)))
-
-    turns = {'pelvis': turn(-4, 2, 3), 'spine_01': turn(2, 1, 2), 'spine_02': turn(8, 0, 0), 'spine_03': turn(12, -2, -2),
-             'neck_01': turn(24, 12, 0), 'head': turn(30, 30, 8)}
-    # os ombros içados, um mais que o outro: sobem inteiros, porque só o giro os levaria para o meio
-    turns['clavicle_l'] = turn(6, 8)
-    turns['clavicle_r'] = turn(6, -11)
-    hoist = {'clavicle_l': .075, 'clavicle_r': .105}
-    for s, sign, upper, fore in (('l', -1, (.17, .05), (.09, .13)), ('r', 1, (.15, .00), (.11, .07))):
-        turns[f'upperarm_{s}'] = along(f'upperarm_{s}', f'lowerarm_{s}', sign * upper[0], upper[1])
-        turns[f'lowerarm_{s}'] = along(f'lowerarm_{s}', f'hand_{s}', sign * fore[0], fore[1])
-        turns[f'hand_{s}'] = turn(-6) @ turns[f'lowerarm_{s}']
-    # as pernas moles, uma mais dobrada que a outra, e os pés caídos para trás
-    for s, sign, upper, lower, foot in (('l', -1, .10, -.12, 26), ('r', 1, .17, -.24, 34)):
-        turns[f'thigh_{s}'] = along(f'thigh_{s}', f'calf_{s}', sign * .035, upper)
-        turns[f'calf_{s}'] = along(f'calf_{s}', f'foot_{s}', sign * .02, lower)
-        turns[f'foot_{s}'] = turns[f'ball_{s}'] = turn(foot)
-    for k in order:
-        if k not in turns:
-            above = arm.data.bones[k].parent
-            turns[k] = turns[above.name] if above else Quaternion()
-    hips = REST['pelvis'].copy()
-    # A altura é a que deixa o ponto mais baixo encostado no chão.
-    for _ in range(2):
-        if 'parado' in bpy.data.actions:
-            animation.nla_tracks.remove(next(t for t in animation.nla_tracks if t.name == 'parado'))
-            bpy.data.actions.remove(bpy.data.actions['parado'])
-        recorded_clip('parado', order, [[turns[k][:] for k in order]] * 2, [hips[:]] * 2)
-        use(bpy.data.actions['parado'])
-        first, last = bpy.data.actions['parado'].frame_range
-        for name, up in hoist.items():
-            bone = arm.data.bones[name]
-            above = bone.parent
-            # em volta do pai já girado: o que se quer é subir no mundo
-            base = (turns[above.name] @ bone.matrix_local.to_quaternion()).inverted()
-            for f in (first, last):
-                arm.pose.bones[name].location = base @ V((0, 0, up))
-                arm.pose.bones[name].keyframe_insert('location', frame=f)
-        scene.frame_set(1)
-        posed = body.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-        hips.z -= min(v.co.z for v in posed.vertices)
-
-
-if 'cabos' in who:
-    hanging_clip()
-
 # A sola nos clips de pé: o ponto mais baixo da malha em cada um.
 for name in sorted(a.name for a in bpy.data.actions if a.name != 'agachar' and not a.name.startswith('agarrao_')):
     use(bpy.data.actions[name])
@@ -1014,13 +882,6 @@ if name_of == 'jogador':
     sys.path.insert(0, here)
     import objetos
     objetos.make(arm)
-# De onde o jogo puxa os cabos: pontos sem malha, presos aos ossos.
-for name, (bone, place) in ANCHORS.items():
-    point = bpy.data.objects.new(name, None)
-    scene.collection.objects.link(point)
-    point.parent, point.parent_type, point.parent_bone = arm, 'BONE', bone
-    bpy.context.view_layer.update()
-    point.matrix_world = arm.matrix_world @ Matrix.Translation(place)
 for track in animation.nla_tracks:
     track.mute = False
 bpy.ops.export_scene.gltf(filepath=target, export_format='GLB', export_extras=True, export_animation_mode='ACTIONS')

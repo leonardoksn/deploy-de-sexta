@@ -5,7 +5,8 @@ set -eu
 cd "$(dirname "$0")"
 [ $# -gt 0 ] || set -- vilao jogador
 for who in "$@"; do
-	blender -b --factory-startup --python-exit-code 1 -P personagem.py -- "$who"
+	case $who in
+	vilao) blender -b --factory-startup --python-exit-code 1 -P laminas.py ;;
+	*) blender -b --factory-startup --python-exit-code 1 -P personagem.py -- "$who" ;;
+	esac
 done
-# Se o corpo de um dos dois mudou, o agarrão é medido de novo e os dois são remontados:
-#   ./construir.sh && blender -b --factory-startup --python-exit-code 1 -P agarrao.py -- --dados && ./construir.sh
