@@ -20,7 +20,7 @@ rust/src (regras, andar, falas, som)  ←  bevy/nucleo (sem Bevy)  ←  bevy/src
 | Onde | O quê |
 | --- | --- |
 | `rust/src/rules/` | regras puras; os números de equilíbrio ficam em `tuning.rs` |
-| `rust/src/world/` | andar, Daniel, jogador, itens, robôs de teste |
+| `rust/src/world/` | andar, vilão, jogador, itens, robôs de teste |
 | `rust/src/names.cfg` | nomes da empresa, das pessoas e dos sistemas |
 | `rust/docs/roteiro.json` | falas; `SPOKEN`, em `world/script.rs`, escolhe as usadas |
 | `rust/docs/mapa-aprovado.json` | planta aprovada; testes comparam o andar com ela |

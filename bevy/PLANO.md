@@ -28,7 +28,7 @@ O ECS só existe aqui. Cada plugin lê a partida e mostra; nenhum decide regra.
 | `entrada` | teclado, mouse e foco → `Input` |
 | `andar` | peças fixas do andar, filhas de uma entidade `Andar` |
 | `vitrine` | tudo o que se mexe: a lista do que deve aparecer, comparada com o que já existe |
-| `personagens` | Daniel e colegas: glTF com esqueleto se houver arquivo, malha por código se não |
+| `personagens` | Vilão e colegas: glTF com esqueleto se houver arquivo, malha por código se não |
 | `luzes` | lanterna, luminárias, telas e fogo; quem faz sombra |
 | `camera` | câmera, efeitos e ajuste de cor |
 | `ar` | poeira, fumaça, brasas e espuma |
@@ -39,8 +39,8 @@ O ECS só existe aqui. Cada plugin lê a partida e mostra; nenhum decide regra.
 ### Preparado para crescer
 
 - **Vários andares:** as entidades fixas são filhas de `Andar { id }`, com o lugar dele no mundo. Trocar ou empilhar andares é criar outra raiz; nenhum sistema procura "o" andar.
-- **Vários inimigos:** a borda lê uma lista de `Vulto { id, quem, pose }`. Hoje as regras devolvem um Daniel; o segundo inimigo entra nas regras, e a borda já desenha quantos vierem.
-- **Física:** o movimento do jogador e do Daniel continua nas regras, que são testadas. O `avian3d` 0.8, feito para o Bevy 0.20, cuida só do que é solto e não muda regra. Os sólidos do andar viram colisores a partir da mesma lista das regras, e o tempo da física é o do jogo.
+- **Vários inimigos:** a borda lê uma lista de `Vulto { id, quem, pose }`. Hoje as regras devolvem um vilão; o segundo inimigo entra nas regras, e a borda já desenha quantos vierem.
+- **Física:** o movimento do jogador e do vilão continua nas regras, que são testadas. O `avian3d` 0.8, feito para o Bevy 0.20, cuida só do que é solto e não muda regra. Os sólidos do andar viram colisores a partir da mesma lista das regras, e o tempo da física é o do jogo.
 - **Personagens:** um arquivo `modelos/<nome>.glb` ao lado do programa troca o corpo feito por código, sem recompilar. Os nomes das animações ficam em uma tabela só.
 
 ### Tela inteira
@@ -52,7 +52,7 @@ A imagem ocupa a tela inteira em qualquer proporção, sem faixas. O campo de vi
 Cada fase é jogável, passa em `cargo test` e `cargo clippy -D warnings`, e tem commit e push próprios.
 
 1. **Andar jogável:** núcleo, andar inteiro, movimento, colisão, lanterna, portas, tela inteira.
-2. **Daniel e colegas:** corpos, poses, perseguição e captura; carregamento de glTF.
+2. **Vilão e colegas:** corpos, poses, perseguição e captura; carregamento de glTF.
 3. **Missão e itens:** itens, letreiros, terminal, totem, painel, disjuntores, arremesso.
 4. **Mãos e telas:** mochila, celular, planta de papel, notas e senha.
 5. **Menus e opções:** título, pausa, opções gravadas, captura e fim.

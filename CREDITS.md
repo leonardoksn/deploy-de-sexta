@@ -15,7 +15,9 @@ As letras da planta de papel vêm de duas fontes livres, guardadas com a licenç
 - `hand.ttf`: [Caveat](https://github.com/googlefonts/caveat), Copyright 2014 The Caveat Project Authors (SIL Open Font License 1.1)
 - `type.ttf`: Special Elite, de Astigmatic (Apache License 2.0)
 
-As falas são em inglês, geradas por `rust/sounds/generate_voices.py`: as do Daniel pelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) e as do Leo pelo Maya1 (Apache 2.0), com o decodificador SNAC (MIT). As legendas são em português. O áudio não diz nomes: trocar um em `rust/src/names.cfg` muda só a legenda.
+As falas são em inglês, geradas por `rust/sounds/generate_voices.py`: as do vilão pelo [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0) e as do jogador pelo Maya1 (Apache 2.0), com o decodificador SNAC (MIT). As legendas são em português. Trocar um nome em `rust/src/names.cfg` muda só a legenda: as falas que dizem um nome estão listadas em `docs/audios.md`.
+
+A malha e a textura do vilão vêm do Tripo H3.1, pela Atlas Cloud, a partir de uma imagem de conceito gerada de texto; as do jogador, do mesmo serviço, a partir de imagens feitas de fotos do próprio autor. Detalhes em `bevy/modelos/FONTES.md`.
 
 ## Sons de terceiros
 
@@ -48,7 +50,7 @@ O chiado do celular:
 
 - DiArchangeli, https://freesound.org/s/116395/ (CC0, sem crédito exigido): `phone_static`
 
-A voz do Leo ferido:
+A voz do jogador ferido:
 
 - georgisound, https://freesound.org/s/369294/ (CC0, sem crédito exigido): `hurt_breath_1`, `hurt_breath_2`, `hurt_breath_3`, `fire_gasp`, `coffee_breath` e `coffee_end`
 - thecluegeek, https://freesound.org/s/140585/: `hurt_gasp`. **O som foi apagado do freesound e a licença não pode ser verificada: confirmar ou trocar antes de publicar.**

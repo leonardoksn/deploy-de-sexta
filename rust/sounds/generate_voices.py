@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Falas em inglês de Daniel e Leo, com o som do PS1. A legenda continua a de docs/roteiro.json, em
-português; o áudio não diz os nomes que o names.cfg troca.
+"""Falas em inglês do vilão e do jogador, com o som do PS1. A legenda continua a de docs/roteiro.json, em
+português; o names.cfg não muda o áudio (as falas
+que dizem um nome estão em docs/audios.md).
 
 Daniel: Kokoro-82M (Apache 2.0) na imagem do speaches, com o arranjo "possuído".
 Leo: Maya1 (Apache 2.0) no llama.cpp com Vulkan, que atua (sussurra, grita, treme), e o decodificador
@@ -129,7 +130,7 @@ LEO = {
         "<gasp> No, no, no, no... not a meeting now.",
         "He's... he's coming. Why is he coming?",
         "Okay, okay, okay, I'll work overtime!",
-        "<gasp> Daniel? I... I... <gulp> I was just about to send the report...",
+        "<gasp> Plantonista? I... I... <gulp> I was just about to send the report...",
         "Calm down, boss. We can... we can talk on Monday!",
     ],
     "hidden": [

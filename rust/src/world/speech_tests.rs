@@ -48,7 +48,7 @@ fn script_every_moment_is_in_the_file_with_all_its_lines() {
 fn script_every_line_fits_in_two_rows_and_has_every_letter() {
     let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
     let one = font.layout("A", 0.0, false).height;
-    let speakers = ["Leo", "Daniel"];
+    let speakers = [Speaker::Leo.name(), Speaker::Daniel.name()];
     for pool in every_pool().into_iter().filter(|pool| pool.0 < speakers.len()) {
         for line in lines_of(pool) {
             let text = format!("{}: {line}", speakers[pool.0]);

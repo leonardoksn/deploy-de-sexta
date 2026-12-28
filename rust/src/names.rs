@@ -10,6 +10,7 @@ pub struct Names {
     pub company: String,
     pub company_long: String,
     pub manager: String,
+    pub player: String,
     pub deploy_system: String,
     pub meetings: String,
     pub access: String,
@@ -66,7 +67,9 @@ impl Names {
         Some(match key {
             "empresa" => &mut self.company,
             "empresa_completa" => &mut self.company_long,
-            "gerente" => &mut self.manager,
+            // "gerente" é o nome antigo da chave: um nomes.cfg de antes continua valendo.
+            "vilao" | "gerente" => &mut self.manager,
+            "jogador" => &mut self.player,
             "sistema_deploy" => &mut self.deploy_system,
             "sistema_reunioes" => &mut self.meetings,
             "sistema_acesso" => &mut self.access,

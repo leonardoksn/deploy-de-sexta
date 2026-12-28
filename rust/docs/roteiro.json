@@ -1,5 +1,5 @@
 {
- "Leo": {
+ "Jogador": {
   "Começo da partida": [
    "Sexta, seis da tarde. Lógico que o SGL ia cair agora.",
    "Eu precisava de um aumento. Ou de um emprego que não tente me matar.",
@@ -65,15 +65,15 @@
    "Pilha acabando. Que nem a minha paciência.",
    "Só a tela do celular. Ótimo. Iluminação de velório."
   ],
-  "Vendo o Daniel (com medo)": [
+  "Vendo o {vilao} (com medo)": [
    "N-não, não, não... reunião agora não.",
    "Ele t-tá vindo. Por que ele tá vindo?",
    "T-tá bom, t-tá bom, eu faço hora extra!",
-   "D-Daniel? Eu... eu já ia mandar o relatório...",
+   "{vilao_gago}? Eu... eu já ia mandar o relatório...",
    "C-calma, chefe. A gente c-conversa segunda!"
   ],
   "Escondido": [
-   "Respira, Leo. Respira baixo.",
+   "Respira, {jogador}. Respira baixo.",
    "S-se ele abrir essa porta, eu me demito aqui mesmo.",
    "Não espirra. Não espirra. Não espirra."
   ],
@@ -97,11 +97,11 @@
    "Escada. Nunca mais elevador, nunca mais sexta."
   ]
  },
- "Daniel": {
+ "Vilão": {
   "Chegando": [
    "Boa noite, pessoal. Alguém tem um minutinho?",
    "Vi que teve deploy. Na sexta. Vamos conversar.",
-   "Leo? Eu sei que você está online."
+   "{jogador}? Eu sei que você está online."
   ],
   "Rondando": [
    "Sistematicamente falando, sexta ainda é dia útil.",
@@ -109,10 +109,10 @@
    "Um agente sem IA já teria entregado isso.",
    "Isso podia ter sido um e-mail. Mas vai ser uma reunião.",
    "Quem autorizou sair antes de mim?",
-   "Cadê o meu agente, Leo?"
+   "Cadê o meu agente, {jogador}?"
   ],
   "Te viu": [
-   "Leo! Tem um minutinho?",
+   "{jogador}! Tem um minutinho?",
    "Achei você. Vamos alinhar.",
    "Não desliga a câmera na minha cara!"
   ],
@@ -146,7 +146,7 @@
    "Segunda... a gente... conversa..."
   ],
   "Depois da primeira sabotagem": [
-   "Eu anoto tudo, Leo. Inclusive onde você gosta de se esconder."
+   "Eu anoto tudo, {jogador}. Inclusive onde você gosta de se esconder."
   ],
   "Depois da segunda sabotagem": [
    "Sistematicamente falando, o mesmo truque duas vezes é retrabalho."
@@ -154,7 +154,7 @@
  },
  "Celular": {
   "Diretoria": [
-   "Daniel, e o agente? Precisamos mostrar segunda.",
+   "{vilao}, e o agente? Precisamos mostrar segunda.",
    "Pode ser com IA, sem IA, o importante é ter agente.",
    "Favor confirmar presença na reunião sobre a reunião."
   ],
@@ -164,10 +164,10 @@
    "Rollback concluído. SGL operacional."
   ],
   "Agenda": [
-   "Convite: Política de portas fechadas. Organizador: Daniel. Pauta: quem deixou essa porta aberta?"
+   "Convite: Política de portas fechadas. Organizador: {vilao}. Pauta: quem deixou essa porta aberta?"
   ],
   "Chamados": [
-   "Chamado aberto por Daniel: queda de energia no setor. Vou ao quadro verificar pessoalmente."
+   "Chamado aberto por {vilao}: queda de energia no setor. Vou ao quadro verificar pessoalmente."
   ]
  },
  "Telas e objetivos": {

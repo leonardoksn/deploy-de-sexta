@@ -40,7 +40,7 @@ cargo fmt -p deploy-de-sexta-bevy
 ## Teclas
 
 As da [versão com a raylib](../rust/README.md#controles), e o jogo inteiro se joga sem mouse em terceira pessoa:
-`G` segurado mira e o espaço usa o que está na mão, ou atira. Mirando, a arma trava no Daniel se o vê; sem
+`G` segurado mira e o espaço usa o que está na mão, ou atira. Mirando, a arma trava no vilão se o vê; sem
 alvo, `A` e `D` viram o corpo. Os botões direito e esquerdo do mouse continuam valendo para mirar e atirar.
 
 ## Personagens com esqueleto
@@ -49,22 +49,22 @@ Um arquivo em `modelos/`, ao lado do programa, troca o corpo feito por código, 
 
 | Arquivo | Quem |
 | --- | --- |
-| `monstro.glb` | Daniel |
-| `leo.glb` | o Leo, na terceira pessoa |
+| `vilao.glb` | o vilão |
+| `jogador.glb` | o jogador, na terceira pessoa |
 
 O modelo vem em metros, com os pés na origem e olhando para -Z. As animações são achadas pelo nome:
 
 | De quem | Nomes |
 | --- | --- |
 | os dois | `parado`, `andando` |
-| Daniel | `correndo`, `agarrando`, `abaixando`, `ferido`, `ajoelhando`, `caindo` |
+| Vilão | `correndo`, `agarrando`, `abaixando`, `ferido`, `ajoelhando`, `caindo` |
 
 A que faltar vira `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `correndo`, uma volta da animação são dois passos.
 
 ## Câmera
 
 Em terceira pessoa a câmera segue quem joga de longe e do alto; em quatro áreas (entrada, um trecho do
-corredor principal, SALA 1 e SALA 3) um plano encenado toma o lugar dela. Com Daniel a menos de 14 m, à
+corredor principal, SALA 1 e SALA 3) um plano encenado toma o lugar dela. Com o vilão a menos de 14 m, à
 vista ou perseguindo, ela volta a seguir. Nas salas fechadas e nos esconderijos a câmera fica parada e só
 gira. `X` recentra atrás do personagem e `V` troca para a primeira pessoa. Os planos estão em `src/planos.rs`.
 

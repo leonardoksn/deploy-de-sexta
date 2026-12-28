@@ -19,7 +19,7 @@ pub const LEO_READS_THE_PLAN: Pool = Pool(0, "Planta na mão");
 pub const LEO_FINDS_NOTHING: Pool = Pool(0, "Sala revistada");
 /// Uma por objeto lido, na ordem de `CLUES`.
 pub const LEO_READS: Pool = Pool(0, "Lendo");
-/// Uma por porta que não cede, na ordem de `locked_line`, e a que o Daniel trancou.
+/// Uma por porta que não cede, na ordem de `locked_line`, e a que o vilão trancou.
 pub const LEO_FINDS_IT_LOCKED: Pool = Pool(0, "Porta trancada");
 pub const LEO_IN_THE_DARK: Pool = Pool(0, "Sem luz");
 pub const LEO_AFRAID: Pool = Pool(0, "Vendo");
@@ -92,36 +92,33 @@ fn read(file: &str) -> Vec<Moment> {
     all
 }
 
-/// With the names that whoever has the game chose.
+/// With the names that whoever has the game chose. The file marks where each one goes.
 fn script() -> &'static [Moment] {
     static SCRIPT: OnceLock<Vec<Moment>> = OnceLock::new();
     SCRIPT.get_or_init(|| {
-        let (written, chosen) = (Names::parse(""), names());
-        let pairs: Vec<(&String, &String)> =
-            [(&written.manager, &chosen.manager), (&written.deploy_system, &chosen.deploy_system)]
-                .into_iter()
-                .filter(|(from, to)| from != to)
-                .collect();
-        let rename = |text: &mut String| {
-            // In two passes: a new name may be the old one of somebody else.
-            for (i, (from, _)) in pairs.iter().enumerate() {
-                *text = text.replace(from.as_str(), &format!("\u{1}{i}\u{2}"));
-                *text = text.replace(&from.to_lowercase(), &format!("\u{1}{i}\u{3}"))
-            }
-            for (i, (_, to)) in pairs.iter().enumerate() {
-                *text = text.replace(&format!("\u{1}{i}\u{2}"), to);
-                *text = text.replace(&format!("\u{1}{i}\u{3}"), &to.to_lowercase())
-            }
-        };
         let mut all = read(FILE);
         for moment in &mut all {
-            rename(&mut moment.name);
-            moment.lines.iter_mut().for_each(rename)
+            moment.name = fill(&moment.name, names());
+            for line in &mut moment.lines {
+                *line = fill(line, names())
+            }
         }
         all
     })
 }
 
+/// `{vilao}` and `{jogador}` are the names; `{vilao_gago}` is the villain's as a frightened voice says it.
+/// The system that fell is written by its default name, which is replaced too.
+fn fill(text: &str, chosen: &Names) -> String {
+    let first: String = chosen.manager.chars().take(1).collect();
+    let written = Names::parse("").deploy_system;
+    // The system first: a person's new name may be the old one of the system.
+    text.replace(&written, &chosen.deploy_system)
+        .replace(&written.to_lowercase(), &chosen.deploy_system.to_lowercase())
+        .replace("{vilao_gago}", &format!("{first}-{}", chosen.manager))
+        .replace("{vilao}", &chosen.manager)
+        .replace("{jogador}", &chosen.player)
+}
 /// The lines of a moment; none if the file does not have it, which the tests look for.
 pub fn lines_of(pool: Pool) -> &'static [String] {
     let found = script().iter().find(|m| m.character == pool.0 && m.name.starts_with(pool.1));
@@ -191,7 +188,7 @@ pub enum Speaker {
 impl Speaker {
     pub fn name(self) -> &'static str {
         match self {
-            Speaker::Leo => "Leo",
+            Speaker::Leo => &names().player,
             Speaker::Daniel => &names().manager,
         }
     }
