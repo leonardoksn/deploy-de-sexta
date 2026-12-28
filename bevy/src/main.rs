@@ -21,6 +21,7 @@ mod entrada;
 mod estoque;
 mod facho;
 mod fisica;
+mod contas;
 mod fotos;
 mod alcance;
 mod gestos;
@@ -229,7 +230,9 @@ fn unseen(still: bool, what: impl FnOnce(&mut Game) -> bool) -> ExitCode {
         Some(UVec2::new(width.parse().ok()?, height.parse().ok()?))
     });
     let plan = Plan::build(interface::game_font());
-    let session = Session::new(&plan, 7);
+    let mut session = Session::new(&plan, 7);
+    // Já na abertura: quem passa dos altos aos leves fica com a névoa deles, que o Bevy não tira do desenho.
+    asked_graphics(&mut session.settings);
     let again = Plan::build(interface::game_font());
     let studio = fotos::Studio::open(build(plan, session, None), size.unwrap_or(UVec2::new(1280, 720)), still);
     let mut game = Game::new(&again, 7, Box::new(studio));
@@ -261,7 +264,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
         .insert_resource(ClearColor(backdrop()))
         .insert_resource(camera::ambient())
         .insert_resource(PointLightShadowMap { size: 1024 })
-        .insert_resource(DirectionalLightShadowMap { size: 2048 })
+        .insert_resource(DirectionalLightShadowMap { size: 1024 })
         .insert_resource(Match::new(session))
         .insert_resource(Making::start(plan))
         .insert_resource(interface::Letters { font: interface::game_font() })

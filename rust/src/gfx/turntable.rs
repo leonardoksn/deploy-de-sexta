@@ -35,6 +35,8 @@ pub struct Model {
 const LIGHT: Vec3 = v3(-0.42, 0.62, 0.66);
 /// Quantas vezes o alcance do modelo fica o olho: de longe, a perspectiva é pouca.
 const AWAY: f32 = 4.2;
+/// Quantas linhas da imagem se pintam de cada vez.
+const BAND: usize = 32;
 
 fn seen(linear: Vec3) -> Vec3 {
     let up = |level: f32| level.clamp(0.0, 1.0).powf(1.0 / 2.2);
@@ -121,9 +123,8 @@ impl Model {
         // O que está a essa distância, no plano do meio, toca a beirada mais curta da imagem.
         let focal = width.min(height) as f32 * 0.47 * scale * eye / self.fit;
         let (cx, cy) = (width as f32 * 0.5, height as f32 * 0.5);
-        let mut pixels = vec![[0_u8; 4]; width * height];
-        let mut depth = vec![0.0_f32; width * height];
-        for facet in &self.facets {
+        // Os triângulos à vista, já no lugar.
+        let seen = self.facets.iter().filter_map(|facet| {
             let at = facet.at.map(|p| turn.transform_point3(p));
             // Um sobre a distância: é o que anda em linha reta na imagem.
             let near = at.map(|p| 1.0 / (eye - p.z).max(self.reach * 0.2));
@@ -131,7 +132,7 @@ impl Model {
             let area = (on[1].0 - on[0].0) * (on[2].1 - on[0].1) - (on[2].0 - on[0].0) * (on[1].1 - on[0].1);
             // De frente, os cantos andam contra o relógio no modelo: na imagem, que cresce para baixo, a favor.
             if area.abs() < 0.0001 || (facet.one_sided && area > 0.0) {
-                continue;
+                return None;
             }
             let faces_eye = area < 0.0;
             let lit = [0, 1, 2].map(|i| {
@@ -146,39 +147,51 @@ impl Model {
             let hi = (on.iter().map(|p| p.0).fold(f32::MIN, f32::max), on.iter().map(|p| p.1).fold(f32::MIN, f32::max));
             let columns = lo.0.floor().max(0.0) as usize..(hi.0.ceil().max(0.0) as usize).min(width);
             let rows = lo.1.floor().max(0.0) as usize..(hi.1.ceil().max(0.0) as usize).min(height);
-            let edge = |a: (f32, f32), b: (f32, f32), p: (f32, f32)| (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0);
-            for row in rows {
-                for column in columns.clone() {
-                    let p = (column as f32 + 0.5, row as f32 + 0.5);
-                    let part = [edge(on[1], on[2], p) / area, edge(on[2], on[0], p) / area, edge(on[0], on[1], p) / area];
-                    if part.iter().any(|w| *w < -0.0005) {
-                        continue;
-                    }
-                    let closeness = part[0] * near[0] + part[1] * near[1] + part[2] * near[2];
-                    let i = row * width + column;
-                    if closeness <= depth[i] {
-                        continue;
-                    }
-                    // Certo em perspectiva: cada canto pesa pelo quanto está perto.
-                    let weight = [0, 1, 2].map(|k| part[k] * near[k] / closeness);
-                    let mix = |of: [f32; 3]| of[0] * weight[0] + of[1] * weight[1] + of[2] * weight[2];
-                    let mut color = [mix(lit.map(|c| c.x)), mix(lit.map(|c| c.y)), mix(lit.map(|c| c.z))];
-                    if let Some(skin) = skin {
-                        let (u, v) = (mix(facet.uv.map(|uv| uv.0)), mix(facet.uv.map(|uv| uv.1)));
-                        let x = ((u * skin.width as f32) as usize).min(skin.width - 1);
-                        let y = ((v * skin.height as f32) as usize).min(skin.height - 1);
-                        let paint = skin.pixels[y * skin.width + x];
-                        if paint[3] < 0.5 {
+            Some((facet, skin, near, on, area, lit, columns, rows))
+        });
+        let seen: Vec<_> = seen.collect();
+        let edge = |a: (f32, f32), b: (f32, f32), p: (f32, f32)| (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0);
+        // Cada faixa da imagem não depende das outras.
+        let paint = |band: usize| {
+            let top = band * BAND;
+            let tall = BAND.min(height - top);
+            let mut pixels = vec![[0_u8; 4]; width * tall];
+            let mut depth = vec![0.0_f32; width * tall];
+            for (facet, skin, near, on, area, lit, columns, rows) in &seen {
+                for row in rows.start.max(top)..rows.end.min(top + tall) {
+                    for column in columns.clone() {
+                        let p = (column as f32 + 0.5, row as f32 + 0.5);
+                        let part = [edge(on[1], on[2], p) / area, edge(on[2], on[0], p) / area, edge(on[0], on[1], p) / area];
+                        if part.iter().any(|w| *w < -0.0005) {
                             continue;
                         }
-                        color = [color[0] * paint[0], color[1] * paint[1], color[2] * paint[2]]
+                        let closeness = part[0] * near[0] + part[1] * near[1] + part[2] * near[2];
+                        let i = (row - top) * width + column;
+                        if closeness <= depth[i] {
+                            continue;
+                        }
+                        // Certo em perspectiva: cada canto pesa pelo quanto está perto.
+                        let weight = [0, 1, 2].map(|k| part[k] * near[k] / closeness);
+                        let mix = |of: [f32; 3]| of[0] * weight[0] + of[1] * weight[1] + of[2] * weight[2];
+                        let mut color = [mix(lit.map(|c| c.x)), mix(lit.map(|c| c.y)), mix(lit.map(|c| c.z))];
+                        if let Some(skin) = skin {
+                            let (u, v) = (mix(facet.uv.map(|uv| uv.0)), mix(facet.uv.map(|uv| uv.1)));
+                            let x = ((u * skin.width as f32) as usize).min(skin.width - 1);
+                            let y = ((v * skin.height as f32) as usize).min(skin.height - 1);
+                            let paint = skin.pixels[y * skin.width + x];
+                            if paint[3] < 0.5 {
+                                continue;
+                            }
+                            color = [color[0] * paint[0], color[1] * paint[1], color[2] * paint[2]]
+                        }
+                        depth[i] = closeness;
+                        pixels[i] = [color[0], color[1], color[2], 1.0].map(|level| (level.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
                     }
-                    depth[i] = closeness;
-                    pixels[i] = [color[0], color[1], color[2], 1.0].map(|level| (level.clamp(0.0, 1.0) * 255.0 + 0.5) as u8)
                 }
             }
-        }
-        pixels
+            pixels
+        };
+        in_parallel(height.div_ceil(BAND), paint).concat()
     }
 }
 

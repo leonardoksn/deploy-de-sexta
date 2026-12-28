@@ -60,6 +60,11 @@ pub fn raise(
     paint: &mut Paint,
     materials: &mut Assets<StandardMaterial>,
 ) {
+    // Só para medir quanto o andar pesa.
+    if crate::camera::is_off("andar") {
+        stock.chunks.clear();
+        stock.furniture.clear()
+    }
     // A névoa fecha muito antes: o que está longe nem vai para a placa de vídeo.
     let near = VisibilityRange { use_aabb: true, ..VisibilityRange::abrupt(0.0, SEEN) };
     for Chunk { reach, parts } in std::mem::take(&mut stock.chunks) {

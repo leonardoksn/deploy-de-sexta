@@ -2,6 +2,7 @@
 
 mod close_up;
 mod coarse;
+mod early;
 mod exam_screen;
 mod font;
 #[cfg(test)]

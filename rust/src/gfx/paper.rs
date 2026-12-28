@@ -4,10 +4,12 @@
 //!
 //! O norte fica em cima em todas as páginas, como a seta impressa no canto diz.
 
+use super::early::{Early, make_behind, with_letters};
 use super::interface::{Anchor, Interface, ink};
 use super::pen::{Face, Leaf, Letters, Tint, shake, tint};
 use super::rl::{self, Owner, Rect, Texture};
 use crate::prelude::*;
+use std::sync::OnceLock;
 
 /// O tamanho em que a folha é pintada, com a sobra em volta do papel.
 pub const PLAN_SHEET: (f32, f32) = (1280.0, 800.0);
@@ -567,7 +569,8 @@ fn pencilled(layout: &PlanLayout, notes: &[Note]) -> Leaf {
     }
     let texts = layout.names.iter().map(|name| name.place).chain(layout.jobs.iter().flatten().map(|label| label.text));
     for a in texts {
-        let within = |from: f32, long: f32, most: usize| (from.max(0.0) as usize).min(most)..((from + long).max(0.0) as usize).min(most);
+        let within =
+            |from: f32, long: f32, most: usize| (from.max(0.0) as usize).min(most)..((from + long).max(0.0) as usize).min(most);
         for row in within(a.z, a.depth, leaf.height) {
             for column in within(a.x, a.width, leaf.width) {
                 leaf.pixels[row * leaf.width + column] = [0.0; 4]
@@ -577,8 +580,29 @@ fn pencilled(layout: &PlanLayout, notes: &[Note]) -> Leaf {
     leaf
 }
 
+/// O que as anotações precisam saber do andar, para se escrever longe dele.
+struct Ground {
+    doors: Vec<DoorSpot>,
+    /// Onde está cada papel, na ordem de `Clue`.
+    clues: Vec<Vec3>,
+    /// O pedaço em chamas que fecha a saída.
+    closed: Option<Area>,
+}
+
+impl Ground {
+    fn of(o: &Office) -> Ground {
+        let mut clues = CLUES;
+        clues.sort_by_key(|clue| *clue as usize);
+        Ground {
+            doors: o.doors.iter().map(|door| door.spot).collect(),
+            clues: clues.map(|clue| o.clue_place(clue).at).to_vec(),
+            closed: closed_piece(o).map(|piece| piece.area),
+        }
+    }
+}
+
 /// O que o Leo escreveu por cima.
-fn written(letters: &Letters, layout: &PlanLayout, o: &Office, notes: &[Note]) -> Leaf {
+fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Note]) -> Leaf {
     let view = layout.view;
     let mut leaf = Leaf::new(PLAN_SHEET.0 as usize, PLAN_SHEET.1 as usize);
     let title = view.wing.title();
@@ -603,7 +627,7 @@ fn written(letters: &Letters, layout: &PlanLayout, o: &Office, notes: &[Note]) -
             // A lápis, por baixo: `pencilled`.
             Note::Been(_) | Note::Searched(_) => {}
             Note::Crossed(i) => {
-                let spot = o.doors[i].spot;
+                let spot = ground.doors[i];
                 let Some((x, y)) = here(spot.at) else { continue };
                 let (mut dice, n) = (dice_of(31, i), arrow_arm(view));
                 let way = turn_y(v3(0.0, 0.0, 1.0), radians(spot.yaw));
@@ -617,7 +641,7 @@ fn written(letters: &Letters, layout: &PlanLayout, o: &Office, notes: &[Note]) -
                 }
             }
             Note::Locked(i) => {
-                let Some((x, y)) = here(o.doors[i].spot.at) else { continue };
+                let Some((x, y)) = here(ground.doors[i].at) else { continue };
                 let (mut dice, n) = (dice_of(30, i), cross_arm(view));
                 let off = shake(&mut dice, 4.0);
                 leaf.stroke(&mut dice, &[(x - n, y - n), (x + n, y + n)], 4.0, RED, 1.2);
@@ -641,7 +665,7 @@ fn written(letters: &Letters, layout: &PlanLayout, o: &Office, notes: &[Note]) -
                 }
             }
             Note::Wanted(clue) => {
-                let region = Region::around(o.clue_place(clue).at);
+                let region = Region::around(ground.clues[clue as usize]);
                 let Some((x, y)) = here(region.center) else { continue };
                 let mut dice = dice_of(50, clue as usize);
                 let a = view.area(region.area);
@@ -704,8 +728,8 @@ fn written(letters: &Letters, layout: &PlanLayout, o: &Office, notes: &[Note]) -
                 }
             }
             Note::Fire(_) => {
-                let Some(piece) = closed_piece(o) else { continue };
-                let (x, z) = middle(piece.area);
+                let Some(closed) = ground.closed else { continue };
+                let (x, z) = middle(closed);
                 let Some((x, y)) = here(v3(x, 0.0, z)) else { continue };
                 let mut dice = dice_of(70, 0);
                 let size = if view.is_floor() { 30.0 } else { 40.0 };
@@ -742,25 +766,29 @@ fn paint_me(letters: &Letters) -> Leaf {
     leaf
 }
 
-/// Do tamanho em que foi pintada para o tamanho em que vai aparecer, com a média de cada pixel.
-fn shrunk(pixels: &[[f32; 4]], width: usize, to: usize) -> (Vec<[u8; 4]>, usize) {
-    let height = pixels.len() / width;
+/// Do tamanho em que foi pintada para o tamanho em que vai aparecer, com a média de cada pixel. `at` diz a cor de
+/// cada ponto da folha.
+fn shrunk((width, height): (usize, usize), to: usize, at: impl Fn(usize) -> [f32; 4] + Sync) -> (Vec<[u8; 4]>, usize) {
+    let bytes = |p: [f32; 4]| p.map(|level| (level * 255.0 + 0.5) as u8);
     if to >= width {
-        let whole = |p: &[f32; 4]| [p[0], p[1], p[2], p[3]].map(|level| (level * 255.0 + 0.5) as u8);
-        return (pixels.iter().map(whole).collect(), width);
+        let whole = |row: usize| (row * width..(row + 1) * width).map(|i| bytes(at(i))).collect::<Vec<_>>();
+        return (in_parallel(height, whole).concat(), width);
     }
     let step = width as f32 / to as f32;
     let rows = (height as f32 / step) as usize;
-    let mut all = Vec::with_capacity(to * rows);
-    for row in 0..rows {
-        for column in 0..to {
-            let (left, top) = (column as f32 * step, row as f32 * step);
+    let line = |row: usize| {
+        let top = row as f32 * step;
+        let lines = top as usize..((top + step).ceil() as usize).min(height);
+        let first = lines.start * width;
+        let pixels: Vec<[f32; 4]> = (first..lines.end * width).map(&at).collect();
+        let mean = |column: usize| {
+            let left = column as f32 * step;
             let (mut sum, mut weight) = ([0.0; 4], 0.0);
-            for y in top as usize..((top + step).ceil() as usize).min(height) {
+            for y in lines.clone() {
                 let tall = (top + step).min(y as f32 + 1.0) - top.max(y as f32);
                 for x in left as usize..((left + step).ceil() as usize).min(width) {
                     let part = tall * ((left + step).min(x as f32 + 1.0) - left.max(x as f32));
-                    let p = pixels[y * width + x];
+                    let p = pixels[y * width + x - first];
                     for k in 0..3 {
                         sum[k] += p[k] * p[3] * part
                     }
@@ -769,10 +797,38 @@ fn shrunk(pixels: &[[f32; 4]], width: usize, to: usize) -> (Vec<[u8; 4]>, usize)
                 }
             }
             let ink = sum[3].max(0.0001);
-            all.push([sum[0] / ink, sum[1] / ink, sum[2] / ink, sum[3] / weight].map(|level| (level * 255.0 + 0.5) as u8))
+            bytes([sum[0] / ink, sum[1] / ink, sum[2] / ink, sum[3] / weight])
+        };
+        (0..to).map(mean).collect::<Vec<_>>()
+    };
+    (in_parallel(rows, line).concat(), to)
+}
+
+/// O papel em branco, o quanto dele é papel e as fitas: pintados uma vez só por jogo aberto.
+fn blank() -> &'static (Paper, Vec<f32>, Leaf) {
+    static BLANK: OnceLock<(Paper, Vec<f32>, Leaf)> = OnceLock::new();
+    BLANK.get_or_init(|| {
+        let (cover, tape) = outline();
+        (blank_paper(), cover, tape)
+    })
+}
+
+/// A folha já com a tinta: o impresso e o escrito escurecem o papel, como tinta de verdade.
+fn inked(letters: &Letters, ground: &Ground, (wing, notes): &Written) -> Paper {
+    let layout = PlanLayout::of(letters, *wing);
+    let layers = [pencilled(&layout, notes), printed(letters, &layout), written(letters, &layout, ground, notes)];
+    let mut paper = blank().0.clone();
+    for (i, under) in paper.iter_mut().enumerate() {
+        for layer in &layers {
+            let over = layer.pixels[i];
+            if over[3] > 0.0 {
+                for k in 0..3 {
+                    under[k] *= 1.0 - over[3] + over[3] * over[k]
+                }
+            }
         }
     }
-    (all, to)
+    paper
 }
 
 /// O que identifica uma folha já escrita.
@@ -790,9 +846,10 @@ struct Shown {
 #[derive(Default)]
 pub struct PaperSheet {
     letters: Option<Letters>,
-    blank: Option<(Paper, Vec<f32>, Leaf)>,
-    /// A folha escrita, antes da luz.
-    ink: Option<(Written, Paper)>,
+    /// As folhas escritas, antes da luz: a da ala em que ele está e, com a planta aberta, as das outras.
+    inks: Vec<(Written, Early<Option<Paper>>)>,
+    /// A que se mostra.
+    ink: Option<Early<Option<Paper>>>,
     shown: Option<Shown>,
     /// A de antes, por baixo: no Bevy uma figura nova leva um quadro ou dois para chegar à placa.
     before: Option<Texture>,
@@ -803,59 +860,70 @@ pub struct PaperSheet {
 
 /// Quanto quem joga anda, em pontos da folha, até a luz ir atrás.
 const LIGHT_STEP: f32 = 14.0;
+/// Daqui a pegá-la, a pé, há tempo de pintar uma página.
+const NEAR_THE_PLAN: f32 = 5.0;
 
 impl PaperSheet {
-    /// A folha já com a tinta: o impresso e o escrito escurecem o papel, como tinta de verdade.
-    pub(super) fn write(&mut self, o: &Office, of: Written) -> Option<()> {
-        if self.letters.is_none() {
-            self.letters = Some(Letters::read()?)
+    /// Adianta a folha que se abriria agora e, com ela nas mãos, as das outras alas. Vale a cada quadro: só
+    /// trabalha quando muda o que há para anotar.
+    pub(super) fn prepare(&mut self, o: &Office) {
+        let is_kept = o.pockets.has(Find::Plan) || o.player.paper.is_in_hand();
+        // Pegar a planta já a abre, no andar inteiro.
+        if !is_kept && o.player.at.distance(PLAN_AT) > NEAR_THE_PLAN {
+            return;
         }
-        let letters = self.letters.as_ref()?;
-        let (blank, ..) = self.blank.get_or_insert_with(|| {
-            let (cover, tape) = outline();
-            (blank_paper(), cover, tape)
-        });
-        let layout = PlanLayout::of(letters, of.0);
-        let layers = [pencilled(&layout, &of.1), printed(letters, &layout), written(letters, &layout, o, &of.1)];
-        let mut paper = blank.clone();
-        for (i, under) in paper.iter_mut().enumerate() {
-            for layer in &layers {
-                let over = layer.pixels[i];
-                if over[3] > 0.0 {
-                    for k in 0..3 {
-                        under[k] *= 1.0 - over[3] + over[3] * over[k]
-                    }
-                }
-            }
-        }
-        self.ink = Some((of, paper));
-        Some(())
+        let notes = o.plan_notes();
+        let first = match is_kept {
+            true if o.player.paper.is_in_hand() => o.player.paper.wing,
+            true => Wing::of(o.player.at),
+            false => Wing::Floor,
+        };
+        let others = WINGS.into_iter().filter(|wing| *wing != first && o.player.paper.is_in_hand());
+        let wanted: Vec<Wing> = [first].into_iter().chain(others).collect();
+        self.inks.retain(|((wing, of), _)| wanted.contains(wing) && *of == notes);
+        let missing: Vec<Wing> = wanted.into_iter().filter(|wing| !self.inks.iter().any(|((of, _), _)| of == wing)).collect();
+        let new = missing.into_iter().map(|wing| self.begin(o, (wing, notes.clone()))).collect::<Vec<_>>();
+        make_behind(new)
+    }
+
+    /// A folha com isto escrito, que ainda não começou a ser feita.
+    fn begin(&mut self, o: &Office, of: Written) -> Early<Option<Paper>> {
+        let (ground, what) = (Ground::of(o), of.clone());
+        let ink = Early::new(move || with_letters(|letters| inked(letters, &ground, &what)));
+        self.inks.push((of, ink.clone()));
+        ink
+    }
+
+    /// Escolhe a folha com isto escrito, pronta ou não.
+    pub(super) fn write(&mut self, o: &Office, of: Written) {
+        let known = self.inks.iter().find(|(written, _)| *written == of).map(|(_, ink)| ink.clone());
+        self.ink = Some(known.unwrap_or_else(|| {
+            let ink = self.begin(o, of);
+            make_behind([ink.clone()]);
+            ink
+        }))
     }
 
     /// Junta o papel, as fitas e a luz da lanterna, que cai em volta de onde se está.
     pub(super) fn light(&self, light: (f32, f32), side: usize) -> Option<(Vec<[u8; 4]>, usize)> {
-        let ((_, paper), (_, cover, tape)) = (self.ink.as_ref()?, self.blank.as_ref()?);
+        let (paper, (_, cover, tape)) = (self.ink.as_ref()?.get().as_ref()?, blank());
         let width = PLAN_SHEET.0 as usize;
         let ramp = |a: Tint, b: Tint, t: f32| [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t);
         let (near, half, far) = (tint(0xffffff, 1.0), tint(0xe6d6b4, 1.0), tint(0x55432f, 1.0));
-        let pixels: Vec<[f32; 4]> = paper
-            .iter()
-            .enumerate()
-            .map(|(i, paper)| {
-                let (x, y) = ((i % width) as f32, (i / width) as f32);
-                let off = (((x - light.0).hypot(y - light.1) - 90.0) / 810.0).clamp(0.0, 1.0);
-                let glow = if off < 0.5 { ramp(near, half, off * 2.0) } else { ramp(half, far, off * 2.0 - 1.0) };
-                let (mut color, over, under) = (*paper, tape.pixels[i], cover[i]);
-                blend(&mut color, over, 1.0);
-                let all = over[3] + under * (1.0 - over[3]);
-                // Fora do papel só há a fita.
-                if under < 0.01 {
-                    color = [over[0], over[1], over[2]]
-                }
-                [(color[0] * glow[0]).min(1.0), (color[1] * glow[1]).min(1.0), (color[2] * glow[2]).min(1.0), all]
-            })
-            .collect();
-        Some(shrunk(&pixels, width, side))
+        let lit = |i: usize| {
+            let (x, y) = ((i % width) as f32, (i / width) as f32);
+            let off = (((x - light.0).hypot(y - light.1) - 90.0) / 810.0).clamp(0.0, 1.0);
+            let glow = if off < 0.5 { ramp(near, half, off * 2.0) } else { ramp(half, far, off * 2.0 - 1.0) };
+            let (mut color, over, under) = (paper[i], tape.pixels[i], cover[i]);
+            blend(&mut color, over, 1.0);
+            let all = over[3] + under * (1.0 - over[3]);
+            // Fora do papel só há a fita.
+            if under < 0.01 {
+                color = [over[0], over[1], over[2]]
+            }
+            [(color[0] * glow[0]).min(1.0), (color[1] * glow[1]).min(1.0), (color[2] * glow[2]).min(1.0), all]
+        };
+        Some(shrunk((width, PLAN_SHEET.1 as usize), side, lit))
     }
 
     /// Deixa pronta a folha que se vai mostrar.
@@ -871,8 +939,11 @@ impl PaperSheet {
         if is_same {
             return Some(());
         }
-        if self.ink.as_ref().is_none_or(|(written, _)| *written != of) {
-            self.write(o, of.clone())?
+        self.write(o, of.clone());
+        // Uma anotação nova na folha que já está à vista não vale parar o jogo: a de antes fica até ela secar.
+        let is_seen = self.shown.as_ref().is_some_and(|now| now.of.0 == wing && now.side == side);
+        if is_seen && self.ink.as_ref().is_some_and(|ink| !ink.is_ready()) {
+            return Some(());
         }
         let (pixels, wide) = self.light(light, side)?;
         self.turn = !self.turn;
@@ -887,9 +958,12 @@ impl PaperSheet {
 
     fn me(&mut self, side: usize) -> Option<Texture> {
         if self.me.as_ref().is_none_or(|(of, _)| *of != side) {
+            if self.letters.is_none() {
+                self.letters = Some(Letters::read()?)
+            }
             let leaf = paint_me(self.letters.as_ref()?);
             let to = (leaf.width as f32 * (side as f32 / PLAN_SHEET.0).min(1.0)).round() as usize;
-            let (pixels, wide) = shrunk(&leaf.pixels, leaf.width, to);
+            let (pixels, wide) = shrunk((leaf.width, leaf.height), to, |i| leaf.pixels[i]);
             rl::release(Owner::Paper(2));
             self.me = Some((side, rl::owned_by(Owner::Paper(2), || super::coarse::figure(&pixels, wide))))
         }
