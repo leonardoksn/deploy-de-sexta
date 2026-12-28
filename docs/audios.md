@@ -107,14 +107,14 @@ Em `rust/sounds/voices/`, geradas por `rust/sounds/generate_voices.py` (local, s
 
 | Arquivo | Diz | No jogo |
 | --- | --- | --- |
-| `player_afraid_3.wav` | o nome do vilão antigo | não toca (fora de `SPOKEN`); **falta regravar** |
+| `player_afraid_3.wav` | o nome do vilão | não toca (fora de `SPOKEN`) |
 | `player_hidden_0.wav` | o nome do jogador | toca |
 | `villain_arrives_2.wav` | o nome do jogador | toca |
 | `villain_roams_5.wav` | o nome do jogador | toca |
 | `villain_spots_0.wav` | o nome do jogador | toca |
 | `villain_notes_0.wav` | o nome do jogador | toca |
 
-Os prefixos `player_` e `villain_` são nomes internos das vozes do jogador e do vilão. Para regravar a que falta, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
+Os prefixos `player_` e `villain_` são nomes internos das vozes do jogador e do vilão. Para regravar uma, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
 
 ```sh
 uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py player_afraid_3

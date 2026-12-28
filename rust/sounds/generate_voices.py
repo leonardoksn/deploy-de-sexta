@@ -130,7 +130,7 @@ PLAYER = {
         "<gasp> No, no, no, no... not a meeting now.",
         "He's... he's coming. Why is he coming?",
         "Okay, okay, okay, I'll work overtime!",
-        "<gasp> Plantonista? I... I... <gulp> I was just about to send the report...",
+        "<gasp> {vilao}? I... I... <gulp> I was just about to send the report...",
         "Calm down, boss. We can... we can talk on Monday!",
     ],
     "hidden": [
@@ -352,7 +352,7 @@ def chosen(lines: dict, character: str, wanted: list[str]):
         for i, line in enumerate(texts):
             name = f"{moment}_{i}" if moment.startswith(character) else f"{character}_{moment}_{i}"
             if not wanted or name in wanted or character in wanted:
-                yield name, moment, line
+                yield name, moment, tuple([said(line[0]), line[1]]) if isinstance(line, tuple) else said(line)
 
 
 if __name__ == "__main__":
