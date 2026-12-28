@@ -173,7 +173,9 @@ impl Shots<'_> {
             shots.save(name)
         };
         // A do crachá e a do depósito dividem um canto: de longe, só a outra estaria ao alcance.
-        for (name, i, far) in [("t-deposito", D_STORAGE, 1.0), ("t-cracha", D_FIRE_SOUTH, 1.0), ("t-eletronica", D_FIRE_NORTH, 1.0)] {
+        for (name, i, far) in
+            [("t-deposito", D_STORAGE, 1.0), ("t-cracha", D_FIRE_SOUTH, 1.0), ("t-eletronica", D_FIRE_NORTH, 1.0)]
+        {
             self.pose(START_AT, START_AT, true);
             let outside = self.office().doors[i].inside;
             let side = if outside != 0.0 { -outside } else { 1.0 };
@@ -197,7 +199,8 @@ impl Shots<'_> {
             self.wait(60);
             door(self, &format!("{name}-aberto"), i, open_side, 2.6);
         }
-        let loose: Vec<Vec3> = self.office().loose.iter().filter(|l| matches!(l.thing, Thing::Mug | Thing::Stapler)).map(|l| l.at).collect();
+        let loose: Vec<Vec3> =
+            self.office().loose.iter().filter(|l| matches!(l.thing, Thing::Mug | Thing::Stapler)).map(|l| l.at).collect();
         for (i, at) in loose.into_iter().enumerate() {
             let from = (0..16).map(|k| at.add(turn_y(v3(0.0, -at.y, 1.3), k as f32 * TAU / 16.0)));
             let from = from.map(|p| self.office().grid.nearest_point(p)).min_by(|a, b| {
@@ -759,7 +762,8 @@ impl Shots<'_> {
         self.office().player.handset = held(PhonePage::Home);
         self.point_at_phone(app_area(1));
         self.save("c-inicio-mouse-nas-mensagens");
-        for (page, name) in [(PhonePage::Messages, "mensagens"), (PhonePage::Objectives, "fazer"), (PhonePage::Lamp, "lanterna")] {
+        for (page, name) in [(PhonePage::Messages, "mensagens"), (PhonePage::Objectives, "fazer"), (PhonePage::Lamp, "lanterna")]
+        {
             self.office().player.handset = held(page);
             self.save(&format!("c-{name}-vazia"));
         }
@@ -781,7 +785,9 @@ impl Shots<'_> {
         }
         // As mensagens da noite, postas direto na lista: duas já vistas e uma que acabou de chegar.
         let board = name_of(FROM_THE_BOARD);
-        for (sender, text, minute) in [("Portaria", line_of(FROM_THE_BOARD, 0), 7.0), (board, "Precisamos mostrar segunda.", 23.0)] {
+        for (sender, text, minute) in
+            [("Portaria", line_of(FROM_THE_BOARD, 0), 7.0), (board, "Precisamos mostrar segunda.", 23.0)]
+        {
             self.office().speech.read.push((sender.to_string(), text.to_string()));
             self.office().speech.read_at.push(60.0 * minute);
         }
@@ -1068,7 +1074,17 @@ impl Shots<'_> {
         }
         both_sides(self, Kept::Badge, "50-cracha-do-gerente", &mut shot);
         // Os outros papéis, de frente e de costas.
-        for clue in [Clue::Roster, Clue::Tag, Clue::Planner, Clue::WorkOrder, Clue::Minutes, Clue::Legend, Clue::Menu, Clue::Notice, Clue::Napkin] {
+        for clue in [
+            Clue::Roster,
+            Clue::Tag,
+            Clue::Planner,
+            Clue::WorkOrder,
+            Clue::Minutes,
+            Clue::Legend,
+            Clue::Menu,
+            Clue::Notice,
+            Clue::Napkin,
+        ] {
             let name = format!("6-{clue:?}").to_lowercase();
             both_sides(self, Kept::Paper(clue), &name, &mut shot)
         }
@@ -1338,6 +1354,85 @@ impl Shots<'_> {
         }
     }
 
+    /// Procura o que pisca: a cena parada, quadro depois de quadro, do lugar em que o dono viu e do meio de cada área.
+    /// Só quando pedida (`cintila`), com `DEPLOY_QUADROS=1`. Falha se um pedaço da imagem pula mais do que `BLINK` e
+    /// volta, e grava os dois quadros em que ele mais mudou.
+    fn flicker(&mut self) {
+        const FRAMES: usize = 24;
+        /// Os primeiros ainda trazem a cena anterior.
+        const SETTLED: usize = 40;
+        const BLINK: f32 = 5.0;
+        if !self.wanted.iter().any(|part| part.contains("cintila")) {
+            return;
+        }
+        // No fim do confronto, junto do pilar da arma (print de 27/12/2026 às 22:50).
+        self.pose(v3(7.32, 0.0, -34.08), v3(7.32, 1.4, -40.0), false);
+        let o = self.office();
+        for job in JOBS {
+            o.finish_job(job);
+        }
+        o.take_gun();
+        o.summon(v3(7.68, 0.0, -64.21), 0.0);
+        o.player.yaw = -753.0_f32.to_radians();
+        self.wait(30);
+        self.pass_cues();
+        self.still_frames("cintila-print", SETTLED, FRAMES, BLINK);
+        for (i, zone) in ZONES.iter().enumerate() {
+            let a = zone.area;
+            for (side, way) in
+                [v3(0.0, 0.0, -4.0), v3(4.0, 0.0, 0.0), v3(0.0, 0.0, 4.0), v3(-4.0, 0.0, 0.0)].into_iter().enumerate()
+            {
+                self.pose(v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5), Vec3::ZERO, true);
+                let at = self.office().player.at;
+                let stand = self.office().grid.nearest_point(at);
+                self.office().player.at = stand;
+                self.look(stand.add(way).add(v3(0.0, 1.6, 0.0)));
+                self.still_frames(&format!("cintila-{i:02}-{side}"), SETTLED, FRAMES, BLINK)
+            }
+        }
+    }
+
+    fn still_frames(&mut self, name: &str, settled: usize, frames: usize, limit: f32) {
+        if !self.wanted.iter().any(|part| name.contains(part.as_str())) {
+            return;
+        }
+        self.session().hud = Hud::default();
+        (0..settled).for_each(|_| self.game.draw());
+        let mut before: Option<(Image, Vec<f32>)> = None;
+        // De cada pedaço, o quanto já subiu e o quanto já desceu de um quadro para o outro. O que só vai para um lado é a
+        // câmera que se acomoda; o que pisca vai e volta.
+        let mut swings: Vec<(f32, f32)> = Vec::new();
+        let (mut worst, mut worst_at) = (0.0, (0, 0));
+        for _ in 0..frames {
+            self.game.draw();
+            let Some(image) = Image::from_render(self.game.renderer.screen) else {
+                self.all_saved = false;
+                return;
+            };
+            let blocks = block_lights(&image);
+            swings.resize(blocks.len(), (0.0, 0.0));
+            if let Some((last, known)) = &before {
+                for (place, swing) in swings.iter_mut().enumerate() {
+                    let step = blocks[place] - known[place];
+                    *swing = (swing.0.max(step), swing.1.max(-step));
+                    let blink = swing.0.min(swing.1);
+                    if blink > worst {
+                        let columns = image.width() / BLOCK;
+                        (worst, worst_at) = (blink, (place % columns * BLOCK, place / columns * BLOCK));
+                        if blink > limit {
+                            last.save(&self.folder.join(format!("{name}-antes.png")));
+                            image.save(&self.folder.join(format!("{name}-depois.png")));
+                        }
+                    }
+                }
+            }
+            before = Some((image, blocks))
+        }
+        let blinks = worst > limit;
+        eprintln!("{name}: maior salto {worst:.1} em {worst_at:?}{}", if blinks { ", PISCA" } else { "" });
+        self.all_saved &= !blinks
+    }
+
     /// An urgent message, with the small phone already up.
     fn receive(&mut self, sender: &str, text: &str) {
         let message = Cue::Message { sender: sender.to_string(), text: text.to_string(), urgent: true };
@@ -1558,9 +1653,7 @@ impl Shots<'_> {
             ("alavanca-copa", Target::Breaker(6), before(SECTORS[6].breaker, 0.8), nothing),
             ("fusivel", Target::Breaker(2), before(SECTORS[2].breaker, 0.8), |o| o.hold_only(Thing::Fuse)),
             ("gaveta", Target::Stash(ST_DRAWER), before(STASHES[ST_DRAWER].stand, 0.9), nothing),
-            ("pe-de-cabra", Target::Stash(ST_SERVERS), before(STASHES[ST_SERVERS].stand, 0.95), |o| {
-                o.hold_only(Thing::Crowbar)
-            }),
+            ("pe-de-cabra", Target::Stash(ST_SERVERS), before(STASHES[ST_SERVERS].stand, 0.95), |o| o.hold_only(Thing::Crowbar)),
             ("pe-de-cabra-rh", Target::Stash(ST_HR), before(STASHES[ST_HR].stand, 0.9), |o| o.hold_only(Thing::Crowbar)),
             ("imprimir", Target::SaveSpot(0), before(SAVE_SPOTS[0], 1.1), nothing),
             ("saida", Target::Reader, before(EXIT, 0.9), |o| o.mission.has_badge = true),
@@ -1637,7 +1730,15 @@ impl Shots<'_> {
             ("rh", (0..o.cupboards.len()).filter(|i| o.cupboards[*i].stand.at.x == NOTICE_FILE.at.x).collect(), 1.3, 1.0),
             ("juridico", vec![find(o, Case::File, Holds::Thing(Thing::Stapler)), find(o, Case::Doors, Holds::Sheets)], 1.3, -1.0),
             ("recepcao", vec![find(o, Case::Doors, Holds::Thing(Thing::Fuse))], 1.3, 1.0),
-            ("mesas", vec![find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)) + 1], 1.1, 0.9),
+            (
+                "mesas",
+                vec![
+                    find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)),
+                    find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)) + 1,
+                ],
+                1.1,
+                0.9,
+            ),
         ];
         for (name, open, back, side) in rooms {
             let aim = stand(self, open[0], back, side, true);
@@ -1908,7 +2009,8 @@ impl Shots<'_> {
             o.assisted = true;
             let spot = o.doors[i].spot;
             let side = if locked { -o.doors[i].inside } else { side };
-            (o.doors[i].locked, o.doors[i].is_open, o.doors[i].angle) = (locked, shut, if shut { spot.open_degrees } else { 0.0 });
+            (o.doors[i].locked, o.doors[i].is_open, o.doors[i].angle) =
+                (locked, shut, if shut { spot.open_degrees } else { 0.0 });
             o.solids[o.doors[i].solid].layer = if shut { 0 } else { spot.shut_layer() };
             // Fechando, ele acabou de passar: está do lado para onde a folha abre, de costas para o vão.
             let leaf = -spot.open_degrees.signum();
@@ -1919,7 +2021,13 @@ impl Shots<'_> {
             o.player.pitch = 0.0;
             Shots::work_light(o);
             let c = Controls { ahead: 1.0, run, ..Controls::default() };
-            for _ in 0..if shut { 1 } else if run { 16 } else { 8 } {
+            for _ in 0..if shut {
+                1
+            } else if run {
+                16
+            } else {
+                8
+            } {
                 o.tick(TICK, c)
             }
             eprintln!("{name}: alvo {:?}, porta {i}", o.near_target());
@@ -1995,6 +2103,21 @@ const ROUND: [Vec3; 4] = [v3(4.5, 0.0, -25.5), v3(7.4, 0.0, -28.5), v3(7.4, 0.0,
 /// The same to the north: the glass rooms, the canteen and the corridors.
 const NORTH_ROUND: [Vec3; 5] =
     [v3(-13.5, 0.0, -58.0), v3(-13.8, 0.0, -66.0), v3(-13.8, 0.0, -58.0), v3(7.5, 0.0, -58.0), v3(3.0, 0.0, -71.0)];
+
+/// O lado de cada pedaço em que a imagem é dividida para se achar o que pisca.
+const BLOCK: usize = 32;
+
+/// A luz média de cada pedaço da imagem, de 0 a 255.
+fn block_lights(image: &Image) -> Vec<f32> {
+    let (columns, rows) = (image.width() / BLOCK, image.height() / BLOCK);
+    let mut sums = vec![0_u32; columns * rows];
+    for (y, line) in image.pixels().chunks(image.width()).take(rows * BLOCK).enumerate() {
+        for (x, [r, g, b, _]) in line.iter().take(columns * BLOCK).enumerate() {
+            sums[y / BLOCK * columns + x / BLOCK] += u32::from(*r) + u32::from(*g) + u32::from(*b)
+        }
+    }
+    sums.into_iter().map(|sum| sum as f32 / (3 * BLOCK * BLOCK) as f32).collect()
+}
 
 /// A new attempt with the flashlight on and the villain already on the floor.
 fn begin_round(s: &mut Session) {
@@ -2093,6 +2216,7 @@ impl Game {
         shots.locks();
         shots.finishing();
         shots.sweep();
+        shots.flicker();
         shots.acts();
         shots.signals();
         shots.cupboards();
