@@ -42,9 +42,9 @@ const STATIC_DB: f32 = -8.0;
 /// Shared with the thread of the sound card, which has no other way to reach it.
 static MIXER: OnceLock<Mutex<Mixer>> = OnceLock::new();
 
-/// Called by raylib from its own thread whenever the card wants more.
+/// Called from the thread of the sound card whenever the card wants more.
 extern "C" fn feed(out: *mut std::ffi::c_void, frames: u32) {
-    // SAFETY: raylib gives room for `frames` pairs of 16-bit samples, as the stream was opened.
+    // SAFETY: whoever opened the card gives room for `frames` pairs of 16-bit samples, as the stream was opened.
     let out = unsafe { std::slice::from_raw_parts_mut(out.cast::<i16>(), frames as usize * 2) };
     match MIXER.get() {
         Some(mixer) => lock(mixer).render(out),

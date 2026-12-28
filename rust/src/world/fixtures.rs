@@ -30,7 +30,6 @@ pub const PHONES: [Stand; 7] = [
     Stand { at: Vec3 { x: -12.11, y: 0.0, z: -20.0 }, yaw: -90.0 },
 ];
 
-#[cfg_attr(not(test), allow(dead_code))]
 pub const STAIRS_AT: Vec3 = Vec3 { x: -17.0, y: 0.0, z: -37.0 };
 
 impl Stand {

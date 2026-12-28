@@ -1,11 +1,9 @@
 //! The textures, painted by code when the game opens: 128x128 each, all dirty.
 
-use crate::gfx::rl::{self, Image, Texture};
+use crate::gfx::rl::Image;
 use crate::prelude::*;
 
 pub const SIDE: usize = 128;
-pub const ACROSS: usize = 8;
-const DOWN: usize = 6;
 const S: f32 = SIDE as f32;
 
 macro_rules! tiles {
@@ -934,28 +932,4 @@ impl Art {
     pub fn paint(&mut self, tile: u32) {
         PAINTERS[tile as usize](self)
     }
-}
-
-/// All of them in one picture, in the video memory. None when the font cannot be read.
-pub fn paint_sheet() -> Option<Texture> {
-    const { assert!(PAINTERS.len() <= ACROSS * DOWN) };
-    let painted = in_parallel(PAINTERS.len(), |i| {
-        let mut art = Art::blank(SIDE, 1.0);
-        art.paint(i as u32);
-        art
-    });
-    let mut sheet = vec![[0, 0, 0, 255u8]; SIDE * SIDE * ACROSS * DOWN];
-    let start = |i: usize, row: usize| ((i / ACROSS) * SIDE + row) * SIDE * ACROSS + i % ACROSS * SIDE;
-    for (i, art) in painted.iter().enumerate() {
-        for (row, line) in art.pixels.chunks(SIDE).enumerate() {
-            for (to, p) in sheet[start(i, row)..][..SIDE].iter_mut().zip(line) {
-                *to = [p.x, p.y, p.z, 1.0].map(|c| (c.clamp(0.0, 1.0) * 255.0) as u8);
-            }
-        }
-    }
-    let font = Image::from_png(include_bytes!("../../../assets/fonts/deploy_pixel.png"))?;
-    for (row, line) in font.pixels().chunks(font.width()).enumerate() {
-        sheet[start(T_FONT as usize, row)..][..line.len()].copy_from_slice(line);
-    }
-    Some(rl::texture_from(&mut sheet, SIDE * ACROSS))
 }

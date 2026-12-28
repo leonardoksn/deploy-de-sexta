@@ -14,7 +14,6 @@ pub struct Hud {
     /// It stays up while somebody speaks, whose subtitle goes aside.
     pub is_urgent: bool,
     /// How black the picture is, while going through a door.
-    #[allow(dead_code)]
     pub fade: f32,
     pub shake_left: f32,
     /// What to do now, shown for a while when it changes.

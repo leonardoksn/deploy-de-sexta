@@ -16,7 +16,6 @@ pub struct Camera {
 }
 
 impl Camera {
-    /// A mesma conta de `Game::camera` em `rust/src/game/window.rs`.
     pub fn of(s: &Session) -> Camera {
         if s.screen == Screen::Title {
             let eye = v3(4.6, 1.5, -8.9);

@@ -38,7 +38,6 @@ impl Life {
     }
 
     /// From 0 to 1, for whoever draws: only the Bevy picture loses colour.
-    #[allow(dead_code)]
     pub fn ratio(&self) -> f32 {
         f32::from(self.quarters) / f32::from(self.tuning.full)
     }

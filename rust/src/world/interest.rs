@@ -1,7 +1,5 @@
 //! Para onde a cabeça de quem joga se vira, como em Silent Hill 3: o que há de usar por perto, ou o vilão.
 //! É só desenho: nenhuma regra lê daqui.
-// Só o desenho do Bevy usa: no jogo da Macroquad nada chama.
-#![allow(dead_code)]
 
 use super::*;
 use crate::prelude::*;

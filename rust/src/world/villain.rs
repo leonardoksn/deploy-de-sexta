@@ -163,7 +163,6 @@ pub const GRIPS_BEHIND: [&str; 3] = ["agarrao_costas", "agarrao_mata_leao", "aga
 
 /// Where the two of them struggle: the clips start from the player's feet, looking along `yaw`.
 #[derive(Clone, Copy)]
-#[allow(dead_code)] // Only the Bevy version draws the body.
 pub struct Grip {
     pub clip: &'static str,
     pub at: Vec3,

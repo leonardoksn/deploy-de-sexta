@@ -77,7 +77,7 @@ pub enum Turn {
     Show,
 }
 
-/// Um quadro do jogo, sem a imagem: o mesmo que `Game::advance` em `rust/src/game/window.rs`.
+/// Um quadro do jogo, sem a imagem.
 pub fn play(
     mut now: ResMut<Match>,
     entered: Res<Entered>,
@@ -183,7 +183,7 @@ fn door_sound(s: &mut Session, sound: &mut Sound, door: usize) {
     s.office.cues = told;
 }
 
-/// A escolha automática desiste do que esta máquina não acompanha: o mesmo de `rust/src/game/window.rs`.
+/// A escolha automática desiste do que esta máquina não acompanha.
 fn watch_pace(s: &mut Session, watched: &mut jogo::Pace, delta: f32) {
     let Some(speed) = watched.note(delta, s.settings.frame_limit) else { return };
     if s.has_card && s.settings.lighten(speed) {

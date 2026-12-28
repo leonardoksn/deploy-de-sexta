@@ -26,7 +26,7 @@ pub const DIGITS: [[KeyCode; 2]; 10] = [
     [KeyCode::Digit9, KeyCode::Numpad9],
 ];
 
-/// O mesmo que `read_controls` em `rust/src/game/window.rs`, com as teclas do Bevy.
+/// O que as teclas e os botões pedem ao jogador.
 pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>, moved: Vec2) -> Controls {
     use KeyCode::*;
     let slope = PlayerTuning::default().radians_per_pixel;

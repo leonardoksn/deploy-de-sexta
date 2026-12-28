@@ -1,5 +1,5 @@
-//! Ocupa o lugar de `rust/src/gfx/rl.rs`, com as poucas funções dela que as telas do jogo usam, mas sem
-//! raylib: o que se manda desenhar em duas dimensões fica anotado em folhas, para quem tiver a placa de vídeo.
+//! Onde as telas do jogo desenham: o que elas mandam pôr em duas dimensões fica anotado em folhas, para quem
+//! tiver a placa de vídeo. Os nomes são os da raylib, que desenhava antes.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -242,13 +242,6 @@ pub fn take_pictures() -> (Vec<Picture>, Vec<u32>) {
     note(|n| (std::mem::take(&mut n.made), std::mem::take(&mut n.gone)))
 }
 
-/// Estas a raylib faz na janela; aqui a janela é de quem usa este pacote.
-pub fn begin_drawing() {}
-pub fn show() {}
-pub fn flush() {}
-pub fn poll_quietly() {}
-pub fn clear(_: Color) {}
-
 /// O que foi anotado em uma folha, que fica em branco.
 pub fn take_page(page: u32) -> Vec<Mark> {
     note(|n| n.pages.remove(&page)).unwrap_or_default()
@@ -281,9 +274,6 @@ pub fn draw_texture(texture: Texture, from: Rect, to: Rect, tint: Color) {
     let (texture, from, to) = super::coarse::on_grid(texture, from, to);
     mark(Mark { cover: Cover::Picture(texture.id), from, to, color: tint })
 }
-
-/// A tela do celular em movimento: no Bevy ela é uma face do aparelho, em três dimensões.
-pub fn draw_warped(_: Texture, _: [(f32, f32); 4], _: [(f32, f32); 4], _: Color) {}
 
 pub fn texture_from(pixels: &mut [[u8; 4]], width: usize) -> Texture {
     made_of(pixels, width, false)
@@ -360,6 +350,11 @@ impl Image {
         let solid: Vec<u8> = self.pixels.iter().flat_map(|[r, g, b, _]| [*r, *g, *b]).collect();
         encoder.write_header().and_then(|mut w| w.write_image_data(&solid)).is_ok()
     }
+}
+
+/// Grava uma figura feita na memória, linha por linha.
+pub fn save_pixels(pixels: &mut [[u8; 4]], width: usize, path: &Path) -> bool {
+    Image { width, pixels: pixels.to_vec() }.save(path)
 }
 
 /// Entrega a imagem pronta a quem tira as fotos.

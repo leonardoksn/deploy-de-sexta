@@ -44,7 +44,6 @@ pub enum Cue {
     /// Uma resposta errada num painel, e onde: `audio/player.rs` toca a recusa, e o painel treme e fica vermelho
     /// enquanto `panel_alarm` dura. O barulho que chama o vilão já foi feito nas regras.
     Mistake {
-        #[allow(dead_code)]
         job: Job,
         at: Vec3,
     },

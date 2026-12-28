@@ -1,5 +1,7 @@
 //! O jogo em volta do andar: menus, opções, preferências e as cenas prontas para fotos e medições.
 
+#[path = "../../../../rust/src/game/blueprint.rs"]
+mod blueprint;
 #[path = "../../../../rust/src/game/preferences.rs"]
 mod preferences;
 mod print;
@@ -20,6 +22,7 @@ mod window;
 #[path = "../../../../rust/src/game/window_tests.rs"]
 mod window_tests;
 
+pub use blueprint::*;
 pub use preferences::*;
 pub use print::*;
 pub use save_file::*;

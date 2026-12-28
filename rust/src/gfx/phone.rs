@@ -567,42 +567,4 @@ impl Interface {
             rl::draw_texture(hand, whole, to, ink(1.0, 1.0, 1.0, 1.0))
         })
     }
-
-    /// Lays the painted screen over the phone in the hand.
-    pub fn lay_phone_screen(&self, painted: RenderTexture, o: &Office) {
-        let p = &o.player;
-        let raise = p.handset.raise;
-        if raise <= LIT_FROM || !o.shows_phone() {
-            return;
-        }
-        let tint = ink(1.0, 1.0, 1.0, 1.0);
-        let sway = phone_sway(p);
-        let (width, height) = PHONE_SHOWN;
-        if raise >= 1.0 {
-            // What is painted in a texture is upside down.
-            let whole = painted.texture;
-            let from = Rect { x: 0.0, y: 0.0, width: whole.width as f32, height: -whole.height as f32 };
-            let corner = phone_corner(self.frame);
-            let to = Rect { x: corner.0 + sway.0, y: corner.1 - sway.1, width, height };
-            rl::draw_texture(painted.texture, from, to, tint);
-            return;
-        }
-        let pose = phone_pose(self.frame, raise, sway);
-        let corner = |u: f32, v: f32| {
-            let at = v3((u - 0.5) * width * PHONE_PIXEL, (0.5 - v) * height * PHONE_PIXEL, 0.0);
-            on_picture(self.frame, pose.transform_point3(at))
-        };
-        // In small pieces, because each one is flat to the video card.
-        let (columns, rows) = (6, 10);
-        for row in 0..rows {
-            for column in 0..columns {
-                let part = |c: usize, r: usize| (c as f32 / columns as f32, r as f32 / rows as f32);
-                let uv = [part(column, row), part(column, row + 1), part(column + 1, row + 1), part(column + 1, row)];
-                let at = uv.map(|(u, v)| corner(u, v));
-                if let [Some(a), Some(b), Some(c), Some(d)] = at {
-                    rl::draw_warped(painted.texture, uv.map(|(u, v)| (u, 1.0 - v)), [a, b, c, d], tint)
-                }
-            }
-        }
-    }
 }

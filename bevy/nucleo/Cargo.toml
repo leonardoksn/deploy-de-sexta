@@ -14,8 +14,8 @@ png = "0.18"
 libc = "0.2"
 
 [lints.clippy]
-# As mesmas de ../../rust/Cargo.toml: o código é o de lá.
+# Os laços pelo andar mudam o que percorrem, e por isso vão pelo número.
 needless_range_loop = "allow"
-# Lá é um programa, aqui é um pacote: estas duas só valem para pacotes.
+# Só o jogo usa este pacote: o que se espera de uma biblioteca pública não vale.
 len_without_is_empty = "allow"
 new_without_default = "allow"

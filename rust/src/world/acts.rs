@@ -393,7 +393,6 @@ impl Office {
     }
 
     /// O vapor da cafeteira: onde está cada baforada, e o tamanho dela.
-    #[allow(dead_code)]
     pub fn steam(&self) -> Vec<(Vec3, f32)> {
         let mut all = Vec::new();
         for i in 0..BREWERS.len() {

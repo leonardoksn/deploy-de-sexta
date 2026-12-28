@@ -2,7 +2,7 @@
 //!
 //! Cada um pode ter um arquivo `modelos/<nome>.glb` ao lado do programa, com esqueleto e animações, em metros,
 //! com os pés na origem e olhando para -Z. Quem não
-//! tem aparece feito por código, como no jogo da raylib. Os nomes estão em `FILES`; as animações, em
+//! tem aparece feito por código. Os nomes estão em `FILES`; as animações, em
 //! `clip_of`.
 
 use crate::andar::{Floor, Piece, part_of};

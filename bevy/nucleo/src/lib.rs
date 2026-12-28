@@ -1,8 +1,8 @@
 //! O jogo sem motor: regras, andar, pessoas, falas, telas e som.
 //!
-//! Quase tudo aqui é o código de `rust/src`, compilado sem cópia. Só três partes são outras: `gfx/rl.rs` e
-//! `high.rs`, que anotam em vez de chamar a raylib e o OpenGL; e `game/window.rs`, com `gfx/screens.rs`, que
-//! deixa a janela para quem usa este pacote.
+//! Quase tudo aqui é o código de `rust/src`, ligado por `#[path]`, sem cópia. Três partes são daqui:
+//! `gfx/rl.rs` e `high.rs`, que anotam o que as telas e as texturas mandam desenhar; e `game/window.rs`, com
+//! `gfx/screens.rs`, que deixa a janela para quem usa este pacote.
 
 #[path = "../../../rust/src/audio/mod.rs"]
 pub mod audio;
@@ -25,7 +25,7 @@ pub mod vitrine;
 #[path = "../../../rust/src/world/mod.rs"]
 pub mod world;
 
-/// O mesmo de `rust/src/main.rs`: cada módulo enxerga os outros.
+/// Cada módulo enxerga os outros.
 pub mod prelude {
     pub use crate::audio::*;
     pub use crate::game::*;
@@ -40,11 +40,10 @@ pub mod prelude {
     pub use std::ops::{Add, Mul, Sub};
 }
 
-/// A versão no canto do título é a deste pacote: a do jogo em `../rust` tem de ser a mesma.
+/// A versão no canto do título é a deste pacote: a do jogo, em `bevy/Cargo.toml`, tem de ser a mesma.
 #[cfg(test)]
 #[test]
 fn the_version_is_the_one_of_the_game() {
     let version = format!("\nversion = \"{}\"\n", env!("CARGO_PKG_VERSION"));
-    assert!(include_str!("../../../rust/Cargo.toml").contains(&version), "{version}");
     assert!(include_str!("../../Cargo.toml").contains(&version), "{version}");
 }

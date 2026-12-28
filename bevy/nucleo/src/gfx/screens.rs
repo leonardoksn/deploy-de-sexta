@@ -1,5 +1,4 @@
-//! As telas do jogo por inteiro, na ordem em que se pintam: a parte de `rust/src/game/window.rs` que não
-//! depende da janela.
+//! As telas do jogo por inteiro, na ordem em que se pintam.
 
 use super::rl::{self, RenderTexture};
 use crate::prelude::*;

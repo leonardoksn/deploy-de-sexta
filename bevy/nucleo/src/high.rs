@@ -1,5 +1,5 @@
-//! Os corpos, as texturas e os movimentos dos gráficos no Alto, de `rust/src/high`. Os programas da placa e as
-//! medições de lá não entram: aqui quem desenha é o Bevy.
+//! Os corpos, as texturas e os movimentos dos gráficos no Alto, de `rust/src/high`. Quem desenha
+//! com eles é o Bevy.
 
 #[path = "../../../rust/src/high/bodies.rs"]
 mod bodies;
@@ -19,7 +19,7 @@ pub use bodies::*;
 pub use dynamics::*;
 pub use textures::*;
 
-/// Faz as vezes de `rust/src/high/gl.rs`: guarda as texturas pintadas em vez de mandá-las à placa.
+/// Guarda as texturas pintadas, para quem desenha mandá-las à placa.
 pub mod gl {
     use std::cell::RefCell;
 

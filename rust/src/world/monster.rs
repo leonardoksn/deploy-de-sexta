@@ -138,7 +138,6 @@ pub fn phone_spot(stance: Stance) -> Vec3 {
 pub struct Body {
     pub mesh: Mesh,
     /// Where the light of the phone comes from.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub phone: Vec3,
     /// Where each bullet bleeds, with its Z out of the chest.
     pub wounds: [Transform; 6],

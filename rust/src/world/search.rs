@@ -59,7 +59,6 @@ impl Region {
     }
 
     /// Se o ponto cai dentro da marca.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn holds(&self, at: Vec3) -> bool {
         if self.round { flat_distance(self.center, at) <= MARK_RADIUS } else { self.area.holds(at) }
     }

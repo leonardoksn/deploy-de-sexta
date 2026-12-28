@@ -148,19 +148,6 @@ impl Interface {
         Some(Fine { scale, letters })
     }
 
-    /// Draws a block straight on the window, in the place where the menus go.
-    pub fn on_window(&self, frame: Frame, draw: impl FnOnce()) {
-        let ((right, down), scale) = (frame.middle(), frame.scale);
-        let (left, top) = (frame.left + right * scale, frame.top + down * scale);
-        rl::flush();
-        rl::enter_place();
-        rl::move_drawing(left, top, 0.0);
-        rl::scale_drawing(scale, scale, 1.0);
-        draw();
-        rl::flush();
-        rl::leave_place()
-    }
-
     pub fn fill(&self, x: f32, y: f32, width: f32, height: f32, color: Color) {
         let place = match &self.fine {
             Some(fine) => snapped(Rect { x, y, width, height }, fine.scale as f32),

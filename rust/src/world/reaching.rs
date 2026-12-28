@@ -14,7 +14,6 @@ pub enum Fetch {
     /// Abrir ou fechar pela maçaneta.
     Door(usize),
     /// Abrir algo num ponto qualquer, à frente: a porta de um armário, uma gaveta.
-    #[allow(dead_code)]
     Open,
 }
 
@@ -88,7 +87,6 @@ impl Fetching {
     }
 
     /// Se o corpo abaixa para alcançar.
-    #[allow(dead_code)]
     pub fn stoops(&self) -> bool {
         matches!(self.reach, Fetch::Take(_) | Fetch::Open) && self.at.y < REACH_LOW && self.seconds < self.grab + 0.1
     }
@@ -120,7 +118,6 @@ impl Office {
     }
 
     /// Onde a mão tem de estar agora.
-    #[allow(dead_code)]
     pub fn reach_point(&self) -> Option<Vec3> {
         let now = self.reaching?;
         Some(match now.reach {
@@ -178,7 +175,6 @@ impl Office {
 
     /// A mão vai a um ponto à frente e volta, sem pegar nada: para o que abre (armário, gaveta) ligar o gesto.
     /// `grab` é o segundo em que ela chega; `hold`, quanto fica lá.
-    #[allow(dead_code)]
     pub fn reach_for(&mut self, at: Vec3, grab: f32, hold: f32) {
         self.pulling = None;
         self.reaching = Some(Fetching {

@@ -1,6 +1,6 @@
 //! Tudo o que aparece no andar além das peças fixas, em uma lista: qual modelo, onde e com que brilho.
 //!
-//! É a parte de `rust/src/gfx/renderer.rs` que não depende de placa de vídeo. Quem desenha compara a lista
+//! Nada aqui depende de placa de vídeo. Quem desenha compara a lista
 //! com a do quadro anterior; nenhuma regra do jogo passa por aqui.
 
 use crate::prelude::*;

@@ -33,13 +33,6 @@ impl View {
         View { eye, ahead, reach: 60.0, cone: (across.hypot(up).atan() + 0.002).sin_cos() }
     }
 
-    /// What a light sees, given half of its cone in radians.
-    pub fn of_light(eye: Vec3, ahead: Vec3, reach: f32, half: f32) -> View {
-        // Its picture is square, and holds a little more than the cone.
-        let corner = ((half + 0.02).tan() * std::f32::consts::SQRT_2).atan();
-        View { eye, ahead, reach, cone: corner.sin_cos() }
-    }
-
     /// Whether a ball may show in the picture: a cone around the view that holds its corners.
     pub fn holds(&self, center: Vec3, radius: f32) -> bool {
         let to = center.sub(self.eye);

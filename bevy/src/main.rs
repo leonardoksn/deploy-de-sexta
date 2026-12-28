@@ -5,6 +5,7 @@
 //!   deploy-de-sexta-bevy janela <cena> <segundos> joga sozinho em uma janela e diz a velocidade
 //!   deploy-de-sexta-bevy fotos [pasta] [nomes]    uma foto de cada situação, sem janela
 //!   deploy-de-sexta-bevy medir <cena> <segundos>  uma cena sem janela, na velocidade que der
+//!   deploy-de-sexta-bevy planta [arquivo]         o andar construído, visto de cima, para comparar com o aprovado
 //!   deploy-de-sexta-bevy percurso                 uma volta pelo andar, passo a passo
 //!
 //! `DEPLOY_TELA=1920x1080` muda o tamanho das imagens sem janela. As regras são as de `../rust`, sem cópia:
@@ -83,6 +84,12 @@ fn main() -> ExitCode {
             }
             unseen(true, |game| game.shots(&folder, args.get(2..).unwrap_or_default()))
         }
+        // Só precisa do mundo: nem placa de vídeo.
+        "planta" => {
+            let to = if args.len() > 1 { arg(1) } else { "planta.png" };
+            let drawn = jogo::save_blueprint(&Plan::build(interface::game_font()), Path::new(to));
+            if drawn { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+        }
         "medir" => unseen(false, |game| game.measure(arg(1), 1000, arg(2).parse().unwrap_or(20.0))),
         "percurso" => unseen(false, |game| {
             game.bench();
@@ -113,7 +120,7 @@ fn names_file() -> Option<String> {
     }
 }
 
-/// As preferências daqui não se misturam com as da versão oficial.
+/// Na pasta do Bevy, e não na `deploy-de-sexta-rust` das versões antigas: quem já joga não perde nada.
 fn settings_path() -> Option<PathBuf> {
     let official = jogo::settings_path()?;
     Some(official.parent()?.with_file_name("deploy-de-sexta-bevy").join(official.file_name()?))

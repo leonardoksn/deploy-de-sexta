@@ -93,7 +93,6 @@ type Drawn = ((f32, f32), (f32, f32), bool);
 pub struct Printed {
     pub text: String,
     size: f32,
-    #[cfg_attr(not(test), allow(dead_code))]
     pub zone: usize,
     pub place: Area,
     /// De baixo para cima, nas salas estreitas.

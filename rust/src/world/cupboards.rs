@@ -327,7 +327,6 @@ impl Office {
 
     /// O plano próximo do aberto que se olha, por cima do ombro: de onde, e para onde.
     // Só a câmera do Bevy usa.
-    #[allow(dead_code)]
     pub fn cupboard_shot(&self) -> Option<(Vec3, Vec3)> {
         let c = self.cupboards[self.peering?];
         // Uma gaveta se vê de lado e de cima, com o corpo de perfil e a mão à vista; um armário baixo, de frente,

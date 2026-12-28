@@ -19,9 +19,7 @@ pub struct Zone {
     pub layers: u32,
     /// How its solid walls look from inside.
     pub wall: Look,
-    /// Walls all around, and doors to get in.
-    /// Read by the Bevy version, for the transition of the doors.
-    #[allow(dead_code)]
+    /// Walls all around, and doors to get in: the picture is cut at them.
     pub is_room: bool,
 }
 
@@ -106,7 +104,6 @@ pub const Z_PANTRY: usize = 19;
 pub const Z_ROOM_1: usize = 20;
 pub const Z_ROOM_2: usize = 21;
 pub const Z_ROOM_3: usize = 22;
-#[allow(dead_code)]
 pub const Z_ROOM_4: usize = 23;
 /// The big one, with the two long tables.
 pub const Z_ROOM_5: usize = 24;
@@ -250,31 +247,18 @@ pub fn slot_place(s: Slot) -> Transform {
 
 // --- Doors
 // Of `DOORS`.
-#[allow(dead_code)]
 pub const D_LEGAL: usize = 0;
-#[allow(dead_code)]
 pub const D_STORAGE: usize = 1;
-#[allow(dead_code)]
 pub const D_HR: usize = 2;
-#[allow(dead_code)]
 pub const D_BATHROOM: usize = 3;
-#[allow(dead_code)]
 pub const D_SERVERS: usize = 4;
-#[allow(dead_code)]
 pub const D_RECEPTION: usize = 5;
-#[allow(dead_code)]
 pub const D_AUDITORIUM: usize = 6;
-#[allow(dead_code)]
 pub const D_ROOM_1: usize = 7;
-#[allow(dead_code)]
 pub const D_ROOM_2: usize = 8;
-#[allow(dead_code)]
 pub const D_ROOM_3: usize = 9;
-#[allow(dead_code)]
 pub const D_ROOM_4: usize = 10;
-#[allow(dead_code)]
 pub const D_ROOM_5: usize = 11;
-#[allow(dead_code)]
 pub const D_PANTRY: usize = 12;
 
 /// Where it is, whether its wall runs along Z, the side to which it opens and whether it starts open.
@@ -402,7 +386,6 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
 
 /// Whether some side of the place is a wall of glass: from outside one already sees what is in it. The
 /// shut blinds of the RH do not count.
-#[allow(dead_code)] // Read by the Bevy version, for the transition of the doors.
 pub fn has_glass(zone: usize) -> bool {
     let a = ZONES[zone].area;
     WALLS.iter().any(|&(vertical, line, from, to, kind)| {

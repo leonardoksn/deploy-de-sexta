@@ -149,44 +149,6 @@ impl Mul for Transform {
     }
 }
 
-/// Column by column, as OpenGL reads it.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Mat4(pub [[f32; 4]; 4]);
-
-impl Mat4 {
-    /// Depth from -1 to 1.
-    pub fn perspective(fov_y: f32, aspect: f32, near: f32, far: f32) -> Mat4 {
-        let f = 1.0 / (fov_y * 0.5).tan();
-        let depth = 1.0 / (near - far);
-        Mat4([
-            [f / aspect, 0.0, 0.0, 0.0],
-            [0.0, f, 0.0, 0.0],
-            [0.0, 0.0, (near + far) * depth, -1.0],
-            [0.0, 0.0, 2.0 * near * far * depth, 0.0],
-        ])
-    }
-
-    pub fn look_to(eye: Vec3, ahead: Vec3, up: Vec3) -> Mat4 {
-        let f = ahead.normalize_or_zero();
-        let s = f.cross(up).normalize_or_zero();
-        let u = s.cross(f);
-        Mat4([[s.x, u.x, -f.x, 0.0], [s.y, u.y, -f.y, 0.0], [s.z, u.z, -f.z, 0.0], [-s.dot(eye), -u.dot(eye), f.dot(eye), 1.0]])
-    }
-}
-
-impl Mul for Mat4 {
-    type Output = Mat4;
-    fn mul(self, o: Mat4) -> Mat4 {
-        let mut out = [[0.0; 4]; 4];
-        for (column, from) in out.iter_mut().zip(o.0) {
-            for (row, cell) in column.iter_mut().enumerate() {
-                *cell = (0..4).map(|k| self.0[k][row] * from[k]).sum();
-            }
-        }
-        Mat4(out)
-    }
-}
-
 /// For the maps whose keys are numbers of our own: many times faster than the one of the library, which
 /// guards against whoever picks the keys to slow it down.
 #[derive(Clone, Copy, Default)]

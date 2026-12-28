@@ -117,7 +117,6 @@ pub struct PaperMap {
 
 impl PaperMap {
     /// Aberta de todo, nesta página.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub fn held(wing: Wing) -> PaperMap {
         PaperMap { is_open: true, raise: 1.0, wing }
     }

@@ -229,7 +229,6 @@ fn layers_pause_and_the_other_menus() {
     }
 }
 
-/// Só aqui: na raylib isto pede uma placa de vídeo.
 #[test]
 fn coarse_a_figure_is_swapped_for_the_size_it_takes_in_whole_pixels_and_goes_with_its_owner() {
     let owner = Owner::Panel(9);

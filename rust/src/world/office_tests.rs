@@ -18,7 +18,6 @@ pub fn unlock_floor(o: &mut Office) {
 }
 
 /// Walks there, or gives up after two minutes.
-#[allow(dead_code)]
 pub fn walk(o: &mut Office, goal: Vec3, run: bool) -> bool {
     let mut bot = Bot::default();
     for _ in 0..7200 {

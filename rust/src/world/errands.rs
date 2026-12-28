@@ -1,9 +1,6 @@
 //! The things there are to do on the floor, for the players that play by themselves: the robots of
 //! the tests, the screenshots and the measurements.
 
-// The game itself only needs a few of them for the pictures, and some only the Bevy tests use.
-#![allow(dead_code)]
-
 use crate::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Debug)]

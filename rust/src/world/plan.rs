@@ -697,7 +697,6 @@ const PLATE_OUT: f32 = 0.137;
 #[derive(Clone, Copy)]
 pub struct RoomPlate {
     pub zone: usize,
-    #[cfg_attr(not(test), allow(dead_code))]
     pub door: Vec3,
     /// O meio da placa.
     pub at: Vec3,

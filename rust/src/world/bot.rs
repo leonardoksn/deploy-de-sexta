@@ -6,10 +6,8 @@ pub struct Bot {
     pub path: Vec<Vec3>,
     pub goal: Option<Vec3>,
     pub door_rest: f32,
-    #[cfg_attr(not(test), allow(dead_code))]
     /// Standing where the errand is done, and until the key is pressed again.
     pub working: bool,
-    #[cfg_attr(not(test), allow(dead_code))]
     pub press_left: f32,
 }
 

@@ -120,7 +120,6 @@ mod search_tests;
 #[cfg(test)]
 mod through_wall_tests;
 // Fora dos testes, só a versão no Bevy joga com ele.
-#[cfg_attr(not(test), allow(dead_code))]
 mod robot;
 #[cfg(test)]
 mod robot_tests;

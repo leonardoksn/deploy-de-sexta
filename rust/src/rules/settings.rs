@@ -61,7 +61,7 @@ pub struct Settings {
     pub quality: Quality,
     /// The automatic choice already saw that not even the lowest quality keeps up here.
     pub is_high_too_heavy: bool,
-    /// The look of an old console: few lines and few colours. Only the Bevy version draws it.
+    /// The look of an old console: few lines and few colours.
     pub retro: bool,
     /// One touch to get down and another to get up; otherwise the key is held.
     pub crouch_toggle: bool,
