@@ -1357,7 +1357,7 @@ impl Shots<'_> {
     /// Procura o que pisca: a cena parada, quadro depois de quadro, do lugar em que o dono viu e do meio de cada área.
     /// Só quando pedida (`cintila`), com `DEPLOY_QUADROS=1`. Falha se um pedaço da imagem pula mais do que `BLINK` e
     /// volta, e grava os dois quadros em que ele mais mudou.
-    fn flicker(&mut self) {
+    fn shimmer(&mut self) {
         const FRAMES: usize = 24;
         /// Os primeiros ainda trazem a cena anterior.
         const SETTLED: usize = 40;
@@ -2216,7 +2216,7 @@ impl Game {
         shots.locks();
         shots.finishing();
         shots.sweep();
-        shots.flicker();
+        shots.shimmer();
         shots.acts();
         shots.signals();
         shots.cupboards();
