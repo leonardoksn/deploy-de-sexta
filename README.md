@@ -64,31 +64,28 @@ cargo run --release
 
 ## Estrutura
 
-São dois programas com as mesmas regras. O publicado é o do Bevy.
-
 | Pasta | O que tem |
 | --- | --- |
-| [`bevy/`](bevy/README.md) | o jogo publicado: janela, luzes, câmera, personagens e interface no Bevy 0.20.1 |
-| `bevy/nucleo/` | liga os arquivos de `rust/src` ao Bevy, sem copiá-los |
-| [`rust/`](rust/README.md) | as regras, o andar, as falas e o som; também a versão com raylib, que roda sem placa de vídeo |
+| [`bevy/`](bevy/README.md) | o jogo: janela, luzes, câmera, personagens e interface no Bevy 0.20.1 |
+| `bevy/nucleo/` | compila os arquivos de `rust/src` como biblioteca, sem copiá-los |
+| [`rust/`](rust/README.md) | as regras, o andar, as falas, o som e as telas, sem motor; não se compila sozinha |
 | `assets/` | fontes, texturas e sons, embutidos no programa ao compilar |
 | `tools/` | scripts em Python que geram os assets |
 | `docs/` | licença de cada áudio, desenhos e planos das funções |
 | `artifacts/` | relatos e fotos de cada etapa (ignorada pelo git; o que está lá foi incluído à força) |
 
-As versões antigas em Godot e em Blood saíram do repositório; continuam no histórico do git, até o commit `fb0ef4d`.
+As versões antigas saíram do repositório e continuam no histórico do git: Godot e Blood até o commit `fb0ef4d`, e o programa em raylib até o `39fa12e`.
 
 ## Testar
 
 ```sh
-cd bevy && cargo test --release --workspace    # regras e front-end do Bevy
-cd rust && ./test.sh                           # testes rápidos e clippy; pede a raylib (veja rust/README.md)
-cd rust && ./test.sh --tudo                    # também as partidas simuladas
+cd bevy && ./test.sh           # testes rápidos (regras e Bevy) e clippy
+cd bevy && ./test.sh --tudo    # também as partidas simuladas
 ```
 
 ## Publicar
 
-Um push de tag `vX.Y.Z-rust` dispara [`release.yml`](.github/workflows/release.yml), que compila para Windows e Linux e anexa os pacotes à release de mesmo nome, que já tem de existir. A versão é a mesma em `bevy/Cargo.toml` e `rust/Cargo.toml`; um teste confere.
+Um push de tag `vX.Y.Z-rust` dispara [`release.yml`](.github/workflows/release.yml), que compila para Windows e Linux e anexa os pacotes à release de mesmo nome, que já tem de existir. A versão é a mesma em `bevy/Cargo.toml` e `bevy/nucleo/Cargo.toml`; um teste confere.
 
 ## Créditos e licenças
 

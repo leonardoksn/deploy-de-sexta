@@ -1,4 +1,4 @@
-# Compila o jogo (front-end Bevy) para Windows e Linux e anexa à release.
+# Compila o jogo para Windows e Linux e anexa à release.
 name: release
 
 on:

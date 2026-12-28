@@ -4,7 +4,7 @@ Guia para agentes de código neste repositório. Responda e documente em **portu
 
 ## O projeto
 
-Deploy de Sexta: jogo de terror 3D em **Rust**. Não há mais Godot nem Blood; não recrie arquivos deles. O que o jogo é está em `README.md`; as regras detalhadas, em `rust/README.md`.
+Deploy de Sexta: jogo de terror 3D em **Rust**. O jogo é um só, no Bevy. Não há mais Godot, Blood nem o programa em raylib; não recrie arquivos deles. O que o jogo é está em `README.md`; as regras detalhadas, em `rust/README.md`.
 
 ## Arquitetura
 
@@ -12,10 +12,10 @@ Deploy de Sexta: jogo de terror 3D em **Rust**. Não há mais Godot nem Blood; n
 rust/src (regras, andar, falas, som)  ←  bevy/nucleo (sem Bevy)  ←  bevy/src (Bevy)
 ```
 
-- **`bevy/` é o jogo publicado** (Bevy 0.20.1, versão exata). O ECS só existe em `bevy/src`, e nenhum plugin decide regra.
-- **`rust/` é a fonte das regras** e também um programa próprio, com raylib e sem crates. Não é código morto: `bevy/nucleo` compila `rust/src` por `#[path]`, sem cópia. Mudar uma regra lá muda os dois jogos.
-- Um módulo novo em `rust/src/gfx`, `game` ou `high` precisa ser ligado em `bevy/nucleo/src` se o Bevy for usá-lo. `rules`, `world` e `audio` entram inteiros.
-- `bevy/nucleo/src/gfx/rl.rs` faz o papel da raylib: anota o que a interface mandou desenhar.
+- **`bevy/` é o jogo** (Bevy 0.20.1, versão exata). O ECS só existe em `bevy/src`, e nenhum plugin decide regra.
+- **`rust/src` é a fonte das regras e das telas**, em Rust puro. Não tem `Cargo.toml` e não é código morto: `bevy/nucleo` compila esses arquivos por `#[path]`, sem cópia.
+- Um módulo novo em `rust/src/gfx`, `game` ou `high` precisa ser ligado em `bevy/nucleo/src`: sem isso não compila nem roda os testes dele. `rules`, `world` e `audio` entram inteiros.
+- `bevy/nucleo/src/gfx/rl.rs` é onde as telas desenham: anota o que elas mandam, e `bevy/src/interface.rs` leva à placa.
 
 | Onde | O quê |
 | --- | --- |
@@ -31,13 +31,9 @@ rust/src (regras, andar, falas, som)  ←  bevy/nucleo (sem Bevy)  ←  bevy/src
 ```sh
 cd bevy
 cargo run --release
-cargo test --release --workspace
-cargo clippy --release --workspace --all-targets -- -D warnings
-cargo fmt -p deploy-de-sexta-bevy      # sempre com -p: sem ele, reformata rust/
-
-cd rust                                # pede a raylib em ~/.local/raylib/link (veja rust/README.md)
-./test.sh                              # testes rápidos e clippy
+./test.sh                              # testes rápidos (regras e Bevy) e clippy
 ./test.sh --tudo                       # também as partidas simuladas; uma vez por lote, antes da main
+cargo fmt -p deploy-de-sexta-bevy      # sempre com -p: sem ele, reformata rust/
 ```
 
 Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-sexta-bevy fotos <pasta> [nomes]`. Olhe as imagens antes de dizer que ficou certo.
@@ -45,7 +41,7 @@ Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-
 ## Regras que os testes cobram
 
 - Nenhum nome próprio escrito no código: use os de `names.cfg`.
-- A versão é igual em `bevy/Cargo.toml` e `rust/Cargo.toml`.
+- A versão é igual em `bevy/Cargo.toml` e `bevy/nucleo/Cargo.toml`.
 - Um campo novo no estado da partida é classificado em `rust/src/world/snapshot_tests.rs` (salvo ou não).
 
 ## Cuidados
@@ -54,7 +50,7 @@ Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-
 - `artifacts/` está no `.gitignore`; relatos e fotos que devem ficar entram com `git add -f`.
 - `assets/`, `rust/sounds/` e `bevy/modelos/` são lidos ao compilar ou ao abrir. Antes de apagar um arquivo, procure o nome dele em `rust/src` e `bevy`.
 - Asset externo novo só vale CC0 ou CC BY, registrado em `CREDITS.md` (e em `docs/audios.md`, se for som).
-- Mudou tecla ou regra: atualize `rust/README.md`, `rust/LEIA-ME.txt` e, se couber, `README.md`.
+- Mudou tecla ou regra: atualize `rust/README.md` e, se couber, `README.md`.
 
 ## Git e publicação
 

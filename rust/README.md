@@ -1,50 +1,19 @@
-# Deploy de Sexta em Rust
+# As regras de Deploy de Sexta
 
-As regras do jogo, o andar, as falas e o som, usados também pela versão publicada, a do [Bevy](../bevy/README.md). Aqui há ainda um programa próprio, com a raylib para janela, vídeo, teclado, mouse e placa de som: gráficos no estilo do PlayStation 2, 30 quadros por segundo por padrão, um arquivo só, sem pasta de assets, e que roda sem placa de vídeo.
+As regras do jogo, o andar, as falas, o som e as telas. É Rust puro: nada aqui conhece motor, janela ou placa de vídeo. Esta pasta não se compila sozinha: `bevy/nucleo` liga estes arquivos por `#[path]`, sem cópia, e quem desenha é o [Bevy](../bevy/README.md), onde estão também a instalação, as fotos e as medições.
 
-## Versões
+## Testar e medir
 
-| O quê | Versão | Onde está fixada |
-| --- | --- | --- |
-| Rust | 1.101.0 | `rust-toolchain.toml` |
-| Crates | nenhuma | `Cargo.toml` e `Cargo.lock` |
-| raylib | 6.2, estática, Linux amd64 | SHA-256 `586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d` |
-
-## Instalar
-
-Testado só em Ubuntu 24.04 x86_64. Tudo fica em `~/.rustup`, `~/.cargo` e `~/.local`.
+Dentro de `bevy/`:
 
 ```sh
-# Rust: baixe o instalador, leia e só então execute.
-curl -fLo rustup-init.sh https://sh.rustup.rs
-less rustup-init.sh
-sh rustup-init.sh -y --profile minimal --default-toolchain 1.101.0 -c clippy -c rustfmt --no-modify-path
-
-# raylib estática.
-mkdir -p ~/.local/raylib/link && cd ~/.local/raylib
-curl -fLO https://github.com/raysan5/raylib/releases/download/6.2/raylib-6.2_linux_amd64.tar.gz
-echo "586bbc32f3596d439382b1c5dbc6c1c573eb7e1d00fe92be7d4deb116883720d  raylib-6.2_linux_amd64.tar.gz" | sha256sum -c
-tar xzf raylib-6.2_linux_amd64.tar.gz
-ln -s ../raylib-6.2_linux_amd64/lib/libraylib.a link/libraylib.a
-# Dispensa o pacote libx11-dev: só falta o nome sem versão.
-ln -s /usr/lib/x86_64-linux-gnu/libX11.so.6 link/libX11.so
-```
-
-O Rust chama o `cc` do sistema para ligar o programa (pacote `gcc` ou `clang`). `RAYLIB_LINK` troca a pasta dos dois links.
-
-## Compilar, testar e rodar
-
-Dentro de `rust/`:
-
-```sh
-. ./env.sh
-cargo run --release   # joga
 ./test.sh             # testes rápidos e o clippy; sai com 0 se passarem
-./test.sh --tudo      # também os lentos (partidas simuladas); rode antes de commitar
-cargo test --locked escape_ -- --include-ignored --nocapture   # mede quantas fugas dão certo, antes e depois do novo equilíbrio
+./test.sh --tudo      # também os lentos (partidas simuladas); uma vez por lote, antes da main
+cargo test --release -p nucleo escape_ -- --include-ignored --nocapture   # mede quantas fugas dão certo, antes e depois do novo equilíbrio
+target/release/deploy-de-sexta-bevy planta planta.png   # desenha o andar construído, visto de cima
 ```
 
-As opções ficam em `~/.config/deploy-de-sexta-rust/settings.cfg` (ou em `$XDG_CONFIG_HOME`, se for um caminho completo).
+As regras e a planta não pedem placa de vídeo.
 
 ## Gráficos
 
@@ -52,12 +21,12 @@ Em **Opções**, no título ou na pausa, a troca vale na hora, sem fechar o jogo
 
 | Opção | Como é |
 | --- | --- |
-| Gráficos: automático (o padrão) | Alto quando há placa de vídeo, Leve quando o desenho é feito pelo processador. Se os quadros não se sustentarem, baixa a qualidade um degrau por vez; abaixo de 22 por segundo já na qualidade baixa, passa ao Leve. Um aviso conta o que mudou |
-| Gráficos: Alto | sempre o visual novo: texturas de 512 pixels com relevo, móveis com mais polígonos, sombras suaves, reflexo no piso, poeira na luz e letras nítidas |
-| Gráficos: Leve | sempre o visual antigo, de pixels grandes: 320x240 em 4:3, e mais pixels dos lados nas telas largas |
-| Qualidade do Alto | baixa (640x480), média (960x720, o padrão) ou alta (1280x960), em 4:3; em 16:9, a média é 1280x720. Os textos ficam nítidos em todas |
+| Gráficos: automático (o padrão) | começa no Alto. Se os quadros não se sustentarem, baixa a qualidade um degrau por vez e, abaixo de 22 por segundo já na qualidade baixa, passa ao Leve. Um aviso conta o que mudou |
+| Gráficos: Alto | sempre o Alto, na qualidade escolhida |
+| Gráficos: Leve | sem oclusão, reflexos, sombra de contato nem fachos no ar, e com menos lâmpadas fazendo sombra |
+| Qualidade do Alto | baixa, média (o padrão) ou alta: mais lâmpadas com sombra e fachos; reflexos e sombra de contato só da média para cima |
 
-O Alto mostra uma barra enquanto se prepara. Numa RX 6700 XT, a qualidade média passou de 1700 quadros por segundo sem limite, medida antes de a imagem preencher a tela inteira.
+As regras da escolha ficam em `src/rules/settings.rs` e `src/rules/pace.rs`; o que cada uma liga, em `bevy/src/camera.rs`.
 
 ## Tela
 
@@ -71,65 +40,6 @@ Quem já jogava volta a abrir na tela inteira uma vez, mesmo com uma opção ant
 
 Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao` e `jogador` são os dois personagens; a chave antiga `gerente` ainda vale). Para trocar sem compilar, copie esse arquivo como `nomes.cfg` para a pasta do programa e mude só as linhas que quiser. Os nomes mudam também nas falas. O arquivo pode estar em UTF-8, com ou sem BOM, ou em ANSI (Windows-1252).
 
-## Pacote para Linux
-
-```sh
-./package.sh        # gera build/deploy-de-sexta-rust-linux.tar.gz
-./test_package.sh   # extrai em outra pasta e joga no xvfb, com teclas e som falsos
-```
-
-O teste também abre a tela cheia em cinco proporções, muda o tamanho da janela, confere que a imagem enche tudo sem esticar e que o mouse acerta os menus, dá toques de tecla e de mouse de 5 ms, compara 1.800 imagens com e sem o descarte do que está atrás das paredes e troca os gráficos com o jogo aberto.
-
-O sistema precisa ter:
-
-| O quê | Quando |
-| --- | --- |
-| x86_64 e glibc 2.34 ou mais nova (Ubuntu 22.04, Debian 12, Fedora 35) | sempre |
-| `libX11.so.6` (que traz libxcb, libXau e libXdmcp) e `libgcc_s.so.1` | ao abrir |
-| `libGL.so.1` com OpenGL 3.3, `libXrandr.so.2`, `libXinerama.so.1`, `libXcursor.so.1`, `libXi.so.6` | carregadas ao criar a janela |
-| `libpulse.so.0` ou `libasound.so.2` | para ter som; sem elas o jogo abre mudo |
-
-A raylib pronta pediria a glibc 2.38 por causa de duas funções; `src/oldlibc.rs` pede as versões antigas delas. `package.sh` falha se outra função nova entrar.
-
-## Windows
-
-`./build_windows.sh` compila `build/deploy-de-sexta.exe` a partir do Linux. Pede, além do que está acima:
-
-```sh
-. ./env.sh
-rustup target add x86_64-pc-windows-gnu
-# O mingw-w64 do Ubuntu, sem sudo: baixa os pacotes e abre numa pasta.
-mkdir -p ~/.local/mingw /tmp/mingw && cd /tmp/mingw
-apt-get download gcc-mingw-w64-x86-64-win32 gcc-mingw-w64-x86-64-win32-runtime binutils-mingw-w64-x86-64 mingw-w64-x86-64-dev
-for pacote in *.deb; do dpkg -x "$pacote" ~/.local/mingw; done
-# raylib para mingw.
-cd ~/.local/raylib
-curl -fLO https://github.com/raysan5/raylib/releases/download/6.2/raylib-6.2_win64_mingw-w64.zip
-echo "48ba378d100fe7e13fc2c35d708764b855b815596f3b0a31746e37259283961f  raylib-6.2_win64_mingw-w64.zip" | sha256sum -c
-unzip raylib-6.2_win64_mingw-w64.zip
-mkdir -p link-windows && ln -s ../raylib-6.2_win64_mingw-w64/lib/libraylib.a link-windows/libraylib.a
-```
-
-As opções ficam em `%APPDATA%\deploy-de-sexta-rust\settings.cfg`.
-
-O `.exe` abre sempre no mesmo endereço de memória, sem ASLR. O `ld` do mingw marca as variáveis de cada thread como endereços a corrigir, e o Windows as estragava ao mudar o programa de lugar: ele fechava antes de abrir a janela, com o erro `0xc0000005`. O `build.rs` desliga isso, e o `build_windows.sh` falha se as marcas voltarem.
-
-## Fotos e medições
-
-Sem monitor, com `xvfb` e Mesa:
-
-```sh
-mkdir -p build/shots
-export LIBGL_ALWAYS_SOFTWARE=1
-xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta shots build/shots
-xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta bench
-xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure vilao 30 20
-```
-
-`shots` salva uma imagem de cada situação, ou só das que tiverem no nome um dos pedaços dados depois da pasta. `plan planta.png` desenha o andar construído, visto de cima. `bench` percorre as mesas, as salas do norte e o incêndio o mais rápido que der. `measure` joga sozinho uma cena (`titulo`, `pausa`, `parado`, `celular`, `mochila`, `vilao`, `confronto` ou `fogo`) no ritmo do jogo de verdade, com o limite de quadros e os segundos pedidos.
-
-`--graficos <leve|baixa|media|alta>`, antes de qualquer um desses comandos ou sozinho, escolhe os gráficos. `--janela <largura>x<altura>`, também antes, abre uma janela desse tamanho em vez da tela inteira; vale para as fotos e medições. Sem placa de vídeo, o padrão é o Leve. `amostra <fotos|video|medir|andar|abrir|trocar|paredes>` desenha sempre os mesmos lugares, para comparar: `fotos <pasta>`, `video <arquivo>` (quadros crus, para `ffmpeg -f rawvideo -pix_fmt rgba -s 960x720 -r 30 -i <arquivo> video.mp4`), `medir <cena> <quadros> <segundos>`; `abrir` e `trocar` mostram o tempo e a memória; `paredes [pasta]` compara cada lugar do andar com e sem o descarte do que não se vê.
-
 ## Controles
 
 | Tecla | Ação |
@@ -137,7 +47,7 @@ xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure vil
 | WASD e mouse | andar e olhar |
 | Shift, dos dois lados | correr |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
-| G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa (só no Bevy) | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
+| G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: borrifar o extintor (segurando), beber o café, arremessar a caneca ou o grampeador |
@@ -182,7 +92,7 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 3. Pegar o crachá no bolso dele. O escritório começa a pegar fogo.
 4. Correr até a escada, ao lado da Recepção, e usar o crachá. É o único final.
 
-O fogo avança trecho por trecho e fecha um caminho, mas sempre deixa outro que dá tempo de percorrer. Nenhum número conta o tempo: o alarme bate cada vez mais depressa até ele chegar à saída, e nos últimos 10 s sobe de tom e a tela pisca com ele. O calor se vê no vermelho da imagem e se ouve na tosse. Ficar nele por 1,5 s é o fim: volta-se ao último salvamento da partida; sem nenhum, ao último ponto de controle ou, antes dele, ao começo. No trecho que fecha o caminho, passar de 1,2 m para dentro mata em 0,25 s: não dá para atravessar correndo. O elevador não funciona. Os números ficam em `FireTuning` (`src/rules/tuning.rs`), e `cargo test --locked fire_ -- --include-ignored --nocapture` mostra quanto tempo sobra.
+O fogo avança trecho por trecho e fecha um caminho, mas sempre deixa outro que dá tempo de percorrer. Nenhum número conta o tempo: o alarme bate cada vez mais depressa até ele chegar à saída, e nos últimos 10 s sobe de tom e a tela pisca com ele. O calor se vê no vermelho da imagem e se ouve na tosse. Ficar nele por 1,5 s é o fim: volta-se ao último salvamento da partida; sem nenhum, ao último ponto de controle ou, antes dele, ao começo. No trecho que fecha o caminho, passar de 1,2 m para dentro mata em 0,25 s: não dá para atravessar correndo. O elevador não funciona. Os números ficam em `FireTuning` (`src/rules/tuning.rs`), e `cargo test --release -p nucleo fire_ -- --include-ignored --nocapture` mostra quanto tempo sobra.
 
 ## Alas e trancas
 
@@ -203,7 +113,7 @@ Com ele a menos de 15 m, o celular chia, no bolso ou na mão, através das pared
 
 ## A vida
 
-O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respira pesado e, no Bevy, a imagem perde parte da cor. Ela não volta sozinha.
+O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respira pesado e a imagem perde parte da cor. Ela não volta sozinha.
 
 | O quê | Como é |
 | --- | --- |
@@ -264,7 +174,7 @@ Sem a lanterna só aparecem telas, placas, o celular e poucas lâmpadas. Portas,
 | Recarga | 7 caixas de munição pelo andar, que não brilham: a tela diz a distância da mais próxima quando a arma está vazia. Basta passar por cima. Voltam depois de 15 s |
 | Ser pego | vale a vida, como no resto da noite: o primeiro agarrão tira metade |
 
-O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTuning` (`src/rules/tuning.rs`). `cargo test --locked showdown_ -- --include-ignored --nocapture` mostra quantas lutas os robôs vencem.
+O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo showdown_ -- --include-ignored --nocapture` mostra quantas lutas os robôs vencem.
 
 ## Onde está cada coisa
 
@@ -273,23 +183,19 @@ O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTun
 | `src/rules/` | regras puras: sentidos, bateria, patrulha, diretor de tensão, missões, a cabeça do vilão e o que ele aprende |
 | `src/world/` | o andar, os móveis e os personagens gerados por código, a sombra calculada ao abrir, colisão, navegação, jogador, vilão, robôs que jogam e a simulação sem janela |
 | `src/audio/` | leitura das gravações e o misturador: eco, distância, paredes e lados |
-| `src/gfx/` | ligação com a raylib, shaders, texturas pintadas por código, renderizador, fonte e interface |
-| `src/high/` | os gráficos do Alto: qualidades, shaders, texturas, corpos e detalhes dos móveis |
-| `src/game/` | menus e fluxo, opções em arquivo, a janela, as fotos e as medições |
+| `src/gfx/` | as telas (celular, papéis, planta, painéis, mochila, exame), a fonte e as texturas pintadas por código |
+| `src/high/` | texturas finas, corpos e detalhes dos móveis |
+| `src/game/` | menus e fluxo, opções e salvamento em arquivo, as cenas das fotos e das medições |
 
 ## Como gasta pouco
 
-- **Quadros:** 30 por segundo, ou 60 nas opções. Entre um e outro o programa dorme, e cada imagem espera o monitor (vsync) para não rasgar. A simulação dá sempre 60 passos por segundo, para o jogo ser o mesmo nos dois.
-- **Menus e pausa:** a cena só é desenhada de novo quando algo muda na tela.
-- **Desenho:** o andar é um conjunto de malhas prontas. Vai para a placa só o que está à vista, antes da neblina e fora do outro lado de uma parede comprida ou de uma porta fechada, do mais perto para o mais longe; a sombra da lanterna só considera o que ela alcança. No Leve, a imagem pequena é copiada direto para a janela.
-- **Visual:** cada móvel é feito uma vez por tipo, em três níveis de detalhe (quatro no Alto), e desenhado onde aparecer; de longe vai o mais simples. As texturas são pintadas por código: no Leve, de 128x128 numa folha só; no Alto, de 512x512, enviadas para a placa uma a uma para não ocupar a memória. A sombra entre as peças é calculada ao abrir, por tipo de móvel e por postura do vilão, com os processadores que houver: abrir leva cerca de meio segundo a mais que antes, sem placa de vídeo.
+- **Simulação:** dá sempre 60 passos por segundo, para o jogo ser o mesmo a 30 ou a 60 quadros.
 - **Vilão:** o que há na frente dos olhos dele é conferido 15 vezes por segundo; distância, ângulo, luz e captura contam em todos os passos. Na perseguição, a rota é refeita 4 vezes por segundo.
 - **Sons:** as gravações são lidas de dentro do próprio programa enquanto tocam. Eco e abafamento são calculados na hora, só para o que está soando.
-- **Memória:** as malhas saem da memória comum depois de irem para a placa, e as listas de cada quadro são reaproveitadas.
+- **Móveis:** cada um é feito uma vez por tipo e desenhado onde aparecer. As texturas são pintadas por código, e a sombra entre as peças é calculada ao abrir, com os processadores que houver.
 
 ## Números do vilão e da luz
 
 - **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
 - **Lanterna:** com ela, o vilão vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
 - **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.
-- **Sombras:** no Leve, só a lanterna faz sombra; no Alto, também a lâmpada mais próxima.

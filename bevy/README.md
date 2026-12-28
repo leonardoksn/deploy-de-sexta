@@ -1,12 +1,12 @@
 # Deploy de Sexta no Bevy
 
-O jogo inteiro desenhado pelo Bevy 0.20.1. É a versão publicada nas releases. As regras vêm de [`../rust`](../rust/README.md), que também tem uma versão com a raylib. O relato da migração está em [`artifacts/bevy/migracao.md`](../artifacts/bevy/migracao.md); a arquitetura, em [`PLANO.md`](PLANO.md).
+O jogo, desenhado pelo Bevy 0.20.1. As regras vêm de [`../rust`](../rust/README.md). O relato da migração está em [`artifacts/bevy/migracao.md`](../artifacts/bevy/migracao.md); a arquitetura, em [`PLANO.md`](PLANO.md).
 
-As regras, o andar, as falas, o som e as telas são os de `../rust/src`, compilados aqui sem cópia. Um conserto feito lá vale nos dois.
+As regras, o andar, as falas, o som e as telas são os de `../rust/src`, compilados aqui sem cópia.
 
 | Pasta | O que tem |
 | --- | --- |
-| `nucleo/` | o jogo sem motor: liga os arquivos de `../rust/src` e troca a raylib por anotações |
+| `nucleo/` | o jogo sem motor: compila os arquivos de `../rust/src` e anota o que as telas mandam desenhar |
 | `src/` | o que é do Bevy: janela, luzes, câmera, personagens, física, interface e som |
 
 ## Como rodar
@@ -21,17 +21,18 @@ target/release/deploy-de-sexta-bevy janela vilao 20      # joga sozinho em uma j
 target/release/deploy-de-sexta-bevy fotos <pasta> [nomes] # uma foto de cada situação, sem janela
 target/release/deploy-de-sexta-bevy medir vilao 20       # sem janela, na velocidade que der
 target/release/deploy-de-sexta-bevy percurso              # uma volta pelo andar
+target/release/deploy-de-sexta-bevy planta [arquivo]      # o andar visto de cima; não pede placa de vídeo
 ```
 
 As cenas são `titulo`, `pausa`, `parado`, `celular`, `mochila`, `vilao`, `confronto` e `fogo`.
 
-As opções ficam em uma pasta própria, `deploy-de-sexta-bevy`, ao lado da pasta da versão com a raylib.
+As opções e a partida salva ficam em `~/.config/deploy-de-sexta-bevy/` (ou em `$XDG_CONFIG_HOME`; no Windows, em `%APPDATA%`). A pasta `deploy-de-sexta-rust`, das versões antigas, não é lida.
 
 ## Conferir
 
 ```sh
-cargo test --release --workspace
-cargo clippy --release --workspace --all-targets -- -D warnings
+./test.sh           # testes rápidos (regras e Bevy) e clippy
+./test.sh --tudo    # também as partidas simuladas
 cargo fmt -p deploy-de-sexta-bevy
 ```
 
@@ -39,7 +40,7 @@ cargo fmt -p deploy-de-sexta-bevy
 
 ## Teclas
 
-As da [versão com a raylib](../rust/README.md#controles), e o jogo inteiro se joga sem mouse em terceira pessoa:
+Estão em [`../rust/README.md`](../rust/README.md#controles). O jogo inteiro se joga sem mouse em terceira pessoa:
 `G` segurado mira e o espaço usa o que está na mão, ou atira. Mirando, a arma trava no vilão se o vê; sem
 alvo, `A` e `D` viram o corpo. Os botões direito e esquerdo do mouse continuam valendo para mirar e atirar.
 
