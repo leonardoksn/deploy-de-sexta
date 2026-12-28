@@ -16,4 +16,9 @@ fn main() {
     for library in system {
         println!("cargo:rustc-link-lib=dylib={library}");
     }
+    // The ld of mingw marks the thread-local variables as addresses to correct, and Windows spoils them when
+    // it moves the program: it crashed before `main`. So the program always stays at the same address.
+    if is_windows && std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|env| env == "gnu") {
+        println!("cargo:rustc-link-arg=-Wl,--disable-dynamicbase,--disable-reloc-section");
+    }
 }

@@ -93,7 +93,7 @@ A raylib pronta pediria a glibc 2.38 por causa de duas funções; `src/oldlibc.r
 
 ## Windows
 
-`./build_windows.sh` compila `build/deploy-de-sexta.exe` a partir do Linux. **Ele nunca foi aberto num Windows.** Pede, além do que está acima:
+`./build_windows.sh` compila `build/deploy-de-sexta.exe` a partir do Linux. Pede, além do que está acima:
 
 ```sh
 . ./env.sh
@@ -111,6 +111,8 @@ mkdir -p link-windows && ln -s ../raylib-6.2_win64_mingw-w64/lib/libraylib.a lin
 ```
 
 As opções ficam em `%APPDATA%\deploy-de-sexta-rust\settings.cfg`.
+
+O `.exe` abre sempre no mesmo endereço de memória, sem ASLR. O `ld` do mingw marca as variáveis de cada thread como endereços a corrigir, e o Windows as estragava ao mudar o programa de lugar: ele fechava antes de abrir a janela, com o erro `0xc0000005`. O `build.rs` desliga isso, e o `build_windows.sh` falha se as marcas voltarem.
 
 ## Fotos e medições
 
