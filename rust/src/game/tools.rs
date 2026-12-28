@@ -1048,7 +1048,8 @@ impl Shots<'_> {
         let from = (160.0, 90.0);
         self.office().touch_pack(PackTouch { at: from, moved: true, click: true, held: true, ..PackTouch::default() });
         self.wait(1);
-        self.office().touch_pack(PackTouch { at: (from.0 + 32.0, from.1 - 10.0), moved: true, held: true, ..PackTouch::default() });
+        let dragged = (96.0, -30.0);
+        self.office().touch_pack(PackTouch { at: (from.0 + 32.0, from.1 - 10.0), moved: true, held: true, dragged, ..PackTouch::default() });
         shot(self, "30-recibo-arrastado");
         self.office().examine(Kept::Paper(Clue::Card), false);
         if let Some(exam) = &mut self.office().pack.exam {
@@ -1072,6 +1073,97 @@ impl Shots<'_> {
             both_sides(self, Kept::Paper(clue), &name, &mut shot)
         }
         self.office().pack = Pack::default()
+    }
+
+    /// O celular com quem joga escondido num armário, agachado e andando: o mouse sobre o botão do canto.
+    fn phone_away(&mut self) {
+        let held = Handset { page: PhonePage::Objectives, ..Handset::held(1.0) };
+        self.pose(v3(-27.1, 0.0, -25.9), v3(-27.1, 1.5, -20.0), false);
+        self.office().without_villain();
+        let here = self.office().player.at;
+        let near = |a: &Hideout, b: &Hideout| a.place.entrance.distance(here).total_cmp(&b.place.entrance.distance(here));
+        let i = self.office().hideouts.iter().enumerate().min_by(|a, b| near(a.1, b.1)).map_or(0, |(i, _)| i);
+        self.office().enter_hiding(i);
+        self.wait(30);
+        self.session().hud = Hud::default();
+        self.office().player.handset = held;
+        self.point_at_phone(PHONE_DOWN);
+        self.save("c-escondido-seta");
+        self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), false);
+        self.office().without_villain();
+        self.office().player.crouching = true;
+        self.wait(30);
+        self.session().hud = Hud::default();
+        self.office().player.handset = held;
+        self.point_at_phone(PHONE_DOWN);
+        self.save("c-agachado-seta");
+        self.office().player.handset = Handset::default()
+    }
+
+    /// Um quadro por foto (`DEPLOY_QUADROS=1`), para contar os que saem sem a figura: o item girando e de perto, o
+    /// cursor andando no inventário e no celular. Só quando pedida pelo nome.
+    fn flicker(&mut self) {
+        if !self.wanted.iter().any(|part| part.contains("pisca")) {
+            return;
+        }
+        self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
+        self.office().without_villain();
+        self.wait(20);
+        self.office().stow(Carried { thing: Thing::Extinguisher, charge: 0.7 });
+        self.office().pockets.take(Find::StorageKey);
+        for clue in [Clue::Email, Clue::Card, Clue::Receipt] {
+            self.office().read_clue(clue);
+            self.office().close_panel()
+        }
+        self.session().hud = Hud::default();
+        self.office().tick(TICK, Controls { pack_pressed: true, ..Controls::default() });
+        self.office().examine(Kept::Pocket(Find::StorageKey), false);
+        for _ in 0..4 {
+            self.save("pisca-0-aquece")
+        }
+        // O mouse arrasta o item: oito pontos do bloco por quadro.
+        let drag = |at: (f32, f32), click: bool| {
+            let dragged = if click { (0.0, 0.0) } else { (15.0, 0.0) };
+            PackTouch { at, moved: true, click, held: true, dragged, ..PackTouch::default() }
+        };
+        self.office().touch_pack(drag((60.0, 90.0), true));
+        self.wait(1);
+        for i in 0..40 {
+            self.office().touch_pack(drag((60.0 + 5.0 * (i + 1) as f32, 90.0), false));
+            self.wait(1);
+            self.save(&format!("pisca-1-giro-{i:02}"))
+        }
+        for i in 0..12 {
+            let wheel = if i < 6 { 1 } else { -1 };
+            self.office().touch_pack(PackTouch { at: (160.0, 90.0), wheel, ..PackTouch::default() });
+            self.wait(1);
+            self.save(&format!("pisca-2-zoom-{i:02}"))
+        }
+        // O cursor passando pelas vagas e pelos botões do inventário.
+        self.office().pack.exam = None;
+        self.save("pisca-0-aquece");
+        for i in 0..40 {
+            let at = (10.0 + 7.5 * i as f32, 30.0 + 3.2 * i as f32);
+            self.office().touch_pack(PackTouch { at, moved: true, ..PackTouch::default() });
+            self.wait(1);
+            self.save(&format!("pisca-3-mochila-{i:02}"))
+        }
+        self.office().pack = Pack::default();
+        // E pela tela do celular, de canto a canto, em cada aplicativo.
+        let margin = Frame::of_window().middle();
+        let corner = phone_corner_in_block(margin);
+        for (n, page) in [PhonePage::Home, PhonePage::Objectives, PhonePage::Lamp].into_iter().enumerate() {
+            self.office().player.handset = Handset { page, ..Handset::held(1.0) };
+            self.save("pisca-0-aquece");
+            for i in 0..30 {
+                let part = i as f32 / 29.0;
+                let at = (corner.0 + PHONE_SCREEN.0 * PHONE_ZOOM * part, corner.1 + PHONE_SCREEN.1 * PHONE_ZOOM * (1.0 - part));
+                self.office().touch_phone(PhoneTouch { at, moved: true, click: false, margin });
+                self.wait(1);
+                self.save(&format!("pisca-4-celular-{n}-{i:02}"))
+            }
+        }
+        self.office().player.handset = Handset::default()
     }
 
     /// Achar os papéis: o lampejo de longe, o painel sem a pista, o que se procura no celular e na planta.
@@ -1989,6 +2081,8 @@ impl Game {
         shots.movements();
         shots.puzzles();
         shots.inventory();
+        shots.flicker();
+        shots.phone_away();
         shots.search();
         shots.menus();
         shots.far_away();

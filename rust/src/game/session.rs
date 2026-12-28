@@ -70,6 +70,8 @@ pub struct Input {
     /// The left button: pressed now, and still down.
     pub click: bool,
     pub drag: bool,
+    /// Quanto o mouse andou neste quadro, em pontos da janela, mesmo com o cursor parado na beirada dela.
+    pub pointer_by: (f32, f32),
     /// O que se digita num painel aberto.
     pub digit: Option<u8>,
     pub erase: bool,
@@ -100,6 +102,7 @@ impl Default for Input {
             pointer_moved: false,
             click: false,
             drag: false,
+            pointer_by: (0.0, 0.0),
             digit: None,
             erase: false,
             flip: false,
@@ -440,6 +443,7 @@ impl Session {
                 moved: input.pointer_moved,
                 click: input.click,
                 held: input.drag,
+                dragged: input.pointer_by,
                 flip: input.flip,
                 wheel: input.wheel,
                 spin: input.spin,

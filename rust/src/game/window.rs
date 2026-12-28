@@ -333,6 +333,7 @@ impl Game {
             click,
             // A click that is already over still moves the bar it fell on.
             drag: click || (!self.captured && rl::is_button_down(0)),
+            pointer_by: if self.captured { (0.0, 0.0) } else { moved },
             digit: (0..10).find(|digit| pressed(&[KEY_0 + digit, KEY_PAD_0 + digit])).map(|digit| digit as u8),
             erase: pressed(&[KEY_BACKSPACE, KEY_DELETE]),
             flip: pressed(&[KEY_V]),

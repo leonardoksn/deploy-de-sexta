@@ -13,8 +13,8 @@ pub const TILT_LIMIT: i32 = 65;
 /// Os degraus de aproximar: do mais longe ao mais perto.
 pub const ZOOM_FAR: i32 = -2;
 pub const ZOOM_NEAR: i32 = 5;
-/// Graus por ponto do bloco, ao arrastar.
-const DRAG_TURN: f32 = 1.8;
+/// Graus por ponto da janela que o mouse anda, ao arrastar: o mesmo em qualquer tamanho de janela.
+pub const DRAG_TURN: f32 = 0.6;
 /// Com a tecla no fundo: quanto espera antes de repetir, e de quanto em quanto tempo repete.
 const HOLD_WAIT: f32 = 0.22;
 const HOLD_EVERY: f32 = 0.045;
@@ -111,6 +111,9 @@ pub struct PackTouch {
     pub moved: bool,
     pub click: bool,
     pub held: bool,
+    /// Quanto o mouse andou neste quadro, em pontos da janela, para a direita e para baixo. Não é a diferença de
+    /// `at`: com o cursor parado na beirada da janela, o arrasto continua.
+    pub dragged: (f32, f32),
     /// `V`: vira o item ao contrário.
     pub flip: bool,
     /// A roda do mouse: para a frente aproxima.
@@ -131,10 +134,9 @@ pub struct Exam {
     pub from_floor: bool,
     /// O botão debaixo do cursor.
     pub hover: Option<ExamKey>,
-    /// O que o arrasto ainda não completou de um degrau.
-    carry: (f32, f32),
+    /// Para onde o arrasto aponta, em graus sem degrau: o item mostra o degrau mais perto disto.
+    aim: (f32, f32),
     is_dragging: bool,
-    last: (f32, f32),
     /// Quanto falta para a tecla no fundo repetir.
     hold_left: f32,
 }
@@ -157,9 +159,8 @@ impl Exam {
             zoom,
             from_floor,
             hover: None,
-            carry: (0.0, 0.0),
+            aim: (0.0, 0.0),
             is_dragging: false,
-            last: (0.0, 0.0),
             hold_left: 0.0,
         }
     }
@@ -530,36 +531,38 @@ impl Office {
         } else {
             exam.hold_left = 0.0
         }
-        // O arrasto: o que o ponteiro andou vira degraus inteiros.
+        if touch.flip || pressed == Some(ExamKey::Flip) {
+            exam.flip()
+        }
+        // O arrasto começa em qualquer lugar fora dos botões e dura enquanto o botão do mouse estiver no fundo,
+        // passe o cursor por onde passar. O ângulo acompanha o mouse sem degrau; só o desenho anda de cinco em cinco.
         if touch.click && under.is_none() {
-            (exam.is_dragging, exam.last, exam.carry) = (true, touch.at, (0.0, 0.0))
+            exam.is_dragging = true
         }
         exam.is_dragging &= touch.held;
         if exam.is_dragging {
-            exam.carry.0 += (touch.at.0 - exam.last.0) * DRAG_TURN;
-            exam.carry.1 += (exam.last.1 - touch.at.1) * DRAG_TURN;
-            exam.last = touch.at;
-            let steps = ((exam.carry.0 / TURN_STEP as f32) as i32, (exam.carry.1 / TURN_STEP as f32) as i32);
-            exam.carry.0 -= (steps.0 * TURN_STEP) as f32;
-            exam.carry.1 -= (steps.1 * TURN_STEP) as f32;
-            exam.turn(steps.0, steps.1)
-        }
-        if touch.flip || pressed == Some(ExamKey::Flip) {
-            exam.flip()
+            exam.hover = None;
+            if touch.click || (exam.yaw, exam.pitch) != (before.yaw, before.pitch) {
+                // As teclas e o `V` continuam valendo no meio do arrasto: ele segue de onde elas deixaram.
+                exam.aim = (exam.yaw as f32, exam.pitch as f32)
+            }
+            let limit = TILT_LIMIT as f32;
+            exam.aim.0 = (exam.aim.0 + touch.dragged.0 * DRAG_TURN).rem_euclid(360.0);
+            exam.aim.1 = (exam.aim.1 - touch.dragged.1 * DRAG_TURN).clamp(-limit, limit);
+            let step = |angle: f32| (angle / TURN_STEP as f32).round() as i32 * TURN_STEP;
+            (exam.yaw, exam.pitch) = (step(exam.aim.0).rem_euclid(360), step(exam.aim.1))
         }
         let nearer = i32::from(c.wing_pressed || pressed == Some(ExamKey::Nearer))
             - i32::from(c.here_pressed || pressed == Some(ExamKey::Farther))
             + touch.wheel.signum();
-        let zoomed = nearer != 0 && exam.zoom_by(nearer);
-        if exam.shows_back() != before.shows_back() {
-            self.sting(S_PICKUP, -12.0)
-        } else if zoomed {
-            self.sting(S_FLASHLIGHT, -20.0)
-        }
+        exam.zoom_by(nearer);
+        // Girar, virar e aproximar não fazem barulho. Só a primeira vez que aparece um verso com alguma coisa.
         if exam.shows_back()
             && let Kept::Paper(clue) = exam.item
+            && std::mem::replace(&mut self.pack.unturned[clue as usize], false)
+            && clue_back_from(clue) != usize::MAX
         {
-            self.pack.unturned[clue as usize] = false
+            self.sting(S_PICKUP, -20.0)
         }
         self.pack.exam = Some(exam);
         c.use_pressed || pressed == Some(ExamKey::Leave)

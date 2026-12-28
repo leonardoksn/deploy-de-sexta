@@ -1,7 +1,7 @@
 //! Teclado, mouse e janela, do Bevy para o jogo.
 
 use crate::partida::Match;
-use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll};
+use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, MonitorSelection, PrimaryWindow, WindowMode};
 use nucleo::prelude as jogo;
@@ -60,6 +60,29 @@ pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>, m
     }
 }
 
+/// Pontos de um toque de rolar que valem um dente da roda.
+const NOTCH: f32 = 40.0;
+
+/// Os dentes inteiros que a roda andou: para a frente é positivo. Um toque que rola em pontos junta até dar um
+/// dente, e uma roda que anda menos de um dente por quadro não se perde.
+fn notches(wheel: &AccumulatedMouseScroll, rolled: &mut f32) -> i32 {
+    let by = match wheel.unit {
+        MouseScrollUnit::Line => wheel.delta.y,
+        MouseScrollUnit::Pixel => wheel.delta.y / NOTCH,
+    };
+    if by == 0.0 {
+        return 0;
+    }
+    // Mudou de lado: o que sobrava do outro não vale.
+    if by.signum() != rolled.signum() {
+        *rolled = 0.0
+    }
+    *rolled += by;
+    let whole = rolled.trunc();
+    *rolled -= whole;
+    whole as i32
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn read(
     mut entered: ResMut<Entered>,
@@ -69,6 +92,7 @@ pub fn read(
     wheel: Res<AccumulatedMouseScroll>,
     window: Single<(&Window, &CursorOptions), With<PrimaryWindow>>,
     mut last: Local<Option<Vec2>>,
+    mut rolled: Local<f32>,
 ) {
     use KeyCode::*;
     let (window, cursor) = *window;
@@ -98,11 +122,13 @@ pub fn read(
         pointer_moved,
         click,
         drag: click || (!captured && mouse.pressed(MouseButton::Left)),
+        // O movimento do mouse, e não o do cursor: arrastando um item, ele continua depois da beirada da janela.
+        pointer_by: if captured { (0.0, 0.0) } else { (moved.delta.x, moved.delta.y) },
         digit: (0..10_u8).find(|digit| keys.any_just_pressed(DIGITS[*digit as usize])),
         erase: keys.any_just_pressed([Backspace, Delete, NumpadBackspace]),
         // No exame de um item. A roda só conta com o cursor solto.
         flip: keys.just_pressed(KeyV),
-        wheel: if captured { 0 } else { wheel.delta.y.round() as i32 },
+        wheel: if captured { 0 } else { notches(&wheel, &mut rolled) },
         spin: (held(ArrowRight, KeyD) - held(ArrowLeft, KeyA), held(ArrowUp, KeyW) - held(ArrowDown, KeyS)),
         side: i32::from(keys.just_pressed(ArrowRight)) - i32::from(keys.just_pressed(ArrowLeft)),
         margin: frame.middle(),

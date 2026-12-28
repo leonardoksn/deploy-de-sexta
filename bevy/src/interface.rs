@@ -3,7 +3,7 @@
 //! O núcleo anota o que desenhar em pixels de uma tela de uns 240 de altura (`nucleo::gfx::screens`); aqui as
 //! anotações viram malhas, uma para cada trecho seguido com a mesma figura, vistas por uma segunda câmera.
 
-use crate::camera::{Eyes, Onto, View};
+use crate::camera::{Board, Eyes, Onto};
 use crate::estoque::Making;
 use crate::materiais::placed;
 use crate::partida::Match;
@@ -73,7 +73,12 @@ pub struct Pages {
     screens: Screens,
     pieces: Vec<Piece>,
     looks: HashMap<Sheet, Figure>,
+    /// As figuras que ninguém mais usa, com a textura ainda na placa: a próxima do mesmo tamanho fica com ela.
+    spare: Vec<Figure>,
 }
+
+/// Figuras sem dono que se guardam. Passando disso, a mais velha sai da placa.
+const SPARE: usize = 12;
 
 /// Um trecho no mundo da interface, usado de novo a cada quadro.
 struct Piece {
@@ -81,12 +86,16 @@ struct Piece {
     mesh: Handle<Mesh>,
     /// O que ele mostra; nada, se está escondido. Igual ao que se quer, não se mexe nele: malha nova vai à placa.
     shown: Option<(Sheet, Run)>,
+    /// A aparência que ele tem na placa. Uma figura nova na textura de outra não a muda.
+    look: Option<Handle<ColorMaterial>>,
 }
 
 /// Uma figura na placa, e o tamanho em que as anotações contam os pixels dela.
 struct Figure {
     look: Handle<ColorMaterial>,
+    image: Option<Handle<Image>>,
     size: Vec2,
+    coarse: bool,
 }
 
 #[derive(Component)]
@@ -144,60 +153,100 @@ fn runs(marks: &[Mark], size_of: impl Fn(u32) -> Vec2, place: impl Fn(f32, f32) 
     }
 }
 
-fn figure_of(texture: Option<Handle<Image>>, size: Vec2, materials: &mut Assets<ColorMaterial>) -> Figure {
-    Figure { look: materials.add(ColorMaterial { alpha_mode: AlphaMode2d::Blend, texture, ..default() }), size }
+fn figure_of(image: Option<Handle<Image>>, size: Vec2, coarse: bool, materials: &mut Assets<ColorMaterial>) -> Figure {
+    let texture = image.clone();
+    let look = materials.add(ColorMaterial { alpha_mode: AlphaMode2d::Blend, texture, ..default() });
+    Figure { look, image, size, coarse }
 }
 
 impl Pages {
     /// As letras mudam de tamanho com a janela: as novas vão à placa, e as velhas saem dela.
-    fn receive(&mut self, images: &mut Assets<Image>, materials: &mut Assets<ColorMaterial>) {
+    ///
+    /// Uma aparência nova só é desenhada no quadro seguinte ao da chegada, e nesse meio tempo o trecho dela some.
+    /// Por isso a figura que vem no lugar de outra do mesmo tamanho (o item girado, a tela do celular com outro
+    /// botão aceso) fica com a textura e a aparência da que saiu, e só os pontos mudam.
+    ///
+    /// Devolve quantas texturas novas foram à placa.
+    fn receive(&mut self, images: &mut Assets<Image>, materials: &mut Assets<ColorMaterial>) -> usize {
         let (made, gone) = rl::take_pictures();
+        let mut fresh = 0;
         for id in gone {
-            self.looks.remove(&Sheet::Picture(id));
+            self.spare.extend(self.looks.remove(&Sheet::Picture(id)))
         }
         for picture in made {
             let (width, height) = (picture.width as u32, (picture.pixels.len() / picture.width) as u32);
-            let size = Extent3d { width, height, depth_or_array_layers: 1 };
+            let whole = UVec2::new(width, height).as_vec2();
             let data = picture.pixels.as_flattened().to_vec();
+            let fits = |spare: &Figure| spare.size == whole && spare.coarse == picture.coarse;
+            if let Some(i) = self.spare.iter().position(fits)
+                && let Some(mut image) = self.spare[i].image.as_ref().and_then(|image| images.get_mut(image))
+            {
+                image.data = Some(data);
+                self.looks.insert(Sheet::Picture(picture.id), self.spare.remove(i));
+                continue;
+            }
+            let size = Extent3d { width, height, depth_or_array_layers: 1 };
             let format = TextureFormat::Rgba8UnormSrgb;
             let mut image = Image::new(size, TextureDimension::D2, data, format, RenderAssetUsages::RENDER_WORLD);
             if picture.coarse {
                 image.sampler = bevy::image::ImageSampler::nearest()
             }
             let image = images.add(image);
-            let figure = figure_of(Some(image), UVec2::new(width, height).as_vec2(), materials);
-            self.looks.insert(Sheet::Picture(picture.id), figure);
+            self.looks.insert(Sheet::Picture(picture.id), figure_of(Some(image), whole, picture.coarse, materials));
+            fresh += 1
         }
+        let over = self.spare.len().saturating_sub(SPARE);
+        self.spare.drain(..over);
+        fresh
+    }
+
+    /// O que as telas mandam desenhar neste quadro, e só depois as figuras que elas pintaram: a pintada agora tem
+    /// de estar na placa agora. Recebida no quadro seguinte, o trecho dela ficava um quadro sem aparecer a cada
+    /// giro do item e a cada botão aceso no celular. Devolve quantas texturas novas foram à placa.
+    fn note(&mut self, draw: impl FnOnce(&Screens), images: &mut Assets<Image>, materials: &mut Assets<ColorMaterial>) -> usize {
+        draw(&self.screens);
+        self.receive(images, materials)
     }
 }
 
-/// Põe os trechos no mundo, um na frente do outro, e esconde os que sobraram do quadro anterior.
+/// Onde um ponto da tela do celular cai na janela, contado do meio dela. `glass` é o vidro visto dos olhos, com
+/// `width` por `height`, e `size` é o tamanho da janela.
+fn on_glass(glass: Transform, lens: Mat4, (width, height): (f32, f32), size: Vec2, (x, y): (f32, f32)) -> Vec2 {
+    let (wide, tall) = jogo::PHONE_SCREEN;
+    let p = Vec3::new((x / wide - 0.5) * width, (0.5 - y / tall) * height, 0.0);
+    let seen = lens.project_point3(glass.transform_point(p));
+    Vec2::new(seen.x, seen.y) * size * 0.5
+}
+
+/// Põe os trechos no mundo, um na frente do outro, e esconde os que sobraram do quadro anterior. Devolve quantos
+/// ficaram sem aparecer por a figura deles não estar na placa: nenhum, se as figuras foram recebidas antes.
 fn lay(
     all: Vec<(Sheet, Run)>,
     looks: &HashMap<Sheet, Figure>,
     pieces: &mut Vec<Piece>,
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
-) {
-    let count = all.len();
+) -> usize {
+    let (count, mut late) = (all.len(), 0);
     for (i, (sheet, run)) in all.into_iter().enumerate() {
         let Some(look) = looks.get(&sheet).map(|figure| figure.look.clone()) else {
             // A figura ainda não chegou: o que estava aqui também já não vale.
+            late += 1;
             if let Some(piece) = pieces.get_mut(i) {
                 hide(piece, commands)
             } else {
                 let mesh = meshes.add(Run::default().mesh());
                 let entity = commands.spawn((Visibility::Hidden, RenderLayers::layer(LAYER))).id();
-                pieces.push(Piece { entity, mesh, shown: None })
+                pieces.push(Piece { entity, mesh, shown: None, look: None })
             }
             continue;
         };
         let at = Transform::from_xyz(0.0, 0.0, i as f32 * 0.1);
         let Some(piece) = pieces.get_mut(i) else {
             let mesh = meshes.add(run.clone().mesh());
-            let bundle = (Mesh2d(mesh.clone()), MeshMaterial2d(look), at, Visibility::Inherited, NoFrustumCulling);
+            let bundle = (Mesh2d(mesh.clone()), MeshMaterial2d(look.clone()), at, Visibility::Inherited, NoFrustumCulling);
             let entity = commands.spawn((bundle, RenderLayers::layer(LAYER))).id();
-            pieces.push(Piece { entity, mesh, shown: Some((sheet, run)) });
+            pieces.push(Piece { entity, mesh, shown: Some((sheet, run)), look: Some(look) });
             continue;
         };
         let was = piece.shown.replace((sheet, run));
@@ -205,17 +254,21 @@ fn lay(
             continue;
         }
         let run = piece.shown.as_ref().map(|(_, run)| run.clone()).unwrap_or_default();
-        // Só falha se a malha tiver sido jogada fora, e aqui ela é guardada.
-        let _ = meshes.insert(&piece.mesh, run.mesh());
-        // O número de uma figura nunca se repete: com o mesmo, a aparência é a mesma.
-        if was.is_none_or(|(before, _)| before != sheet) {
-            let bundle = (Mesh2d(piece.mesh.clone()), MeshMaterial2d(look), at, NoFrustumCulling, Visibility::Inherited);
+        if was.as_ref().is_none_or(|(_, before)| *before != run) {
+            // Só falha se a malha tiver sido jogada fora, e aqui ela é guardada.
+            let _ = meshes.insert(&piece.mesh, run.mesh());
+        }
+        // Outra figura na mesma textura tem a mesma aparência: não há o que trocar na placa.
+        if was.is_none() || piece.look.as_ref() != Some(&look) {
+            let bundle = (Mesh2d(piece.mesh.clone()), MeshMaterial2d(look.clone()), at, NoFrustumCulling, Visibility::Inherited);
             commands.entity(piece.entity).insert(bundle);
+            piece.look = Some(look)
         }
     }
     for piece in pieces.iter_mut().skip(count) {
         hide(piece, commands)
     }
+    late
 }
 
 fn hide(piece: &mut Piece, commands: &mut Commands) {
@@ -228,8 +281,8 @@ pub fn raise(world: &mut World) {
     let screens = Screens::new(game_font()).expect("as figuras fazem parte do programa");
     let mut materials = world.resource_mut::<Assets<ColorMaterial>>();
     let mut looks = HashMap::default();
-    looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, &mut materials));
-    world.insert_non_send(Pages { screens, pieces: Vec::new(), looks });
+    looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, false, &mut materials));
+    world.insert_non_send(Pages { screens, pieces: Vec::new(), looks, spare: Vec::new() });
     let onto = world.resource::<Onto>().0.clone();
     let mut camera = world.spawn((
         PageCamera,
@@ -286,7 +339,7 @@ pub fn draw(
     eyes: Single<&Projection, With<Eyes>>,
     // Os textos vão na janela inteira, qualquer que seja o tamanho em que o resto é desenhado.
     camera: Single<&Camera, With<PageCamera>>,
-    view: Res<View>,
+    mut board: ResMut<Board>,
     print: Res<crate::print::Notice>,
 ) {
     let projection = *eyes;
@@ -300,46 +353,49 @@ pub fn draw(
     // Quem aponta o mouse para o celular sem janela, nas fotos, conta com este tamanho.
     rl::set_window_size(pixels.x as f32, pixels.y as f32);
     pages.screens.fit(frame);
-    pages.receive(&mut images, &mut materials);
+    if board.0 != frame {
+        board.0 = frame
+    }
     // Os menus contam pixels de verdade; a câmera, os que o sistema aumenta.
     let shrink = size.x / pixels.x as f32;
     let on_screen = |x: f32, y: f32| {
         let at = Vec2::new(frame.left + x * frame.scale, frame.top + y * frame.scale) * shrink;
         Vec2::new(at.x - size.x * 0.5, size.y * 0.5 - at.y)
     };
+    let told = |screens: &Screens| {
+        if opening.done {
+            screens.draw(&now.session)
+        } else {
+            // O resto da barra é da placa de vídeo, que prepara os programas dela.
+            screens.loading(making.map_or(0.9, |making| making.part() * 0.9))
+        }
+        if print.left > 0.0 {
+            screens.print_notice(print.text)
+        }
+    };
+    pages.note(told, &mut images, &mut materials);
     let looks = &pages.looks;
     let size_of = |id: u32| looks.get(&Sheet::Picture(id)).map_or(Vec2::ONE, |figure| figure.size);
     if opening.done {
         let s = &now.session;
-        pages.screens.draw(s);
-        // O celular está no mundo, e é posto pela forma da imagem em que o mundo é desenhado.
+        // O celular está no mundo, mas é posto pela forma da janela: é por ela que o mouse conta os botões.
         if s.screen != jogo::Screen::Title
-            && let Some((glass, width, height)) = jogo::phone_glass(&s.office, view.0)
+            && let Some((glass, width, height)) = jogo::phone_glass(&s.office, frame)
         {
-            let (wide, tall) = jogo::PHONE_SCREEN;
             // A figura da tela traz a borda do aparelho em volta dela.
             let edge = jogo::PHONE_BEZEL;
+            let (wide, tall) = jogo::PHONE_SCREEN;
             let page = rl::take_page(pages.screens.phone.id);
             let shifted = |m: Mark| Mark { to: Area { x: m.to.x + edge, y: m.to.y + edge, ..m.to }, ..m };
             let page: Vec<Mark> =
                 page.into_iter().filter_map(|m| clipped(shifted(m), wide + edge * 2.0, tall + edge * 2.0)).collect();
             let (glass, lens) = (placed(glass), projection.get_clip_from_view());
-            let on_glass = |x: f32, y: f32| {
-                let p = Vec3::new(((x - edge) / wide - 0.5) * width, (0.5 - (y - edge) / tall) * height, 0.0);
-                let seen = lens.project_point3(glass.transform_point(p));
-                Vec2::new(seen.x, seen.y) * size * 0.5
-            };
+            let on_glass = |x: f32, y: f32| on_glass(glass, lens, (width, height), size, (x - edge, y - edge));
             runs(&page, size_of, on_glass, &mut all)
         }
-    } else {
-        // O resto da barra é da placa de vídeo, que prepara os programas dela.
-        pages.screens.loading(making.map_or(0.9, |making| making.part() * 0.9))
-    }
-    if print.left > 0.0 {
-        pages.screens.print_notice(print.text)
     }
     runs(&rl::take_page(rl::SCREEN_PAGE), size_of, on_screen, &mut all);
-    lay(all, &pages.looks, &mut pages.pieces, &mut commands, &mut meshes)
+    lay(all, &pages.looks, &mut pages.pieces, &mut commands, &mut meshes);
 }
 
 #[cfg(test)]
@@ -381,6 +437,9 @@ mod tests {
         app: App,
         pages: Pages,
         session: jogo::Session,
+        /// Trechos que ficaram um quadro sem a figura deles, e texturas novas que foram à placa.
+        late: usize,
+        fresh: usize,
     }
 
     impl Desk {
@@ -389,7 +448,7 @@ mod tests {
             app.add_plugins((MinimalPlugins, AssetPlugin::default()));
             app.init_asset::<Mesh>().init_asset::<Image>().init_asset::<ColorMaterial>();
             let mut looks = HashMap::default();
-            looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, &mut app.world_mut().resource_mut()));
+            looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, false, &mut app.world_mut().resource_mut()));
             let plan = jogo::Plan::build(game_font());
             let mut session = jogo::Session::new(&plan, 1);
             session.with_villain = false;
@@ -397,17 +456,18 @@ mod tests {
             session.hud = jogo::Hud::default();
             let mut screens = Screens::new(game_font()).expect("as figuras fazem parte do programa");
             screens.fit(Frame::of(1280.0, 720.0));
-            Desk { app, pages: Pages { screens, pieces: Vec::new(), looks }, session }
+            Desk { app, pages: Pages { screens, pieces: Vec::new(), looks, spare: Vec::new() }, session, late: 0, fresh: 0 }
         }
 
         /// Um quadro. Devolve quantos trechos mudaram, depois de conferir que na tela está o que se mandou
         /// desenhar agora, trecho por trecho, e mais nada.
         fn frame(&mut self, name: &str) -> usize {
-            self.pages.screens.draw(&self.session);
             let world = self.app.world_mut();
             let mut state = bevy::ecs::system::SystemState::<(ResMut<Assets<Image>>, ResMut<Assets<ColorMaterial>>)>::new(world);
             let (mut images, mut materials) = state.get_mut(world).expect("os dois existem");
-            self.pages.receive(&mut images, &mut materials);
+            // Pela mesma ordem do jogo: é ela que diz se a figura chega a tempo.
+            let session = &self.session;
+            self.fresh += self.pages.note(|screens| screens.draw(session), &mut images, &mut materials);
             let mut wanted = Vec::new();
             for page in [self.pages.screens.phone.id, rl::SCREEN_PAGE] {
                 let looks = &self.pages.looks;
@@ -417,7 +477,7 @@ mod tests {
             let before: Vec<Option<(Sheet, Run)>> = self.pages.pieces.iter().map(|piece| piece.shown.clone()).collect();
             let mut state = bevy::ecs::system::SystemState::<(Commands, ResMut<Assets<Mesh>>)>::new(world);
             let (mut commands, mut meshes) = state.get_mut(world).expect("as malhas existem");
-            lay(wanted.clone(), &self.pages.looks, &mut self.pages.pieces, &mut commands, &mut meshes);
+            self.late += lay(wanted.clone(), &self.pages.looks, &mut self.pages.pieces, &mut commands, &mut meshes);
             state.apply(world);
             let mut seen: Vec<(f32, Entity)> = world
                 .query::<(Entity, &Transform, &Visibility, &Mesh2d)>()
@@ -477,5 +537,139 @@ mod tests {
         desk.check("painel fechado", |s| s.office.close_panel());
         desk.check("pausa", |s| s.screen = jogo::Screen::Paused);
         desk.check("de volta ao jogo", |s| s.screen = jogo::Screen::Playing)
+    }
+
+    /// Um passo das regras com o que o mouse fez, e um quadro.
+    fn step(desk: &mut Desk, name: &str, input: jogo::Input) {
+        desk.session.advance(jogo::TICK, input);
+        desk.session.office.cues.clear();
+        desk.frame(name);
+    }
+
+    /// O que o dono viu piscar: a figura do item a cada degrau do giro e a cada passo de aproximar, e a tela do
+    /// celular a cada botão que o cursor acende. Nenhum quadro pode ficar sem a figura dele, e girar não manda
+    /// textura nova à placa: os pontos mudam na que já está lá.
+    #[test]
+    fn no_frame_goes_without_its_picture_while_the_mouse_turns_zooms_and_hovers() {
+        let mut desk = Desk::new();
+        let s = &mut desk.session;
+        s.office.without_villain();
+        s.office.pockets.take(jogo::Find::StorageKey);
+        s.office.stow(jogo::Carried { thing: jogo::Thing::Extinguisher, charge: 1.0 });
+        for clue in [jogo::Clue::Email, jogo::Clue::Card] {
+            s.office.puzzles.read_clue(clue)
+        }
+        s.office.pack.is_open = true;
+        desk.frame("inventário");
+        // O cursor pelas vagas e pelos botões do inventário.
+        for i in 0..60 {
+            let (x, y) = (6.0 + 5.2 * i as f32, 24.0 + 2.4 * i as f32);
+            step(&mut desk, "cursor no inventário", jogo::Input { pointer_x: x, pointer_y: y, pointer_moved: true, ..default() })
+        }
+        desk.session.office.examine(jogo::Kept::Pocket(jogo::Find::StorageKey), false);
+        desk.frame("exame");
+        let (late, fresh) = (desk.late, desk.fresh);
+        // Arrastando: um degrau novo a quase todo quadro, por mais de uma volta e inclinando.
+        let held = jogo::Input { pointer_x: 160.0, pointer_y: 90.0, drag: true, ..default() };
+        step(&mut desk, "começo do arrasto", jogo::Input { click: true, pointer_moved: true, ..held });
+        let mut poses = std::collections::BTreeSet::new();
+        for i in 0..90 {
+            let by = if i < 70 { (9.0, 0.0) } else { (4.0, -7.0) };
+            step(&mut desk, "giro com o mouse", jogo::Input { pointer_by: by, ..held });
+            poses.extend(desk.session.office.exam().map(|exam| (exam.yaw, exam.pitch)))
+        }
+        assert!(poses.len() > 80, "o item devia ter passado por muitos lados: {}", poses.len());
+        step(&mut desk, "solta", jogo::Input::default());
+        // A roda, os botões e as teclas de aproximar e de virar.
+        for i in 0..24 {
+            let wheel = if i % 12 < 6 { 1 } else { -1 };
+            step(&mut desk, "roda do mouse", jogo::Input { wheel, flip: i % 5 == 0, spin: (1, 0), ..default() })
+        }
+        assert_eq!(desk.late - late, 0, "quadros em que o item ficou sem a figura dele");
+        assert_eq!(desk.fresh - fresh, 0, "girar e aproximar não mandam textura nova à placa");
+        // Um papel, que tem verso: o mesmo.
+        desk.session.office.examine(jogo::Kept::Paper(jogo::Clue::Card), false);
+        for i in 0..40 {
+            step(&mut desk, "papel girando", jogo::Input { spin: (1, 0), flip: i == 20, ..default() })
+        }
+        assert_eq!(desk.late, 0, "quadros sem a figura no inventário e no exame");
+        desk.session.office.pack = jogo::Pack::default();
+        // O celular: o cursor de canto a canto em cada tela, e a escolha pelo teclado.
+        let frame = Frame::of(1280.0, 720.0);
+        let corner = jogo::phone_corner_in_block(frame.middle());
+        for page in [jogo::PhonePage::Home, jogo::PhonePage::Objectives, jogo::PhonePage::Messages, jogo::PhonePage::Lamp] {
+            desk.session.office.player.handset = jogo::Handset { page, ..jogo::Handset::held(1.0) };
+            desk.frame("celular");
+            let fresh = desk.fresh;
+            for i in 0..120 {
+                let part = (i % 60) as f32 / 59.0;
+                let (wide, tall) = jogo::PHONE_SCREEN;
+                let x = corner.0 + wide * if i < 60 { part } else { 1.0 - part };
+                let at = jogo::Input { pointer_x: x, pointer_y: corner.1 + tall * part, pointer_moved: true, ..default() };
+                step(&mut desk, "cursor no celular", jogo::Input { margin: frame.middle(), side: i32::from(i % 17 == 0), ..at })
+            }
+            assert_eq!(desk.late, 0, "{page:?}: quadros em que a tela do celular sumiu");
+            // Na primeira tela vão à placa as poucas figuras que o aparelho guarda e a luva do cursor. Daí em
+            // diante, cada figura nova entra na textura de uma que saiu.
+            let limit = if page == jogo::PhonePage::Home { 4 } else { 0 };
+            assert!(desk.fresh - fresh <= limit, "{page:?}: {} texturas novas com o cursor andando", desk.fresh - fresh);
+        }
+        desk.session.office.player.handset = jogo::Handset::default();
+        // A planta de papel, de ala em ala, e os painéis.
+        desk.session.office.player.paper.is_open = true;
+        for wing in 0..6 {
+            let plan = jogo::Controls { wing_pressed: wing % 2 == 0, here_pressed: wing % 2 == 1, ..default() };
+            step(&mut desk, "planta de papel", jogo::Input { controls: plan, ..default() });
+            step(&mut desk, "planta de papel", jogo::Input::default())
+        }
+        desk.session.office.close_plan();
+        for job in [jogo::Job::Power, jogo::Job::Mail, jogo::Job::Power] {
+            desk.session.office.panel = Some(jogo::Panel::Job(job));
+            desk.session.office.hand.raise = 1.0;
+            for i in 0..40 {
+                let (x, y) = (20.0 + 7.0 * i as f32, 40.0 + 4.0 * i as f32);
+                let at = jogo::Input { pointer_x: x, pointer_y: y, pointer_moved: true, ..default() };
+                step(&mut desk, "painel", jogo::Input { click: i % 9 == 0, drag: i % 9 < 3, digit: Some((i % 10) as u8), ..at })
+            }
+            desk.session.office.close_panel();
+            desk.frame("painel fechado");
+        }
+        assert_eq!(desk.late, 0, "quadros sem a figura na planta e nos painéis")
+    }
+
+    /// O defeito do botão no canto: no retrô a imagem do andar tem 240 linhas, e a janela de 1080 conta 270. O
+    /// aparelho posto pela imagem do andar ficava maior do que o mouse esperava, e os botões de baixo e da
+    /// direita, fora de onde se clica. Posto pela janela, cada canto de cada botão cai onde o mouse o procura.
+    #[test]
+    fn the_phone_is_drawn_where_the_mouse_looks_for_its_buttons() {
+        use bevy::camera::CameraProjection;
+        let plan = jogo::Plan::build(game_font());
+        let mut session = jogo::Session::new(&plan, 1);
+        session.start_attempt();
+        let o = &mut session.office;
+        o.player.handset = jogo::Handset::held(1.0);
+        for window in [UVec2::new(1280, 720), UVec2::new(1920, 1080), UVec2::new(1366, 768), UVec2::new(2560, 1440), UVec2::new(1600, 900)] {
+            let frame = Frame::of(window.x as f32, window.y as f32);
+            let (glass, width, height) = jogo::phone_glass(o, frame).expect("o aparelho está na mão");
+            // Com o retrô, o andar vai numa imagem pequena; sem ele, na janela. A lente é a da imagem do andar.
+            for picture in [crate::retro::small_size(window), window] {
+                let view = Frame::of(picture.x as f32, picture.y as f32);
+                let fov = crate::camera::field_of_view(view, picture.y as f32);
+                let aspect_ratio = picture.x as f32 / picture.y as f32;
+                let lens = PerspectiveProjection { fov, aspect_ratio, near: 0.04, far: 60.0, ..default() }.get_clip_from_view();
+                let size = window.as_vec2();
+                for page in [jogo::PhonePage::Home, jogo::PhonePage::Objectives, jogo::PhonePage::Lamp] {
+                    for (spot, a) in jogo::phone_spots(page) {
+                        for at in [(a.x, a.z), (a.x + a.width, a.z), (a.x, a.z + a.depth), (a.x + a.width, a.z + a.depth)] {
+                            let drawn = on_glass(placed(glass), lens, (width, height), size, at);
+                            let pixel = (drawn.x + size.x * 0.5, size.y * 0.5 - drawn.y);
+                            let found = o.phone_point(frame.in_block(pixel), frame.middle()).expect("diante dos olhos");
+                            let off = (found.0 - at.0).abs().max((found.1 - at.1).abs());
+                            assert!(off < 1.0, "{window} em {picture}, {spot:?}: desenhado em {at:?}, o mouse acha {found:?}")
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -1,0 +1,13 @@
+Quadros sem a figura, um quadro por mudança (DEPLOY_QUADROS=1, fotos ... pisca), 1280x720
+
+ANTES (2586c61 + cena de medição)
+1-giro quadros 40 mediana 0.003 sem figura 40
+2-zoom quadros 12 mediana 0.003 sem figura 9
+3-mochila quadros 40 mediana 0.138 sem figura 0
+4-celular quadros 90 mediana 0.322 sem figura 12
+
+DEPOIS
+1-giro quadros 40 mediana 0.112 sem figura 0
+2-zoom quadros 12 mediana 0.197 sem figura 0
+3-mochila quadros 40 mediana 0.138 sem figura 0
+4-celular quadros 90 mediana 0.323 sem figura 0

@@ -222,10 +222,10 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     // Arrastar gira em degraus inteiros; soltar para.
     let from = middle(STAGE);
     touch(&mut o, PackTouch { at: from, moved: true, click: true, held: true, ..PackTouch::default() });
-    touch(&mut o, PackTouch { at: (from.0 + 31.0, from.1), moved: true, held: true, ..PackTouch::default() });
+    touch(&mut o, PackTouch { at: (from.0 + 31.0, from.1), moved: true, held: true, dragged: (93.0, 0.0), ..PackTouch::default() });
     let yaw = o.exam().map(|exam| exam.yaw).unwrap_or_default();
-    assert!(yaw > 0 && yaw % TURN_STEP == 0, "{yaw}");
-    touch(&mut o, PackTouch { at: (from.0 + 80.0, from.1), moved: true, ..PackTouch::default() });
+    assert_eq!(yaw, 55);
+    touch(&mut o, PackTouch { at: (from.0 + 80.0, from.1), moved: true, dragged: (147.0, 0.0), ..PackTouch::default() });
     assert_eq!(o.exam().map(|exam| exam.yaw), Some(yaw));
     // Os botões de baixo: virar, chegar perto e voltar.
     click(&mut o, middle(exam_key_area(ExamKey::Flip)));
@@ -340,3 +340,211 @@ fn exam_the_phone_and_the_inventory_do_not_fight_over_the_keys() {
     assert!(!o.pack.is_open && o.exam().is_none() && !o.wants_cursor())
 }
 
+
+/// Os sons da tela, e não os do andar, que continua em volta: os que não vêm de lugar nenhum.
+fn sounds(o: &Office) -> usize {
+    let of_screen = |id: usize| [S_PICKUP, S_FLASHLIGHT, S_DENIED].contains(&id);
+    o.cues.iter().filter(|cue| matches!(cue, Cue::Sound { id, at: None, .. } if of_screen(*id))).count()
+}
+
+fn examining(item: Kept) -> Office {
+    let mut o = quiet_office(3);
+    if let Kept::Carried(thing) = item {
+        o.stow(Carried { thing, charge: 1.0 });
+    }
+    if let Kept::Paper(clue) = item {
+        o.read_clue(clue);
+        o.tick(STEP, USE)
+    }
+    o.tick(STEP, OPEN);
+    o.examine(item, false);
+    o.tick(STEP, NOTHING);
+    o
+}
+
+/// O arrasto do protótipo aprovado: 0,6 grau por ponto que o mouse anda, sem degrau na conta e de cinco em cinco
+/// no desenho, sem se perder quando o cursor sai do item, passa pelos botões ou para na beirada da janela.
+#[test]
+fn exam_a_long_drag_keeps_up_with_the_mouse_wherever_the_cursor_goes() {
+    let mut o = examining(Kept::Carried(Thing::Mug));
+    let start = *o.exam().expect("há um item diante dos olhos");
+    let from = middle(STAGE);
+    let step = |angle: f32| (angle / TURN_STEP as f32).round() as i32 * TURN_STEP;
+    touch(&mut o, PackTouch { at: from, moved: true, click: true, held: true, ..PackTouch::default() });
+    // Para a direita, três pontos por quadro, até dar mais de duas voltas. O cursor sai do item, passa por cima
+    // dos botões de baixo e fica parado no canto da janela: o que conta é o mouse.
+    let mut turned = 0.0;
+    let mut seen = std::collections::BTreeSet::new();
+    for i in 0..420 {
+        let at = (from.0 + (i as f32).min(170.0), from.1 + (i as f32 * 0.6).min(138.0));
+        touch(&mut o, PackTouch { at, moved: i < 230, held: true, dragged: (3.0, 0.0), ..PackTouch::default() });
+        turned += 3.0 * DRAG_TURN;
+        let exam = *o.exam().expect("o arrasto não fecha nem larga o item");
+        assert_eq!(exam.yaw, step(start.yaw as f32 + turned).rem_euclid(360), "quadro {i}");
+        assert!(exam.pitch == start.pitch && exam.zoom == start.zoom && exam.hover.is_none(), "quadro {i}: {exam:?}");
+        seen.insert(exam.yaw);
+    }
+    // Nenhum degrau pulado: os 72 lados apareceram.
+    assert_eq!(seen.len(), 360 / TURN_STEP as usize);
+    // Devagar também: um ponto de cada vez não some na conta.
+    let yaw = o.exam().map(|exam| exam.yaw).unwrap_or_default();
+    for _ in 0..50 {
+        touch(&mut o, PackTouch { at: from, held: true, dragged: (-1.0, 0.0), ..PackTouch::default() })
+    }
+    assert_eq!(o.exam().map(|exam| exam.yaw), Some((yaw - 30).rem_euclid(360)));
+    // Para cima e para baixo para no limite, e volta assim que o mouse volta.
+    for _ in 0..100 {
+        touch(&mut o, PackTouch { at: from, held: true, dragged: (0.0, -5.0), ..PackTouch::default() })
+    }
+    assert_eq!(o.exam().map(|exam| exam.pitch), Some(TILT_LIMIT));
+    touch(&mut o, PackTouch { at: from, held: true, dragged: (0.0, 25.0), ..PackTouch::default() });
+    assert_eq!(o.exam().map(|exam| exam.pitch), Some(TILT_LIMIT - 15));
+    // A roda aproxima no meio do arrasto, e as setas e o `V` somam com ele.
+    let before = *o.exam().expect("continua aberto");
+    touch(&mut o, PackTouch { at: from, held: true, wheel: 1, flip: true, ..PackTouch::default() });
+    let exam = *o.exam().expect("continua aberto");
+    assert!(exam.zoom == before.zoom + 1 && exam.yaw == (before.yaw + 180) % 360);
+    touch(&mut o, PackTouch { at: from, held: true, dragged: (9.0, 0.0), ..PackTouch::default() });
+    assert_eq!(o.exam().map(|exam| exam.yaw), Some((before.yaw + 185) % 360));
+    // Solto o botão, o mouse volta a ser só o cursor.
+    touch(&mut o, PackTouch { at: from, moved: true, dragged: (200.0, 90.0), ..PackTouch::default() });
+    let exam = *o.exam().expect("continua aberto");
+    assert!(exam.yaw == (before.yaw + 185) % 360 && exam.pitch == before.pitch);
+    // E o clique num botão não começa arrasto nenhum.
+    let flip = middle(exam_key_area(ExamKey::Flip));
+    touch(&mut o, PackTouch { at: flip, moved: true, click: true, held: true, ..PackTouch::default() });
+    touch(&mut o, PackTouch { at: flip, held: true, dragged: (60.0, 0.0), ..PackTouch::default() });
+    assert_eq!(o.exam().map(|exam| exam.yaw), Some((before.yaw + 5) % 360))
+}
+
+/// Girar, virar e aproximar são mudos. Som só ao abrir e fechar a tela, ao escolher item e, uma vez, quando
+/// aparece um verso que tem alguma coisa.
+#[test]
+fn exam_turning_flipping_and_zooming_make_no_sound() {
+    let fiddle = |o: &mut Office| {
+        let from = middle(STAGE);
+        touch(o, PackTouch { at: from, moved: true, click: true, held: true, ..PackTouch::default() });
+        for _ in 0..150 {
+            touch(o, PackTouch { at: from, held: true, dragged: (7.0, -1.0), ..PackTouch::default() })
+        }
+        touch(o, PackTouch { at: from, ..PackTouch::default() });
+        for wheel in [1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, 1] {
+            touch(o, PackTouch { wheel, ..PackTouch::default() })
+        }
+        for _ in 0..6 {
+            touch(o, PackTouch { flip: true, ..PackTouch::default() });
+            click(o, middle(exam_key_area(ExamKey::Flip)));
+            click(o, middle(exam_key_area(ExamKey::Nearer)));
+            click(o, middle(exam_key_area(ExamKey::Farther)))
+        }
+        for _ in 0..80 {
+            touch(o, PackTouch { spin: (1, -1), ..PackTouch::default() });
+            o.tick(STEP, Controls { step: 1, wing_pressed: true, ..NOTHING });
+            o.tick(STEP, Controls { lift: 1, here_pressed: true, ..NOTHING })
+        }
+    };
+    // Uma coisa da mochila e um papel sem nada atrás: nenhum som, por mais que se mexa.
+    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::PostIt)] {
+        let mut o = examining(item);
+        o.cues.clear();
+        fiddle(&mut o);
+        assert_eq!(sounds(&o), 0, "{item:?}")
+    }
+    // O cartão tem o dia do bolo atrás: um som, baixo, na primeira vez que o verso aparece, e só nela.
+    let mut o = examining(Kept::Paper(Clue::Card));
+    o.cues.clear();
+    touch(&mut o, PackTouch { spin: (1, 0), ..PackTouch::default() });
+    assert_eq!(sounds(&o), 0, "de frente ainda não há o que revelar");
+    fiddle(&mut o);
+    let quiet = |cue: &Cue| matches!(cue, Cue::Sound { id: S_PICKUP, at: None, db, .. } if *db <= -18.0);
+    assert!(sounds(&o) == 1 && o.cues.iter().any(quiet), "{} sons", sounds(&o));
+    assert!(o.has_read_whole(Clue::Card));
+    // Abrir, fechar e escolher continuam com o som deles.
+    o.cues.clear();
+    o.tick(STEP, USE);
+    assert!(o.exam().is_none() && sounds(&o) == 1);
+    o.tick(STEP, Controls { lift: 1, ..NOTHING });
+    assert!(o.chosen_item() == Some(Kept::Paper(Clue::Card)) && sounds(&o) == 2);
+    o.tick(STEP, USE);
+    assert!(o.exam().is_some() && sounds(&o) == 3)
+}
+
+/// Toda vaga e todo botão do inventário e do exame cabe no bloco, com folga, e responde ao clique no meio e nos
+/// quatro cantos.
+#[test]
+fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
+    let points = |a: Area| {
+        let (right, foot) = (a.x + a.width - 0.5, a.z + a.depth - 0.5);
+        [middle(a), (a.x + 0.5, a.z + 0.5), (right, a.z + 0.5), (a.x + 0.5, foot), (right, foot)]
+    };
+    let fits = |a: Area| a.x >= 2.0 && a.z >= 2.0 && a.x + a.width <= 318.0 && a.z + a.depth <= 238.0;
+    let full = || {
+        let mut o = quiet_office(3);
+        for thing in [Thing::Mug, Thing::Stapler, Thing::Extinguisher, Thing::Key] {
+            o.stow(Carried { thing, charge: 1.0 });
+        }
+        for find in FINDS {
+            o.pockets.take(find)
+        }
+        o.mission.has_badge = true;
+        for clue in CLUES {
+            o.puzzles.read_clue(clue)
+        }
+        o.tick(STEP, OPEN);
+        o
+    };
+    let o = full();
+    let mut tried = 0;
+    for row in [Tier::Pack, Tier::Pockets, Tier::Papers] {
+        for i in 0..o.row_items(row).len() {
+            let a = cell_area(row, i);
+            assert!(fits(a), "{row:?} {i}: {a:?}");
+            for at in points(a) {
+                let mut o = full();
+                // De outra vaga: o clique escolhe esta, e o segundo a examina.
+                o.pack.row = if row == Tier::Pack { Tier::Papers } else { Tier::Pack };
+                assert_eq!(o.spot_at(at), Some(Spot::Cell(row, i)), "{at:?}");
+                click(&mut o, at);
+                assert!(o.chosen_cell() == (row, i) && o.exam().is_none(), "{row:?} {i} em {at:?}");
+                click(&mut o, at);
+                assert_eq!(o.exam().map(|exam| Some(exam.item)), Some(o.chosen_item()), "{row:?} {i} em {at:?}");
+                tried += 1
+            }
+        }
+    }
+    assert!(tried >= (PACK_SLOTS + CLUES.len()) * 5);
+    for key in CARD_KEYS {
+        let a = card_key_area(key);
+        assert!(fits(a) && a.x >= CARD.x && a.x + a.width <= CARD.x + CARD.width && a.z + a.depth <= CARD.z + CARD.depth);
+        for at in points(a) {
+            let mut o = full();
+            assert_eq!(o.spot_at(at), Some(Spot::Key(key)), "{key:?} em {at:?}");
+            click(&mut o, at);
+            match key {
+                CardKey::Examine => assert!(o.exam().is_some(), "{at:?}"),
+                CardKey::Hold => assert!(!o.pack.is_open && o.held() == Some(Thing::Mug), "{at:?}"),
+                CardKey::Drop => assert!(o.pack.slots[0].is_none(), "{at:?}"),
+            }
+        }
+    }
+    for key in EXAM_KEYS {
+        let a = exam_key_area(key);
+        assert!(fits(a), "{key:?}: {a:?}");
+        for at in points(a) {
+            let mut o = full();
+            o.examine(Kept::Carried(Thing::Mug), false);
+            o.tick(STEP, NOTHING);
+            let before = *o.exam().expect("aberto");
+            touch(&mut o, PackTouch { at, moved: true, ..PackTouch::default() });
+            assert_eq!(o.exam().and_then(|exam| exam.hover), Some(key), "{at:?}");
+            click(&mut o, at);
+            let after = o.exam().copied();
+            match key {
+                ExamKey::Flip => assert_eq!(after.map(|exam| exam.yaw), Some((before.yaw + 180) % 360), "{at:?}"),
+                ExamKey::Nearer => assert_eq!(after.map(|exam| exam.zoom), Some(before.zoom + 1), "{at:?}"),
+                ExamKey::Farther => assert_eq!(after.map(|exam| exam.zoom), Some(before.zoom - 1), "{at:?}"),
+                ExamKey::Leave => assert!(after.is_none() && o.pack.is_open, "{at:?}"),
+            }
+        }
+    }
+}

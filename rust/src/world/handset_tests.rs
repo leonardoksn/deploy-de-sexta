@@ -133,3 +133,86 @@ fn handset_every_spot_fits_the_screen_and_is_found_by_its_middle() {
     }
     assert!(phone_spot_at(PhonePage::Home, (90.0, 60.0)).is_none());
 }
+
+/// Onde um ponto da tela do aparelho cai no bloco de 320 por 240, numa janela deste tamanho: o caminho que o
+/// mouse faz, do ponto da janela ao bloco.
+fn in_window(o: &Office, (width, height): (f32, f32), (x, y): (f32, f32)) -> ((f32, f32), (f32, f32)) {
+    let frame = Frame::of(width, height);
+    let (corner, sway) = (phone_corner(frame), phone_sway(&o.player));
+    let shown = (corner.0 + sway.0 + x * PHONE_ZOOM, corner.1 - sway.1 + y * PHONE_ZOOM);
+    let pixel = (frame.left + shown.0 * frame.scale, frame.top + shown.1 * frame.scale);
+    (frame.in_block(pixel), frame.middle())
+}
+
+/// Todo botão de toda tela do aparelho cabe inteiro no vidro, com folga da moldura, e responde ao clique no meio
+/// e nos quatro cantos: em pé, agachado, escondido num armário e andando, em janelas de vários tamanhos.
+#[test]
+fn handset_every_button_of_every_page_answers_at_its_middle_and_at_its_four_corners() {
+    type State = (&'static str, fn(&mut Office));
+    let states: [State; 4] = [
+        ("em pé", |_| {}),
+        ("agachado", |o| o.player.crouching = true),
+        ("escondido", |o| o.enter_hiding(0)),
+        ("andando", |o| {
+            o.player.velocity = v3(o.player.tuning.walk_speed, 0.0, 0.0);
+            o.player.bob = 1.2
+        }),
+    ];
+    let windows = [(1280.0, 720.0), (1920.0, 1080.0), (1366.0, 768.0), (2560.0, 1440.0), (1600.0, 900.0), (1024.0, 768.0)];
+    let mut tried = 0;
+    for (state, set) in states {
+        for page in [PhonePage::Home, PhonePage::Objectives, PhonePage::Messages, PhonePage::Lamp] {
+            for (spot, a) in phone_spots(page) {
+                let clear = 2.0;
+                let inside = a.x >= clear && a.x + a.width <= PHONE_SCREEN.0 - clear && a.z + a.depth <= PHONE_SCREEN.1 - clear;
+                assert!(inside && a.z >= crate::gfx::PHONE_STATUS as f32, "{page:?} {spot:?}: {a:?} não cabe no vidro");
+                let (right, foot) = (a.x + a.width - 0.5, a.z + a.depth - 0.5);
+                let middle = (a.x + a.width * 0.5, a.z + a.depth * 0.5);
+                for at in [middle, (a.x + 0.5, a.z + 0.5), (right, a.z + 0.5), (a.x + 0.5, foot), (right, foot)] {
+                    for window in windows {
+                        let mut s = playing_session();
+                        let o = &mut s.office;
+                        o.without_villain();
+                        set(o);
+                        o.player.handset = Handset { page, scroll: 1, ..Handset::held(1.0) };
+                        let name = format!("{state}, {page:?} {spot:?} em {at:?}, janela {window:?}");
+                        assert!(o.phone_takes_pointer(), "{name}: o mouse não é do aparelho");
+                        let (pointer, margin) = in_window(o, window, at);
+                        o.touch_phone(PhoneTouch { at: pointer, moved: true, click: false, margin });
+                        assert_eq!(o.phone_hover(margin), Some(spot), "{name}: o cursor não acha o botão");
+                        o.touch_phone(PhoneTouch { at: pointer, moved: false, click: true, margin });
+                        let hand = o.player.handset;
+                        match spot {
+                            PhoneSpot::App(app) => assert!(hand.page == PHONE_PAGES[app].0, "{name}"),
+                            PhoneSpot::Back => assert!(hand.page == PhonePage::Home, "{name}"),
+                            PhoneSpot::Up => assert!(hand.scroll == 0, "{name}"),
+                            PhoneSpot::Down => assert!(hand.scroll == 2 || o.page_entries(page).len() < 3, "{name}"),
+                            PhoneSpot::Lamp => assert!(hand.relight && !hand.is_out, "{name}"),
+                        }
+                        tried += 1
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(tried, 4 * (3 + 3 + 3 + 2) * 5 * windows.len())
+}
+
+/// Pela partida inteira, como o jogo recebe: o clique no canto do botão de rolar, com quem joga escondido.
+#[test]
+fn handset_the_arrow_in_the_corner_scrolls_for_who_is_hidden() {
+    for window in [(1280.0, 720.0), (1920.0, 1080.0)] {
+        let mut s = playing_session();
+        s.office.without_villain();
+        s.office.enter_hiding(0);
+        s.office.player.handset = Handset { page: PhonePage::Objectives, ..Handset::held(1.0) };
+        let a = PHONE_DOWN;
+        let (at, margin) = in_window(&s.office, window, (a.x + a.width - 0.5, a.z + a.depth - 0.5));
+        let over = Input { pointer_x: at.0, pointer_y: at.1, pointer_moved: true, margin, ..Default::default() };
+        s.advance(STEP, over);
+        assert_eq!(s.office.phone_hover(margin), Some(PhoneSpot::Down), "{window:?}");
+        let click = Controls { fire_pressed: true, fire_held: true, ..Default::default() };
+        s.advance(STEP, Input { controls: click, click: true, drag: true, ..over });
+        assert!(s.office.player.handset.scroll == 1 && s.office.player.spot.is_some(), "{window:?}");
+    }
+}

@@ -64,9 +64,14 @@ pub struct Eyes;
 #[derive(Resource, Default, Clone)]
 pub struct Onto(pub Option<Handle<Image>>);
 
-/// A forma da imagem: por ela se sabe onde a mão e o celular ficam.
+/// A forma da imagem em que o andar é desenhado: por ela se sabe onde fica o que está na mão.
 #[derive(Resource, Default)]
 pub struct View(pub Frame);
+
+/// A forma da janela, como a interface e o mouse a contam. O celular fica onde ela diz, e não onde diria a
+/// imagem do andar, que no retrô tem outro número de linhas: senão os botões dele não ficam debaixo do cursor.
+#[derive(Resource, Default)]
+pub struct Board(pub Frame);
 
 /// O quanto se desenha, conforme as opções. `None` são os gráficos leves.
 #[derive(Resource, Default, Clone, Copy, PartialEq, Debug)]
@@ -118,6 +123,7 @@ impl Plugin for EyesPlugin {
         app.add_plugins(FullscreenMaterialPlugin::<Film>::default())
             .init_resource::<Onto>()
             .init_resource::<View>()
+            .init_resource::<Board>()
             .init_resource::<Grade>()
             .add_systems(Startup, raise);
     }
@@ -130,7 +136,7 @@ pub fn is_off(part: &str) -> bool {
 
 /// Em pé, a janela mostra mais para cima e para baixo. A imagem do jogo passa um pouco da janela, por ter um
 /// número inteiro de pixels: aqui só se vê o que cabe.
-fn field_of_view(frame: Frame, height: f32) -> f32 {
+pub fn field_of_view(frame: Frame, height: f32) -> f32 {
     2.0 * (frame.lens().1 * height / (frame.height * frame.scale)).atan()
 }
 

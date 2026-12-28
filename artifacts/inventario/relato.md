@@ -135,3 +135,48 @@ Juntado em duas vezes: `d0224a4` (celular e gestos) e `827b5c5` (armários). Con
 **Achado, do território dos armários (não mexi):** em terceira pessoa, parado no lugar de ler o e-mail impresso (a primeira pista da noite) e olhando para ele, o aviso é `[E] Abrir a gaveta`: uma gaveta ganha do papel. O mesmo no lugar do recibo, que oferece `[E] Pegar mapa` (este pode ser anterior). Agenda e aviso do RH também dão "Abrir a gaveta", mas esses estão dentro de gavetas, é o esperado.
 
 Testes depois da junção: `rust/` 531 passam; `bevy/` 65 + 541 passam; clippy limpo nos dois. Fotos de inventário e celular tiradas pelo mesmo executável em `juncao/`.
+
+
+## Consertos da 0.12.0 (o que o dono achou jogando)
+
+Base: `terceira-pessoa` em `2586c61`. Fotos e números em `artifacts/inventario/consertos/`.
+
+### Piscar preto (exame, aproximar e cursor no celular)
+
+**Causa.** No Bevy, `interface::draw` recebia as figuras novas (`Pages::receive`) *antes* de as telas desenharem o quadro. A figura pintada num quadro só ia à placa no seguinte. Até o `a31f372` ("só refaz a interface e os vidros que mudaram") o trecho sem figura ficava com o que tinha antes, e o atraso não se via; desde ele, o trecho sem figura é escondido. Resultado: um quadro sem o item a cada degrau do giro e do zoom, e o aparelho inteiro sumindo um quadro a cada botão que o cursor acendia. O teste que havia desenhava e recebia na ordem certa, por isso não pegou. O `6de8e67` (pintar por trás) não tem culpa.
+
+**Conserto.** As telas desenham e só então as figuras são recebidas (`Pages::note`, usada pelo jogo e pelos testes). Além disso, a figura que entra no lugar de outra do mesmo tamanho fica com a textura e o material da que saiu, e só os bytes mudam: girar e passar o cursor não criam textura nova. O cursor (a luva) já era um trecho próprio por cima; a tela do celular só é repintada quando um botão acende ou apaga.
+
+**Números** (`DEPLOY_QUADROS=1 … fotos <pasta> pisca`, um quadro por mudança, 1280×720; `contagem.txt`):
+
+| Cena | Quadros | Sem a figura antes | Depois |
+| --- | --- | --- | --- |
+| Item arrastado com o mouse | 40 | 40 | 0 |
+| Roda do mouse | 12 | 9 | 0 |
+| Cursor no inventário | 40 | 0 | 0 |
+| Cursor no celular (3 telas) | 90 | 12 | 0 |
+
+O teste novo `no_frame_goes_without_its_picture…` (Bevy) conta o mesmo sem placa de vídeo, também para a planta de papel e os painéis, e falha com a ordem antiga.
+
+### Giro com o mouse
+
+O ângulo acompanha o mouse sem degrau na conta (0,6 grau por ponto da janela, como no protótipo); só o desenho anda de cinco em cinco. O arrasto usa o movimento do mouse, e não a posição do cursor: continua com o cursor fora do item, sobre os botões ou parado na beirada da janela. A roda no Bevy agora junta toques de touchpad em dentes inteiros. Teste: `exam_a_long_drag_keeps_up_with_the_mouse_wherever_the_cursor_goes` (mais de duas voltas, os 72 lados, limite de inclinação, roda e `V` no meio do arrasto).
+
+### Barulho
+
+Saíram o som ao passar de frente para trás e o de cada passo de zoom. Ficou som em: abrir e fechar o exame, andar/escolher no inventário, botão negado e, uma vez só e baixo (−20 dB), quando aparece pela primeira vez um verso que tem alguma coisa escrita. Teste: `exam_turning_flipping_and_zooming_make_no_sound`.
+
+### Botão no canto do celular
+
+**Causa.** Não era a moldura. No retrô, a imagem do andar tem 240 linhas; a janela de 1080 conta 270 (4 pontos por ponto do bloco). O Bevy punha o aparelho pela imagem do andar (4,5 por ponto) e o mouse, o véu e os textos contavam pela janela (4 por ponto): quanto mais longe do canto de cima à esquerda, mais o botão desenhado se afastava do lugar clicável. Em 720p as duas contas coincidem, por isso as fotos não mostravam. A faixa escura do print era o véu, no lugar onde as regras achavam que o aparelho estava.
+
+**Conserto.** O aparelho e a tela dele são postos pela forma da janela (`camera::Board`), a mesma do mouse. Em 1080p ele fica um pouco menor que antes (768 em vez de 864 pontos de largura), no lugar que o véu já reservava. Estar escondido, agachado ou andando não muda nada disso.
+
+Testes: `handset_every_button_of_every_page_answers_at_its_middle_and_at_its_four_corners` (4 estados × 4 telas × meio e 4 cantos × 6 tamanhos de janela, e a folga de 2 pontos da moldura), `handset_the_arrow_in_the_corner_scrolls_for_who_is_hidden`, `exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners` (inventário e exame) e, no Bevy, `the_phone_is_drawn_where_the_mouse_looks_for_its_buttons`.
+
+### Conferido e não conferido
+
+- Testes rápidos e clippy: `rust/` 542 passam; Bevy 72 + 551 passam; clippy `--all-targets -D warnings` limpo nos dois.
+- Fotos olhadas: `piscar-antes.jpg` / `piscar-depois.jpg`, `celular-1080-antes.jpg` / `celular-1080-depois.jpg` (a de antes reproduz o print do dono).
+- Não joguei à mão: o arrasto, a roda e o clique estão conferidos por teste e por foto quadro a quadro, não com um mouse de verdade.
+- Fora do pedido, visto de passagem: `cargo fmt --check` acusa arquivos de outros agentes no Bevy; não reformatei.

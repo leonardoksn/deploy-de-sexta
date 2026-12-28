@@ -151,6 +151,7 @@ pub fn show(
     cast: Res<Cast>,
     him: Res<Sculpted>,
     view: Res<View>,
+    board: Res<crate::camera::Board>,
     mut paint: ResMut<Paint>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut showcase: ResMut<Showcase>,
@@ -204,7 +205,7 @@ pub fn show(
     let mut dresser =
         Dresser { shaded: false, commands: &mut commands, models: &models, paint: &mut paint, materials: &mut materials };
     dresser.show(&mut showcase.placed, *floor, &all, false);
-    let held = if now.session.screen == jogo::Screen::Title { Vec::new() } else { jogo::held(o, view.0) };
+    let held = if now.session.screen == jogo::Screen::Title { Vec::new() } else { jogo::held(o, if o.shows_phone() { board.0 } else { view.0 }) };
     // O fogo a um passo queima a imagem do mesmo jeito que a lanterna ao lado.
     let near_fire = o
         .fire
