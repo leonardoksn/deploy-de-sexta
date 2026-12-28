@@ -5,6 +5,9 @@ use crate::prelude::*;
 
 pub const HEIGHT: f32 = 4.2;
 pub const WALL: f32 = 0.1;
+/// How far the end of a wall is drawn inside it. It often meets the side of another wall in the same plane, and there
+/// the two would take turns in the picture.
+const END: f32 = 0.002;
 /// The side of the square of floor that a chunk covers.
 pub const CHUNK: f32 = 8.0;
 
@@ -445,7 +448,7 @@ impl Plan {
                     mesh.flat(corner, across.scale(l.length), Vec3::Y.scale(l.height), &even_cuts(l.length, 0.9), rows, l.look)
                 }
                 if shows(l.center.add(across.scale(l.length * 0.5 + 0.03))) {
-                    let mut corner = l.center.add(across.scale(l.length * 0.5)).add(out.scale(WALL * 0.5));
+                    let mut corner = l.center.add(across.scale(l.length * 0.5 - END)).add(out.scale(WALL * 0.5));
                     corner.y = bottom;
                     mesh.flat(corner, out.scale(-WALL), Vec3::Y.scale(l.height), &[0.0, 1.0], rows, l.look)
                 }

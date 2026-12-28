@@ -3,8 +3,9 @@
 
 use super::*;
 
-/// The pillar with the gun case, at the east edge of the main corridor.
-const PILLARS: [(f32, f32); 3] = [(5.4, -10.0), (5.4, -23.0), (9.28, -32.0)];
+/// The pillar with the gun case, at the east edge of the main corridor. It stays a centimetre inside the wall: with
+/// both faces in the same plane, the wall and the pillar would take turns in the picture.
+const PILLARS: [(f32, f32); 3] = [(5.4, -10.0), (5.4, -23.0), (9.29, -32.0)];
 
 impl Plan {
     fn zone_layers(at: Vec3) -> u32 {
@@ -176,7 +177,12 @@ impl Plan {
     /// A small library on the north side, with four screens beside it: two on top of two.
     pub(super) fn it_props(&mut self) {
         // The top of the room is open: what stands there has a partition behind it.
-        self.case(v3(9.6, 2.3, 0.1), v3(-25.2, 1.15, -30.2), Look { offset: Vec2::new(0.0, 1.0 - 1.15 / HEIGHT), ..PANELLING }, L_IT);
+        self.case(
+            v3(9.6, 2.3, 0.1),
+            v3(-25.2, 1.15, -30.2),
+            Look { offset: Vec2::new(0.0, 1.0 - 1.15 / HEIGHT), ..PANELLING },
+            L_IT,
+        );
         self.solid(v3(-25.2, 1.15, -30.2), v3(9.6, 2.3, 0.1));
         self.shelf(v3(-27.5, 0.0, -29.75), 0.0, 4.0, 41, L_IT);
         self.bulk(v3(3.4, 0.62, 1.1), v3(-22.5, 0.0, -29.6), Bulk::DarkTable, L_IT);
@@ -347,8 +353,8 @@ impl Plan {
                 let side = if west { -1.0 } else { 1.0 };
                 // The wall between the two rooms of the row.
                 let between = ZONES[Z_ROOM_1 + i + 1].area.x;
-                self.thing("televisão", 0, placed_yaw(v3(between + side * 0.09, 1.5, z), side * 90.0), L_OPEN, Mesh::television);
-                self.panel(1.6, 0.9, v3(between + side * 0.13, 1.5, z), SCREEN_BLANK, side * 90.0, L_OPEN)
+                self.thing("televisão", 0, placed_yaw(v3(between + side * 0.105, 1.5, z), side * 90.0), L_OPEN, Mesh::television);
+                self.panel(1.6, 0.9, v3(between + side * 0.145, 1.5, z), SCREEN_BLANK, side * 90.0, L_OPEN)
             }
         }
         let a = ZONES[Z_ROOM_5].area;
@@ -530,12 +536,14 @@ impl Plan {
             let place = placed_yaw(v3(x, HEIGHT, z), [0.0, 90.0, 180.0, 270.0][i % 4]);
             self.thing("forro caído", i as u64 % 3, place, L_OPEN, Mesh::fallen_plate)
         }
-        // Along the ceiling of the corridors, near the walls.
-        for z in [-12.0_f32, -20.0, -26.4, -34.6, -43.4, -51.6, -59.6, -64.4] {
-            self.thing("cano", 0, placed_yaw(v3(6.35, HEIGHT - 0.2, z), 90.0), L_OPEN, Mesh::pipe)
+        // Along the ceiling of the corridors, near the walls. Some reach into the next: each other one hangs a little
+        // lower, so that the two do not share their faces.
+        let height = |i: usize| HEIGHT - 0.2 - 0.004 * (i % 2) as f32;
+        for (i, z) in [-12.0_f32, -20.0, -26.4, -34.6, -43.4, -51.6, -59.6, -64.4].into_iter().enumerate() {
+            self.thing("cano", 0, placed_yaw(v3(6.35, height(i), z), 90.0), L_OPEN, Mesh::pipe)
         }
-        for z in [-12.0_f32, -20.0, -26.4, -34.6, -43.4] {
-            self.thing("cano", 0, placed_yaw(v3(-14.6, HEIGHT - 0.2, z), 90.0), L_OPEN, Mesh::pipe)
+        for (i, z) in [-12.0_f32, -20.0, -26.4, -34.6, -43.4].into_iter().enumerate() {
+            self.thing("cano", 0, placed_yaw(v3(-14.6, height(i), z), 90.0), L_OPEN, Mesh::pipe)
         }
     }
 }

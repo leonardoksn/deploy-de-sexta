@@ -96,6 +96,8 @@ mod office;
 mod office_tests;
 #[cfg(test)]
 mod orders_tests;
+#[cfg(test)]
+mod overlap_tests;
 mod pack;
 #[cfg(test)]
 mod pack_tests;
