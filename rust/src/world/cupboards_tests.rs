@@ -462,3 +462,25 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
     wrong.dedup();
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
+
+/// Só mede: `cargo test --release medida_do_corte -- --ignored --nocapture`.
+#[test]
+#[ignore = "mede, não confere"]
+fn medida_do_corte_de_cada_movel_aberto() {
+    let mut o = new_office(3);
+    o.without_daniel();
+    let mut worst = (0.0_f64, 0);
+    for i in 0..o.cupboards.len() {
+        o.player.at = o.grid.nearest_point(o.cupboards[i].before(0.6));
+        o.peering = Some(i);
+        let began = std::time::Instant::now();
+        for _ in 0..100 {
+            std::hint::black_box(o.cupboard_shot());
+        }
+        let each = began.elapsed().as_secs_f64() * 10.0;
+        if each > worst.0 {
+            worst = (each, i)
+        }
+    }
+    println!("{} móveis, {} caixas; o pior, {}: {:.4} ms", o.cupboards.len(), o.solids.len(), worst.1, worst.0)
+}

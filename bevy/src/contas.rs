@@ -32,7 +32,9 @@ fn weigh(meshes: &RenderAssets<RenderMesh>) -> HashMap<AssetId<Mesh>, Weight> {
         let corners = mesh.vertex_count as u64;
         let own = corners * mesh.layout.0.layout().array_stride;
         let (points, index) = match &mesh.buffer_info {
-            RenderMeshBufferInfo::Indexed { count, index_format } => (*count as u64, *count as u64 * index_format.byte_size() as u64),
+            RenderMeshBufferInfo::Indexed { count, index_format } => {
+                (*count as u64, *count as u64 * index_format.byte_size() as u64)
+            }
             RenderMeshBufferInfo::NonIndexed => (corners, 0),
         };
         (id, Weight { corners, triangles: points / 3, bytes: own + index })
@@ -68,7 +70,8 @@ pub fn tell_stock(world: &mut World, render: &World) {
     };
     let floor = world.query_filtered::<Entity, With<Floor>>().single(world).expect("há um andar");
     let mut parts = world.query::<(&Mesh3d, &MeshMaterial3d<StandardMaterial>, &ChildOf)>();
-    let fixed: Vec<_> = parts.iter(world).filter(|(.., on)| on.parent() == floor).map(|(mesh, look, _)| (mesh.id(), look.id())).collect();
+    let fixed: Vec<_> =
+        parts.iter(world).filter(|(.., on)| on.parent() == floor).map(|(mesh, look, _)| (mesh.id(), look.id())).collect();
     let meshes: HashSet<_> = fixed.iter().map(|one| one.0).collect();
     let looks: HashSet<_> = fixed.iter().map(|one| one.1).collect();
     let own = sum(&mut meshes.iter().copied());
@@ -82,7 +85,11 @@ pub fn tell_stock(world: &mut World, render: &World) {
     say("tudo na placa", weights.len(), all);
     let slabs = render.resource::<MeshAllocator>();
     println!("blocos de malha reservados na placa: {} com {:.1} MB", slabs.slab_count(), slabs.slabs_size() as f64 / MB);
-    let kept: Vec<_> = world.resource::<Assets<Mesh>>().iter().filter(|(_, mesh)| mesh.asset_usage.contains(RenderAssetUsages::MAIN_WORLD)).collect();
+    let kept: Vec<_> = world
+        .resource::<Assets<Mesh>>()
+        .iter()
+        .filter(|(_, mesh)| mesh.asset_usage.contains(RenderAssetUsages::MAIN_WORLD))
+        .collect();
     let twice = sum(&mut kept.iter().map(|(id, _)| *id));
     say("malhas guardadas também na RAM", kept.len(), twice);
     let on_floor = kept.iter().filter(|(id, _)| meshes.contains(id)).count();
@@ -134,7 +141,10 @@ pub fn tell_view(world: &mut World, render: &World) {
         shadows += list.len();
         shadow_triangles += triangles(world, &mut list.into_iter())
     }
-    let mut all = world.query::<(&InheritedVisibility, Option<&VisibilityRange>, &GlobalTransform, Option<&bevy::camera::primitives::Aabb>)>();
+    let mut all =
+        world
+            .query::<(&InheritedVisibility, Option<&VisibilityRange>, &GlobalTransform, Option<&bevy::camera::primitives::Aabb>)>(
+            );
     let mut ids = world.query_filtered::<Entity, With<Mesh3d>>();
     let every: Vec<Entity> = ids.iter(world).collect();
     let (mut hidden, mut far) = (0, 0);
