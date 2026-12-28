@@ -1062,10 +1062,18 @@ impl Shots<'_> {
             exam.flip();
             exam.zoom_by(3);
         }
-        let flip = exam_key_area(ExamKey::Flip);
-        self.office().touch_pack(PackTouch { at: (flip.x + 30.0, flip.z + 6.0), moved: true, ..PackTouch::default() });
+        let leave = EXAM_LEAVE;
+        self.office().touch_pack(PackTouch { at: (leave.x + 10.0, leave.z + 6.0), moved: true, ..PackTouch::default() });
         shot(self, "31-cartao-verso-perto");
         self.office().pack.pointer = None;
+        // O aviso e a fala passam no alto; a legenda do item fica no pé.
+        self.office().examine(Kept::Paper(Clue::Email), false);
+        self.wait(2);
+        self.session().hud = Hud::default();
+        let line = Cue::Line { who: Speaker::Player, text: "Isso não vai subir sozinho.".to_string(), seconds: 5.0, subtitle: true };
+        self.session().hud.take(&line, 5.0);
+        self.session().hud.take(&Cue::Notice("O que você ler pelo andar fica guardado na mochila [B].".to_string()), 5.0);
+        self.save("inv-32-email-com-fala-e-aviso");
         // As coisas da mochila e dos bolsos, com o modelo delas.
         let things = THINGS.map(Kept::Carried);
         for (i, item) in things.into_iter().chain([Kept::Pocket(Find::Card), Kept::Badge]).enumerate() {

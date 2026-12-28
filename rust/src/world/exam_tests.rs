@@ -227,12 +227,12 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     assert_eq!(yaw, 55);
     touch(&mut o, PackTouch { at: (from.0 + 80.0, from.1), moved: true, dragged: (147.0, 0.0), ..PackTouch::default() });
     assert_eq!(o.exam().map(|exam| exam.yaw), Some(yaw));
-    // Os botões de baixo: virar, chegar perto e voltar.
-    click(&mut o, middle(exam_key_area(ExamKey::Flip)));
-    assert_eq!(o.exam().map(|exam| exam.yaw), Some((yaw + 180) % 360));
-    click(&mut o, middle(exam_key_area(ExamKey::Nearer)));
-    assert_eq!(o.exam().map(|exam| exam.zoom), Some(1));
-    click(&mut o, middle(exam_key_area(ExamKey::Leave)));
+    // Não há botões de virar nem de aproximar: `V` e a roda fazem isso, e o `Esc` pequeno do canto guarda.
+    touch(&mut o, PackTouch { flip: true, wheel: 1, ..PackTouch::default() });
+    assert_eq!(o.exam().map(|exam| (exam.yaw, exam.zoom)), Some(((yaw + 180) % 360, 1)));
+    touch(&mut o, PackTouch { at: middle(EXAM_LEAVE), moved: true, ..PackTouch::default() });
+    assert!(o.exam().is_some_and(|exam| exam.hover));
+    click(&mut o, middle(EXAM_LEAVE));
     assert!(o.exam().is_none() && o.pack.is_open);
     // Na ficha, o botão de pôr na mão faz o que o espaço faz, e fecha.
     click(&mut o, middle(cell_area(Tier::Pack, 1)));
@@ -381,7 +381,7 @@ fn exam_a_long_drag_keeps_up_with_the_mouse_wherever_the_cursor_goes() {
         turned += 3.0 * DRAG_TURN;
         let exam = *o.exam().expect("o arrasto não fecha nem larga o item");
         assert_eq!(exam.yaw, step(start.yaw as f32 + turned).rem_euclid(360), "quadro {i}");
-        assert!(exam.pitch == start.pitch && exam.zoom == start.zoom && exam.hover.is_none(), "quadro {i}: {exam:?}");
+        assert!(exam.pitch == start.pitch && exam.zoom == start.zoom && !exam.hover, "quadro {i}: {exam:?}");
         seen.insert(exam.yaw);
     }
     // Nenhum degrau pulado: os 72 lados apareceram.
@@ -410,11 +410,15 @@ fn exam_a_long_drag_keeps_up_with_the_mouse_wherever_the_cursor_goes() {
     touch(&mut o, PackTouch { at: from, moved: true, dragged: (200.0, 90.0), ..PackTouch::default() });
     let exam = *o.exam().expect("continua aberto");
     assert!(exam.yaw == (before.yaw + 185) % 360 && exam.pitch == before.pitch);
-    // E o clique num botão não começa arrasto nenhum.
-    let flip = middle(exam_key_area(ExamKey::Flip));
-    touch(&mut o, PackTouch { at: flip, moved: true, click: true, held: true, ..PackTouch::default() });
-    touch(&mut o, PackTouch { at: flip, held: true, dragged: (60.0, 0.0), ..PackTouch::default() });
-    assert_eq!(o.exam().map(|exam| exam.yaw), Some((before.yaw + 5) % 360))
+    // O arrasto que começa em cima do `Esc` gira como os outros, e não guarda o item ao soltar.
+    let leave = middle(EXAM_LEAVE);
+    touch(&mut o, PackTouch { at: leave, moved: true, click: true, held: true, ..PackTouch::default() });
+    touch(&mut o, PackTouch { at: leave, held: true, dragged: (60.0, 0.0), ..PackTouch::default() });
+    touch(&mut o, PackTouch { at: leave, ..PackTouch::default() });
+    assert_eq!(o.exam().map(|exam| exam.yaw), Some((before.yaw + 185 + 35) % 360));
+    // Só o clique parado nele guarda.
+    click(&mut o, leave);
+    assert!(o.exam().is_none())
 }
 
 /// Girar, virar e aproximar são mudos. Som só ao abrir e fechar a tela, ao escolher item e, uma vez, quando
@@ -433,9 +437,7 @@ fn exam_turning_flipping_and_zooming_make_no_sound() {
         }
         for _ in 0..6 {
             touch(o, PackTouch { flip: true, ..PackTouch::default() });
-            click(o, middle(exam_key_area(ExamKey::Flip)));
-            click(o, middle(exam_key_area(ExamKey::Nearer)));
-            click(o, middle(exam_key_area(ExamKey::Farther)))
+            click(o, middle(STAGE))
         }
         for _ in 0..80 {
             touch(o, PackTouch { spin: (1, -1), ..PackTouch::default() });
@@ -527,24 +529,86 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
             }
         }
     }
-    for key in EXAM_KEYS {
-        let a = exam_key_area(key);
-        assert!(fits(a), "{key:?}: {a:?}");
-        for at in points(a) {
-            let mut o = full();
-            o.examine(Kept::Carried(Thing::Mug), false);
-            o.tick(STEP, NOTHING);
-            let before = *o.exam().expect("aberto");
-            touch(&mut o, PackTouch { at, moved: true, ..PackTouch::default() });
-            assert_eq!(o.exam().and_then(|exam| exam.hover), Some(key), "{at:?}");
-            click(&mut o, at);
-            let after = o.exam().copied();
-            match key {
-                ExamKey::Flip => assert_eq!(after.map(|exam| exam.yaw), Some((before.yaw + 180) % 360), "{at:?}"),
-                ExamKey::Nearer => assert_eq!(after.map(|exam| exam.zoom), Some(before.zoom + 1), "{at:?}"),
-                ExamKey::Farther => assert_eq!(after.map(|exam| exam.zoom), Some(before.zoom - 1), "{at:?}"),
-                ExamKey::Leave => assert!(after.is_none() && o.pack.is_open, "{at:?}"),
+    // O `Esc` do canto, no exame e no inventário: cabe com folga e fecha no meio e nos cantos.
+    for at in points(EXAM_LEAVE) {
+        let mut o = full();
+        o.examine(Kept::Carried(Thing::Mug), false);
+        o.tick(STEP, NOTHING);
+        touch(&mut o, PackTouch { at, moved: true, ..PackTouch::default() });
+        assert!(o.exam().is_some_and(|exam| exam.hover), "{at:?}");
+        click(&mut o, at);
+        assert!(o.exam().is_none() && o.pack.is_open, "{at:?}")
+    }
+    for at in points(PACK_LEAVE) {
+        let mut o = full();
+        assert_eq!(o.spot_at(at), Some(Spot::Leave), "{at:?}");
+        click(&mut o, at);
+        assert!(!o.pack.is_open && !o.wants_cursor(), "{at:?}")
+    }
+    assert!(fits(EXAM_LEAVE) && fits(PACK_LEAVE));
+    // Nenhuma vaga nem botão da ficha fica debaixo do `Esc` do inventário.
+    let a = PACK_LEAVE;
+    assert!(a.z >= CARD.z + CARD.depth && a.x >= cell_area(Tier::Papers, PAPER_COLUMNS * 2 - 1).x + 22.0)
+}
+
+/// Um arrasto de 120 pontos da janela para a direita, começado neste ponto dela, com quadros desta duração.
+/// Devolve o item antes e depois.
+fn dragged_from(s: &mut Session, window: (f32, f32), pixel: (f32, f32), frame: f32, arrives_moving: bool) -> (Exam, Option<Exam>) {
+    let shape = Frame::of(window.0, window.1);
+    let at = shape.in_block(pixel);
+    let here = Input { pointer_x: at.0, pointer_y: at.1, margin: shape.middle(), ..Input::default() };
+    // O cursor chega andando, ou já estava parado ali havia um tempo.
+    for i in 0..6 {
+        let by = if arrives_moving { (7.0, 3.0) } else { (0.0, 0.0) };
+        let coming = Input { pointer_x: at.0 - (5 - i) as f32 * by.0 / shape.scale, pointer_moved: arrives_moving, pointer_by: by, ..here };
+        s.advance(frame, coming)
+    }
+    let before = *s.office.exam().expect("há um item diante dos olhos");
+    s.advance(frame, Input { click: true, drag: true, ..here });
+    for _ in 0..12 {
+        s.advance(frame, Input { drag: true, pointer_by: (10.0, 0.0), ..here })
+    }
+    // Solta, e o mouse segue andando sem girar mais nada.
+    for _ in 0..4 {
+        s.advance(frame, Input { pointer_by: (10.0, 0.0), pointer_moved: true, ..here })
+    }
+    (before, s.office.exam().copied())
+}
+
+/// O defeito de "não gira dependendo de onde começa": o arrasto tem de girar começando em qualquer ponto da tela
+/// inteira, com o cursor parado antes ou chegando em movimento, no primeiro arrasto e nos seguintes, em janela e
+/// em tela cheia, e com o jogo desenhando mais depressa ou mais devagar do que as regras andam.
+#[test]
+fn exam_the_drag_turns_the_item_from_any_point_of_the_whole_screen() {
+    use crate::game::session_tests::playing_session;
+    let step = |angle: f32| (angle / TURN_STEP as f32).round() as i32 * TURN_STEP;
+    // Mais quadros do que passos (144 e 75 por segundo), o mesmo tanto, irregular, e menos (30 por segundo).
+    let paces: [&[f32]; 5] = [&[1.0 / 144.0], &[1.0 / 75.0], &[1.0 / 60.0], &[0.011, 0.023, 0.016, 0.019, 0.014], &[1.0 / 30.0]];
+    let windows = [(1920.0, 1080.0), (1280.0, 720.0), (1366.0, 768.0), (2560.0, 1440.0), (1024.0, 768.0)];
+    let (mut tried, mut stuck) = (0, Vec::new());
+    for (w, window) in windows.into_iter().enumerate() {
+        for column in 0..9 {
+            for row in 0..7 {
+                // Das beiradas ao meio: em cima do item, fora dele, nos cantos, no pé e no canto do Esc.
+                let pixel = (1.0 + (window.0 - 3.0) * column as f32 / 8.0, 1.0 + (window.1 - 3.0) * row as f32 / 6.0);
+                let pace = paces[(w + column + row) % paces.len()];
+                let arrives_moving = (column + row) % 2 == 0;
+                let mut s = playing_session();
+                s.office.without_villain();
+                s.office.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+                s.office.pack.is_open = true;
+                s.office.examine(Kept::Carried(Thing::Mug), false);
+                for (n, frame) in pace.iter().cycle().take(3).enumerate() {
+                    let (before, after) = dragged_from(&mut s, window, pixel, *frame, arrives_moving);
+                    tried += 1;
+                    let wanted = step(before.yaw as f32 + 120.0 * DRAG_TURN).rem_euclid(360);
+                    if after.map(|exam| exam.yaw) != Some(wanted) {
+                        stuck.push(format!("{window:?} em {pixel:?}, arrasto {n}, quadro de {frame:.4} s: {:?}", after.map(|exam| exam.yaw)))
+                    }
+                }
             }
         }
     }
+    assert!(stuck.is_empty(), "{} de {tried} arrastos não giraram o que deviam:\n{}", stuck.len(), stuck[..stuck.len().min(12)].join("\n"));
+    assert_eq!(tried, 5 * 9 * 7 * 3)
 }

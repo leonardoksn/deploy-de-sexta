@@ -76,6 +76,7 @@ impl Office {
         }
         self.panel = Some(Panel::Clue(clue));
         self.pack.exam = Some(Exam::of(Kept::Paper(clue), true));
+        self.pack.touch = PackTouch::default();
         self.pack.pointer = None;
         self.drop_act();
         self.sting(S_PICKUP, -6.0)
@@ -130,7 +131,7 @@ impl Office {
         match panel {
             // O papel recém-pego se examina como qualquer item: gira, vira e chega perto.
             Panel::Clue(_) => {
-                let touch = std::mem::take(&mut self.pack.touch);
+                let touch = self.take_touch();
                 if self.turn_exam(delta, c, touch) {
                     self.close_panel()
                 }

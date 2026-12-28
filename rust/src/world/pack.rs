@@ -167,6 +167,7 @@ impl Office {
             self.pack.is_open ^= true;
             self.pack.cursor = self.pack.hand.unwrap_or(0);
             (self.pack.row, self.pack.pointer, self.pack.exam) = (Tier::Pack, None, None);
+            self.pack.touch = PackTouch::default();
             self.put_phone_away();
             self.sting(S_STEP_PLAYER, -14.0)
         }

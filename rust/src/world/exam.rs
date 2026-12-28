@@ -44,17 +44,6 @@ pub enum Tier {
     Papers,
 }
 
-/// Um comando da tela de exame, que também é um botão.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum ExamKey {
-    Flip,
-    Nearer,
-    Farther,
-    Leave,
-}
-
-pub const EXAM_KEYS: [ExamKey; 4] = [ExamKey::Flip, ExamKey::Nearer, ExamKey::Farther, ExamKey::Leave];
-
 /// Um botão da ficha do item escolhido.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum CardKey {
@@ -70,6 +59,8 @@ pub const CARD_KEYS: [CardKey; 3] = [CardKey::Examine, CardKey::Hold, CardKey::D
 pub enum Spot {
     Cell(Tier, usize),
     Key(CardKey),
+    /// O `Esc` do canto, que fecha.
+    Leave,
 }
 
 const fn area(x: f32, z: f32, width: f32, depth: f32) -> Area {
@@ -79,8 +70,15 @@ const fn area(x: f32, z: f32, width: f32, depth: f32) -> Area {
 /// A ficha do item, à direita.
 pub const CARD: Area = area(202.0, 8.0, 114.0, 158.0);
 /// Onde o item aparece no exame, e a faixa de baixo com o nome e a descrição.
-pub const STAGE: Area = area(8.0, 2.0, 304.0, 164.0);
-pub const LEGEND_TOP: f32 = 168.0;
+pub const STAGE: Area = area(0.0, 0.0, 320.0, 200.0);
+/// Onde acaba a legenda do item: o nome e a frase dele, sem painel, no pé da tela.
+pub const LEGEND_FOOT: f32 = 238.0;
+/// O `Esc` pequeno do canto, que se clica para guardar o item: no alto, à direita.
+pub const EXAM_LEAVE: Area = area(294.0, 3.0, 23.0, 13.0);
+/// O do inventário fica embaixo: no alto está a ficha.
+pub const PACK_LEAVE: Area = area(294.0, 224.0, 23.0, 13.0);
+/// Quanto o mouse pode andar, em pontos da janela, entre apertar e soltar para ainda ser um clique.
+const CLICK_SLACK: f32 = 6.0;
 
 /// Onde fica uma vaga.
 pub fn cell_area(row: Tier, i: usize) -> Area {
@@ -94,10 +92,6 @@ pub fn cell_area(row: Tier, i: usize) -> Area {
 pub fn card_key_area(key: CardKey) -> Area {
     // De baixo para cima: examinar é o que todo item tem.
     area(CARD.x + 6.0, CARD.z + CARD.depth - 18.0 - 15.0 * key as usize as f32, CARD.width - 12.0, 13.0)
-}
-
-pub fn exam_key_area(key: ExamKey) -> Area {
-    area(6.0 + 78.0 * key as usize as f32, 222.0, 74.0, 13.0)
 }
 
 fn holds(a: Area, (x, y): (f32, f32)) -> bool {
@@ -132,8 +126,11 @@ pub struct Exam {
     pub zoom: i32,
     /// Pego do andar agora, e não reaberto do inventário: largar volta ao andar.
     pub from_floor: bool,
-    /// O botão debaixo do cursor.
-    pub hover: Option<ExamKey>,
+    /// O cursor está em cima do `Esc` do canto.
+    pub hover: bool,
+    /// O botão do mouse desceu em cima do `Esc`, e quanto o mouse andou desde então.
+    pressed_leave: bool,
+    swept: f32,
     /// Para onde o arrasto aponta, em graus sem degrau: o item mostra o degrau mais perto disto.
     aim: (f32, f32),
     is_dragging: bool,
@@ -158,7 +155,9 @@ impl Exam {
             pitch,
             zoom,
             from_floor,
-            hover: None,
+            hover: false,
+            pressed_leave: false,
+            swept: 0.0,
             aim: (0.0, 0.0),
             is_dragging: false,
             hold_left: 0.0,
@@ -359,6 +358,9 @@ impl Office {
 
     /// O que o cursor toca no inventário.
     pub fn spot_at(&self, at: (f32, f32)) -> Option<Spot> {
+        if holds(PACK_LEAVE, at) {
+            return Some(Spot::Leave);
+        }
         let key = CARD_KEYS.into_iter().find(|key| self.card_has(*key) && holds(card_key_area(*key), at));
         key.map(Spot::Key).or_else(|| {
             [Tier::Pack, Tier::Pockets, Tier::Papers].into_iter().find_map(|row| {
@@ -376,9 +378,37 @@ impl Office {
         }
     }
 
-    /// O mouse e as teclas que não andam, para o inventário e o exame deste quadro.
+    /// O mouse e as teclas que não andam, para o inventário e o exame, num quadro da janela.
+    ///
+    /// As regras andam em passos de tempo fixo, e um quadro pode não ter passo nenhum, ou ter dois. Por isso o
+    /// que acontece uma vez só (o clique, o `V`, a roda, o quanto o mouse andou) se junta até um passo o usar: se
+    /// cada quadro apagasse o anterior, o clique dado num quadro sem passo sumia e o arrasto nem começava.
     pub fn touch_pack(&mut self, touch: PackTouch) {
-        self.pack.touch = touch
+        let was = self.pack.touch;
+        let dragged = match (touch.click, touch.held) {
+            // O que o mouse andou antes de o botão descer não é arrasto.
+            (true, _) => touch.dragged,
+            (false, true) => (was.dragged.0 + touch.dragged.0, was.dragged.1 + touch.dragged.1),
+            (false, false) => was.dragged,
+        };
+        self.pack.touch = PackTouch {
+            at: touch.at,
+            moved: was.moved || touch.moved,
+            click: was.click || touch.click,
+            held: touch.held,
+            dragged,
+            flip: was.flip || touch.flip,
+            wheel: was.wheel + touch.wheel,
+            spin: touch.spin,
+        }
+    }
+
+    /// O toque para este passo. Fica o que dura (onde o cursor está, o botão e as setas no fundo), para o
+    /// segundo passo de um mesmo quadro não achar que o botão foi solto.
+    pub(crate) fn take_touch(&mut self) -> PackTouch {
+        let touch = self.pack.touch;
+        self.pack.touch = PackTouch { at: touch.at, held: touch.held, spin: touch.spin, ..PackTouch::default() };
+        touch
     }
 
     /// Se a pista já foi vista do lado em que está o que se anota dela.
@@ -389,6 +419,8 @@ impl Office {
     /// Põe o item diante dos olhos.
     pub fn examine(&mut self, item: Kept, from_floor: bool) {
         self.pack.exam = Some(Exam::of(item, from_floor));
+        // O clique que abriu não é o começo de um arrasto.
+        self.pack.touch = PackTouch { at: self.pack.touch.at, ..PackTouch::default() };
         self.sting(S_PICKUP, -10.0)
     }
 
@@ -451,7 +483,7 @@ impl Office {
 
     /// O que as teclas e o mouse fazem com o inventário aberto.
     pub(crate) fn browse_pack(&mut self, delta: f32, c: Controls) {
-        let touch = std::mem::take(&mut self.pack.touch);
+        let touch = self.take_touch();
         if self.pack.exam.is_some() {
             if self.turn_exam(delta, c, touch) {
                 self.pack.exam = None;
@@ -475,6 +507,11 @@ impl Office {
         if touch.click {
             match self.spot_at(touch.at) {
                 Some(Spot::Key(key)) => wanted = Some(key),
+                Some(Spot::Leave) => {
+                    self.pack.is_open = false;
+                    self.sting(S_STEP_PLAYER, -14.0);
+                    return;
+                }
                 // O clique no que já está escolhido examina.
                 Some(Spot::Cell(row, i)) if (row, i) == self.chosen_cell() => wanted = Some(CardKey::Examine),
                 Some(Spot::Cell(row, i)) => {
@@ -512,14 +549,13 @@ impl Office {
         if touch.moved || touch.click {
             self.pack.pointer = Some(touch.at)
         }
-        let under = EXAM_KEYS.into_iter().find(|key| holds(exam_key_area(*key), touch.at));
-        exam.hover = under.filter(|_| self.pack.pointer.is_some());
-        let pressed = under.filter(|_| touch.click);
+        let over_leave = holds(EXAM_LEAVE, touch.at);
+        exam.hover = over_leave && self.pack.pointer.is_some();
         // As setas: um degrau no toque, e outros enquanto a tecla fica no fundo.
         let tapped = (c.step, -c.lift);
         if tapped != (0, 0) {
             self.pack.pointer = None;
-            exam.hover = None;
+            exam.hover = false;
             exam.turn(tapped.0, tapped.1);
             exam.hold_left = HOLD_WAIT
         } else if touch.spin != (0, 0) {
@@ -531,17 +567,17 @@ impl Office {
         } else {
             exam.hold_left = 0.0
         }
-        if touch.flip || pressed == Some(ExamKey::Flip) {
+        if touch.flip {
             exam.flip()
         }
-        // O arrasto começa em qualquer lugar fora dos botões e dura enquanto o botão do mouse estiver no fundo,
-        // passe o cursor por onde passar. O ângulo acompanha o mouse sem degrau; só o desenho anda de cinco em cinco.
-        if touch.click && under.is_none() {
-            exam.is_dragging = true
+        // O arrasto começa em qualquer ponto da tela, o `Esc` do canto inclusive, e dura enquanto o botão do mouse
+        // estiver no fundo, passe o cursor por onde passar. O ângulo acompanha o mouse sem degrau; só o desenho
+        // anda de cinco em cinco.
+        if touch.click {
+            (exam.is_dragging, exam.pressed_leave, exam.swept) = (true, over_leave, 0.0)
         }
-        exam.is_dragging &= touch.held;
+        let mut leaves = false;
         if exam.is_dragging {
-            exam.hover = None;
             if touch.click || (exam.yaw, exam.pitch) != (before.yaw, before.pitch) {
                 // As teclas e o `V` continuam valendo no meio do arrasto: ele segue de onde elas deixaram.
                 exam.aim = (exam.yaw as f32, exam.pitch as f32)
@@ -549,12 +585,16 @@ impl Office {
             let limit = TILT_LIMIT as f32;
             exam.aim.0 = (exam.aim.0 + touch.dragged.0 * DRAG_TURN).rem_euclid(360.0);
             exam.aim.1 = (exam.aim.1 - touch.dragged.1 * DRAG_TURN).clamp(-limit, limit);
+            exam.swept += touch.dragged.0.abs() + touch.dragged.1.abs();
             let step = |angle: f32| (angle / TURN_STEP as f32).round() as i32 * TURN_STEP;
-            (exam.yaw, exam.pitch) = (step(exam.aim.0).rem_euclid(360), step(exam.aim.1))
+            (exam.yaw, exam.pitch) = (step(exam.aim.0).rem_euclid(360), step(exam.aim.1));
+            if !touch.held {
+                exam.is_dragging = false;
+                // Apertado e solto em cima do `Esc`, sem arrastar: é um clique nele.
+                leaves = exam.pressed_leave && over_leave && exam.swept <= CLICK_SLACK
+            }
         }
-        let nearer = i32::from(c.wing_pressed || pressed == Some(ExamKey::Nearer))
-            - i32::from(c.here_pressed || pressed == Some(ExamKey::Farther))
-            + touch.wheel.signum();
+        let nearer = i32::from(c.wing_pressed) - i32::from(c.here_pressed) + touch.wheel.signum();
         exam.zoom_by(nearer);
         // Girar, virar e aproximar não fazem barulho. Só a primeira vez que aparece um verso com alguma coisa.
         if exam.shows_back()
@@ -565,6 +605,6 @@ impl Office {
             self.sting(S_PICKUP, -20.0)
         }
         self.pack.exam = Some(exam);
-        c.use_pressed || pressed == Some(ExamKey::Leave)
+        c.use_pressed || leaves
     }
 }

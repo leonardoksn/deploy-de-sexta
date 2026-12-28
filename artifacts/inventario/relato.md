@@ -180,3 +180,28 @@ Testes: `handset_every_button_of_every_page_answers_at_its_middle_and_at_its_fou
 - Fotos olhadas: `piscar-antes.jpg` / `piscar-depois.jpg`, `celular-1080-antes.jpg` / `celular-1080-depois.jpg` (a de antes reproduz o print do dono).
 - Não joguei à mão: o arrasto, a roda e o clique estão conferidos por teste e por foto quadro a quadro, não com um mouse de verdade.
 - Fora do pedido, visto de passagem: `cargo fmt --check` acusa arquivos de outros agentes no Bevy; não reformatei.
+
+## Tela de exame limpa e o giro que ficava parado
+
+Base: `main` = `terceira-pessoa` em `6ec38c7`. Fotos em `artifacts/inventario/exame-limpo/` (`antes.jpg`, `depois.jpg`, `depois-com-fala-e-aviso.jpg`).
+
+### O que ficou na tela
+
+- **Exame**: saíram os quatro botões, o painel de rodapé e a divisória. O item ocupa a tela inteira (320×200 pontos do bloco, antes 304×164). No pé, sem painel: o nome (amarelo apagado) e a frase do lado à vista (cinza), em uma ou duas linhas, encostadas embaixo. No canto de cima, à direita, um `Esc` pequeno e cinza, que acende debaixo do cursor e guarda o item ao clique. A fala e os avisos passam no alto, logo abaixo do `Esc`, numa faixa escura só do tamanho do texto: nunca chegam à legenda do pé.
+- **Teclas, sem aparecer**: `V` vira, `Z`/`X` ou a roda aproximam e afastam, setas giram, `E` ou `Esc` guardam. Com o mouse: arrastar gira (virar é arrastar até o verso), a roda aproxima, o `Esc` do canto fecha.
+- **Inventário**: saiu o rodapé de teclas. Ficaram só os botões de verdade da ficha (`[E] Examinar`, `[Espaço] Na mão`, `[R] Largar`) e um `Esc` igual ao do exame, clicável, que fecha. Ele fica embaixo à direita, e não em cima: no alto está a ficha. A tela do baú não foi mexida.
+
+### O giro que ficava parado
+
+**Causa.** Não era o lugar do clique. O toque do mouse era guardado até o próximo passo das regras, que andam a 60 por segundo, e cada quadro apagava o do quadro anterior. Num quadro sem passo (o jogo desenhando a mais de 60), o clique sumia e o arrasto nem começava; num quadro com dois passos (abaixo de 60, ou um quadro mais longo), o segundo passo via o botão solto e o arrasto acabava. Como o ritmo oscila, parecia depender de onde se começava. A área dos botões antigos também engolia o clique, mas era a menor parte.
+
+**Reprodução.** `exam_the_drag_turns_the_item_from_any_point_of_the_whole_screen`: 945 arrastos pela partida inteira, de uma grade de 9×7 pontos da janela inteira (beiradas, cantos, o pé, o `Esc`), em 5 tamanhos de janela, com o cursor parado antes ou chegando em movimento, três arrastos seguidos em cada ponto, a 144, 75, 60, 30 quadros por segundo e em ritmo irregular. Antes do conserto, 693 de 945 não giravam o que deviam (a 144 e a 30 por segundo, nenhum girava); depois, 0.
+
+**Conserto.** O que acontece uma vez (clique, `V`, roda, quanto o mouse andou) se junta até um passo usar, e o que dura (botão no fundo, setas, posição) continua valendo para o segundo passo do mesmo quadro. O arrasto começa em qualquer ponto, inclusive em cima do `Esc`: ali só o clique parado (apertar e soltar sem andar) guarda.
+
+Sobre os outros suspeitos: a conta do ângulo já era contínua, com degraus só no desenho; o primeiro quadro sem movimento não atrapalha; e a escala do celular não entra nesse caminho. Retrô e tela cheia não mudam a entrada do mouse (ela vem da janela e do movimento do mouse), por isso o teste varia tamanho de janela e ritmo, e não esses dois.
+
+### Conferido
+
+- `rust/`: 544 testes passam, clippy limpo. Bevy: 72 + 553 passam, clippy `--all-targets -D warnings` limpo.
+- Fotos de antes e depois olhadas. Não joguei à mão.

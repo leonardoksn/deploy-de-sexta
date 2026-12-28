@@ -96,17 +96,11 @@ impl Interface {
         } else if y == TOLD_TOP {
             y += self.text(&pockets(o), 8.0, y, 190.0, Anchor::Left, 1.0, GREY);
         }
-        self.draw_glove(pack.pointer);
-        if y > KEYS_TOP {
-            return;
+        // Nada de lista de teclas: os comandos são os botões da ficha, e o `Esc` pequeno do canto fecha.
+        if y <= PACK_LEAVE.z {
+            let leave = if under == Some(Spot::Leave) { YELLOW } else { ink(0.42, 0.44, 0.42, 1.0) };
+            self.text("Esc", PACK_LEAVE.x + PACK_LEAVE.width * 0.5, PACK_LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, leave);
         }
-        let keys = if pack.row == Tier::Pack {
-            "Setas ou mouse   [E] examina   [Espaço] na mão\n[R] larga no chão   [B] fecha"
-        } else {
-            "Setas ou mouse   [E] examina\n[B] fecha"
-        };
-        self.text(keys, 160.0, KEYS_TOP, 0.0, Anchor::Middle, 1.0, GREY);
-        // Por cima das teclas também.
         self.draw_glove(pack.pointer)
     }
 

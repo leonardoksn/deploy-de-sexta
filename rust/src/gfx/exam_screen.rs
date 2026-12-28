@@ -444,6 +444,9 @@ impl ExamArt {
 pub(super) const PALE: Color = Color { r: 219, g: 219, b: 204, a: 255 };
 pub(super) const GREY: Color = Color { r: 153, g: 153, b: 143, a: 255 };
 pub(super) const YELLOW: Color = Color { r: 242, g: 193, b: 78, a: 255 };
+/// A largura da legenda do item, no pé da tela.
+const LEGEND_WIDTH: f32 = 312.0;
+
 pub(super) const CYAN: Color = Color { r: 127, g: 196, b: 216, a: 255 };
 
 impl Interface {
@@ -498,38 +501,28 @@ impl Interface {
                 let tall = STAGE.depth * 0.8 * exam.scale().min(1.2) * radians(exam.pitch as f32).cos();
                 self.fill(159.0, STAGE.z + (STAGE.depth - tall) * 0.5, 1.0, tall, ink(0.7, 0.68, 0.6, 1.0))
             }
-            // O que ele comenta ao pegar fica por cima do pé da imagem.
-            if h.subtitle_left > 0.0 {
-                let tall = self.font.layout(&h.subtitle, SUBTITLE_WIDTH, true).height;
-                self.text(
-                    &h.subtitle,
-                    160.0,
-                    LEGEND_TOP - 4.0 - tall,
-                    SUBTITLE_WIDTH,
-                    Anchor::Middle,
-                    1.0,
-                    ink(0.95, 0.72, 0.6, 1.0),
-                );
-            }
-            self.fill(left, LEGEND_TOP, wide, 240.0 - LEGEND_TOP + self.frame.middle().1, ink(0.035, 0.05, 0.065, 0.94));
-            self.fill(left, LEGEND_TOP, wide, 1.0, ink(0.6, 0.65, 0.63, 1.0));
-            self.text(&exam.item.name(s), 8.0, LEGEND_TOP + 4.0, 0.0, Anchor::Left, 1.0, YELLOW);
-            self.text(&exam.item.told(exam.shows_back()), 8.0, LEGEND_TOP + 17.0, 304.0, Anchor::Left, 1.0, PALE);
-            for key in EXAM_KEYS {
-                let label = match key {
-                    ExamKey::Flip => "[V] Virar",
-                    ExamKey::Nearer => "[Z] Perto",
-                    ExamKey::Farther => "[X] Longe",
-                    ExamKey::Leave if exam.from_floor => "[E] Guardar",
-                    ExamKey::Leave => "[Esc] Voltar",
-                };
-                self.button(exam_key_area(key), label, exam.hover == Some(key))
-            }
-            // O aviso passa por cima do item, numa faixa escura para se ler.
+            // O nome e a frase do lado à vista: uma legenda pequena no pé, sem painel, encostada embaixo.
+            let told = exam.item.told(exam.shows_back());
+            let foot = LEGEND_FOOT - self.font.layout(&told, LEGEND_WIDTH, true).height;
+            self.text(&exam.item.name(s), 160.0, foot - LINE_HEIGHT, 0.0, Anchor::Middle, 1.0, ink(0.78, 0.64, 0.3, 1.0));
+            self.text(&told, 160.0, foot, LEGEND_WIDTH, Anchor::Middle, 1.0, GREY);
+            // O único comando à vista: pequeno, no canto, e aceso só debaixo do cursor.
+            let leave = if exam.hover { YELLOW } else { ink(0.42, 0.44, 0.42, 1.0) };
+            self.text("Esc", EXAM_LEAVE.x + EXAM_LEAVE.width * 0.5, EXAM_LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, leave);
+            // O aviso e o que ele comenta ao pegar passam no alto, longe da legenda, numa faixa escura para se
+            // lerem por cima do item.
+            let mut y = EXAM_LEAVE.z + EXAM_LEAVE.depth + 4.0;
+            let mut say = |text: &str, color: Color, cover: f32| {
+                let tall = self.font.layout(text, SUBTITLE_WIDTH, true).height;
+                self.fill(left, y - 3.0, wide, tall + 6.0, ink(0.0, 0.0, 0.0, 0.93 * cover));
+                self.text(text, 160.0, y, SUBTITLE_WIDTH, Anchor::Middle, 1.0, color);
+                y += tall + 6.0
+            };
             if h.notice_left > 0.0 {
-                let tall = self.font.layout(&h.notice, 280.0, true).height;
-                self.fill(left, 12.0, wide, tall + 6.0, ink(0.0, 0.0, 0.0, 0.7 * h.notice_left.min(0.5) * 2.0));
-                self.text(&h.notice, 160.0, 16.0, 280.0, Anchor::Middle, 1.0, notice_ink(h));
+                say(&h.notice, notice_ink(h), h.notice_left.min(0.5) * 2.0)
+            }
+            if h.subtitle_left > 0.0 {
+                say(&h.subtitle, ink(0.95, 0.72, 0.6, 1.0), 1.0)
             }
             self.draw_glove(o.pack.pointer)
         })
