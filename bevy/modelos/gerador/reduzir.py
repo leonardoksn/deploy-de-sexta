@@ -17,7 +17,9 @@ from PIL import Image
 from pintura import raster, smooth, spread
 
 source, target = sys.argv[sys.argv.index('--') + 1:][:2]
-TRIS, SIZE = 1700, 512
+TRIS, SIZE = 1700, 1024
+# Daqui para cima é cabeça, em fração da altura.
+HEAD = .875
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
 high = next(o for o in bpy.data.objects if o.type == 'MESH')
@@ -53,7 +55,7 @@ if low.data.has_custom_normals:
 # a cabeça perde menos triângulos que o resto
 keep = low.vertex_groups.new(name='resto')
 for v in low.data.vertices:
-    keep.add([v.index], 1.0 if (v.co.z - floor) / tall < .845 else .12, 'REPLACE')
+    keep.add([v.index], 1.0 if (v.co.z - floor) / tall < HEAD else .12, 'REPLACE')
 low.data.calc_loop_triangles()
 m = low.modifiers.new('d', 'DECIMATE')
 m.ratio = TRIS / len(low.data.loop_triangles)
@@ -76,7 +78,7 @@ bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.004)
 bpy.ops.object.mode_set(mode='OBJECT')
 uv = done.uv_layers.active.data
 for p in done.polygons:
-    if (p.center.z - floor) / tall > .845:
+    if (p.center.z - floor) / tall > HEAD:
         for i in p.loop_indices:
             uv[i].uv = uv[i].uv * 2.4
 bpy.ops.object.mode_set(mode='EDIT')
@@ -109,12 +111,22 @@ for i, (p, n) in enumerate(zip(at, normal)):
     v, u = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
     t = uvs[face][0] * (1 - v - u) + uvs[face][1] * v + uvs[face][2] * u
     colour[i] = texels[int((1 - t[1] % 1) * (h - 1)), int(t[0] % 1 * (w - 1))]
-# A pele é cinza e sumia no escuro: a cabeça e as mãos clareiam um pouco, sem tocar no preto do fone.
-height = (at[:, 2] - floor) / tall
-light = colour @ np.array([.3, .59, .11], np.float32)
-grey = (colour.max(1) - colour.min(1) < .09) & (light > .10)
-skin = grey & ((height > .845) | ((height < .56) & (height > .36) & (np.abs(at[:, 1]) > .12 * tall)))
-colour[skin] = np.clip(colour[skin] * 1.45, 0, 1)
+# A ferrugem que escorre das argolas é pouca, e sumiria nas 48 cores: a do modelo ganha cor, e as argolas das costas,
+# que o personagem.py põe, escorrem também. Ele olha para +X, com os ombros em Y.
+height, side, front = (at[:, 2] - floor) / tall, np.abs(at[:, 1]) / tall, at[:, 0] / tall
+stain = smooth(.05, .10, colour[:, 0] - colour[:, 2]) * (height < .92) * (height > .45)
+for middle, top, end, behind in ((.044, .785, .56, True), (.088, .90, .60, False)):
+    wave = middle + .004 * np.sin(height * 90) + .003 * np.sin(height * 37 + at[:, 1] * 9)
+    thin = .005 + .007 * smooth(end, top, height)
+    streak = np.exp(-((side - wave) / thin) ** 2) * smooth(end, end + .12, height) * (height < top)
+    stain = np.maximum(stain, .85 * streak * ((front < 0) if behind else (front > 0)))
+light = (colour @ np.array([.3, .59, .11], np.float32))[:, None]
+colour = colour + (light * np.array([1.05, .50, .27], np.float32) - colour) * (.75 * stain[:, None])
+# A lanterna do jogo é forte: com a pele clara do modelo, ele estourava em branco de perto. O metal do rosto escurece
+# mais e ganha contraste, para os vincos continuarem lá e ele não virar pele.
+plate = ((height > .875) & (front > .035))[:, None]
+steel = np.clip((light - .30) * 1.25 + .26, .03, .8) * np.array([.50, .53, .58], np.float32)
+colour = np.where(plate, steel, colour * .58)
 
 image = np.zeros((SIZE, SIZE, 3), np.float32)
 image[mask] = colour

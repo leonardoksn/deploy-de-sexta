@@ -5,21 +5,29 @@ presa a um esqueleto com animações, por `gerador/personagem.py`.
 
 ## Malhas e texturas
 
-- **Vilão:** Tripo H3.1 pela Atlas Cloud (2026-12-27), a partir de uma imagem de conceito de um personagem original,
-  gerada só de texto (Nano Banana 2, também na Atlas Cloud). Nenhuma foto e nenhuma pessoa real. O modelo saiu com uns
-  12 mil triângulos; `gerador/reduzir.py` o leva a 1.700 e textura de 256 px e 48 cores (`origem/vilao-tripo.glb`).
+- **Vilão (o corpo suspenso):** Tripo H3.1 pela Atlas Cloud (2026-12-28), a partir de uma imagem de conceito de uma
+  criatura original. A primeira imagem foi gerada só de texto (Nano Banana 2, também na Atlas Cloud) e a escolhida é uma
+  edição dela no mesmo serviço. Nenhuma foto, nenhuma pessoa real e nenhum personagem de outro jogo. O modelo saiu com
+  11.592 triângulos; `gerador/reduzir.py` o leva a 1.700 e textura de 256 px e 48 cores, escurece a pele para a lanterna
+  do jogo e reforça a ferrugem (`origem/vilao-tripo.glb`). O original
+  está em `artifacts/monstro/modelo/tripo-original.glb`. As quatro argolas dos cabos são feitas aqui, por código. As
+  imagens de conceito estão em `artifacts/monstro/conceito/`. Substitui o Plantonista, que está no histórico do git.
 - **Jogador:** mesmo serviço, cerca de 1.000 triângulos e textura de 256 px e 48 cores, a partir de imagens de
   referência feitas de fotos do próprio autor do projeto (`origem/jogador-tripo.glb`). **As fotos não estão no
   repositório.**
 
 ## Esqueleto e movimentos
 
-- `parado`, `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
+- `parado` do vilão: a pose pendurada, feita por código em `gerador/personagem.py`.
+- `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. O esqueleto e o clip
   `agarrando` do vilão vêm do corpo anterior, montado com o MakeHuman (CC0, tabela abaixo).
 - `gerador/personagem.py` ajusta escala (jogador 1,86 m; vilão 2,16 m) e ossos, calcula os pesos, desfaz a pose de A,
   inclina o tronco do vilão e, no jogador, faz os movimentos de agachar e mirar por cinemática inversa.
-- Os seis agarrões em par saem de `gerador/agarrao.py`, medidos nos dois corpos.
+- Os nós `cabo_ombro_l`, `cabo_ombro_r`, `cabo_costas_l` e `cabo_costas_r` do `vilao.glb` são os pontos de amarração, presos
+  às clavículas e a `spine_03`. Os cabos em si são do jogo (`bevy/src/cabos.rs`).
+- Os seis agarrões em par saem de `gerador/agarrao.py`, medidos nos dois corpos. **Os do vilão ainda são os do corpo
+  anterior**, assim como `andando`, `correndo` e `agarrando`: o corpo suspenso ganha os dele numa próxima fase.
 
 ## Como refazer
 
@@ -31,7 +39,8 @@ gerador/construir.sh            # grava vilao.glb e jogador.glb
 
 Se o corpo de um dos dois mudou, meça o agarrão de novo (os comandos estão no fim do `construir.sh`). Para um
 modelo novo do Tripo: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/vilao-tripo.glb`,
-depois acerte as juntas em `WHO`, no `personagem.py`. Conferir: `-P gerador/renders.py -- pasta [vilao|jogador]`.
+depois acerte as juntas em `WHO`, no `personagem.py`. Conferir: `-P gerador/renders.py -- pasta [vilao|jogador]`; o vilão com
+os cabos: `-P gerador/pendurado.py -- pasta`.
 
 ## MakeHuman e outros assets (só o esqueleto do vilão e personagens fora do jogo)
 
