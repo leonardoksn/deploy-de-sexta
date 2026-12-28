@@ -16,6 +16,9 @@ pub mod session_tests;
 #[path = "../../../../rust/src/game/tools.rs"]
 mod tools;
 mod window;
+#[cfg(test)]
+#[path = "../../../../rust/src/game/window_tests.rs"]
+mod window_tests;
 
 pub use preferences::*;
 pub use print::*;

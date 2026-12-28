@@ -1,7 +1,6 @@
-//! What of the window can be checked without one; `test_window.py` does the rest.
+//! What of the window can be checked without one. The keys are checked where they are read, in `bevy/src/entrada.rs`.
 
 use super::session_tests::fresh_session;
-use crate::gfx::rl::Presses;
 use crate::prelude::*;
 
 /// In every shape of window, the mouse on the middle of a row chooses that row, and beside the menu none.
@@ -29,25 +28,4 @@ fn window_the_mouse_points_at_the_row_under_it_in_any_shape() {
             assert_eq!(s.cursor, i, "{width}x{height}");
         }
     }
-}
-
-#[test]
-fn window_shift_and_ctrl_count_on_both_sides() {
-    let with = |down: i32| read_controls((0.0, 0.0), Presses::default(), |key| key == down);
-    // The numbers GLFW gives them: left and right.
-    for shift in [340, 344] {
-        assert!(with(shift).run && !with(shift).crouch);
-    }
-    for ctrl in [341, 345] {
-        assert!(with(ctrl).crouch && !with(ctrl).run);
-    }
-}
-
-#[test]
-fn window_r_throws_a_click_fires_and_q_slams() {
-    let with = |key: u8, click| read_controls((0.0, 0.0), Presses::of(i32::from(key), click), |_| false);
-    assert!(with(b'R', false).throw_pressed && !with(b'R', false).slam_pressed);
-    assert!(with(b'Q', false).slam_pressed && !with(b'Q', false).throw_pressed);
-    assert!(with(0, true).fire_pressed && !with(0, true).throw_pressed);
-    assert!(!with(b'R', false).fire_pressed && !with(b'E', false).throw_pressed);
 }

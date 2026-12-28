@@ -16,6 +16,9 @@ pub mod names;
 #[cfg(test)]
 #[path = "../../../rust/src/names_tests.rs"]
 mod names_tests;
+#[cfg(test)]
+#[path = "../../../rust/src/roles_tests.rs"]
+mod roles_tests;
 #[path = "../../../rust/src/rules/mod.rs"]
 pub mod rules;
 pub mod vitrine;
