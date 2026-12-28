@@ -1,5 +1,5 @@
 //! The breakers: each one puts out the lights of its part of the floor for a while. In that dark
-//! Daniel sees about half as far, unless the flashlight is on.
+//! The villain sees about half as far, unless the flashlight is on.
 
 use crate::prelude::*;
 

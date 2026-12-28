@@ -1,4 +1,4 @@
-//! A planta de papel: um xerox amassado do andar, com o que o Leo anotou nele à mão. A folha inteira é pintada
+//! A planta de papel: um xerox amassado do andar, com o que o jogador anotou nele à mão. A folha inteira é pintada
 //! na memória e vai à placa de vídeo como uma figura só, e só quando algo nela muda. O "eu" é outra figura, para
 //! andar sem que a folha seja repintada.
 //!
@@ -266,7 +266,7 @@ fn job_size(view: PlanView) -> f32 {
     if view.is_floor() { 35.0 } else { 52.0 }
 }
 
-/// Como o Leo chama cada painel.
+/// Como o jogador chama cada painel.
 pub fn job_text(job: Job) -> &'static str {
     match job {
         Job::Power => "quadro geral!",
@@ -601,7 +601,7 @@ impl Ground {
     }
 }
 
-/// O que o Leo escreveu por cima.
+/// O que o jogador escreveu por cima.
 fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Note]) -> Leaf {
     let view = layout.view;
     let mut leaf = Leaf::new(PLAN_SHEET.0 as usize, PLAN_SHEET.1 as usize);

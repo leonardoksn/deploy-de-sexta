@@ -4,7 +4,7 @@
 use crate::game::session_tests::playing_session;
 use crate::prelude::*;
 
-/// Daniel down at this place, the badge just taken there and the fire beginning.
+/// The villain down at this place, the badge just taken there and the fire beginning.
 fn on_fire(seed: usize, at: Vec3) -> Office {
     let mut o = quiet_office(seed);
     sabotage_three(&mut o);
@@ -43,7 +43,7 @@ fn fire_begins_with_the_badge_and_says_where_to_go() {
     let mut o = on_fire(3, v3(7.4, 0.0, -20.0));
     o.fire.as_mut().unwrap().pieces.iter_mut().for_each(|piece| piece.starts = 60.0);
     stay(&mut o, 9.0);
-    assert!(subtitles(&o).contains(line_of(LEO_FIGHT, 4)));
+    assert!(subtitles(&o).contains(line_of(PLAYER_FIGHT, 4)));
     let closed = o.fire.as_ref().unwrap().blocked.is_some();
     assert!(messages(&o).is_empty() && notices(&o).contains("Dê a volta") == closed, "{}", notices(&o));
     assert!(o.objective().contains("escada"));
@@ -179,9 +179,9 @@ fn fire_is_planned_before_the_badge_can_be_taken() {
         ready(&mut o);
         o.take_gun();
         o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
-        o.daniel.at = at;
+        o.villain.at = at;
         let point = chest(&o);
-        o.hit_daniel(point);
+        o.hit_villain(point);
         assert!(!o.fire_plan.as_ref().unwrap().is_ready());
         let mut steps = 0;
         while o.badge_on_body().is_none() {

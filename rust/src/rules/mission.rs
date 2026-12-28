@@ -1,10 +1,10 @@
 //! The night, as facts. Three sabotages open the gun case, and nobody leaves the building while
-//! Daniel stands.
+//! The villain stands.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Goal {
     Sabotage,
-    /// The case is open: the gun, and then Daniel.
+    /// The case is open: the gun, and then the villain.
     Fight,
     /// In the pocket of the body.
     Badge,
@@ -16,7 +16,7 @@ pub enum Goal {
 pub struct Mission {
     /// The gun case.
     pub case_open: bool,
-    pub daniel_fell: bool,
+    pub villain_fell: bool,
     pub has_badge: bool,
     /// Out of the door.
     pub won: bool,
@@ -33,7 +33,7 @@ impl Mission {
             Goal::Done
         } else if self.has_badge {
             Goal::Exit
-        } else if self.daniel_fell {
+        } else if self.villain_fell {
             Goal::Badge
         } else if self.case_open {
             Goal::Fight
@@ -47,12 +47,12 @@ impl Mission {
         note(&mut self.case_open)
     }
 
-    pub fn fell_daniel(&mut self) -> bool {
-        self.case_open && note(&mut self.daniel_fell)
+    pub fn fell_villain(&mut self) -> bool {
+        self.case_open && note(&mut self.villain_fell)
     }
 
     pub fn take_badge(&mut self) -> bool {
-        self.daniel_fell && note(&mut self.has_badge)
+        self.villain_fell && note(&mut self.has_badge)
     }
 
     pub fn win(&mut self) -> bool {

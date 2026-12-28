@@ -1,4 +1,4 @@
-//! As trancas no andar: nada prende ninguém, cada porta abre com o que é dela e o Daniel as respeita.
+//! As trancas no andar: nada prende ninguém, cada porta abre com o que é dela e o vilão as respeita.
 
 use crate::prelude::*;
 
@@ -7,7 +7,7 @@ fn locked_office(seed: usize) -> Office {
     let mut o = Office::new(empty_plan(), seed);
     o.sees_in_the_dark = true;
     o.begin();
-    o.without_daniel();
+    o.without_villain();
     o
 }
 
@@ -143,7 +143,7 @@ fn lock_an_old_save_opens_the_new_locks() {
     assert!(back.doors.iter().all(|d| !d.locked));
 }
 
-/// De longe, trancada e destrancada são a mesma porta: quem conta é a maçaneta, o Leo e, depois, a planta.
+/// De longe, trancada e destrancada são a mesma porta: quem conta é a maçaneta, o jogador e, depois, a planta.
 #[test]
 fn lock_a_locked_door_only_tells_when_it_is_tried() {
     let sounds = |o: &Office| {
@@ -167,7 +167,7 @@ fn lock_a_locked_door_only_tells_when_it_is_tried() {
         assert!(!o.door_prompt(i).starts_with("[E]"), "porta {i}: {}", o.door_prompt(i));
         assert!(o.plan_notes().contains(&Note::Locked(i)));
         stay(&mut o, 5.0);
-        let line = line_of(LEO_FINDS_IT_LOCKED, locked_line(i).unwrap());
+        let line = line_of(PLAYER_FINDS_IT_LOCKED, locked_line(i).unwrap());
         assert_eq!(subtitles(&o).matches(line).count(), 1, "porta {i}: {}", subtitles(&o));
         // De novo: a maçaneta outra vez, a fala não.
         press_door(&mut o, i, outside);
@@ -176,7 +176,7 @@ fn lock_a_locked_door_only_tells_when_it_is_tried() {
     }
 }
 
-// --- O Daniel
+// --- O vilão
 
 fn path_len(path: &[Vec3], from: Vec3) -> f32 {
     let mut at = from;
@@ -199,7 +199,7 @@ fn lock_he_goes_around_keys_and_bars_and_has_the_master_card() {
     // A recepção barrada: pela porta corta-fogo, mais longe.
     let (desks, desk) = (v3(-13.5, 0.0, -29.3), v3(-13.5, 0.0, -31.8));
     assert!(path_len(&o.his_grid.path(desks, desk), desks) > 20.0);
-    assert!(!o.daniel.brain.planner.off_limits.iter().all(|a| !a.holds(locked)), "nem patrulha lá");
+    assert!(!o.villain.brain.planner.off_limits.iter().all(|a| !a.holds(locked)), "nem patrulha lá");
 }
 
 #[test]
@@ -210,7 +210,7 @@ fn lock_after_the_first_sabotage_he_locks_fire_doors_behind_him() {
     o.unlock_door(D_FIRE_SOUTH);
     let pass = |o: &mut Office| {
         o.open_by_itself(D_FIRE_SOUTH);
-        o.daniel.at = v3(7.5, 0.0, -39.0);
+        o.villain.at = v3(7.5, 0.0, -39.0);
         stay(o, 6.0);
     };
     pass(&mut o);
@@ -235,7 +235,7 @@ fn lock_he_does_not_lock_who_has_no_card() {
     o.he_locks = true;
     o.finish_job(Job::Mail);
     o.open_by_itself(D_FIRE_WEST - 1);
-    o.daniel.at = v3(7.5, 0.0, -39.0);
+    o.villain.at = v3(7.5, 0.0, -39.0);
     stay(&mut o, 6.0);
     assert!(o.doors.iter().all(|d| !d.his_lock));
 }

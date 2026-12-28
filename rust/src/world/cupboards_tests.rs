@@ -51,7 +51,7 @@ fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
     let mut deaf = Vec::new();
     for assisted in [false, true] {
         let mut o = new_office(2);
-        o.without_daniel();
+        o.without_villain();
         o.assisted = assisted;
         // O que está à vista em cima das mesas se pega antes: aqui só os móveis.
         o.loose.clear();
@@ -94,7 +94,7 @@ fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
 fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them() {
     for assisted in [false, true] {
         let mut o = new_office(3);
-        o.without_daniel();
+        o.without_villain();
         o.assisted = assisted;
         o.sees_in_the_dark = false;
         let i = first(&o, Case::File, Holds::Clue(Clue::Notice));
@@ -151,7 +151,7 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
 #[test]
 fn cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens() {
     let mut o = new_office(4);
-    o.without_daniel();
+    o.without_villain();
     o.assisted = true;
     let i = first(&o, Case::Pedestal, Holds::Nothing);
     face(&mut o, i, 0.6);
@@ -178,7 +178,7 @@ fn cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens() {
 fn cupboards_give_what_they_keep_only_once_and_it_is_taken_in_both_cameras() {
     for assisted in [false, true] {
         let mut o = new_office(4);
-        o.without_daniel();
+        o.without_villain();
         o.assisted = assisted;
         o.loose.clear();
         o.pickups.iter_mut().for_each(|p| p.taken = true);
@@ -229,11 +229,11 @@ fn cupboards_make_a_small_noise_that_he_hears_only_from_near() {
         let mut o = new_office(5);
         let i = first(&o, Case::Doors, Holds::Nothing);
         face(&mut o, i, 0.6);
-        o.daniel.active = true;
-        o.daniel.at = o.cupboards[i].before(gap);
-        o.daniel.noise = None;
+        o.villain.active = true;
+        o.villain.at = o.cupboards[i].before(gap);
+        o.villain.noise = None;
         o.use_cupboard(i);
-        assert_eq!(o.daniel.noise.is_some(), hears, "{gap}");
+        assert_eq!(o.villain.noise.is_some(), hears, "{gap}");
         assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_CUPBOARD_OPEN, .. })));
     }
 }
@@ -251,7 +251,7 @@ fn cupboards_a_crouched_player_at_a_desk_hides_instead_of_pulling_the_drawer() {
 #[test]
 fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
     let mut o = new_office(7);
-    o.without_daniel();
+    o.without_villain();
     let i = first(&o, Case::Pedestal, Holds::Thing(Thing::Stapler));
     face(&mut o, i, 0.55);
     assert!(o.prompt() == "[E] Abrir a gaveta" && o.shown_prompt().is_empty());
@@ -283,7 +283,7 @@ fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
 #[test]
 fn cupboards_the_head_turns_to_the_door_the_drawer_and_the_item_at_hand_even_in_the_dark() {
     let mut o = new_office(8);
-    o.without_daniel();
+    o.without_villain();
     o.assisted = true;
     o.sees_in_the_dark = false;
     let i = first(&o, Case::File, Holds::Nothing);
@@ -322,7 +322,7 @@ fn cupboards_a_save_keeps_what_was_opened() {
 fn cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it() {
     for assisted in [false, true] {
         let mut o = new_office(10);
-        o.without_daniel();
+        o.without_villain();
         o.assisted = assisted;
         for clue in [Clue::Planner, Clue::Notice] {
             assert!(!o.is_clue_out(clue));
@@ -337,7 +337,7 @@ fn cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it() {
 #[ignore = "medição: cargo test --release cupboards_cost -- --ignored --nocapture"]
 fn cupboards_cost_of_a_frame() {
     let mut o = new_office(1);
-    o.without_daniel();
+    o.without_villain();
     o.assisted = true;
     for all_open in [None, Some(false), Some(true)] {
         // Primeiro sem nenhum, como era antes.
@@ -406,7 +406,7 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
     let mut wrong = Vec::new();
     for seed in 0..6 {
         let mut o = new_office(seed);
-        o.without_daniel();
+        o.without_villain();
         o.assisted = true;
         // Do lugar de ler cada papel, virado para ele, `E` é do papel: nem gaveta, nem a planta de papel.
         for clue in CLUES {
@@ -467,7 +467,7 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
 #[test]
 fn a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_is_used() {
     let mut o = new_office(4);
-    o.without_daniel();
+    o.without_villain();
     o.assisted = true;
     // A planta de papel fica ali ao lado: aqui já foi pega.
     o.pockets.take(Find::Plan);
@@ -489,7 +489,7 @@ fn a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_
     face(&mut o, v3(8.5, 0.0, -29.1));
     assert_eq!(o.near_target(), Some(Target::Body));
     // Sem mais nada ali, o papel lido ainda se relê.
-    o.mission.daniel_fell = true;
+    o.mission.villain_fell = true;
     o.mission.has_badge = true;
     face(&mut o, receipt);
     assert_eq!(o.near_target(), Some(Target::Clue(Clue::Receipt)));
@@ -511,7 +511,7 @@ fn a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_
 #[ignore = "mede, não confere"]
 fn medida_do_corte_de_cada_movel_aberto() {
     let mut o = new_office(3);
-    o.without_daniel();
+    o.without_villain();
     let mut worst = (0.0_f64, 0);
     for i in 0..o.cupboards.len() {
         o.player.at = o.grid.nearest_point(o.cupboards[i].before(0.6));

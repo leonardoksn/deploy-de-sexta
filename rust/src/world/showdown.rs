@@ -1,5 +1,5 @@
 //! The end of the night: with everybody out, a pistol waits in the main corridor. Whoever takes
-//! it has Daniel after them for good, until he falls or until he catches them. The badge that opens the
+//! it has the villain after them for good, until he falls or until he catches them. The badge that opens the
 //! exit is in his pocket.
 
 use crate::prelude::*;
@@ -185,20 +185,20 @@ impl Office {
         self.release_all();
         self.sting(S_PICKUP, 0.0);
         self.sting(S_SWITCH, -4.0);
-        if !self.daniel.active {
+        if !self.villain.active {
             self.summon(MANAGER_ENTRY, MANAGER_YAW)
         }
         // A head start, wherever he is.
         self.showdown.stun_left = t.head_start;
-        self.daniel.brain.start_chase(Reason::Showdown);
-        self.daniel.brain.events.clear();
-        self.daniel.voice_left = 6.0;
-        self.cut_in(Speaker::Daniel, HE_FIGHTS, &[1]);
+        self.villain.brain.start_chase(Reason::Showdown);
+        self.villain.brain.events.clear();
+        self.villain.voice_left = 6.0;
+        self.cut_in(Speaker::Villain, HE_FIGHTS, &[1]);
         self.sting(S_SPOTTED, -5.0);
         self.notice("Espaço atira.")
     }
 
-    /// Runs before Daniel's own step.
+    /// Runs before the villain's own step.
     pub fn tick_showdown(&mut self, delta: f32) {
         self.tick_specks(delta);
         self.showdown.cooldown = (self.showdown.cooldown - delta).max(0.0);
@@ -213,8 +213,8 @@ impl Office {
                 let time = time + delta;
                 self.showdown.stage = Stage::Fallen(time);
                 let fall = (time / self.showdown.tuning.fall_seconds).min(1.0);
-                self.daniel.pose.stride = fall;
-                self.daniel.pose.at = self.daniel.at.lerp(self.showdown.feet, fall);
+                self.villain.pose.stride = fall;
+                self.villain.pose.at = self.villain.at.lerp(self.showdown.feet, fall);
             }
         }
     }
@@ -225,7 +225,7 @@ impl Office {
         if self.is_safe() {
             return;
         }
-        let brain = &mut self.daniel.brain;
+        let brain = &mut self.villain.brain;
         if brain.mood != Mood::Chase {
             brain.start_chase(Reason::Showdown)
         }
@@ -254,7 +254,7 @@ impl Office {
             }
         }
         // The body, or its picture, which moves a few times per second only.
-        let him = [self.daniel.at, self.daniel.pose.at].into_iter().filter_map(|at| {
+        let him = [self.villain.at, self.villain.pose.at].into_iter().filter_map(|at| {
             let body = Solid::centered(at.add(v3(0.0, BODY.y * 0.5, 0.0)), BODY, 0);
             let inside = (at.x - from.x).abs() < BODY.x * 0.5 && (at.z - from.z).abs() < BODY.z * 0.5;
             let t = if inside { 0.0 } else { body.hit(from, to)? };
@@ -262,7 +262,7 @@ impl Office {
             let end = from.lerp(to, t);
             line_clear(&self.solids, end, v3(at.x, end.y, at.z), BLOCKS_BODY).then_some(t)
         });
-        let hit = him.reduce(f32::min).filter(|t| self.daniel.active && *t < nearest);
+        let hit = him.reduce(f32::min).filter(|t| self.villain.active && *t < nearest);
         (from.lerp(to, hit.unwrap_or(nearest)), hit.is_some())
     }
 
@@ -287,42 +287,42 @@ impl Office {
         self.face_the_locked();
         let (end, is_hit) = self.aim();
         if is_hit {
-            self.hit_daniel(end)
+            self.hit_villain(end)
         } else {
             let end = end.sub(self.player.gaze().scale(0.02));
             self.showdown.drop(Speck { stuff: Stuff::Hole, at: end, velocity: Vec3::ZERO, size: 0.03, rests: true })
         }
     }
 
-    pub fn hit_daniel(&mut self, at: Vec3) {
+    pub fn hit_villain(&mut self, at: Vec3) {
         let t = self.showdown.tuning;
         self.showdown.hits += 1;
         self.sound(S_SHOT_HIT, at, 3.0);
         let away = v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z).normalize_or_zero();
         self.bleed(at, away);
         if self.showdown.hits_left() == 0 {
-            self.fell_daniel(away);
+            self.fell_villain(away);
             return;
         }
         match self.showdown.hits {
-            1 => self.chat(Speaker::Leo, LEO_FIGHT, 1),
-            3 => self.chat(Speaker::Daniel, HE_FIGHTS, 0),
-            5 => self.chat(Speaker::Daniel, HE_FIGHTS, 2),
+            1 => self.chat(Speaker::Player, PLAYER_FIGHT, 1),
+            3 => self.chat(Speaker::Villain, HE_FIGHTS, 0),
+            5 => self.chat(Speaker::Villain, HE_FIGHTS, 2),
             _ => {}
         }
         let kneels = self.showdown.is_kneeling_hit();
         self.showdown.kneels = kneels || (self.showdown.kneels && self.showdown.stun_left > 0.0);
         let still = if kneels { t.kneel_seconds } else { t.stun_seconds };
         self.showdown.stun_left = self.showdown.stun_left.max(still);
-        self.daniel.velocity = Vec3::ZERO;
+        self.villain.velocity = Vec3::ZERO;
         // In short stretches: `slide` wants them shorter than his radius.
         for _ in 0..2 {
-            let after = slide(&self.solids, self.daniel.at, away.scale(t.knockback * 0.5), 0.28, 2.0, BLOCKS_WALKER);
-            self.daniel.at = kept_out(self.daniel.at, after);
+            let after = slide(&self.solids, self.villain.at, away.scale(t.knockback * 0.5), 0.28, 2.0, BLOCKS_WALKER);
+            self.villain.at = kept_out(self.villain.at, after);
         }
-        self.daniel.path_target = None;
+        self.villain.path_target = None;
         if kneels {
-            self.sound(S_BODY_FALL, self.daniel.at, -6.0)
+            self.sound(S_BODY_FALL, self.villain.at, -6.0)
         }
     }
 
@@ -356,23 +356,23 @@ impl Office {
     }
 
     // --- His end
-    fn fell_daniel(&mut self, away: Vec3) {
+    fn fell_villain(&mut self, away: Vec3) {
         self.showdown.stage = Stage::Fallen(0.0);
         self.showdown.stun_left = 0.0;
-        self.mission.fell_daniel();
-        self.daniel.active = false;
-        self.daniel.velocity = Vec3::ZERO;
+        self.mission.fell_villain();
+        self.villain.active = false;
+        self.villain.velocity = Vec3::ZERO;
         let reached = self.grid.reached(MANAGER_ENTRY);
-        let Rest { at: feet, yaw, badge, stand } = self.rest_for(self.daniel.at, away, &reached);
+        let Rest { at: feet, yaw, badge, stand } = self.rest_for(self.villain.at, away, &reached);
         self.showdown.badge = badge;
         self.showdown.feet = feet;
         // The fire begins with the badge: thinking of it from now on, a bit at a time, costs no picture.
         self.fire_plan = Some(FirePlan::new(stand, FireTuning::default(), self.rng.draw()));
-        self.daniel.yaw = yaw;
-        self.daniel.pose = Pose { at: self.daniel.at, yaw, stance: Stance::Fallen, stride: 0.0, moving: false };
-        self.cut_in(Speaker::Daniel, HE_FALLS, &[0, 1]);
-        self.chat(Speaker::Leo, LEO_FIGHT, 2);
-        self.sound(S_BODY_FALL, self.daniel.at, 4.0)
+        self.villain.yaw = yaw;
+        self.villain.pose = Pose { at: self.villain.at, yaw, stance: Stance::Fallen, stride: 0.0, moving: false };
+        self.cut_in(Speaker::Villain, HE_FALLS, &[0, 1]);
+        self.chat(Speaker::Player, PLAYER_FIGHT, 2);
+        self.sound(S_BODY_FALL, self.villain.at, 4.0)
     }
 
     /// How much of him would be inside of something, in metres, lying there on his back.
@@ -473,7 +473,7 @@ impl Office {
         };
         let t = self.showdown.tuning;
         let spread = ((time - t.fall_seconds) / t.pool_seconds).clamp(0.0, 1.0);
-        let pose = self.daniel.pose;
+        let pose = self.villain.pose;
         (spread > 0.0).then(|| (pose.at.sub(forward_of(pose.yaw).scale(1.25)), spread))
     }
 
@@ -533,7 +533,7 @@ impl Office {
             return;
         }
         self.sting(S_PICKUP, 0.0);
-        self.cut_in(Speaker::Leo, LEO_FIGHT, &[4]);
+        self.cut_in(Speaker::Player, PLAYER_FIGHT, &[4]);
         self.start_fire()
     }
 }

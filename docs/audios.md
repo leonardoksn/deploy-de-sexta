@@ -62,9 +62,9 @@ Antes havia um só som, `breath` (uma respiração de **cavalo**), para o ferido
 - Ferido (meia vida ou menos), `hurt_breath_1`, `2` e `3` se revezam a cada 2,4 s, junto do coração, a -8 dB.
 - Ao pisar no fogo toca `fire_gasp`.
 
-As quatro respirações saem da mesma gravação, um pouco mais grave e mais rápida (tabela `LEO` em `tools/audios_novos.py`).
+As quatro respirações saem da mesma gravação, um pouco mais grave e mais rápida (tabela `JOGADOR` em `tools/audios_novos.py`).
 
-Se o `hurt_gasp` tiver de sair antes de publicar, dá para fazer o grito com um trecho do próprio `Bunny Breath` (CC0): troque a linha dele em `LEO` por `(RESPIRA, 10.9, 11.65, 0.9, 1.1, 5000, 0.01, 0.25, "body_fall")`.
+Se o `hurt_gasp` tiver de sair antes de publicar, dá para fazer o grito com um trecho do próprio `Bunny Breath` (CC0): troque a linha dele em `JOGADOR` por `(RESPIRA, 10.9, 11.65, 0.9, 1.1, 5000, 0.01, 0.25, "body_fall")`.
 
 ## Ações que levam tempo (2026-12-27)
 
@@ -107,17 +107,17 @@ Em `rust/sounds/voices/`, geradas por `rust/sounds/generate_voices.py` (local, s
 
 | Arquivo | Diz | No jogo |
 | --- | --- | --- |
-| `leo_afraid_3.wav` | o nome do vilão antigo | não toca (fora de `SPOKEN`); **falta regravar** |
-| `leo_hidden_0.wav` | o nome do jogador | toca |
-| `daniel_arrives_2.wav` | o nome do jogador | toca |
-| `daniel_roams_5.wav` | o nome do jogador | toca |
-| `daniel_spots_0.wav` | o nome do jogador | toca |
-| `daniel_notes_0.wav` | o nome do jogador | toca |
+| `player_afraid_3.wav` | o nome do vilão antigo | não toca (fora de `SPOKEN`); **falta regravar** |
+| `player_hidden_0.wav` | o nome do jogador | toca |
+| `villain_arrives_2.wav` | o nome do jogador | toca |
+| `villain_roams_5.wav` | o nome do jogador | toca |
+| `villain_spots_0.wav` | o nome do jogador | toca |
+| `villain_notes_0.wav` | o nome do jogador | toca |
 
-Os prefixos `leo_` e `daniel_` são nomes internos das vozes do jogador e do vilão. Para regravar a que falta, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
+Os prefixos `player_` e `villain_` são nomes internos das vozes do jogador e do vilão. Para regravar a que falta, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
 
 ```sh
-uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py leo_afraid_3
+uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py player_afraid_3
 ```
 
 ## Mantidos

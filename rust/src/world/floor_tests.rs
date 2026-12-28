@@ -1,14 +1,14 @@
-//! Daniel's senses, the doors, the elevator, the inspection, the rhythm and the furniture, on the
+//! The villain's senses, the doors, the elevator, the inspection, the rhythm and the furniture, on the
 //! real floor. Ported from `tests/verify_level.gd`, `verify_inspection.gd`, `verify_pacing.gd` and
 //! `verify_obstacles.gd`; the noises are in `noise_tests.blood`.
 
 use crate::prelude::*;
 
-/// Player here, Daniel there, already looking.
-pub fn face_off(player: Vec3, daniel: Vec3, yaw: f32) -> Office {
+/// Player here, the villain there, already looking.
+pub fn face_off(player: Vec3, villain: Vec3, yaw: f32) -> Office {
     let mut o = quiet_office(6);
     put(&mut o, player);
-    o.summon(daniel, yaw);
+    o.summon(villain, yaw);
     o
 }
 
@@ -21,9 +21,9 @@ fn senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player
         put(&mut o, v3(11.0, 0.0, -20.5));
         o.summon(v3(8.0, 0.0, -20.5), -PI * 0.5);
         stay(&mut o, 1.5);
-        assert!((o.daniel.brain.mood == Mood::Chase) == open);
+        assert!((o.villain.brain.mood == Mood::Chase) == open);
         if !open {
-            assert!(o.daniel.brain.awareness == 0.0);
+            assert!(o.villain.brain.awareness == 0.0);
         }
     }
 }
@@ -31,11 +31,11 @@ fn senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player
 #[test]
 fn glass_he_sees_through_it_does_not_catch_through_it_and_walks_around_by_the_door() {
     let mut o = face_off(v3(9.38, 0.0, -42.5), v3(8.45, 0.0, -42.5), -PI * 0.5);
-    assert!(o.daniel.at.distance(o.player.at) < o.daniel.brain.tuning.catch_distance);
-    assert!(wait_for(&mut o, 3.0, |x| x.daniel.brain.mood == Mood::Chase));
+    assert!(o.villain.at.distance(o.player.at) < o.villain.brain.tuning.catch_distance);
+    assert!(wait_for(&mut o, 3.0, |x| x.villain.brain.mood == Mood::Chase));
     stay(&mut o, 0.7);
     assert!(o.running);
-    assert!(wait_for(&mut o, 12.0, |x| !x.running) && o.daniel.at.x > 9.2);
+    assert!(wait_for(&mut o, 12.0, |x| !x.running) && o.villain.at.x > 9.2);
 }
 
 /// A shut door of glass is as the pane beside it; one of wood hides.
@@ -86,9 +86,9 @@ fn cover_crouched_against_the_desks_he_does_not_see_the_player_standing_there_he
             o.tick(STEP, Controls { crouch, ..Default::default() })
         }
         if crouch {
-            assert!(o.daniel.brain.mood == Mood::Patrol && o.daniel.brain.awareness == 0.0);
+            assert!(o.villain.brain.mood == Mood::Patrol && o.villain.brain.awareness == 0.0);
         } else {
-            assert!(o.daniel.brain.mood == Mood::Chase);
+            assert!(o.villain.brain.mood == Mood::Chase);
         }
     }
 }
@@ -104,25 +104,25 @@ pub fn sent_to_meeting() -> Office {
 }
 
 #[test]
-fn door_closed_in_daniel_s_face_he_opens_it_again_and_goes_in() {
+fn door_closed_in_villain_s_face_he_opens_it_again_and_goes_in() {
     let mut o = sent_to_meeting();
     o.set_door(2, false);
     stay(&mut o, 0.05);
     o.make_noise(v3(12.0, 0.0, -20.5), 60.0);
-    assert!(wait_for(&mut o, 15.0, |x| x.daniel.at.x > 9.95));
+    assert!(wait_for(&mut o, 15.0, |x| x.villain.at.x > 9.95));
 }
 
 #[test]
 fn door_it_closes_by_itself_while_a_noise_holds_him_and_he_opens_it_again() {
     let mut o = sent_to_meeting();
-    let here = o.daniel.at;
+    let here = o.villain.at;
     for _ in 0..5 {
         o.make_noise(here, 60.0);
         stay(&mut o, 1.0)
     }
     assert!(!o.doors[2].is_open);
     o.make_noise(v3(12.0, 0.0, -20.5), 60.0);
-    assert!(wait_for(&mut o, 15.0, |x| x.daniel.at.x > 9.95));
+    assert!(wait_for(&mut o, 15.0, |x| x.villain.at.x > 9.95));
 }
 
 pub fn walk_out(o: &mut Office) -> bool {
@@ -164,17 +164,17 @@ fn elevator_closes_when_empty_and_never_traps_the_player() {
 pub fn losing(last_known: Vec3, spot: usize, chance: f32, seed: usize) -> Office {
     let mut o = quiet_office(seed);
     if chance >= 0.0 {
-        let tuning = ManagerTuning { inspect_chance: chance, ..o.daniel.tuning };
-        o.daniel.brain.retune(tuning, o.director.tuning);
+        let tuning = ManagerTuning { inspect_chance: chance, ..o.villain.tuning };
+        o.villain.brain.retune(tuning, o.director.tuning);
     }
     o.enter_hiding(spot);
     stay(&mut o, 0.05);
     o.summon(last_known, 0.0);
     stay(&mut o, 0.03);
     o.cues.clear();
-    o.daniel.brain.start_chase(Reason::Sight);
-    o.daniel.brain.target = last_known;
-    o.daniel.brain.unseen_time = o.daniel.brain.tuning.chase_grace + 0.1;
+    o.villain.brain.start_chase(Reason::Sight);
+    o.villain.brain.target = last_known;
+    o.villain.brain.unseen_time = o.villain.brain.tuning.chase_grace + 0.1;
     o
 }
 
@@ -182,8 +182,8 @@ pub fn losing(last_known: Vec3, spot: usize, chance: f32, seed: usize) -> Office
 fn inspection_he_stops_warns_and_whoever_stays_inside_is_pulled_out_after_four_seconds() {
     for case in [(12_usize, v3(-27.5, 0.0, -58.3)), (1_usize, v3(3.4, 0.0, -27.0))] {
         let mut o = losing(case.1, case.0, 1.0, 4);
-        assert!(wait_for(&mut o, 10.0, |x| x.daniel.brain.mood == Mood::Inspect));
-        assert!(o.daniel.at.distance(o.hideouts[case.0].place.entrance) > 1.2);
+        assert!(wait_for(&mut o, 10.0, |x| x.villain.brain.mood == Mood::Inspect));
+        assert!(o.villain.at.distance(o.hideouts[case.0].place.entrance) > 1.2);
         stay(&mut o, 0.1);
         assert!(!subtitles(&o).is_empty());
         let started = o.elapsed;
@@ -200,7 +200,7 @@ fn inspection_opens_the_empty_locker_goes_back_to_patrol_and_the_locker_closes()
     for _ in 0..3600 {
         o.tick(STEP, Controls::default());
         widest = widest.max(o.hideouts[12].front.abs());
-        back = o.daniel.brain.mood == Mood::Patrol;
+        back = o.villain.brain.mood == Mood::Patrol;
         if back {
             break;
         }
@@ -227,7 +227,7 @@ fn inspection_hidden_far_from_where_he_lost_the_player_or_unseen_one_is_safe() {
 }
 
 #[test]
-fn rhythm_a_minute_alone_the_announcement_and_daniel_by_a_minute_and_a_half() {
+fn rhythm_a_minute_alone_the_announcement_and_villain_by_a_minute_and_a_half() {
     let mut o = new_office(6);
     // They are read with the phone in the hand.
     o.take_phone_out();
@@ -235,10 +235,10 @@ fn rhythm_a_minute_alone_the_announcement_and_daniel_by_a_minute_and_a_half() {
     // The messages that explain the night, and nothing from him.
     let first = messages(&o);
     assert!(first.contains(line_of(FROM_THE_SYSTEM, 0)) && first.contains("Portaria: ") && !first.contains("convocou"));
-    assert!(!o.daniel.active);
+    assert!(!o.villain.active);
     assert!(wait_for(&mut o, 30.0, |x| messages(x).contains("convocou você. Agora.")));
-    assert!(!o.daniel.active);
-    assert!(wait_for(&mut o, 15.0, |x| x.daniel.active));
+    assert!(!o.villain.active);
+    assert!(wait_for(&mut o, 15.0, |x| x.villain.active));
     assert!(o.elapsed <= 90.0);
 }
 
@@ -248,7 +248,7 @@ pub fn check_visits(obstacles: &[Vec3]) {
     let mut o = quiet_office(8);
     o.enter_hiding(4);
     o.summon(MANAGER_ENTRY, 0.0);
-    let mut origin = o.daniel.at;
+    let mut origin = o.villain.at;
     let mut still: f32 = 0.0;
     let mut longest: f32 = 0.0;
     for i in 0..obstacles.len() {
@@ -264,14 +264,14 @@ pub fn check_visits(obstacles: &[Vec3]) {
         // The floor is 74 m long.
         for _ in 0..7200 {
             o.tick(STEP, Controls::default());
-            if o.daniel.at.distance(origin) > 0.3 {
-                origin = o.daniel.at;
+            if o.villain.at.distance(origin) > 0.3 {
+                origin = o.villain.at;
                 still = 0.0;
             } else {
                 still += STEP;
                 longest = longest.max(still);
             }
-            there = flat_distance(o.daniel.at, near) < 0.8;
+            there = flat_distance(o.villain.at, near) < 0.8;
             if there {
                 break;
             }
@@ -288,7 +288,7 @@ pub fn check_visits(obstacles: &[Vec3]) {
 impl Office {
     /// As near to the point as he can get.
     pub fn end_of_walk(&self, at: Vec3) -> Vec3 {
-        self.his_grid.path(self.daniel.at, at)[0]
+        self.his_grid.path(self.villain.at, at)[0]
     }
 }
 
@@ -327,7 +327,7 @@ fn obstacles_he_gets_to_every_pillar() {
 
 /// Pressed against the corner of a desk, one body radius away, he slides around it.
 #[test]
-fn corners_daniel_gets_away_from_every_corner_of_the_desks() {
+fn corners_villain_gets_away_from_every_corner_of_the_desks() {
     let mut o = quiet_office(6);
     o.enter_hiding(4);
     o.summon(MANAGER_ENTRY, 0.0);
@@ -349,11 +349,11 @@ fn corners_daniel_gets_away_from_every_corner_of_the_desks() {
                 continue;
             }
             corners += 1;
-            o.daniel.at = from;
-            o.daniel.velocity = Vec3::ZERO;
+            o.villain.at = from;
+            o.villain.velocity = Vec3::ZERO;
             o.make_noise(corner.add(v3(-side.0 * 1.2, 0.0, side.1 * 1.9)), 100.0);
             stay(&mut o, 4.0);
-            assert!(flat_distance(o.daniel.at, from) >= 0.5);
+            assert!(flat_distance(o.villain.at, from) >= 0.5);
         }
     }
     assert!(corners >= 20);
@@ -364,7 +364,7 @@ pub fn check_patrol(seed: usize) {
     let mut o = new_office(seed);
     o.enter_hiding(6);
     o.summon(MANAGER_ENTRY, 0.0);
-    let mut origin = o.daniel.at;
+    let mut origin = o.villain.at;
     let mut last = origin;
     let mut still: f32 = 0.0;
     let mut longest: f32 = 0.0;
@@ -377,8 +377,8 @@ pub fn check_patrol(seed: usize) {
         }
         o.tick(STEP, Controls::default());
         o.cues.clear();
-        travelled += o.daniel.at.distance(last);
-        last = o.daniel.at;
+        travelled += o.villain.at.distance(last);
+        last = o.villain.at;
         let room = zone_of(last);
         if !rooms.contains(&room) {
             rooms.push(room)
@@ -400,25 +400,25 @@ pub fn check_patrol(seed: usize) {
 }
 
 #[test]
-fn daniel_with_noises_around_never_stops_for_long_and_covers_the_floor_seed_11() {
+fn villain_with_noises_around_never_stops_for_long_and_covers_the_floor_seed_11() {
     check_patrol(11)
 }
 
 #[test]
-fn daniel_with_noises_around_never_stops_for_long_and_covers_the_floor_seed_2026() {
+fn villain_with_noises_around_never_stops_for_long_and_covers_the_floor_seed_2026() {
     check_patrol(2026)
 }
 
 /// Seconds until he is sure of somebody who comes out from behind something, looking as often as
 /// the interval says.
-fn seconds_to_notice(interval: f32, player: Vec3, daniel: Vec3, yaw: f32, goal: Vec3, how: Controls) -> Option<f32> {
-    let mut o = face_off(player, daniel, yaw);
-    o.daniel.tuning.sight_interval = interval;
+fn seconds_to_notice(interval: f32, player: Vec3, villain: Vec3, yaw: f32, goal: Vec3, how: Controls) -> Option<f32> {
+    let mut o = face_off(player, villain, yaw);
+    o.villain.tuning.sight_interval = interval;
     let mut bot = Bot::default();
     for step in 0..900 {
         let walk = bot.walk_to(&o, goal, how.run, STEP);
         o.tick(STEP, Controls { crouch: how.crouch, ..walk });
-        if o.daniel.brain.mood == Mood::Chase {
+        if o.villain.brain.mood == Mood::Chase {
             return Some(step as f32 * STEP);
         }
     }
@@ -434,7 +434,7 @@ fn senses_looking_less_often_changes_when_he_notices_by_less_than_a_glance() {
     let crouch = Controls { crouch: true, ..Controls::default() };
     let mut noticed = 0;
     for how in [Controls::default(), run, crouch] {
-        for (player, daniel, yaw, goal) in [
+        for (player, villain, yaw, goal) in [
             // Down the corridor, out of the pantry and from the open office.
             (v3(7.4, 0.0, -26.0), v3(7.4, 0.0, -14.0), 0.0, v3(7.4, 0.0, -16.5)),
             (v3(12.0, 0.0, -33.0), v3(7.4, 0.0, -41.0), PI, v3(7.4, 0.0, -33.0)),
@@ -442,8 +442,8 @@ fn senses_looking_less_often_changes_when_he_notices_by_less_than_a_glance() {
             (v3(7.4, 0.0, -20.0), v3(7.4, 0.0, -13.0), 0.0, v3(7.4, 0.0, -15.0)),
             (v3(-13.5, 0.0, -30.0), v3(-13.5, 0.0, -22.0), 0.0, v3(-13.5, 0.0, -25.0)),
         ] {
-            let always = seconds_to_notice(0.0, player, daniel, yaw, goal, how);
-            let normal = seconds_to_notice(interval, player, daniel, yaw, goal, how);
+            let always = seconds_to_notice(0.0, player, villain, yaw, goal, how);
+            let normal = seconds_to_notice(interval, player, villain, yaw, goal, how);
             assert!(always.is_some() == normal.is_some());
             if let (Some(always), Some(normal)) = (always, normal) {
                 noticed += 1;

@@ -3,7 +3,7 @@ use crate::prelude::*;
 const ALL: [Stance; 7] = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen];
 
 #[test]
-fn daniel_every_pose_is_sound_stands_on_the_floor_and_fits_under_the_ceiling() {
+fn villain_every_pose_is_sound_stands_on_the_floor_and_fits_under_the_ceiling() {
     for detail in [FINE, PLAIN] {
         for (i, b) in build_bodies(detail).iter().enumerate() {
             assert!(is_sound(&b.mesh) && inside_out(&b.mesh) < 0.01, "{i}");
@@ -14,7 +14,7 @@ fn daniel_every_pose_is_sound_stands_on_the_floor_and_fits_under_the_ceiling() {
 }
 
 #[test]
-fn daniel_each_stance_has_its_own_body_and_the_steps_come_around() {
+fn villain_each_stance_has_its_own_body_and_the_steps_come_around() {
     let of = |stance, stride, moving| body_of(Pose { stance, stride, moving, ..Pose::default() });
     let first: Vec<usize> = ALL.iter().map(|s| of(*s, 0.0, true)).collect();
     assert!((1..first.len()).all(|i| !first[..i].contains(&first[i])));
@@ -25,7 +25,7 @@ fn daniel_each_stance_has_its_own_body_and_the_steps_come_around() {
 }
 
 #[test]
-fn daniel_the_light_of_the_phone_comes_from_the_phone() {
+fn villain_the_light_of_the_phone_comes_from_the_phone() {
     let bodies = build_bodies(PLAIN);
     for stance in ALL {
         let pose = Pose { stance, stride: 0.0, moving: true, ..Pose::default() };
@@ -39,7 +39,7 @@ fn daniel_the_light_of_the_phone_comes_from_the_phone() {
 
 /// The badge is taken from over his belly, and not from inside it.
 #[test]
-fn daniel_on_the_floor_the_badge_lies_on_his_belly() {
+fn villain_on_the_floor_the_badge_lies_on_his_belly() {
     let fallen = &build_bodies(FINE)[body_of(Pose { stance: Stance::Fallen, ..Pose::default() })];
     let down = placed(v3(0.0, FALLEN_LIFT, 0.0), v3(88.0, 0.0, 0.0));
     let points = fallen.mesh.vertices.iter().map(|c| down.transform_point3(c.at));
@@ -49,7 +49,7 @@ fn daniel_on_the_floor_the_badge_lies_on_his_belly() {
 
 /// Looks at what is drawn, and not at the outline with which the place to fall is chosen.
 #[test]
-fn daniel_on_the_floor_is_not_inside_of_walls_or_furniture() {
+fn villain_on_the_floor_is_not_inside_of_walls_or_furniture() {
     let fallen = &build_bodies(PLAIN)[body_of(Pose { stance: Stance::Fallen, ..Pose::default() })];
     let down = placed(v3(0.0, FALLEN_LIFT, 0.0), v3(88.0, 0.0, 0.0));
     let points: Vec<Vec3> = fallen.mesh.vertices.iter().map(|c| down.transform_point3(c.at)).collect();

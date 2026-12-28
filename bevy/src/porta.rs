@@ -60,7 +60,7 @@ pub fn landing(o: &jogo::Office, door: usize) -> (jogo::Vec3, f32) {
     let across = -door.side_of(o.player.at);
     let spots = [1.6, 1.3, 1.9, 1.0].into_iter().flat_map(|far| [0.0, 0.45, -0.45].map(|x| beside(door, x, across * far)));
     let free = |at: &jogo::Vec3| jogo::flat_distance(o.grid.nearest_point(*at), *at) < 0.1;
-    let d = &o.daniel;
+    let d = &o.villain;
     let apart = |at: &jogo::Vec3| !d.active || jogo::flat_distance(d.at, *at) > 1.1;
     let at = spots
         .clone()
@@ -280,8 +280,8 @@ mod tests {
             let free = same_side(p, behind);
             let eye = jogo::v3(p.x + (behind.x - p.x) * free, 0.0, p.z + (behind.z - p.z) * free);
             assert_eq!(room_of(eye), Some(room), "porta {door}");
-            if room_of(o.daniel.at) == Some(room) {
-                let to_him = o.daniel.at.sub(p);
+            if room_of(o.villain.at) == Some(room) {
+                let to_him = o.villain.at.sub(p);
                 assert!(to_him.x * ahead.x + to_him.z * ahead.z > 0.0, "porta {door}: de costas para ele")
             }
         }
@@ -300,7 +300,7 @@ mod tests {
             let eye = jogo::v3(head.x + (behind.x - head.x) * free, 0.0, head.z + (behind.z - head.z) * free);
             assert_eq!(room_of(eye), None, "porta {door}")
         }
-        o.without_daniel()
+        o.without_villain()
     }
 
     #[test]
@@ -309,8 +309,8 @@ mod tests {
         o.begin();
         let at = o.player.at;
         o.summon(at.add(jogo::v3(0.5, 0.0, 0.0)), 0.0);
-        o.daniel.brain.mood = jogo::Mood::Chase;
-        o.daniel.brain.found_in_hiding = true;
+        o.villain.brain.mood = jogo::Mood::Chase;
+        o.villain.brain.found_in_hiding = true;
         o.grace = GRACE;
         assert!(!o.can_catch());
         o.grace = 0.0;

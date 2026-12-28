@@ -72,10 +72,10 @@ impl Shots<'_> {
                 self.save(&format!("camera-{}{letter}-{name}", i + 1));
             }
         }
-        // Com Daniel perto, a câmera que segue.
+        // Com o vilão perto, a câmera que segue.
         self.pose(v3(7.5, 0.0, -14.0), v3(7.5, 1.4, -22.0), true);
         self.office().summon(v3(7.5, 0.0, -21.0), PI);
-        self.save("camera-7-daniel-perto");
+        self.save("camera-7-vilao-perto");
     }
 
     fn floor(&mut self) {
@@ -240,7 +240,7 @@ impl Shots<'_> {
         self.save("t-chave-da-despensa")
     }
 
-    /// Daniel behind a door of glass, shut and open, and a box of ammunition from close.
+    /// The villain behind a door of glass, shut and open, and a box of ammunition from close.
     fn glass_doors(&mut self) {
         self.session().start_attempt();
         let i = self.office().doors.iter().position(|d| d.spot.is_glass).unwrap();
@@ -266,13 +266,13 @@ impl Shots<'_> {
         self.save("16-caixa-de-municao")
     }
 
-    fn daniel(&mut self) {
+    fn villain(&mut self) {
         // At three metres, with the flashlight on him.
         self.pose(v3(7.5, 0.0, -24.0), v3(7.5, 1.5, -20.0), true);
         self.office().summon(v3(7.5, 0.0, -20.8), 0.0);
         self.wait(20);
         self.office().player.flicker = 1.0;
-        self.save("09-daniel");
+        self.save("09-vilao");
         // Inside a locker, through the slats.
         let i = nearest_hideout(self.office(), v3(15.4, 0.0, -10.0));
         let place = self.office().hideouts[i].place;
@@ -309,7 +309,7 @@ impl Shots<'_> {
         self.all_saved &= self.session().screen == Screen::Caught;
     }
 
-    /// Daniel in everything he does, three metres away, from the front and from the side.
+    /// The villain in everything he does, three metres away, from the front and from the side.
     fn poses(&mut self) {
         let at = v3(7.5, 0.0, -26.6);
         for (name, stance, stride) in [
@@ -326,7 +326,7 @@ impl Shots<'_> {
                 self.session().hud = Hud::default();
                 let o = self.office();
                 o.arrived = true;
-                o.daniel.pose = Pose { at, yaw: radians(yaw), stance, stride, moving: stance != Stance::Reach };
+                o.villain.pose = Pose { at, yaw: radians(yaw), stance, stride, moving: stance != Stance::Reach };
                 self.game.renderer.settle(&mut self.game.session.office);
                 self.save(&format!("12-{name}-{side}"));
             }
@@ -392,7 +392,7 @@ impl Shots<'_> {
         self.save("40-recepcao-oeste-planta");
     }
 
-    /// One picture of each way to shake Daniel off.
+    /// One picture of each way to shake the villain off.
     fn tricks(&mut self) {
         let clear = |s: &mut Self| s.session().hud = Hud::default();
         // A mug in the hand, with his attention elsewhere.
@@ -447,7 +447,7 @@ impl Shots<'_> {
         self.pose(entrance, entrance, false);
         let o = self.office();
         o.summon(o.grid.nearest_point(entrance.add(v3(0.0, 0.0, 3.0))), PI);
-        o.daniel.brain.start_chase(Reason::Sight);
+        o.villain.brain.start_chase(Reason::Sight);
         o.enter_hiding(0);
         self.session().hud = Hud::default();
         self.save("55-visto-entrando");
@@ -460,7 +460,7 @@ impl Shots<'_> {
         self.session().hud = Hud::default();
         self.save("60-caixa-fechada");
         let o = self.office();
-        o.without_daniel();
+        o.without_villain();
         for job in JOBS {
             o.finish_job(job);
         }
@@ -484,7 +484,7 @@ impl Shots<'_> {
         for hit in 1..=6 {
             self.office().showdown.rounds = 4 - (hit - 1) % 4;
             self.office().showdown.stun_left = 9.0;
-            let chest = self.office().daniel.at.add(v3(0.0, 1.25, 0.0));
+            let chest = self.office().villain.at.add(v3(0.0, 1.25, 0.0));
             self.look(chest);
             self.office().tick(TICK, Controls { fire_pressed: true, ..Controls::default() });
             self.wait(if hit == 1 { 9 } else { 24 });
@@ -506,7 +506,7 @@ impl Shots<'_> {
         self.all_saved &= self.office().showdown.has_fallen();
         self.wait(200);
         self.office().player.at = v3(6.7, 0.0, -36.0);
-        let him = self.office().daniel.at;
+        let him = self.office().villain.at;
         self.look(him.add(v3(0.0, 0.1, 0.5)));
         self.save("65-caido");
         self.badge();
@@ -554,11 +554,11 @@ impl Shots<'_> {
         let begin = |s: &mut Self, at: Vec3, look: Vec3, torch: bool| {
             s.pose(at, look, torch);
             let o = s.office();
-            o.without_daniel();
+            o.without_villain();
             for job in JOBS {
                 o.finish_job(job);
             }
-            o.mission.fell_daniel();
+            o.mission.fell_villain();
             o.later.clear();
             o.cues.clear();
             o.take_badge();
@@ -620,7 +620,7 @@ impl Shots<'_> {
             ("perto-apagada", v3(7.3, 0.0, -26.2), false),
         ] {
             self.pose(at, PLAN_AT, torch);
-            self.office().without_daniel();
+            self.office().without_villain();
             self.wait(40);
             self.look(PLAN_AT);
             self.pass_cues();
@@ -632,7 +632,7 @@ impl Shots<'_> {
             [("entrando", v3(6.4, 0.0, -25.2), v3(8.9, 0.5, -25.6)), ("passando", v3(7.0, 0.0, -24.0), v3(7.6, 0.3, -27.0))]
         {
             self.pose(at, look, true);
-            self.office().without_daniel();
+            self.office().without_villain();
             self.wait(40);
             self.look(look);
             self.pass_cues();
@@ -648,7 +648,7 @@ impl Shots<'_> {
         self.save("80-mapa-em-branco");
         // Ato 1: ainda no sul, com o ponto por fazer.
         self.pose(v3(-3.0, 0.0, -25.5), v3(-3.0, 1.5, -35.0), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         self.office().pockets.take(Find::Plan);
         let walk = |s: &mut Self, zones: &[usize], searched: &[usize], crossed: &[usize], tried: &[usize]| {
             let o = s.office();
@@ -718,7 +718,7 @@ impl Shots<'_> {
         self.save("84-mapa-sem-lanterna");
         // O fogo marca o trecho que fecha a saída.
         self.pose(v3(7.4, 0.0, -34.0), v3(7.4, 1.5, -44.0), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         self.office().start_fire();
         self.wait(1000);
         self.office().visited = [true; ZONES.len()];
@@ -749,7 +749,7 @@ impl Shots<'_> {
     /// ele na mão. E o painel com o que se anotou ao lado.
     fn phone(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         self.session().hud = Hud::default();
         let held = |page| Handset { page, ..Handset::held(1.0) };
         self.office().player.handset = held(PhonePage::Home);
@@ -796,7 +796,7 @@ impl Shots<'_> {
         self.office().player.handset.scroll = 1;
         self.save("c-mensagens-1");
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         // Diante de cada painel, com os papéis lidos: o que se anotou vai ao lado dele.
         for job in JOBS {
             let name = ["disjuntores", "cabos", "terminal", "teclado"][job.index()];
@@ -804,7 +804,7 @@ impl Shots<'_> {
             let front = Errand::Task(job).stand(self.office());
             let aim = Errand::Task(job).aim(self.office());
             self.pose(front, aim, true);
-            self.office().without_daniel();
+            self.office().without_villain();
             for clue in CLUES {
                 self.office().puzzles.read_clue(clue);
             }
@@ -829,7 +829,7 @@ impl Shots<'_> {
         self.save("c-trancas-bolsos");
         self.office().pack = Pack::default();
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         // A mensagem chega com ele na mão, junto de um aviso e de uma legenda.
         self.office().player.handset = Handset::held(1.0);
         self.office().post(Mail::new("Diretoria", line_of(FROM_THE_BOARD, 0), About::News));
@@ -850,7 +850,7 @@ impl Shots<'_> {
         let front = Errand::Task(job).stand(self.office());
         let aim = Errand::Task(job).aim(self.office());
         self.pose(front, aim, true);
-        self.office().without_daniel();
+        self.office().without_villain();
         for clue in CLUES.into_iter().filter(|_| knows) {
             self.office().puzzles.read_clue(clue);
         }
@@ -940,7 +940,7 @@ impl Shots<'_> {
             let front = Errand::Read(clue).stand(self.office());
             let at = self.office().clue_place(clue).at;
             self.pose(front, at, true);
-            self.office().without_daniel();
+            self.office().without_villain();
             self.wait(20);
             self.look(at);
             self.session().hud = Hud::default();
@@ -957,7 +957,7 @@ impl Shots<'_> {
     /// O inventário e o exame de um item: as fileiras, a ficha, o cursor do mouse e os dois lados do que tem verso.
     fn inventory(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         self.wait(20);
         for thing in [Thing::Mug, Thing::Extinguisher, Thing::Stapler] {
             self.office().stow(Carried { thing, charge: 0.7 });
@@ -1081,7 +1081,7 @@ impl Shots<'_> {
         for gap in [3.0, 8.0, 12.0] {
             for (suffix, torch) in [("apagada", false), ("acesa", true)] {
                 self.pose(v3(paper.x, 0.0, paper.z + gap - 0.05), paper, torch);
-                self.office().without_daniel();
+                self.office().without_villain();
                 // O auge do lampejo deste papel, pela ordem dele entre os que piscam.
                 let turn = self.office().glint_spots().iter().position(|(_, clue)| *clue == Some(Clue::PostIt)).unwrap();
                 self.office().elapsed = 100.0 * GLINT_PERIOD - turn as f32 * 0.37 + GLINT_FLASH * 0.5;
@@ -1091,7 +1091,7 @@ impl Shots<'_> {
         }
         // O começo da noite, com o que se diz.
         self.session().start_attempt();
-        self.office().without_daniel();
+        self.office().without_villain();
         self.office().elapsed = 100.0 * GLINT_PERIOD + GLINT_FLASH * 0.5;
         self.session().take_cues();
         self.save("97-comeco-da-noite");
@@ -1099,7 +1099,7 @@ impl Shots<'_> {
             let front = Errand::Task(job).stand(self.office());
             let aim = Errand::Task(job).aim(self.office());
             self.pose(front, aim, true);
-            self.office().without_daniel();
+            self.office().without_villain();
             self.office().open_panel(job);
             self.pass_cues();
             self.session().hud = Hud::default();
@@ -1107,7 +1107,7 @@ impl Shots<'_> {
         }
         // Dois painéis abertos sem nada lido e um papel já achado.
         self.pose(v3(-3.0, 0.0, -25.5), v3(-3.0, 1.5, -35.0), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         for job in [Job::Mail, Job::Power] {
             self.office().open_panel(job);
             self.office().close_panel();
@@ -1132,7 +1132,7 @@ impl Shots<'_> {
             let stand = plate.at.add(off);
             let aim = plate.at.add(aim);
             self.pose(v3(stand.x, 0.0, stand.z), aim, torch);
-            self.office().without_daniel();
+            self.office().without_villain();
             self.wait(40);
             self.look(aim);
             self.session().hud = Hud::default();
@@ -1268,13 +1268,13 @@ impl Shots<'_> {
         for (name, from, stand) in shots {
             for (suffix, torch) in [("", true), ("-sem-lanterna", false)] {
                 self.pose(from, stand.point(v3(0.0, 0.7, 0.3)), torch);
-                self.office().without_daniel();
+                self.office().without_villain();
                 self.session().hud = Hud::default();
                 self.save(&format!("{name}{suffix}"));
             }
         }
         self.pose(SAVE_SPOTS[1].point(v3(0.9, 0.0, 1.3)), SAVE_SPOTS[1].point(v3(0.0, 0.8, 0.3)), false);
-        self.office().without_daniel();
+        self.office().without_villain();
         self.session().hud = Hud::default();
         self.save("95-salvar-perto");
         // As whoever comes in sees it.
@@ -1283,7 +1283,7 @@ impl Shots<'_> {
             ("95-salvar-porta-despensa", v3(9.6, 0.0, -72.0), SAVE_SPOTS[1]),
         ] {
             self.pose(from, stand.point(v3(0.0, 0.8, 0.3)), false);
-            self.office().without_daniel();
+            self.office().without_villain();
             self.session().hud = Hud::default();
             self.save(name);
         }
@@ -1291,7 +1291,7 @@ impl Shots<'_> {
         let storage = v3(DOORS[1].0, 1.9, DOORS[1].1);
         for (name, door) in [("99-porta-fora", false), ("99-porta-fora-aberta", true)] {
             self.pose(storage.add(v3(-2.6, -1.9, 1.2)), storage, true);
-            self.office().without_daniel();
+            self.office().without_villain();
             if door {
                 self.office().swing_door(1, true);
                 self.wait(90);
@@ -1303,7 +1303,7 @@ impl Shots<'_> {
         self.pose(v3(13.7, 0.0, -28.0), CHESTS[0].point(v3(0.0, 0.5, 0.3)), true);
         self.session().hud = Hud::default();
         let o = self.office();
-        o.without_daniel();
+        o.without_villain();
         o.open_chest();
         for (slot, thing) in [(0, Thing::Extinguisher), (1, Thing::Coffee)] {
             o.pack.slots[slot] = Some(Carried { thing, charge: 1.0 });
@@ -1318,15 +1318,15 @@ impl Shots<'_> {
         self.session().saved = None;
     }
 
-    /// Daniel down the corridor, far enough to test that he still reads. Last, so that no other number moves.
+    /// The villain down the corridor, far enough to test that he still reads. Last, so that no other number moves.
     fn far_away(&mut self) {
-        for (name, torch) in [("90-daniel-15m", true), ("90-daniel-15m-sem-lanterna", false)] {
+        for (name, torch) in [("90-vilao-15m", true), ("90-vilao-15m-sem-lanterna", false)] {
             self.pose(v3(7.5, 0.0, -13.0), v3(7.5, 1.4, -28.0), torch);
             self.session().hud = Hud::default();
             let o = self.office();
             o.arrived = true;
             let at = v3(7.5, 0.0, -28.0);
-            o.daniel.pose = Pose { at, yaw: 0.0, stance: Stance::Walk, stride: 0.4, moving: true };
+            o.villain.pose = Pose { at, yaw: 0.0, stance: Stance::Walk, stride: 0.4, moving: true };
             self.game.renderer.settle(&mut self.game.session.office);
             self.save(name);
         }
@@ -1389,7 +1389,7 @@ impl Shots<'_> {
         let at = v3(7.4, 0.0, -20.0);
         self.pose(at, at.add(v3(0.0, 1.2, -6.0)), true);
         let o = self.office();
-        o.without_daniel();
+        o.without_villain();
         o.assisted = true;
         o.stow(Carried { thing: Thing::Crowbar, charge: 1.0 });
         o.stow(Carried { thing: Thing::Coffee, charge: 1.0 });
@@ -1403,7 +1403,7 @@ impl Shots<'_> {
         for job in JOBS {
             o.finish_job(job);
         }
-        o.mission.fell_daniel();
+        o.mission.fell_villain();
         o.later.clear();
         o.cues.clear();
         o.take_badge();
@@ -1476,7 +1476,7 @@ impl Shots<'_> {
         for (name, target, at, set) in places {
             self.pose(at, at.add(v3(0.0, 1.4, -1.0)), true);
             let o = self.office();
-            o.without_daniel();
+            o.without_villain();
             o.stashes = Default::default();
             set(o);
             o.assisted = true;
@@ -1506,7 +1506,7 @@ impl Shots<'_> {
             self.save(&format!("x-revistar-{part}"));
         }
         self.pose(v3(-3.0, 0.0, -34.5), v3(-6.0, 1.3, -34.5), true);
-        self.office().without_daniel();
+        self.office().without_villain();
         self.office().assisted = true;
         self.office().hold_only(Thing::Extinguisher);
         for _ in 0..60 {
@@ -1530,7 +1530,7 @@ impl Shots<'_> {
             let at = shots.office().grid.nearest_point(at);
             shots.pose(at, aim, true);
             let o = shots.office();
-            o.without_daniel();
+            o.without_villain();
             o.assisted = third;
             aim
         };
@@ -1611,7 +1611,7 @@ impl Shots<'_> {
         let at = door.transform_point3(v3(0.2, 0.0, 0.9 * side));
         self.pose(at, d.at.add(v3(0.0, 1.2, 0.0)), true);
         let o = self.office();
-        o.without_daniel();
+        o.without_villain();
         o.assisted = true;
         o.unlock_door(D_STORAGE);
         take(self, "z-arm-sem-aviso-porta", d.at.add(v3(0.0, 1.2, 0.0)));
@@ -1686,13 +1686,13 @@ impl Shots<'_> {
                 self.save(&format!("{name}-sai-{part}"));
             }
         }
-        // A cabeça virada para um item no chão, de cada lado, e para o Daniel.
+        // A cabeça virada para um item no chão, de cada lado, e para o vilão.
         let at_head = v3(7.5, 0.0, -29.3);
-        for (name, item, daniel) in [
+        for (name, item, villain) in [
             ("g-olha-nada", None, None),
             ("g-olha-esquerda", Some(v3(-1.6, 0.9, -0.6)), None),
             ("g-olha-direita", Some(v3(1.6, 0.9, -0.6)), None),
-            ("g-olha-daniel", None, Some(v3(-3.0, 0.0, -2.5))),
+            ("g-olha-vilao", None, Some(v3(-3.0, 0.0, -2.5))),
         ] {
             self.pose(at_head, at_head.add(v3(0.0, 1.4, -6.0)), true);
             self.session().hud = Hud::default();
@@ -1700,9 +1700,9 @@ impl Shots<'_> {
             o.loose.clear();
             o.pickups.truncate(1);
             o.pickups[0].spot.at = at_head.add(item.unwrap_or(v3(0.0, 0.0, 40.0)));
-            if let Some(daniel) = daniel {
+            if let Some(villain) = villain {
                 o.arrived = true;
-                o.daniel.pose.at = at_head.add(daniel);
+                o.villain.pose.at = at_head.add(villain);
             }
             eprintln!("{name}: {:?}", o.interest(None));
             self.save(name);
@@ -1778,7 +1778,7 @@ impl Shots<'_> {
         for (name, at, thing, turned, torch, crouch) in takes {
             self.pose(at, thing, torch);
             let o = self.office();
-            o.without_daniel();
+            o.without_villain();
             o.assisted = true;
             o.pickups.clear();
             o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true, charge: 1.0 }];
@@ -1812,7 +1812,7 @@ impl Shots<'_> {
         for (name, i, side, run, shut, locked, torch) in doors {
             self.pose(open, open.add(v3(-1.0, 1.4, 0.0)), torch);
             let o = self.office();
-            o.without_daniel();
+            o.without_villain();
             o.assisted = true;
             let spot = o.doors[i].spot;
             let side = if locked { -o.doors[i].inside } else { side };
@@ -1890,7 +1890,7 @@ enum Scenario {
     Pause,
     /// Standing at the desk where the game begins.
     Still,
-    /// Around the floor with the flashlight on and Daniel after them.
+    /// Around the floor with the flashlight on and the villain after them.
     Chased,
     /// The same with the gun in the hand and all the blood there can be.
     Fight,
@@ -1904,7 +1904,7 @@ const ROUND: [Vec3; 4] = [v3(4.5, 0.0, -25.5), v3(7.4, 0.0, -28.5), v3(7.4, 0.0,
 const NORTH_ROUND: [Vec3; 5] =
     [v3(-13.5, 0.0, -58.0), v3(-13.8, 0.0, -66.0), v3(-13.8, 0.0, -58.0), v3(7.5, 0.0, -58.0), v3(3.0, 0.0, -71.0)];
 
-/// A new attempt with the flashlight on and Daniel already on the floor.
+/// A new attempt with the flashlight on and the villain already on the floor.
 fn begin_round(s: &mut Session) {
     s.start_attempt();
     s.office.player.battery.toggle();
@@ -1918,7 +1918,7 @@ fn begin_fight(s: &mut Session) {
     let near = o.player.at.add(v3(0.0, 1.2, 0.0));
     while o.showdown.specks.len() < MAX_SPECKS {
         o.showdown.hits = 0;
-        o.hit_daniel(near);
+        o.hit_villain(near);
     }
 }
 
@@ -1926,7 +1926,7 @@ fn begin_fight(s: &mut Session) {
 fn begin_fire(s: &mut Session) {
     s.start_attempt();
     let o = &mut s.office;
-    o.without_daniel();
+    o.without_villain();
     o.player.battery.toggle();
     o.start_fire();
     for piece in &mut o.fire.as_mut().unwrap().pieces {
@@ -1977,7 +1977,7 @@ impl Game {
         let mut shots = Shots { game: self, folder, wanted, all_saved: true };
         shots.floor();
         shots.cameras();
-        shots.daniel();
+        shots.villain();
         shots.poses();
         shots.lights();
         shots.tricks();
@@ -2012,11 +2012,11 @@ impl Game {
             "pausa" => Scenario::Pause,
             "parado" => Scenario::Still,
             "celular" | "mochila" => Scenario::Still,
-            "daniel" => Scenario::Chased,
+            "vilao" => Scenario::Chased,
             "confronto" => Scenario::Fight,
             "fogo" => Scenario::Fire,
             _ => {
-                eprintln!("deploy: as cenas são titulo, pausa, parado, celular, mochila, daniel, confronto e fogo");
+                eprintln!("deploy: as cenas são titulo, pausa, parado, celular, mochila, vilao, confronto e fogo");
                 return false;
             }
         };

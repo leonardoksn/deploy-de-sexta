@@ -161,10 +161,10 @@ impl Office {
 
     /// O peito dele, se está ao alcance e sem parede no meio. Só inimigos: nunca coisas.
     fn within_shot(&self) -> Option<Vec3> {
-        if !self.assisted || !self.daniel.active || self.showdown.has_fallen() {
+        if !self.assisted || !self.villain.active || self.showdown.has_fallen() {
             return None;
         }
-        let chest = self.daniel.at.add(v3(0.0, 1.15, 0.0));
+        let chest = self.villain.at.add(v3(0.0, 1.15, 0.0));
         let near = flat_distance(self.player.at, chest) < self.showdown.tuning.range;
         (near && line_clear(&self.solids, self.eye(), chest, BLOCKS_BODY)).then_some(chest)
     }
@@ -263,11 +263,11 @@ mod tests {
     fn the_gun_locks_on_him_from_any_side_and_the_shot_turns_the_player() {
         let mut o = office();
         o.player.at = v3(7.4, 0.0, -18.0);
-        o.daniel.at = v3(7.4, 0.0, -22.0);
-        o.daniel.pose.at = o.daniel.at;
-        o.daniel.active = true;
+        o.villain.at = v3(7.4, 0.0, -22.0);
+        o.villain.pose.at = o.villain.at;
+        o.villain.active = true;
         // Virado um pouco para o lado e para o chão: sem travar, erraria.
-        o.player.yaw = yaw_of(o.daniel.at.sub(o.player.at)) + 0.4;
+        o.player.yaw = yaw_of(o.villain.at.sub(o.player.at)) + 0.4;
         o.player.pitch = -0.5;
         // Sem mirar, esse tanto de lado já erra.
         assert!(!o.aim().1);
@@ -280,7 +280,7 @@ mod tests {
         o.player.yaw += std::f32::consts::PI;
         assert!(o.aim().1);
         o.face_the_locked();
-        let to = o.daniel.at.sub(o.player.at);
+        let to = o.villain.at.sub(o.player.at);
         assert!(angle_difference(o.player.yaw, yaw_of(to)).abs() < 0.01)
     }
 }

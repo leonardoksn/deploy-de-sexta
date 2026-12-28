@@ -32,7 +32,7 @@ fn capture_the_phone_is_not_in_the_hand() {
 /// Uma partida com o aparelho já diante dos olhos, na tela inicial.
 fn with_phone_out() -> Session {
     let mut s = playing_session();
-    s.office.without_daniel();
+    s.office.without_villain();
     s.office.player.handset = Handset::held(1.0);
     s
 }

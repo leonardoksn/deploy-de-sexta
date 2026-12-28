@@ -1,4 +1,4 @@
-//! What Daniel learns as the sabotages pile up, and what he remembers for it. Pure rules: it knows
+//! What the villain learns as the sabotages pile up, and what he remembers for it. Pure rules: it knows
 //! neither the floor nor the screen.
 
 use crate::prelude::*;

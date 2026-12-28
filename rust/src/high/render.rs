@@ -19,7 +19,7 @@ pub struct Styled {
     body: (GpuMesh, u32),
     papers: Vec<Paper>,
     sheet_of_paper: GpuMesh,
-    /// Of the last picture: the time, and where the player and Daniel were.
+    /// Of the last picture: the time, and where the player and the villain were.
     last: (f32, Vec3, Vec3),
 }
 
@@ -209,7 +209,7 @@ impl Renderer {
         rl::enable_blend();
     }
 
-    /// The body of Daniel between two poses, in the high graphics.
+    /// The body of the villain between two poses, in the high graphics.
     pub(super) fn living_mesh(&self) -> Option<GpuMesh> {
         self.styled.as_ref().map(|s| s.body.0)
     }
@@ -227,7 +227,7 @@ impl Renderer {
     /// Moves what the game does not: it only looks at the attempt.
     fn live(&mut self, o: &Office) {
         let Some(s) = &mut self.styled else { return };
-        let (player, him) = (o.player.at, o.daniel.pose.at);
+        let (player, him) = (o.player.at, o.villain.pose.at);
         let delta = o.elapsed - s.last.0;
         let is_new = !(0.0..1.0).contains(&delta);
         if is_new {
@@ -250,13 +250,13 @@ impl Renderer {
             p.tick(&walkers, o.elapsed, delta.min(0.05))
         }
         if o.arrived {
-            s.living.tick(o.daniel.pose, o.elapsed, delta.min(0.05));
+            s.living.tick(o.villain.pose, o.elapsed, delta.min(0.05));
             rl::change_vertices(s.body.1, s.living.vertices())
         }
         s.last = (o.elapsed, player, him)
     }
 
-    /// Lets a second go by for what moves only here, until Daniel is in the stance he was put in.
+    /// Lets a second go by for what moves only here, until the villain is in the stance he was put in.
     pub fn settle(&mut self, o: &mut Office) {
         for _ in 0..30 {
             o.elapsed += 1.0 / 30.0;
@@ -356,7 +356,7 @@ impl Renderer {
         rl::set_uniform(self.slots.torch_axis, &[[aim.ahead.x, aim.ahead.y, aim.ahead.z]]);
         rl::set_uniform(self.slots.torch_shape, &[[camera.torch_reach, radians(camera.torch_angle).cos()]]);
         rl::set_uniform(self.slots.shadow_view, &aim.torch_view.0);
-        let him = o.daniel.pose;
+        let him = o.villain.pose;
         let stands = o.arrived && him.stance != Stance::Fallen;
         rl::set_uniform(self.slots.him, &[[him.at.x, 0.0, him.at.z, f32::from(stands)]]);
         let s = self.styled.as_deref().expect("only the high graphics come here");

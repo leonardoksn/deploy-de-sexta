@@ -1,4 +1,4 @@
-//! A planta de papel do andar: o que as mãos fazem com ela e o que o Leo já anotou nela. As paredes saem do
+//! A planta de papel do andar: o que as mãos fazem com ela e o que o jogador já anotou nela. As paredes saem do
 //! mesmo dado do mundo (`WALLS`, `DOORS`, `ZONES`): mudou o andar, mudou a planta. Como se pinta é em
 //! `gfx/paper.rs`.
 
@@ -53,7 +53,7 @@ pub enum Wing {
 pub const WINGS: [Wing; 4] = [Wing::Floor, Wing::South, Wing::Centre, Wing::North];
 
 impl Wing {
-    /// O que o Leo escreveu no alto da página.
+    /// O que o jogador escreveu no alto da página.
     pub fn title(self) -> &'static str {
         match self {
             Wing::Floor => "o escritório",
@@ -135,7 +135,7 @@ pub struct MapWall {
     pub is_glass: bool,
 }
 
-/// O que o Leo anotou.
+/// O que o jogador anotou.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Note {
     /// Uma sala em que ele já entrou.
@@ -267,7 +267,7 @@ impl Office {
         {
             self.searched[zone] = true;
             if self.fire.is_none() && self.showdown.stage == Stage::Peace {
-                self.chat_any(Speaker::Leo, LEO_FINDS_NOTHING)
+                self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
             }
         }
     }

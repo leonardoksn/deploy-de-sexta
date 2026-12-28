@@ -22,7 +22,7 @@ def both(name, value):
     return {f"{folder}/l-{target}": value, f"{folder}/r-{target}": value}
 
 
-DANIEL = {
+VILAO = {
     "macro": {
         "gender": 1.0, "age": 0.68, "muscle": 0.40, "weight": 1.0, "proportions": 0.32, "height": 0.52,
         "cupsize": 0.5, "firmness": 0.4, "race": {"asian": 0.04, "caucasian": 0.9, "african": 0.06},
@@ -113,11 +113,11 @@ MICHEL = {
 
 # O mesmo homem, depois de sextas demais.
 MONSTRO = {
-    **DANIEL,
+    **VILAO,
     # Comprido demais, como o corpo de hoje.
-    "macro": {**DANIEL["macro"], "height": 0.72, "proportions": 0.25},
+    "macro": {**VILAO["macro"], "height": 0.72, "proportions": 0.25},
     "targets": {
-        **DANIEL["targets"],
+        **VILAO["targets"],
         "eyes/r-eye-scale-incr": 0.9,
         "eyes/r-eye-scale-decr": 0.0,
         "eyes/r-eye-height2-decr": 0.0,
@@ -157,7 +157,7 @@ BRIAN = {
 }
 
 # Quem joga: barba cheia e comprida, cabelo penteado para trás, óculos e moletom azul-marinho.
-LEO = {
+JOGADOR = {
     **MICHEL,
     "macro": {**MICHEL["macro"], "age": 0.53, "muscle": 0.5, "weight": 0.6},
     "targets": {"head/head-oval": 0.3, "nose/nose-volume-incr": 0.3, **both("cheek/cheek-volume-incr", 0.15)},
@@ -177,7 +177,7 @@ BENHUR = {
     "targets": {"head/head-rectangular": 0.4, "nose/nose-volume-incr": 0.35, "eyebrows/eyebrows-trans-down": 0.4},
 }
 
-PEOPLE = {"leo": LEO, "daniel": DANIEL, "monstro": MONSTRO, "michel": MICHEL, "brian": BRIAN,
+PEOPLE = {"jogador": JOGADOR, "vilao": VILAO, "monstro": MONSTRO, "michel": MICHEL, "brian": BRIAN,
           "gabriel": GABRIEL, "benhur": BENHUR}
 
 

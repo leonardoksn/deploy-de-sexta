@@ -1,7 +1,7 @@
 import bpy,sys,math,mathutils
 V=mathutils.Vector; Q=mathutils.Quaternion; M=mathutils.Matrix
 # blender -b --factory-startup -P mixamo.py -- entrada.glb saida.glb pasta_dos_fbx [clips]
-# Com os nomes de clips, só eles são trocados; o Daniel: parado andando correndo.
+# Com os nomes de clips, só eles são trocados; o vilão: parado andando correndo.
 old,out,S_,*only=sys.argv[sys.argv.index('--')+1:]
 bpy.ops.wm.read_factory_settings(use_empty=True); S=bpy.context.scene; S.render.fps=30
 bpy.ops.import_scene.gltf(filepath=old)

@@ -4,11 +4,11 @@
 use crate::game::session_tests::{check_end_waits_for_the_keys, playing_session, run_for};
 use crate::prelude::*;
 
-/// Beside the gun, with everybody out of the building and Daniel at a point.
-fn before_the_gun(seed: usize, daniel: Vec3) -> Office {
+/// Beside the gun, with everybody out of the building and the villain at a point.
+fn before_the_gun(seed: usize, villain: Vec3) -> Office {
     let mut o = quiet_office(seed);
     ready(&mut o);
-    o.summon(daniel, 0.0);
+    o.summon(villain, 0.0);
     o
 }
 
@@ -29,7 +29,7 @@ pub fn fell_him(o: &mut Office) {
     }
     o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
     let at = chest(o);
-    o.hit_daniel(at);
+    o.hit_villain(at);
     stay(o, o.showdown.tuning.fall_seconds + 0.1);
 }
 
@@ -37,15 +37,15 @@ fn gun_aim() -> Vec3 {
     GUN_CASE.point(v3(0.0, 1.35, 0.12))
 }
 
-pub fn armed(seed: usize, daniel: Vec3) -> Office {
-    let mut o = before_the_gun(seed, daniel);
+pub fn armed(seed: usize, villain: Vec3) -> Office {
+    let mut o = before_the_gun(seed, villain);
     use_at(&mut o, gun_aim());
     assert!(o.showdown.is_on());
     o
 }
 
 pub fn chest(o: &Office) -> Vec3 {
-    o.daniel.at.add(v3(0.0, 1.2, 0.0))
+    o.villain.at.add(v3(0.0, 1.2, 0.0))
 }
 
 fn fire_at(o: &mut Office, point: Vec3) {
@@ -79,11 +79,11 @@ fn showdown_the_gun_only_shows_with_the_case_open_and_the_exit_stays_locked() {
 fn showdown_with_the_gun_he_comes_from_anywhere_after_a_head_start() {
     let mut o = armed(3, v3(-9.0, 0.0, -14.1));
     assert!(o.showdown.rounds == 4 && !o.is_gun_offered());
-    let from = o.daniel.at;
+    let from = o.villain.at;
     stay(&mut o, 1.5);
-    assert!(o.daniel.at == from);
+    assert!(o.villain.at == from);
     stay(&mut o, 3.0);
-    assert!(o.daniel.at.distance(from) > 3.0 && o.daniel.brain.mood == Mood::Chase);
+    assert!(o.villain.at.distance(from) > 3.0 && o.villain.brain.mood == Mood::Chase);
 }
 
 #[test]
@@ -127,8 +127,8 @@ fn showdown_six_hits_with_one_reload_fell_him_and_that_is_the_victory() {
         }
         // What is left of the head start is as long as being on his knees.
         o.showdown.stun_left = 0.0;
-        o.daniel.at = FAR;
-        o.daniel.pose.at = FAR;
+        o.villain.at = FAR;
+        o.villain.pose.at = FAR;
         let at = chest(&o);
         fire_at(&mut o, at);
         assert!(o.showdown.hits == hit, "o tiro {hit} errou");
@@ -146,11 +146,11 @@ fn showdown_six_hits_with_one_reload_fell_him_and_that_is_the_victory() {
         }
     }
     assert!(speeds[1] > speeds[0] && speeds[4] > speeds[3]);
-    assert!(o.showdown.has_fallen() && !o.daniel.active && o.daniel.pose.stance == Stance::Fallen && o.running);
+    assert!(o.showdown.has_fallen() && !o.villain.active && o.villain.pose.stance == Stance::Fallen && o.running);
     stay(&mut o, 6.0);
     assert!(o.running && !has_won(&o) && caught_by(&o).is_none());
     let (at, spread) = o.blood_pool().unwrap();
-    assert!(spread == 1.0 && flat_distance(at, o.daniel.pose.at) < 1.5);
+    assert!(spread == 1.0 && flat_distance(at, o.villain.pose.at) < 1.5);
 }
 
 #[test]
@@ -160,8 +160,8 @@ fn showdown_walls_doors_and_bad_aim_waste_the_shot() {
     fire_at(&mut o, at);
     assert!(o.showdown.shots == 1 && o.showdown.hits == 0 && o.showdown.specks[0].stuff == Stuff::Hole);
     stay(&mut o, 0.75);
-    o.daniel.at = v3(12.4, 0.0, -18.0);
-    o.daniel.pose.at = o.daniel.at;
+    o.villain.at = v3(12.4, 0.0, -18.0);
+    o.villain.pose.at = o.villain.at;
     let at = chest(&o);
     fire_at(&mut o, at);
     assert!(o.showdown.shots == 2 && o.showdown.hits == 0);
@@ -195,8 +195,8 @@ fn showdown_the_blood_is_few_squares_that_settle() {
         o.showdown.cooldown = 0.0;
         o.showdown.rounds = 4;
         o.showdown.hits = 0;
-        o.daniel.at = FAR;
-        o.daniel.pose.at = FAR;
+        o.villain.at = FAR;
+        o.villain.pose.at = FAR;
         let at = chest(&o);
         fire_at(&mut o, at);
     }
@@ -212,19 +212,19 @@ fn showdown_the_blood_is_few_squares_that_settle() {
 /// Against a wall, in a corridor or in the open, his body does not end inside anything.
 #[test]
 fn showdown_he_falls_where_there_is_room() {
-    for daniel in [v3(7.4, 0.0, -45.8), v3(6.2, 0.0, -40.0), v3(13.2, 0.0, -39.0), v3(-9.0, 0.0, -36.0)] {
+    for villain in [v3(7.4, 0.0, -45.8), v3(6.2, 0.0, -40.0), v3(13.2, 0.0, -39.0), v3(-9.0, 0.0, -36.0)] {
         for turn in 0..8 {
-            let mut o = armed(8, daniel);
+            let mut o = armed(8, villain);
             let away = turn_y(v3(0.0, 0.0, -1.0), turn as f32 * TAU / 8.0);
             o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
-            o.player.at = daniel.sub(away.scale(1.2));
+            o.player.at = villain.sub(away.scale(1.2));
             let at = chest(&o);
-            o.hit_daniel(at);
+            o.hit_villain(at);
             assert!(o.showdown.has_fallen());
-            let pose = o.daniel.pose;
+            let pose = o.villain.pose;
             let head = pose.at.sub(forward_of(pose.yaw).scale(1.9));
             let is_clear = line_clear(&o.solids, pose.at.add(v3(0.0, 0.3, 0.0)), head.add(v3(0.0, 0.3, 0.0)), BLOCKS_BODY);
-            assert!(is_clear, "{daniel:?} {turn}: {:?} {}", pose.at, pose.yaw);
+            assert!(is_clear, "{villain:?} {turn}: {:?} {}", pose.at, pose.yaw);
         }
     }
 }
@@ -261,7 +261,7 @@ fn showdown_the_badge_can_be_taken_wherever_he_falls() {
     let known = [v3(0.7, 0.0, -19.9), v3(0.7, 0.0, -31.9), v3(-6.7, 0.0, -22.1), v3(-8.1, 0.0, -18.1), v3(15.5, 0.0, -8.0)];
     places.extend(known);
     o.showdown.stage = Stage::Fallen(9.0);
-    o.daniel.active = false;
+    o.villain.active = false;
     let (mut falls, mut cramped, mut inside, mut worst) = (0, 0, 0, 0.0_f32);
     let solids: Vec<Solid> =
         o.solids.iter().filter(|s| s.layer & BLOCKS_BODY != 0 && s.lo.y < 0.45 && s.hi.y > 0.2).copied().collect();
@@ -301,7 +301,7 @@ fn showdown_without_room_to_fall_the_badge_slips_out_of_the_pocket() {
         o.solids.push(Solid::centered(FAR.add(side.scale(1.1)).add(v3(0.0, 0.4, 0.0)), size, ON_WORLD))
     }
     o.showdown.stage = Stage::Fallen(9.0);
-    o.daniel.active = false;
+    o.villain.active = false;
     for turn in 0..16 {
         let rest = o.rest_for(FAR, turn_y(Vec3::Z, turn as f32 * TAU / 16.0), &reached);
         assert!(flat_distance(rest.badge, FAR) < 0.8);
@@ -321,7 +321,7 @@ fn showdown_between_chairs_and_desks_the_fire_still_begins() {
             o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
             o.player.at = at.sub(away.scale(1.2));
             let point = chest(&o);
-            o.hit_daniel(point);
+            o.hit_villain(point);
             let from = o.grid.nearest_point(v3(7.4, 0.0, -25.0));
             put(&mut o, from);
             assert!(do_it(&mut o, Errand::Badge, 60.0), "{at:?} {turn}: {:?}", o.badge_on_body());
@@ -359,8 +359,8 @@ fn showdown_the_session_tells_the_choice_and_ends_in_a_screen_of_its_own() {
     assert!(s.office.showdown.shots == 1 && !s.pending.fire_pressed);
     s.office.showdown.hits = 5;
     s.office.showdown.cooldown = 0.0;
-    s.office.daniel.at = v3(7.4, 0.0, -37.0);
-    s.office.daniel.pose.at = s.office.daniel.at;
+    s.office.villain.at = v3(7.4, 0.0, -37.0);
+    s.office.villain.pose.at = s.office.villain.at;
     let look = Bot::look_at(&s.office, chest(&s.office));
     s.advance(TICK, Input { controls: Controls { fire_pressed: true, ..look }, ..Default::default() });
     assert!(s.office.showdown.has_fallen() && s.screen == Screen::Playing);
@@ -387,7 +387,7 @@ fn showdown_the_stairs_have_no_corner_out_of_his_reach() {
         o.life.hurt(o.life.tuning.grab_damage);
         o.solids[o.exit.solid].layer = 0;
         put(&mut o, corner);
-        assert!(wait_for(&mut o, 20.0, |x| !x.running), "não pegou em {corner:?}: parou em {:?}", o.daniel.at);
+        assert!(wait_for(&mut o, 20.0, |x| !x.running), "não pegou em {corner:?}: parou em {:?}", o.villain.at);
         assert!(caught_by(&o) == Some(Reason::Showdown));
     }
 }
@@ -408,8 +408,8 @@ fn showdown_no_shot_goes_through_a_shut_door_he_leans_on() {
         let across = if leaf.hi.x - leaf.lo.x < leaf.hi.z - leaf.lo.z { Vec3::X } else { Vec3::Z };
         for side in [-1.0, 1.0] {
             let at = |gap: f32| v3(middle.x, 0.0, middle.z).add(across.scale(side * gap));
-            o.daniel.at = at(0.025 + 0.281);
-            o.daniel.pose.at = o.daniel.at;
+            o.villain.at = at(0.025 + 0.281);
+            o.villain.pose.at = o.villain.at;
             o.player.at = at(-1.2);
             let point = chest(&o);
             let look = Bot::look_at(&o, point);
@@ -449,7 +449,7 @@ fn fights(kind: Fighter) -> f32 {
     let (mut won, mut caught, mut shots, mut times) = (0, 0, 0, Vec::new());
     for i in 0..48 {
         let mut o = Office::new(plan, 700 + i);
-        o.without_daniel();
+        o.without_villain();
         o.begin();
         ready(&mut o);
         o.summon(starts[i % starts.len()], PI);
@@ -510,8 +510,8 @@ fn showdown_with_the_gun_taken_no_badge_ends_up_behind_a_locked_door() {
         assert!(o.doors[door].locked);
         o.take_gun();
         let inside = o.grid.nearest_point(v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5));
-        o.daniel.at = inside;
-        o.daniel.pose.at = inside;
+        o.villain.at = inside;
+        o.villain.pose.at = inside;
         o.set_door(door, false);
         fell_him(&mut o);
         assert!(!o.is_shut_away(o.showdown.badge) && !o.doors[door].locked);
@@ -529,7 +529,7 @@ fn showdown_the_click_after_the_last_shot_spends_nothing() {
     o.hold_only(Thing::Coffee);
     o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
     let at = chest(&o);
-    o.hit_daniel(at);
+    o.hit_villain(at);
     let click = Controls { fire_pressed: true, ..Default::default() };
     for _ in 0..60 {
         o.tick(STEP, click)
@@ -546,20 +546,20 @@ fn showdown_he_does_not_say_the_same_again() {
     for seed in 0..12 {
         let mut o = armed(seed, FAR);
         o.cues.clear();
-        o.daniel.tuning.chase_speed = 0.0;
+        o.villain.tuning.chase_speed = 0.0;
         o.showdown.tuning.rush_per_hit = 0.0;
         let mut said: Vec<(String, f32)> = Vec::new();
         for i in 0..5400 {
             if i % 900 == 899 && o.showdown.hits_left() > 1 {
                 let at = chest(&o);
-                o.hit_daniel(at)
+                o.hit_villain(at)
             }
             // Never within his reach.
             o.player.at = GUN_CASE.point(v3(0.1, 0.0, 1.1));
             o.cues.clear();
             o.tick(STEP, Controls::default());
             for cue in &o.cues {
-                if let Cue::Line { who: Speaker::Daniel, text, subtitle: true, .. } = cue {
+                if let Cue::Line { who: Speaker::Villain, text, subtitle: true, .. } = cue {
                     assert!(said.iter().all(|(line, _)| line != text), "{seed}: {text}");
                     assert!(*text != line_of(HE_FIGHTS, 2) || o.showdown.hits >= 5, "{seed}: {text}");
                     said.push((text.clone(), o.elapsed))
@@ -587,7 +587,7 @@ fn showdown_nothing_tells_how_much_he_still_takes_and_the_ammunition_does_not_sh
     assert!(mesh.vertices.iter().all(|c| c.glow == Vec3::ZERO));
     for _ in 0..5 {
         let at = chest(&o);
-        o.hit_daniel(at);
+        o.hit_villain(at);
         assert!(o.objective().starts_with("Derrube"));
     }
     let told = notices(&o);

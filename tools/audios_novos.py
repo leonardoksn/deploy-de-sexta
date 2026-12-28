@@ -68,9 +68,9 @@ SHOTS = {
     "body_fall": (SANGUE + "Fall 504617__neospica__body-falling.wav", 0.0, 0.82, 0.1),
 }
 
-# A voz do Leo. nome: (arquivo, início, fim, tom, andamento, corte dos agudos, entrada, saída,
+# A voz do jogador. nome: (arquivo, início, fim, tom, andamento, corte dos agudos, entrada, saída,
 # som antigo que dá o nível). O tom abaixo de 1 engrossa a voz; o andamento acima de 1 deixa ofegante.
-LEO = {
+JOGADOR = {
     "hurt_gasp": (VOZ + "Gasp Male 140585__thecluegeek__pain-gasp.wav", 0.0, 0.68, 0.9, 1.0, 6000, 0.004, 0.12, "body_fall"),
     "hurt_breath_1": (RESPIRA, 9.5, 12.6, 0.92, 1.4, 4500, 0.08, 0.45, "breath"),
     "hurt_breath_2": (RESPIRA, 14.35, 17.3, 0.92, 1.4, 4500, 0.08, 0.45, "breath"),
@@ -194,9 +194,9 @@ def main() -> None:
         save(name, close_seam(level(loop(source / file, *how), LEVEL_LIKE.get(name, name))), True)
     for name, (file, *how) in SHOTS.items():
         save(name, level(shot(source / file, *how), name), False)
-    for name, (file, *how, reference) in LEO.items():
+    for name, (file, *how, reference) in JOGADOR.items():
         save(name, level(voice(source / file, *how), reference), False)
-    print(f"{len(LOOPS) + len(SHOTS) + len(LEO)} sons em {OUT}")
+    print(f"{len(LOOPS) + len(SHOTS) + len(JOGADOR)} sons em {OUT}")
 
 
 if __name__ == "__main__":

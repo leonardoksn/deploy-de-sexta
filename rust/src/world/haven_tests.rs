@@ -1,4 +1,4 @@
-//! The two safe rooms: Daniel never walks in, never catches whoever is inside and does not camp at the door.
+//! The two safe rooms: the villain never walks in, never catches whoever is inside and does not camp at the door.
 
 use crate::prelude::*;
 
@@ -6,7 +6,7 @@ use crate::prelude::*;
 const INSIDE: [Vec3; 2] = [Vec3 { x: 11.5, y: 0.0, z: -28.3 }, Vec3 { x: 12.5, y: 0.0, z: -73.0 }];
 
 fn gap_to_door(o: &Office, i: usize) -> f32 {
-    flat_distance(o.daniel.at, door_front(i))
+    flat_distance(o.villain.at, door_front(i))
 }
 
 /// In front of the door, running from him.
@@ -15,9 +15,9 @@ fn chased_to_the_door(seed: usize, i: usize) -> Office {
     o.player.at = door_front(i);
     let behind = [v3(7.5, 0.0, -36.0), v3(1.0, 0.0, -71.5)][i];
     o.summon(behind, 0.0);
-    o.daniel.brain.start_chase(Reason::Sight);
+    o.villain.brain.start_chase(Reason::Sight);
     stay(&mut o, 0.3);
-    assert!(o.running && o.daniel.brain.mood == Mood::Chase);
+    assert!(o.running && o.villain.brain.mood == Mood::Chase);
     o
 }
 
@@ -55,8 +55,8 @@ fn haven_chased_to_the_door_he_gives_up_waits_a_little_and_leaves() {
             for step in 0..(45.0 / STEP) as usize {
                 o.tick(STEP, Controls::default());
                 assert!(o.running && caught_by(&o).is_none(), "room {i} seed {seed}");
-                assert!(!is_off_limits(o.daniel.at), "room {i} seed {seed}: {} {}", o.daniel.at.x, o.daniel.at.z);
-                assert!(!o.daniel.brain.is_hunting(), "room {i} seed {seed}");
+                assert!(!is_off_limits(o.villain.at), "room {i} seed {seed}: {} {}", o.villain.at.x, o.villain.at.z);
+                assert!(!o.villain.brain.is_hunting(), "room {i} seed {seed}");
                 if gap_to_door(&o, i) < 1.0 {
                     at_door += STEP;
                 }
@@ -79,7 +79,7 @@ fn haven_in_ten_minutes_inside_he_never_enters_nor_camps_at_the_door() {
         let mut longest = 0.0_f32;
         for _ in 0..(600.0 / STEP) as usize {
             o.tick(STEP, Controls::default());
-            assert!(!is_off_limits(o.daniel.at));
+            assert!(!is_off_limits(o.villain.at));
             near = if gap_to_door(&o, i) < 6.0 { near + STEP } else { 0.0 };
             longest = longest.max(near);
         }
@@ -95,7 +95,7 @@ fn haven_he_does_not_grab_from_the_doorway_nor_open_the_door() {
         let door = HAVEN_DOORS[i];
         o.set_door(door, false);
         o.summon(door_front(i), 0.0);
-        o.daniel.brain.start_chase(Reason::Sight);
+        o.villain.brain.start_chase(Reason::Sight);
         stay(&mut o, 30.0);
         assert!(o.running && o.life.is_full() && !o.doors[door].is_open, "room {i}");
     }
@@ -103,8 +103,8 @@ fn haven_he_does_not_grab_from_the_doorway_nor_open_the_door() {
     let mut o = new_office(4);
     o.player.at = v3(9.3, 0.0, -29.0);
     o.summon(v3(8.6, 0.0, -29.0), 0.0);
-    o.daniel.brain.start_chase(Reason::Sight);
-    o.daniel.brain.found_in_hiding = true;
+    o.villain.brain.start_chase(Reason::Sight);
+    o.villain.brain.found_in_hiding = true;
     assert!(!o.can_catch());
     stay(&mut o, 1.0);
     assert!(o.running && o.life.is_full());
@@ -116,9 +116,9 @@ fn haven_noises_from_inside_do_not_reach_him_and_from_outside_do() {
     o.player.at = INSIDE[0];
     o.summon(v3(7.5, 0.0, -29.0), 0.0);
     o.make_noise(INSIDE[0], 40.0);
-    assert!(o.daniel.noise.is_none());
+    assert!(o.villain.noise.is_none());
     o.make_noise(v3(7.5, 0.0, -36.0), 40.0);
-    assert!(o.daniel.noise.is_some());
+    assert!(o.villain.noise.is_some());
 }
 
 #[test]
@@ -128,7 +128,7 @@ fn haven_hiding_inside_in_his_sight_tells_him_nothing() {
     stay(&mut o, 0.1);
     let spot = (0..o.closed_hideouts).find(|i| haven_at(o.hideouts[*i].place.entrance) == Some(1)).expect("a locker inside");
     o.start_hiding(spot);
-    assert!(!o.daniel.brain.hiding_place_known);
+    assert!(!o.villain.brain.hiding_place_known);
     stay(&mut o, 20.0);
     assert!(o.running && o.life.is_full());
 }
@@ -147,20 +147,20 @@ fn haven_with_the_gun_he_gives_up_at_the_door_and_no_shot_leaves_the_room() {
     let rounds = o.showdown.rounds;
     stay(&mut o, 0.5);
     o.shoot();
-    assert!(o.showdown.rounds == rounds && !o.daniel.brain.is_hunting());
+    assert!(o.showdown.rounds == rounds && !o.villain.brain.is_hunting());
     stay(&mut o, 20.0);
-    assert!(o.running && !is_off_limits(o.daniel.at));
+    assert!(o.running && !is_off_limits(o.villain.at));
     // Outside again, the fight goes on.
     o.player.at = door_front(0);
     stay(&mut o, 0.5);
-    assert!(o.daniel.brain.mood == Mood::Chase);
+    assert!(o.villain.brain.mood == Mood::Chase);
 }
 
 #[test]
 fn haven_no_patrol_point_nor_inspection_falls_inside() {
     let o = new_office(1);
     let mut planner = PatrolPlanner::new(ManagerTuning::default(), DirectorTuning::default(), patrol_points(), 5);
-    planner.off_limits = o.daniel.brain.planner.off_limits.clone();
+    planner.off_limits = o.villain.brain.planner.off_limits.clone();
     planner.tuning.inspect_chance = 1.0;
     for _ in 0..400 {
         assert!(!is_off_limits(planner.next_point(INSIDE[0], Pull::Closer, None)));
@@ -177,7 +177,7 @@ fn haven_the_printer_and_the_chest_of_each_room_answer_to_e() {
     for i in 0..2 {
         for (stand, wanted) in [(SAVE_SPOTS[i], Target::SaveSpot(i)), (CHESTS[i], Target::Chest(i))] {
             let mut o = new_office(1);
-            o.without_daniel();
+            o.without_villain();
             o.player.at = o.grid.nearest_point(stand.point(v3(0.0, 0.0, 1.2)));
             o.tick(STEP, Bot::look_at(&o, stand.point(v3(0.0, 0.8, 0.3))));
             assert_eq!(o.target(), Some(wanted), "room {i}");
@@ -192,7 +192,7 @@ fn haven_the_printer_and_the_chest_of_each_room_answer_to_e() {
 #[test]
 fn haven_the_chest_is_one_and_the_same_in_both_rooms() {
     let mut o = new_office(1);
-    o.without_daniel();
+    o.without_villain();
     o.player.at = INSIDE[0];
     o.hold_only(Thing::Coffee);
     o.open_chest();
@@ -212,7 +212,7 @@ fn haven_the_chest_is_one_and_the_same_in_both_rooms() {
 #[test]
 fn haven_the_chest_closes_when_its_owner_is_not_in_a_room() {
     let mut o = new_office(1);
-    o.without_daniel();
+    o.without_villain();
     o.player.at = INSIDE[0];
     o.open_chest();
     o.player.at = door_front(0);

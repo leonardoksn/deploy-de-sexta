@@ -17,13 +17,13 @@ Pede o Rust 1.101 e um driver Vulkan.
 cargo build --release
 target/release/deploy-de-sexta-bevy                       # joga
 target/release/deploy-de-sexta-bevy robo [semente]        # um robô joga a noite inteira em uma janela
-target/release/deploy-de-sexta-bevy janela daniel 20      # joga sozinho em uma janela e diz a velocidade
+target/release/deploy-de-sexta-bevy janela vilao 20      # joga sozinho em uma janela e diz a velocidade
 target/release/deploy-de-sexta-bevy fotos <pasta> [nomes] # uma foto de cada situação, sem janela
-target/release/deploy-de-sexta-bevy medir daniel 20       # sem janela, na velocidade que der
+target/release/deploy-de-sexta-bevy medir vilao 20       # sem janela, na velocidade que der
 target/release/deploy-de-sexta-bevy percurso              # uma volta pelo andar
 ```
 
-As cenas são `titulo`, `pausa`, `parado`, `celular`, `mochila`, `daniel`, `confronto` e `fogo`.
+As cenas são `titulo`, `pausa`, `parado`, `celular`, `mochila`, `vilao`, `confronto` e `fogo`.
 
 As opções ficam em uma pasta própria, `deploy-de-sexta-bevy`, ao lado da pasta da versão com a raylib.
 

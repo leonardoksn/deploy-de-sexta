@@ -54,10 +54,10 @@ fn brewer_rests_for_a_long_while_and_then_works_again() {
 fn brewer_is_heard_by_him_from_far_but_not_from_the_other_end() {
     let mut o = listener(4, v3(BREWERS[0].x + 3.0, 0.0, BREWERS[0].z + 9.0));
     brew(&mut o, 0, 2.0);
-    assert!(o.daniel.brain.mood == Mood::Investigate);
+    assert!(o.villain.brain.mood == Mood::Investigate);
     let mut o = listener(4, v3(7.4, 0.0, -13.0));
     brew(&mut o, 0, 2.0);
-    assert!(o.daniel.brain.mood == Mood::Patrol)
+    assert!(o.villain.brain.mood == Mood::Patrol)
 }
 
 #[test]

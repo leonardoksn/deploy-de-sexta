@@ -1,4 +1,4 @@
-//! Daniel after too many Fridays: the grey blazer, the lanyard, the moustache and the grin of the
+//! The villain after too many Fridays: the grey blazer, the lanyard, the moustache and the grin of the
 //! game on a body that is too long, with a belly that the blazer hardly holds. One smooth skin for each pose.
 //! Origin at the feet, facing -Z.
 

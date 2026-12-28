@@ -1,4 +1,4 @@
-//! What is new to shake Daniel off, and that none of it makes the player impossible to catch.
+//! What is new to shake the villain off, and that none of it makes the player impossible to catch.
 
 use crate::game::session_tests::playing_session;
 use crate::prelude::*;
@@ -64,9 +64,9 @@ fn thrown_a_mug_calls_him_to_where_it_broke() {
     throw(&mut o, v3(7.5, 1.2, -5.0));
     assert!(o.held().is_none() && o.flight.is_some());
     assert!(wait_for(&mut o, 3.0, |x| x.flight.is_none()));
-    let noise = o.daniel.brain.target;
+    let noise = o.villain.brain.target;
     // It went far, and he goes there instead of to whoever threw it.
-    assert!(o.daniel.brain.mood == Mood::Investigate && flat_distance(noise, AISLE) > 5.0 && noise.z > AISLE.z);
+    assert!(o.villain.brain.mood == Mood::Investigate && flat_distance(noise, AISLE) > 5.0 && noise.z > AISLE.z);
     // It broke: there is nothing to pick up.
     assert!(o.loose.len() == left - 1);
 }
@@ -125,7 +125,7 @@ fn thrown_at_him_it_tells_him_where_the_player_is() {
     throw(&mut o, AISLE.add(v3(0.0, 1.3, -5.0)));
     assert!(wait_for(&mut o, 2.0, |x| x.flight.is_none()));
     stay(&mut o, 0.1);
-    assert!(o.daniel.brain.is_hunting() || flat_distance(o.daniel.brain.target, AISLE) < 1.0);
+    assert!(o.villain.brain.is_hunting() || flat_distance(o.villain.brain.target, AISLE) < 1.0);
 }
 
 /// The player inside the human resources, him in the aisle, and the open door between the two.
@@ -136,7 +136,7 @@ fn at_the_door() -> (Office, usize) {
     let at = o.doors[i].spot.at;
     put(&mut o, at.add(v3(1.7, 0.0, 0.0)));
     o.summon(at.add(v3(-1.6, 0.0, 2.6)), PI);
-    o.daniel.brain.start_chase(Reason::Sight);
+    o.villain.brain.start_chase(Reason::Sight);
     (o, i)
 }
 
@@ -149,7 +149,7 @@ fn slammed_the_door_holds_him_for_seconds_and_he_still_catches_whoever_stays() {
     assert!(wait_for(&mut o, 5.0, |x| x.is_at_slammed_door()));
     assert!(wait_for(&mut o, 5.0, |x| x.doors[2].is_open));
     assert!(o.running && o.elapsed - from >= o.tuning.slam_seconds - 0.1 && o.elapsed - from < 5.0);
-    assert!(o.daniel.brain.mood == Mood::Chase);
+    assert!(o.villain.brain.mood == Mood::Chase);
     // The same door does not hold him twice in a row.
     o.doors[i].latch_left = o.tuning.latch_rest;
     assert!(wait_for(&mut o, 8.0, |x| !x.running) && caught_by(&o).is_some());
@@ -224,7 +224,7 @@ fn breakers_in_the_dark_he_sees_half_as_far_and_the_flashlight_undoes_it() {
         }
         o.summon(AISLE.add(v3(0.0, 0.0, -6.0)), PI);
         stay(&mut o, 0.2);
-        assert!(o.daniel.sees_player == !dark);
+        assert!(o.villain.sees_player == !dark);
     }
 }
 
@@ -236,15 +236,15 @@ fn light_the_screen_tells_how_far_the_player_is_seen() {
     let off = o.seen_from();
     o.tick(STEP, Controls { light_pressed: true, ..Controls::default() });
     let on = o.seen_from();
-    assert!(off == o.daniel.tuning.vision_range && on > off * 1.35);
+    assert!(off == o.villain.tuning.vision_range && on > off * 1.35);
     // The fire door north of the aisle is nearer than the farthest of the two places.
     let fire = FIRE_DOORS;
     o.set_door(fire, true);
     for (gap, seen) in [(on - 0.6, true), (on + 0.6, false)] {
         o.summon(AISLE.add(v3(0.0, 0.0, -gap)), PI);
-        o.daniel.sees_player = false;
+        o.villain.sees_player = false;
         o.tick(STEP, Controls::default());
-        assert!(o.daniel.sees_player == seen, "a {gap} m");
+        assert!(o.villain.sees_player == seen, "a {gap} m");
     }
 }
 
@@ -359,7 +359,7 @@ fn slammed_with_him_on_the_same_side_it_is_not_offered_and_keeps_the_latch() {
     assert!(o.can_slam_now());
     let at = o.doors[i].spot.at;
     o.summon(at.add(v3(4.0, 0.0, 1.0)), 0.0);
-    o.daniel.brain.start_chase(Reason::Sight);
+    o.villain.brain.start_chase(Reason::Sight);
     assert!(o.door_to_slam() == Some(i) && !o.can_slam_now());
     o.slam_door();
     assert!(!o.doors[i].is_open && !o.doors[i].is_held() && o.doors[i].latch_left == 0.0);

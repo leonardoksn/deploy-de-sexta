@@ -1,4 +1,4 @@
-//! Para onde a cabeça de quem joga se vira, como em Silent Hill 3: o que há de usar por perto, ou o Daniel.
+//! Para onde a cabeça de quem joga se vira, como em Silent Hill 3: o que há de usar por perto, ou o vilão.
 //! É só desenho: nenhuma regra lê daqui.
 // Só o desenho do Bevy usa: no jogo da Macroquad nada chama.
 #![allow(dead_code)]
@@ -6,9 +6,9 @@
 use super::*;
 use crate::prelude::*;
 
-/// Até onde uma coisa puxa o olhar, e até onde o Daniel puxa.
+/// Até onde uma coisa puxa o olhar, e até onde o vilão puxa.
 pub const INTEREST_REACH: f32 = 4.0;
-pub const INTEREST_DANIEL: f32 = 12.0;
+pub const INTEREST_VILLAIN: f32 = 12.0;
 /// Uma porta destrancada, um armário e uma gaveta só de perto.
 pub const INTEREST_AT_HAND: f32 = 1.5;
 /// Um papel por ler puxa de mais longe.
@@ -21,7 +21,7 @@ const STICK_SIDE: f32 = 0.14;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Interest {
-    Daniel,
+    Villain,
     Thing(Target),
 }
 
@@ -46,12 +46,12 @@ impl Office {
             let short = edge.lerp(eye, (0.3 / edge.distance(eye).max(0.3)).min(1.0));
             (gap <= reach && side.acos() <= limit && line_clear(&self.solids, eye, short, ON_WORLD)).then_some(gap)
         };
-        let daniel = self.daniel.pose.at.add(v3(0.0, 1.6, 0.0));
+        let villain = self.villain.pose.at.add(v3(0.0, 1.6, 0.0));
         if self.arrived
-            && self.is_lit(daniel)
-            && look(daniel, daniel, INTEREST_DANIEL, before == Some(Interest::Daniel)).is_some()
+            && self.is_lit(villain)
+            && look(villain, villain, INTEREST_VILLAIN, before == Some(Interest::Villain)).is_some()
         {
-            return Some((Interest::Daniel, daniel));
+            return Some((Interest::Villain, villain));
         }
         let found = self.usable().into_iter();
         let at_hand = self.target();

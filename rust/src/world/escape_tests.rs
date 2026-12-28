@@ -1,4 +1,4 @@
-//! How often somebody who is seen gets away. A robot is seen by Daniel at some six metres all over the
+//! How often somebody who is seen gets away. A robot is seen by the villain at some six metres all over the
 //! floor, and does what a person would: takes a moment to react, runs out of sight, hides or goes far.
 
 use crate::prelude::*;
@@ -33,11 +33,11 @@ struct Balance {
     coffee: bool,
 }
 
-/// One chase: where the player and Daniel are when it begins.
+/// One chase: where the player and the villain are when it begins.
 #[derive(Clone, Copy)]
 struct Meeting {
     player: Vec3,
-    daniel: Vec3,
+    villain: Vec3,
 }
 
 /// All over the floor, from every side that has six metres in plain sight.
@@ -46,11 +46,11 @@ fn meetings(o: &Office) -> Vec<Meeting> {
     for p in patrol_points() {
         let player = o.grid.nearest_point(p);
         for i in 0..8 {
-            let daniel = o.grid.nearest_point(player.add(turn_y(v3(0.0, 0.0, -6.0), i as f32 * TAU / 8.0)));
-            let gap = flat_distance(player, daniel);
-            let seen = line_clear(&o.solids, daniel.add(v3(0.0, 1.9, 0.0)), player.add(v3(0.0, 1.58, 0.0)), BLOCKS_BODY);
+            let villain = o.grid.nearest_point(player.add(turn_y(v3(0.0, 0.0, -6.0), i as f32 * TAU / 8.0)));
+            let gap = flat_distance(player, villain);
+            let seen = line_clear(&o.solids, villain.add(v3(0.0, 1.9, 0.0)), player.add(v3(0.0, 1.58, 0.0)), BLOCKS_BODY);
             if seen && (5.5..6.5).contains(&gap) {
-                all.push(Meeting { player, daniel });
+                all.push(Meeting { player, villain });
             }
         }
     }
@@ -75,7 +75,7 @@ struct Runaway {
 impl Runaway {
     /// Where to run: near, soon out of his sight and not towards him.
     fn choose(&mut self, o: &Office) {
-        let him = o.daniel.at;
+        let him = o.villain.at;
         let gap = flat_distance(him, o.player.at);
         let mut best = f32::MAX;
         let mut chosen = None;
@@ -114,9 +114,9 @@ impl Runaway {
             }
             // Seconds between getting there and him getting there.
             let mine = length / o.player.tuning.run_speed;
-            let spare = length_of(&forward_way(o, him, goal)) / o.daniel.tuning.chase_speed - mine;
+            let spare = length_of(&forward_way(o, him, goal)) / o.villain.tuning.chase_speed - mine;
             // To get in unseen takes a moment, and there is no other way out of a room with one door.
-            if (spare < 3.0 && spot.is_some()) || (is_dead_end(goal) && (spare < 4.0 || o.daniel.sees_player)) {
+            if (spare < 3.0 && spot.is_some()) || (is_dead_end(goal) && (spare < 4.0 || o.villain.sees_player)) {
                 return;
             }
             let cost = in_sight * 0.5 + risk.max(0.0) * 6.0 - spare.min(5.0) * 3.0 - bonus;
@@ -147,7 +147,7 @@ impl Runaway {
         let next = self.way[self.way.len() - 1];
         let to = next.sub(o.player.at);
         let ahead = o.player.at.add(to.normalize_or_zero().scale(to.length().min(3.0)));
-        flat_distance(o.daniel.at, ahead) < flat_distance(o.player.at, ahead)
+        flat_distance(o.villain.at, ahead) < flat_distance(o.player.at, ahead)
     }
 
     /// Right after going through, before anything else is nearer.
@@ -172,7 +172,7 @@ impl Runaway {
             return Controls::default();
         }
         if matches!(self.plan, Conduct::WalksStraight | Conduct::RunsStraight) {
-            let away = o.player.at.sub(o.daniel.at).normalize_or_zero();
+            let away = o.player.at.sub(o.villain.at).normalize_or_zero();
             // Chosen once: he does not turn to go around anything.
             if self.way.is_empty() {
                 self.way.push(o.player.at.add(away.scale(100.0)))
@@ -183,8 +183,8 @@ impl Runaway {
         if o.player.spot.is_some() {
             return Controls::default();
         }
-        let chased = o.daniel.brain.mood == Mood::Chase;
-        self.unseen = if o.daniel.sees_player { 0.0 } else { self.unseen + STEP };
+        let chased = o.villain.brain.mood == Mood::Chase;
+        self.unseen = if o.villain.sees_player { 0.0 } else { self.unseen + STEP };
         self.rethink -= STEP;
         while self.way.last().is_some_and(|p| flat_distance(o.player.at, *p) < 0.25) {
             self.way.pop();
@@ -266,7 +266,7 @@ impl Score {
 /// How it ended, after how long, and whether in a safe room.
 fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) -> (Option<Reason>, f32, bool) {
     let mut o = Office::new(plan, seed);
-    o.without_daniel();
+    o.without_villain();
     o.begin();
     // O meio da noite, que é quando ele está no andar: o crachá provisório no bolso e a rede derrubada. As
     // chaves e as barras continuam fechadas. Com tudo trancado, como a noite começa, ele ainda nem chegou.
@@ -279,18 +279,18 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.player.tuning = balance.player;
     o.player.coffee_left = if balance.coffee { balance.player.coffee_seconds } else { 0.0 };
     // Walking, with his back to him or not: the way the player looks is not what matters.
-    o.player.yaw = yaw_of(m.player.sub(m.daniel));
-    o.summon(m.daniel, yaw_of(m.player.sub(m.daniel)));
-    o.daniel.tuning = balance.manager;
-    o.daniel.brain.retune(balance.manager, DirectorTuning::default());
-    o.daniel.brain.start_chase(Reason::Sight);
+    o.player.yaw = yaw_of(m.player.sub(m.villain));
+    o.summon(m.villain, yaw_of(m.player.sub(m.villain)));
+    o.villain.tuning = balance.manager;
+    o.villain.brain.retune(balance.manager, DirectorTuning::default());
+    o.villain.brain.start_chase(Reason::Sight);
     let mut r = Runaway { plan: what, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
     // Back to his patrol, he gave up: whatever comes next is another meeting.
-    while o.running && o.elapsed < FOLLOWED && o.daniel.brain.mood != Mood::Patrol {
+    while o.running && o.elapsed < FOLLOWED && o.villain.brain.mood != Mood::Patrol {
         let c = Controls { slam_pressed: r.slams(&o), ..r.controls(&o, o.elapsed) };
         o.tick(STEP, c);
-        if lost == FOLLOWED && o.daniel.brain.mood != Mood::Chase {
+        if lost == FOLLOWED && o.villain.brain.mood != Mood::Chase {
             lost = o.elapsed;
         }
     }

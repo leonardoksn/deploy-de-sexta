@@ -1,4 +1,4 @@
-//! What the player can do against Daniel with empty hands: throw something so that he goes and looks,
+//! What the player can do against the villain with empty hands: throw something so that he goes and looks,
 //! slam a door in his face and get under any desk.
 
 use crate::prelude::*;
@@ -115,13 +115,13 @@ impl Office {
             f.velocity.y = 0.0;
         }
         // It hits him: he knows where it came from.
-        if self.daniel.active && !f.has_landed {
-            let gap = closest_on_segment(self.daniel.at.add(v3(0.0, f.at.y.min(1.9), 0.0)), f.at, to)
-                .distance(self.daniel.at.add(v3(0.0, f.at.y.min(1.9), 0.0)));
+        if self.villain.active && !f.has_landed {
+            let gap = closest_on_segment(self.villain.at.add(v3(0.0, f.at.y.min(1.9), 0.0)), f.at, to)
+                .distance(self.villain.at.add(v3(0.0, f.at.y.min(1.9), 0.0)));
             if gap < 0.35 {
                 self.flight = None;
-                self.land(Flight { at: self.daniel.at.add(v3(0.0, 0.02, 0.0)), ..f });
-                self.daniel.noise = Some(f.from);
+                self.land(Flight { at: self.villain.at.add(v3(0.0, 0.02, 0.0)), ..f });
+                self.villain.noise = Some(f.from);
                 return;
             }
         }
@@ -176,7 +176,7 @@ impl Office {
         // Only what he hears can fool him, or teach him.
         let old = self.would_hear(at, radius) && self.memory.is_old_trick(self.elapsed);
         if old && self.showdown.stage == Stage::Peace && knows(self.stage(), Habit::Tricks) {
-            self.daniel.noise = Some(f.from)
+            self.villain.noise = Some(f.from)
         } else {
             self.make_noise(at, radius)
         }
@@ -265,15 +265,15 @@ impl Office {
 
     /// He puts away the stapler he came to look at: the same trick does not work for ever.
     pub fn tidy_up(&mut self) {
-        if self.daniel.brain.mood != Mood::Investigate || !self.daniel.arrived {
+        if self.villain.brain.mood != Mood::Investigate || !self.villain.arrived {
             return;
         }
         // In the step in which he hears it, he has arrived only at where he was going before.
-        if flat_distance(self.daniel.at, self.daniel.brain.target) > 2.5 {
+        if flat_distance(self.villain.at, self.villain.brain.target) > 2.5 {
             return;
         }
         // On a wide table it may be out of his arm's reach, but it is what he came for.
-        let (him, noise) = (self.daniel.at, self.daniel.brain.target);
+        let (him, noise) = (self.villain.at, self.villain.brain.target);
         self.loose.retain(|l| !l.thrown || (flat_distance(l.at, him) > 1.2 && flat_distance(l.at, noise) > 1.2))
     }
 
@@ -297,13 +297,13 @@ impl Office {
 
     /// A shut door only holds him when it is between the two.
     fn is_between(&self, i: usize) -> bool {
-        self.doors[i].side_of(self.daniel.at) != self.doors[i].side_of(self.player.at)
+        self.doors[i].side_of(self.villain.at) != self.doors[i].side_of(self.player.at)
     }
 
     /// Worth telling on the screen: he is after the player, or near, and on the other side.
     pub fn can_slam_now(&self) -> bool {
-        self.daniel.active
-            && (self.daniel.brain.is_hunting() || self.daniel.at.distance(self.player.at) < 10.0)
+        self.villain.active
+            && (self.villain.brain.is_hunting() || self.villain.at.distance(self.player.at) < 10.0)
             && self.door_to_slam().is_some_and(|i| self.doors[i].latch_left <= 0.0 && self.is_between(i))
     }
 
@@ -322,7 +322,7 @@ impl Office {
             return;
         }
         // On the same side it would only shut the player in with him: the latch is kept for later.
-        if self.daniel.active && !self.is_between(i) {
+        if self.villain.active && !self.is_between(i) {
             self.swing_door(i, false);
             self.make_noise(at, self.tuning.slam_noise);
             return;
@@ -337,7 +337,7 @@ impl Office {
 
     /// He is pushing the door that was slammed on him, and knows who is behind it.
     pub fn is_at_slammed_door(&self) -> bool {
-        self.daniel.door.is_some_and(|i| self.doors[i].is_slammed && self.doors[i].is_held())
+        self.villain.door.is_some_and(|i| self.doors[i].is_slammed && self.doors[i].is_held())
     }
 
     // --- Under the desks
@@ -348,13 +348,13 @@ impl Office {
         if !place.open {
             return false;
         }
-        let him = self.daniel.at;
+        let him = self.villain.at;
         let front = turn_y(v3(0.0, 0.0, 1.0), radians(place.yaw));
         let to_him = v3(him.x - place.at.x, 0.0, him.z - place.at.z);
         let near = to_him.length() <= self.tuning.open_desk_sight;
         near && to_him.normalize_or_zero().dot(front) > 0.35
-            && in_cone(him, forward_of(self.daniel.yaw), place.at, self.daniel.tuning.vision_angle)
-            && line_clear(&self.solids, self.daniel.eye(), place.entrance.add(v3(0.0, 0.4, 0.0)), BLOCKS_BODY)
+            && in_cone(him, forward_of(self.villain.yaw), place.at, self.villain.tuning.vision_angle)
+            && line_clear(&self.solids, self.villain.eye(), place.entrance.add(v3(0.0, 0.4, 0.0)), BLOCKS_BODY)
     }
 }
 

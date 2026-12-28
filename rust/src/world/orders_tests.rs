@@ -31,7 +31,7 @@ pub fn orders_of(count: usize) -> Vec<Vec<usize>> {
 pub fn floor_alone(plan: &Plan) -> Office {
     let mut o = Office::new(plan, 9);
     o.sees_in_the_dark = true;
-    o.without_daniel();
+    o.without_villain();
     o.begin();
     o
 }

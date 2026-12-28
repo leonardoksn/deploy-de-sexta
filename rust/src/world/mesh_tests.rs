@@ -78,7 +78,7 @@ fn every_piece_of_furniture_is_sound_and_simpler_from_afar() {
     }
 }
 
-/// The glass that hangs from a dead lamp stays over the heads, Daniel's too.
+/// The glass that hangs from a dead lamp stays over the heads, the villain's too.
 #[test]
 fn dead_lamps_hang_over_the_heads() {
     let plan = empty_plan();

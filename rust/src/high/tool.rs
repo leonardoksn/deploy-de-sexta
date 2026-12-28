@@ -58,7 +58,7 @@ impl Game {
                 true
             }
             "medir" => {
-                let scene = rest.first().map_or("daniel", String::as_str).to_string();
+                let scene = rest.first().map_or("vilao", String::as_str).to_string();
                 let (clock, before) = (Instant::now(), processor());
                 let done = self.measure(&scene, number(1, 30.0) as u32, number(2, 20.0));
                 let share = (processor() - before) / clock.elapsed().as_secs_f64() * 100.0;
@@ -162,10 +162,10 @@ impl Game {
         s.hud = Hud::default();
     }
 
-    fn sample_daniel(&mut self, at: Vec3, yaw: f32, stance: Stance, stride: f32) {
+    fn sample_villain(&mut self, at: Vec3, yaw: f32, stance: Stance, stride: f32) {
         let o = &mut self.session.office;
         o.arrived = true;
-        o.daniel.pose = Pose { at, yaw: radians(yaw), stance, stride, moving: stance == Stance::Walk || stance == Stance::Chase };
+        o.villain.pose = Pose { at, yaw: radians(yaw), stance, stride, moving: stance == Stance::Walk || stance == Stance::Chase };
     }
 
     fn sample_pictures(&mut self, folder: &Path) -> bool {
@@ -178,25 +178,25 @@ impl Game {
         self.sample_stand(v3(7.4, 0.0, -31.5), v3(7.4, 1.25, -46.0), true, &[1]);
         save(self, "2-corredor");
         self.sample_stand(v3(7.4, 0.0, -28.35), v3(7.42, 1.52, -26.6), true, &[]);
-        self.sample_daniel(v3(7.46, 0.0, -26.5), 4.0, Stance::Walk, 0.4);
-        save(self, "3-daniel-de-perto");
+        self.sample_villain(v3(7.46, 0.0, -26.5), 4.0, Stance::Walk, 0.4);
+        save(self, "3-vilao-de-perto");
         self.sample_stand(v3(-3.6, 0.0, -18.8), v3(2.6, 0.9, -21.6), true, &[]);
         save(self, "5-lanterna-no-escuro");
         self.sample_fire();
         save(self, "extra-incendio");
         // More of what changes, to look at without comparing.
         self.sample_stand(v3(7.5, 0.0, -29.3), v3(7.5, 1.0, -26.6), true, &[]);
-        self.sample_daniel(v3(7.5, 0.0, -26.6), 0.0, Stance::Chase, 0.5);
-        save(self, "extra-daniel-persegue");
+        self.sample_villain(v3(7.5, 0.0, -26.6), 0.0, Stance::Chase, 0.5);
+        save(self, "extra-vilao-persegue");
         self.sample_stand(v3(7.5, 0.0, -27.55), v3(7.4, 1.7, -26.6), true, &[]);
-        self.sample_daniel(v3(7.5, 0.0, -26.6), 0.0, Stance::Reach, 0.0);
-        save(self, "extra-daniel-rosto");
+        self.sample_villain(v3(7.5, 0.0, -26.6), 0.0, Stance::Reach, 0.0);
+        save(self, "extra-vilao-rosto");
         self.sample_stand(v3(-5.5, 0.0, -60.4), v3(-11.0, 1.2, -63.6), true, &[]);
         save(self, "extra-servidores");
         all_saved
     }
 
-    /// Twelve seconds that are the same in all the looks: Daniel comes along the corridor, the player goes
+    /// Twelve seconds that are the same in all the looks: the villain comes along the corridor, the player goes
     /// through the desks, and everything burns. Goes to the file as it is, 30 pictures of RGBA for each second:
     /// `ffmpeg` can read it. Calling it from here would ask for functions that older systems do not have.
     fn sample_video(&mut self, path: &Path) -> bool {
@@ -208,7 +208,7 @@ impl Game {
         let mut take =
             |game: &mut Game| is_whole &= game.sample_window().is_some_and(|i| film.write_all(i.as_flattened()).is_ok());
 
-        // Daniel comes, runs, and arrives.
+        // The villain comes, runs, and arrives.
         let eye = v3(7.4, 0.0, -29.4);
         self.sample_stand(eye, v3(7.42, 1.45, -20.0), true, &[1]);
         let (mut z, mut stride) = (-19.5_f32, 0.0_f32);
@@ -237,7 +237,7 @@ impl Game {
             self.sample_tick(v3(eye.x, 0.0, eye.z - back), him.add(v3(0.0, 1.5, 0.0)));
             let o = &mut self.session.office;
             o.arrived = true;
-            o.daniel.pose = Pose { at: him, yaw: 0.0, stance, stride, moving: !arrived };
+            o.villain.pose = Pose { at: him, yaw: 0.0, stance, stride, moving: !arrived };
             take(self)
         }
         // Between the desks, with the flashlight.
@@ -276,7 +276,7 @@ impl Game {
     fn sample_fire(&mut self) {
         self.sample_stand(FIRE_FROM, FIRE_TO, false, &[]);
         let o = &mut self.session.office;
-        o.without_daniel();
+        o.without_villain();
         o.start_fire();
         if let Some(fire) = &mut o.fire {
             for piece in &mut fire.pieces {

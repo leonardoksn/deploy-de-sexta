@@ -23,7 +23,7 @@ pub struct Stock {
     pub body: Body,
 }
 
-/// O corpo do Daniel feito por código, com o mesmo número de pontos em todas as poses.
+/// O corpo do vilão feito por código, com o mesmo número de pontos em todas as poses.
 pub struct Body {
     pub living: jogo::Living,
     pub parts: Vec<Cut>,

@@ -123,10 +123,10 @@ mkdir -p build/shots
 export LIBGL_ALWAYS_SOFTWARE=1
 xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta shots build/shots
 xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta bench
-xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure daniel 30 20
+xvfb-run -a -s "-screen 0 960x720x24" target/release/deploy-de-sexta measure vilao 30 20
 ```
 
-`shots` salva uma imagem de cada situação, ou só das que tiverem no nome um dos pedaços dados depois da pasta. `plan planta.png` desenha o andar construído, visto de cima. `bench` percorre as mesas, as salas do norte e o incêndio o mais rápido que der. `measure` joga sozinho uma cena (`titulo`, `pausa`, `parado`, `celular`, `mochila`, `daniel`, `confronto` ou `fogo`) no ritmo do jogo de verdade, com o limite de quadros e os segundos pedidos.
+`shots` salva uma imagem de cada situação, ou só das que tiverem no nome um dos pedaços dados depois da pasta. `plan planta.png` desenha o andar construído, visto de cima. `bench` percorre as mesas, as salas do norte e o incêndio o mais rápido que der. `measure` joga sozinho uma cena (`titulo`, `pausa`, `parado`, `celular`, `mochila`, `vilao`, `confronto` ou `fogo`) no ritmo do jogo de verdade, com o limite de quadros e os segundos pedidos.
 
 `--graficos <leve|baixa|media|alta>`, antes de qualquer um desses comandos ou sozinho, escolhe os gráficos. `--janela <largura>x<altura>`, também antes, abre uma janela desse tamanho em vez da tela inteira; vale para as fotos e medições. Sem placa de vídeo, o padrão é o Leve. `amostra <fotos|video|medir|andar|abrir|trocar|paredes>` desenha sempre os mesmos lugares, para comparar: `fotos <pasta>`, `video <arquivo>` (quadros crus, para `ffmpeg -f rawvideo -pix_fmt rgba -s 960x720 -r 30 -i <arquivo> video.mp4`), `medir <cena> <quadros> <segundos>`; `abrir` e `trocar` mostram o tempo e a memória; `paredes [pasta]` compara cada lugar do andar com e sem o descarte do que não se vê.
 

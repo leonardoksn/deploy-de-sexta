@@ -104,7 +104,7 @@ struct Movers {
     strip_tube: GpuMesh,
 }
 
-/// One pose of Daniel, from near and from afar.
+/// One pose of the villain, from near and from afar.
 struct GpuBody {
     meshes: [GpuMesh; 2],
     wounds: [Transform; 6],
@@ -580,7 +580,7 @@ impl Renderer {
         rl::texture_slot(0);
         self.enable_sheet();
         self.sent = vec![usize::MAX];
-        let him = o.daniel.pose;
+        let him = o.villain.pose;
         // On his back, the shadow is all under him.
         let stands = o.arrived && him.stance != Stance::Fallen;
         rl::set_uniform(self.slots.him, &[[him.at.x, 0.0, him.at.z, f32::from(stands)]]);
@@ -888,8 +888,8 @@ impl Renderer {
     }
 
     fn draw_him(&mut self, o: &Office, from: View) {
-        if o.arrived && self.reaches(from, o.daniel.pose.at.add(v3(0.0, 1.1, 0.0)), 1.5, 30.0) {
-            self.draw_daniel(o.daniel.pose, o.showdown.hits);
+        if o.arrived && self.reaches(from, o.villain.pose.at.add(v3(0.0, 1.1, 0.0)), 1.5, 30.0) {
+            self.draw_villain(o.villain.pose, o.showdown.hits);
         }
     }
 
@@ -1073,7 +1073,7 @@ impl Renderer {
     }
 
     /// Few poses per second, each one a mesh of its own.
-    fn draw_daniel(&mut self, pose: Pose, wounds: usize) {
+    fn draw_villain(&mut self, pose: Pose, wounds: usize) {
         let mut root = placed_yaw(pose.at, pose.yaw * 180.0 / PI);
         if pose.stance == Stance::Fallen {
             // Slow at first, like a wardrobe.

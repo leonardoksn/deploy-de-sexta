@@ -1,4 +1,4 @@
-"""Passa os movimentos da Universal Animation Library para o esqueleto de quem não carrega nada (Leo e Brian).
+"""Passa os movimentos da Universal Animation Library para o esqueleto de quem não carrega nada (o jogador e Brian).
 
 Cada osso recebe o giro que o osso de mesmo nome faz no original. Braços e pernas, que repousam em ângulos
 diferentes nos dois esqueletos, são antes alinhados com a direção do original.

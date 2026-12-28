@@ -3,14 +3,14 @@
 português; o names.cfg não muda o áudio (as falas
 que dizem um nome estão em docs/audios.md).
 
-Daniel: Kokoro-82M (Apache 2.0) na imagem do speaches, com o arranjo "possuído".
-Leo: Maya1 (Apache 2.0) no llama.cpp com Vulkan, que atua (sussurra, grita, treme), e o decodificador
+O vilão: Kokoro-82M (Apache 2.0) na imagem do speaches, com o arranjo "possuído".
+O jogador: Maya1 (Apache 2.0) no llama.cpp com Vulkan, que atua (sussurra, grita, treme), e o decodificador
 SNAC (MIT). De cada fala saem várias tomadas; fica a que o transcritor entende e que tem a altura e a
 duração do momento. Baixa 3,5 GB em ~/.cache/maya1 na primeira vez.
 
-Precisa de docker e ffmpeg; o Leo, também de numpy e onnxruntime:
+Precisa de docker e ffmpeg; o jogador, também de numpy e onnxruntime:
   uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py [alvos]
-Sem alvos grava todas; um alvo é um personagem (leo, daniel) ou uma fala (leo_hidden_0).
+Sem alvos grava todas; um alvo é um personagem (player, villain) ou uma fala (player_hidden_0).
 Grava em sounds/voices/<personagem>_<momento>_<número>.wav."""
 import array
 import difflib
@@ -31,67 +31,67 @@ CONTAINER = "kokoro-voz-rust"
 API = "http://127.0.0.1:8798"
 MODEL = "speaches-ai/Kokoro-82M-v1.0-ONNX"
 
-DANIEL, DANIEL_SPEED = "am_fenrir", 0.72
+VILLAIN, VILLAIN_SPEED = "am_fenrir", 0.72
 
 # Na ordem do roteiro. Onde o português cita o sistema (SGL), o inglês diz só "the system".
 # Uma tupla traz a velocidade, para as falas que ficariam longas ou que são gritos.
 LINES = {
-    "daniel_arrives": [
+    "villain_arrives": [
         "Good evening, everyone. Anyone got a minute?",
         "I saw there was a deploy. On a Friday. Let's talk.",
-        "Leo? I know you're online.",
+        "{jogador}? I know you're online.",
     ],
-    "daniel_roams": [
+    "villain_roams": [
         "Systematically speaking, Friday is still a business day.",
         ("The board wants agents. Now we are all agents. No A.I.", 0.8),
         "An agent with no A.I. would have delivered this already.",
         "This could have been an e-mail. But it's going to be a meeting.",
         "Who authorized leaving before me?",
-        "Where is my agent, Leo?",
+        "Where is my agent, {jogador}?",
     ],
-    "daniel_spots": [
-        "Leo! Got a minute?",
+    "villain_spots": [
+        "{jogador}! Got a minute?",
         ("Found you. Let's sync up.", 0.8),
         ("Don't you turn your camera off on me!", 0.85),
     ],
-    "daniel_chases": [
+    "villain_chases": [
         ("Let's have a meeting!", 0.85),
         ("It will be real quick! Just one hour!", 0.85),
         ("That rollback is not on the roadmap!", 0.85),
         ("If you roll it back, what do I show on Monday?", 0.85),
     ],
-    "daniel_searches": [
+    "villain_searches": [
         "Status: away... for now.",
         "Under the desk does not count as working from home.",
         "I can see your little green dot.",
     ],
-    "daniel_knocks": [
+    "villain_knocks": [
         "This is an open door meeting.",
         "Open up. Systematically speaking, open up.",
     ],
-    "daniel_catches": [
+    "villain_catches": [
         "I wrote it down. Let's align on this... forever.",
         "You've been promoted. To permanent.",
         "You can keep the badge. You're never leaving.",
     ],
-    "daniel_fights": [
+    "villain_fights": [
         ("This is going on your performance review!", 0.85),
         ("I promised an agent! I PROMISED!", 0.85),
         "You... don't... have... approval...",
     ],
-    "daniel_falls": [
+    "villain_falls": [
         "Just... one... more... minute...",
         "Monday... we'll... talk...",
     ],
-    "daniel_notes": [
-        ("I take notes on everything, Leo. Including where you like to hide.", 0.82),
+    "villain_notes": [
+        ("I take notes on everything, {jogador}. Including where you like to hide.", 0.82),
     ],
-    "daniel_rework": [
+    "villain_rework": [
         "Systematically speaking, the same trick twice is rework.",
     ],
 }
 
-# Como o Leo atua em cada momento: a voz pedida ao modelo e a altura que ela deve ter, em hertz
+# Como o jogador atua em cada momento: a voz pedida ao modelo e a altura que ela deve ter, em hertz
 # (None é sussurro, que não tem altura).
 BASE = "Realistic male voice in their 20s with an american accent. Warm timbre, "
 DELIVERIES = {
@@ -107,7 +107,7 @@ DELIVERIES = {
 }
 
 # Na ordem do roteiro. Onde o português cita o sistema (SGL), o inglês diz só "the system".
-LEO = {
+PLAYER = {
     "start": [
         "<sigh> Friday, six p.m. Of course the system would go down now.",
         "I needed a raise. Or a job that doesn't try to kill me.",
@@ -134,7 +134,7 @@ LEO = {
         "Calm down, boss. We can... we can talk on Monday!",
     ],
     "hidden": [
-        "<whisper> Breathe, Leo. <whisper> Breathe quietly.",
+        "<whisper> Breathe, {jogador}. <whisper> Breathe quietly.",
         "<whisper> If he opens that door, <whisper> I quit right here.",
         "<whisper> Don't sneeze. Don't sneeze. <whisper> Don't sneeze.",
     ],
@@ -172,6 +172,16 @@ POSSESSED = f"""[0]{TRIM},aresample=24000,asplit=3[a][b][c];
 [b]asetrate=17040,aresample=24000,atempo=1/0.71,adelay=35,volume=0.6[d];
 [c]afftfilt=real='hypot(re,im)*cos(random(0)*6.28)':imag='hypot(re,im)*sin(random(1)*6.28)':win_size=512:overlap=0.75,volume=0.9,adelay=60[w];
 [m][d][w]amix=inputs=3:duration=first:normalize=0,aecho=0.8:0.7:55:0.3,apad=pad_dur=0.4,alimiter=limit=0.9"""
+
+
+def said(text: str) -> str:
+    """O texto com os nomes de src/names.cfg no lugar de {jogador} e {vilao}."""
+    with open(os.path.join(HERE, "..", "src", "names.cfg"), encoding="utf-8") as file:
+        for line in file:
+            key, found, value = line.partition("=")
+            if found and not line.startswith("#"):
+                text = text.replace("{" + key.strip() + "}", value.strip())
+    return text
 
 
 def ffmpeg(*args: str) -> None:
@@ -224,12 +234,12 @@ def start_speaches() -> None:
     wait_for(API + "/health")
 
 
-def daniel(name: str, line, tmp: str) -> str:
-    text, speed = line if isinstance(line, tuple) else (line, DANIEL_SPEED)
+def villain(name: str, line, tmp: str) -> str:
+    text, speed = line if isinstance(line, tuple) else (line, VILLAIN_SPEED)
     raw = os.path.join(tmp, "raw.wav")
     with open(raw, "wb") as file:
         file.write(post("/v1/audio/speech",
-                        {"model": MODEL, "voice": DANIEL, "input": text, "response_format": "wav", "speed": speed}))
+                        {"model": MODEL, "voice": VILLAIN, "input": text, "response_format": "wav", "speed": speed}))
     seconds = ps1(raw, os.path.join(OUT, name + ".wav"), POSSESSED, tmp)
     return f"{seconds:.2f}s  {text}"
 
@@ -307,7 +317,7 @@ def understood(path: str, text: str) -> float:
     return difflib.SequenceMatcher(None, words_of(text), words_of(json.loads(heard)["text"])).ratio()
 
 
-def leo(snac, name: str, moment: str, text: str, tmp: str) -> str:
+def player(snac, name: str, moment: str, text: str, tmp: str) -> str:
     """Grava a melhor das tomadas."""
     voice, pitch = DELIVERIES[moment]
     raw, take = os.path.join(tmp, "raw.wav"), os.path.join(tmp, "take.wav")
@@ -347,7 +357,7 @@ def chosen(lines: dict, character: str, wanted: list[str]):
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    his, mine = list(chosen(LINES, "daniel", wanted)), list(chosen(LEO, "leo", wanted))
+    his, mine = list(chosen(LINES, "villain", wanted)), list(chosen(PLAYER, "player", wanted))
     if not his and not mine:
         sys.exit("nenhuma fala com esses nomes")
     os.makedirs(OUT, exist_ok=True)
@@ -357,7 +367,7 @@ if __name__ == "__main__":
             if his:
                 post(f"/v1/models/{MODEL}")
                 for name, _, line in his:
-                    print(name, daniel(name, line, tmp), flush=True)
+                    print(name, villain(name, line, tmp), flush=True)
             if mine:
                 import onnxruntime
 
@@ -365,7 +375,7 @@ if __name__ == "__main__":
                 snac = onnxruntime.InferenceSession(os.path.join(MAYA_CACHE, "snac_decoder.onnx"),
                                                     providers=["CPUExecutionProvider"])
                 for name, moment, line in mine:
-                    print(name, leo(snac, name, moment, line, tmp), flush=True)
+                    print(name, player(snac, name, moment, line, tmp), flush=True)
     finally:
         for name in (CONTAINER, MAYA_CONTAINER):
             subprocess.run(["docker", "rm", "-f", name], capture_output=True)

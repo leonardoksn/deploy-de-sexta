@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 const HEADER: &str =
-    "t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,sabotagens,daniel,daniel_m,entidades,robo_ms,robo_pior_ms,acima_33";
+    "t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,sabotagens,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33";
 const SLOW_HEADER: &str = "t_s,ms,sala,x,z,tela,aberto,mudou,spots,preparando";
 /// Dois quadros perdidos a 60 por segundo.
 const SLOW_MS: f32 = 33.4;
@@ -149,8 +149,8 @@ fn note(
     let o = now.office();
     let at = o.player.at;
     let room = jogo::zone_of(at).map_or("nenhuma", |zone| jogo::ZONES[zone].name);
-    let him = if o.daniel.active { format!("{:?}", o.daniel.brain.mood) } else { "fora".to_string() };
-    let gap = if o.daniel.active { o.daniel.at.distance(at) } else { 0.0 };
+    let him = if o.villain.active { format!("{:?}", o.villain.brain.mood) } else { "fora".to_string() };
+    let gap = if o.villain.active { o.villain.at.distance(at) } else { 0.0 };
     let line = format!(
         "{:.1},{:.1},{:.2},{:.2},{:.1},{room},{:.1},{:.1},{:?},{:?},{},{him},{gap:.1},{},{:.3},{:.3},{}",
         log.clock,

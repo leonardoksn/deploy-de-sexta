@@ -3,7 +3,7 @@
 
 use crate::prelude::*;
 
-/// The player here, Daniel 3.2 m to the west and standing, as after a second and a half.
+/// The player here, the villain 3.2 m to the west and standing, as after a second and a half.
 pub fn heard_from(player: Vec3, spot: Option<usize>) -> Office {
     let mut o = quiet_office(6);
     put(&mut o, player);
@@ -11,7 +11,7 @@ pub fn heard_from(player: Vec3, spot: Option<usize>) -> Office {
         o.enter_hiding(i)
     }
     o.summon(o.player.at.add(v3(-3.2, 0.0, 0.0)), 90.0);
-    o.daniel.is_occluded = !line_clear(&o.solids, o.daniel.eye(), o.eye(), BLOCKS_BODY);
+    o.villain.is_occluded = !line_clear(&o.solids, o.villain.eye(), o.eye(), BLOCKS_BODY);
     for _ in 0..90 {
         o.tick_tension(STEP)
     }
@@ -22,7 +22,7 @@ pub fn heard_from(player: Vec3, spot: Option<usize>) -> Office {
 fn masking_the_racks_drown_his_steps_and_the_heartbeat_of_who_stands_in_the_server_room() {
     let inside = heard_from(v3(-6.0, 0.0, -45.5), None);
     let outside = heard_from(v3(0.0, 0.0, -37.5), None);
-    assert!(inside.daniel_volume_db() <= outside.daniel_volume_db() - 8.0);
+    assert!(inside.villain_volume_db() <= outside.villain_volume_db() - 8.0);
     assert!(inside.tension < outside.tension);
 }
 
@@ -31,10 +31,10 @@ fn masking_the_racks_drown_his_steps_and_the_heartbeat_of_who_stands_in_the_serv
 fn masking_in_the_locker_of_the_server_room_one_hears_him_as_in_any_other_locker() {
     let mut hidden = heard_from(v3(-6.0, 0.0, -45.5), Some(10));
     assert!(SERVERS.holds(hidden.player.at) && !hidden.is_in_server_room());
-    let walls = if hidden.daniel.is_occluded { hidden.daniel.tuning.occluded_volume_db } else { 0.0 };
-    assert!(hidden.daniel_volume_db() == walls);
+    let walls = if hidden.villain.is_occluded { hidden.villain.tuning.occluded_volume_db } else { 0.0 };
+    assert!(hidden.villain_volume_db() == walls);
     hidden.leave_hiding(true);
-    assert!(hidden.is_in_server_room() && hidden.daniel_volume_db() < walls - 8.0);
+    assert!(hidden.is_in_server_room() && hidden.villain_volume_db() < walls - 8.0);
 }
 
 /// The wall counts once, in the volume of the voice, and not again in each step.
@@ -44,8 +44,8 @@ fn masking_his_steps_leave_him_at_the_same_volume_with_or_without_a_wall() {
         let mut o = quiet_office(6);
         o.summon(MANAGER_ENTRY, 0.0);
         o.cues.clear();
-        o.daniel.is_occluded = walled;
-        o.daniel_steps(2.0);
+        o.villain.is_occluded = walled;
+        o.villain_steps(2.0);
         let mut steps: usize = 0;
         for cue in &o.cues {
             if let Cue::Sound { id, db, .. } = cue

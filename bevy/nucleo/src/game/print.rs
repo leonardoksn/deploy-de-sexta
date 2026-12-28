@@ -73,8 +73,8 @@ pub fn state_report(s: &Session, fps: f32) -> String {
         .collect();
     line("sabotagens feitas", if done.is_empty() { "nenhuma".to_string() } else { done.join(", ") });
     line("estágio", format!("{:?}: {}", o.mission.step(), o.objective()));
-    let d = &o.daniel;
-    if o.with_daniel && o.arrived {
+    let d = &o.villain;
+    if o.with_villain && o.arrived {
         line("vilão posição", place(d.at));
         line("vilão humor", format!("{:?} ({:?})", d.brain.mood, d.pose.stance));
         line("vilão distância", format!("{:.2} m", p.at.distance(d.at)));

@@ -1,4 +1,4 @@
-//! What the last screen says. There is only one ending: everybody out, and Daniel on the floor.
+//! What the last screen says. There is only one ending: everybody out, and the villain on the floor.
 
 use crate::prelude::*;
 

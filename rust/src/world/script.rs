@@ -11,21 +11,21 @@ const FILE: &str = include_str!("../../docs/roteiro.json");
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Pool(pub usize, pub &'static str);
 
-pub const LEO_START: Pool = Pool(0, "Começo");
-pub const LEO_EXPLORES: Pool = Pool(0, "Explorando");
+pub const PLAYER_START: Pool = Pool(0, "Começo");
+pub const PLAYER_EXPLORES: Pool = Pool(0, "Explorando");
 /// Ao pegar a planta: para onde ir primeiro.
-pub const LEO_READS_THE_PLAN: Pool = Pool(0, "Planta na mão");
+pub const PLAYER_READS_THE_PLAN: Pool = Pool(0, "Planta na mão");
 /// Uma por sala revistada.
-pub const LEO_FINDS_NOTHING: Pool = Pool(0, "Sala revistada");
+pub const PLAYER_FINDS_NOTHING: Pool = Pool(0, "Sala revistada");
 /// Uma por objeto lido, na ordem de `CLUES`.
-pub const LEO_READS: Pool = Pool(0, "Lendo");
+pub const PLAYER_READS: Pool = Pool(0, "Lendo");
 /// Uma por porta que não cede, na ordem de `locked_line`, e a que o vilão trancou.
-pub const LEO_FINDS_IT_LOCKED: Pool = Pool(0, "Porta trancada");
-pub const LEO_IN_THE_DARK: Pool = Pool(0, "Sem luz");
-pub const LEO_AFRAID: Pool = Pool(0, "Vendo");
-pub const LEO_HIDDEN: Pool = Pool(0, "Escondido");
-pub const LEO_ESCAPED: Pool = Pool(0, "Depois de escapar");
-pub const LEO_FIGHT: Pool = Pool(0, "Arma");
+pub const PLAYER_FINDS_IT_LOCKED: Pool = Pool(0, "Porta trancada");
+pub const PLAYER_IN_THE_DARK: Pool = Pool(0, "Sem luz");
+pub const PLAYER_AFRAID: Pool = Pool(0, "Vendo");
+pub const PLAYER_HIDDEN: Pool = Pool(0, "Escondido");
+pub const PLAYER_ESCAPED: Pool = Pool(0, "Depois de escapar");
+pub const PLAYER_FIGHT: Pool = Pool(0, "Arma");
 
 pub const HE_ARRIVES: Pool = Pool(1, "Chegando");
 pub const HE_ROAMS: Pool = Pool(1, "Rondando");
@@ -128,17 +128,17 @@ pub fn lines_of(pool: Pool) -> &'static [String] {
 /// The lines that are said outside of the first meetings, each one once in a match. The others of the file were
 /// cut: people who talk all the time frighten nobody.
 const SPOKEN: &[(Pool, &[usize])] = &[
-    (LEO_START, &[0, 3]),
-    (LEO_EXPLORES, &[1, 3]),
-    (LEO_READS_THE_PLAN, &[0]),
-    (LEO_FINDS_NOTHING, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
-    (LEO_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
-    (LEO_FINDS_IT_LOCKED, &[0, 1, 2, 3, 4, 5, 6, 7]),
-    (LEO_IN_THE_DARK, &[1, 2]),
-    (LEO_AFRAID, &[0, 2]),
-    (LEO_HIDDEN, &[0]),
-    (LEO_ESCAPED, &[1]),
-    (LEO_FIGHT, &[1, 2, 4, 5]),
+    (PLAYER_START, &[0, 3]),
+    (PLAYER_EXPLORES, &[1, 3]),
+    (PLAYER_READS_THE_PLAN, &[0]),
+    (PLAYER_FINDS_NOTHING, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
+    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
+    (PLAYER_FINDS_IT_LOCKED, &[0, 1, 2, 3, 4, 5, 6, 7]),
+    (PLAYER_IN_THE_DARK, &[1, 2]),
+    (PLAYER_AFRAID, &[0, 2]),
+    (PLAYER_HIDDEN, &[0]),
+    (PLAYER_ESCAPED, &[1]),
+    (PLAYER_FIGHT, &[1, 2, 4, 5]),
     (HE_ARRIVES, &[0, 1, 2]),
     (HE_ROAMS, &[1, 3, 4, 5]),
     (HE_SPOTS, &[0, 1, 2]),
@@ -181,15 +181,15 @@ pub fn reading_seconds(text: &str) -> f32 {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Speaker {
     /// The player.
-    Leo,
-    Daniel,
+    Player,
+    Villain,
 }
 
 impl Speaker {
     pub fn name(self) -> &'static str {
         match self {
-            Speaker::Leo => &names().player,
-            Speaker::Daniel => &names().manager,
+            Speaker::Player => &names().player,
+            Speaker::Villain => &names().manager,
         }
     }
 }

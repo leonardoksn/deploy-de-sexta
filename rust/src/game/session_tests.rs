@@ -10,7 +10,7 @@ pub fn fresh_session() -> Session {
 /// Playing, with nobody coming.
 pub fn playing_session() -> Session {
     let mut s = fresh_session();
-    s.with_daniel = false;
+    s.with_villain = false;
     s.start_attempt();
     s
 }
@@ -261,7 +261,7 @@ fn end_tells_who_left_how_long_it_took_and_goes_back_to_the_title() {
 #[test]
 fn sounds_the_pause_holds_them_and_another_attempt_starts_without_those_of_the_last_one() {
     let mut s = fresh_session();
-    s.with_daniel = false;
+    s.with_villain = false;
     assert!(s.hush(Screen::Title, 0) == Hush::Keep);
     s.start_attempt();
     assert!(s.hush(Screen::Title, 0) == Hush::Clear);

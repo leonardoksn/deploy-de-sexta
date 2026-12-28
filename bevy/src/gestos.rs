@@ -1,4 +1,4 @@
-//! Os gestos do Leo por cima dos passos: tirar o celular para iluminar ou para ler, e beber o café. Cada gesto
+//! Os gestos do jogador por cima dos passos: tirar o celular para iluminar ou para ler, e beber o café. Cada gesto
 //! mexe só no braço (e, às vezes, na cabeça): os ossos são separados em grupos, e as animações de andar deixam de
 //! mandar no grupo que o gesto usa. O celular e a caneca vêm presos às mãos no `jogador.glb` e só aparecem no gesto.
 

@@ -1,4 +1,4 @@
-//! A planta de papel: achar, abrir, trocar de ala e o que o Leo anota nela.
+//! A planta de papel: achar, abrir, trocar de ala e o que o jogador anota nela.
 
 use super::locks_tests::Regions;
 use crate::prelude::*;
@@ -7,7 +7,7 @@ fn locked_night() -> Office {
     let mut o = Office::new(empty_plan(), 3);
     o.sees_in_the_dark = true;
     o.begin();
-    o.without_daniel();
+    o.without_villain();
     o
 }
 
@@ -225,14 +225,14 @@ fn paper_a_door_walked_through_gets_its_arrow_and_keeps_it() {
     assert!(!o.pockets.has(Find::Plan) && o.plan_notes().contains(&Note::Crossed(door)));
     let back = Office::restore(empty_plan(), &o.snapshot(), false);
     assert!(back.plan_notes().contains(&Note::Crossed(door)));
-    // Trancada de novo pelo Daniel, o X fica no lugar da seta.
+    // Trancada de novo pelo vilão, o X fica no lugar da seta.
     (o.doors[door].tried, o.doors[door].his_lock) = (true, true);
     assert!(o.plan_notes().contains(&Note::Locked(door)) && !o.plan_notes().contains(&Note::Crossed(door)));
 }
 
 /// A sala só é riscada quando não sobra nada nela, e ele o diz uma vez só.
 #[test]
-fn paper_a_room_is_struck_when_nothing_is_left_and_leo_says_it_once() {
+fn paper_a_room_is_struck_when_nothing_is_left_and_player_says_it_once() {
     let mut o = locked_night();
     let inside = o.grid.nearest_point(v3(12.0, 0.0, -10.0));
     assert_eq!(zone_of(inside), Some(Z_BATHROOM));
@@ -244,7 +244,7 @@ fn paper_a_room_is_struck_when_nothing_is_left_and_leo_says_it_once() {
         pickup.taken = true
     }
     o.loose.retain(|thing| zone_of(thing.at) != Some(Z_BATHROOM));
-    let said = |o: &Office| lines_of(LEO_FINDS_NOTHING).iter().filter(|line| subtitles(o).contains(line.as_str())).count();
+    let said = |o: &Office| lines_of(PLAYER_FINDS_NOTHING).iter().filter(|line| subtitles(o).contains(line.as_str())).count();
     stay(&mut o, 12.0);
     assert!(o.plan_notes().contains(&Note::Searched(Z_BATHROOM)) && said(&o) >= 1, "{}", subtitles(&o));
     let before = subtitles(&o);
@@ -252,22 +252,22 @@ fn paper_a_room_is_struck_when_nothing_is_left_and_leo_says_it_once() {
     stay(&mut o, 0.2);
     put(&mut o, inside);
     stay(&mut o, 10.0);
-    assert_eq!(said(&o), lines_of(LEO_FINDS_NOTHING).iter().filter(|line| before.contains(line.as_str())).count());
+    assert_eq!(said(&o), lines_of(PLAYER_FINDS_NOTHING).iter().filter(|line| before.contains(line.as_str())).count());
 }
 
 /// Uma fala para cada sala que se risca.
 #[test]
 fn paper_there_is_a_line_for_each_room_that_can_be_struck() {
-    assert_eq!(spoken(LEO_FINDS_NOTHING).len(), SEARCHED_ROOMS.len());
+    assert_eq!(spoken(PLAYER_FINDS_NOTHING).len(), SEARCHED_ROOMS.len());
 }
 
 #[test]
-fn paper_taking_the_plan_leo_says_where_to_begin() {
+fn paper_taking_the_plan_player_says_where_to_begin() {
     let mut o = locked_night();
     stay(&mut o, 1.0);
     o.take_find(Find::Plan);
     stay(&mut o, 12.0);
-    assert!(subtitles(&o).contains(line_of(LEO_READS_THE_PLAN, 0)), "{}", subtitles(&o));
+    assert!(subtitles(&o).contains(line_of(PLAYER_READS_THE_PLAN, 0)), "{}", subtitles(&o));
 }
 
 /// As alas cobrem o andar inteiro, e cada porta e cada painel está em alguma.

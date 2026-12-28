@@ -34,7 +34,7 @@ fn can_stand(o: &Office, p: Vec3) -> bool {
 
 fn office(doors_open: bool) -> Office {
     let mut o = Office::new(empty_plan(), 3);
-    o.without_daniel();
+    o.without_villain();
     o.sees_in_the_dark = true;
     // O crachá provisório já saiu, e a gaveta está aberta com a chave dentro.
     o.finish_job(Job::Mail);

@@ -8,7 +8,7 @@ fn alone() -> Office {
     o.pickups.truncate(1);
     o.loose.clear();
     (o.player.at, o.player.yaw) = (v3(0.0, 0.0, 200.0), 0.0);
-    o.daniel.pose.at = v3(0.0, 0.0, -200.0);
+    o.villain.pose.at = v3(0.0, 0.0, -200.0);
     o
 }
 
@@ -31,12 +31,12 @@ fn the_head_turns_to_what_is_near_and_not_behind() {
 }
 
 #[test]
-fn daniel_in_sight_comes_first() {
+fn villain_in_sight_comes_first() {
     let mut o = alone();
     put(&mut o, 1.0, -1.0);
     o.arrived = true;
-    o.daniel.pose.at = o.player.at.add(v3(0.0, 0.0, -8.0));
-    assert_eq!(o.interest(None).map(|(i, _)| i), Some(Interest::Daniel));
+    o.villain.pose.at = o.player.at.add(v3(0.0, 0.0, -8.0));
+    assert_eq!(o.interest(None).map(|(i, _)| i), Some(Interest::Villain));
     o.player.aiming = true;
     assert_eq!(o.interest(None), None);
 }

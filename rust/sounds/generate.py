@@ -138,8 +138,8 @@ def fire() -> list[float]:
 VOWELS = {"a": (730, 1250, 2500), "e": (480, 1900, 2550), "i": (300, 2250, 3000), "o": (480, 880, 2450), "u": (320, 760, 2300)}
 # De cada um: altura da voz, tamanho da boca, sílabas por segundo, quanto a altura sobe e desce e quanto sopra.
 SPEAKERS = [
-    (74, 0.82, 4.2, 0.10, 0.10),  # Daniel, grave e devagar
-    (128, 1.0, 6.4, 0.16, 0.05),  # Leo
+    (74, 0.82, 4.2, 0.10, 0.10),  # O vilão, grave e devagar
+    (128, 1.0, 6.4, 0.16, 0.05),  # The player
     (112, 0.97, 4.8, 0.08, 0.05),  # Gabriel, calmo
     (140, 1.04, 6.0, 0.26, 0.05),  # Michel, animado
     (98, 0.93, 5.0, 0.30, 0.05),  # Ben Hur, cantado

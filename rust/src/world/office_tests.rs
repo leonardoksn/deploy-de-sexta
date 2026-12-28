@@ -71,7 +71,7 @@ fn slice_hiding_in_his_sight_does_not_work_hiding_unseen_does() {
     seen.player.at = v3(-28.7, 0.0, -58.0);
     seen.summon(v3(-23.5, 0.0, -58.0), PI * 0.5);
     for _ in 0..300 {
-        if seen.daniel.brain.mood == Mood::Chase {
+        if seen.villain.brain.mood == Mood::Chase {
             break;
         }
         seen.tick(STEP, Controls::default())
@@ -96,34 +96,34 @@ fn slice_lost_behind_the_desks_he_soon_gives_up_running_and_searches_around_the_
     let mut o = new_office(8);
     o.player.at = v3(7.4, 0.0, -24.0);
     o.summon(v3(7.4, 0.0, -13.0), 180.0);
-    o.daniel.brain.start_chase(Reason::Sight);
+    o.villain.brain.start_chase(Reason::Sight);
     let mut bot = Bot::default();
     for _ in 0..600 {
-        if o.daniel.brain.unseen_time > 1.0 {
+        if o.villain.brain.unseen_time > 1.0 {
             break;
         }
         let crouch = o.player.at.z < -32.0;
         o.tick(STEP, Controls { crouch, ..bot.walk_to(&o, v3(-3.8, 0.0, -35.1), true, STEP) })
     }
-    assert!(o.daniel.brain.mood == Mood::Chase && o.daniel.brain.unseen_time > 1.0);
-    let last_seen = o.daniel.brain.target;
-    let gap = flat_distance(o.daniel.at, last_seen);
+    assert!(o.villain.brain.mood == Mood::Chase && o.villain.brain.unseen_time > 1.0);
+    let last_seen = o.villain.brain.target;
+    let gap = flat_distance(o.villain.at, last_seen);
     let lost = o.elapsed;
     o.enter_hiding(6);
     for _ in 0..600 {
-        if o.daniel.brain.mood == Mood::Search {
+        if o.villain.brain.mood == Mood::Search {
             break;
         }
         o.tick(STEP, Controls::default())
     }
-    assert!(o.daniel.brain.mood == Mood::Search);
-    assert!(o.elapsed - lost < o.daniel.tuning.chase_timeout && flat_distance(o.daniel.at, last_seen) < gap);
-    let near = o.daniel.tuning.search_radius;
-    assert!(flat_distance(o.daniel.brain.target, last_seen) <= near);
+    assert!(o.villain.brain.mood == Mood::Search);
+    assert!(o.elapsed - lost < o.villain.tuning.chase_timeout && flat_distance(o.villain.at, last_seen) < gap);
+    let near = o.villain.tuning.search_radius;
+    assert!(flat_distance(o.villain.brain.target, last_seen) <= near);
 }
 
 #[test]
-fn daniel_patrols_the_floor_for_five_minutes_without_getting_stuck() {
+fn villain_patrols_the_floor_for_five_minutes_without_getting_stuck() {
     let mut o = new_office(12);
     // The player is out of the way.
     o.enter_hiding(32);
@@ -132,11 +132,11 @@ fn daniel_patrols_the_floor_for_five_minutes_without_getting_stuck() {
     let mut opened: Vec<usize> = Vec::new();
     let mut still: f32 = 0.0;
     let mut longest: f32 = 0.0;
-    let mut anchor = o.daniel.at;
+    let mut anchor = o.villain.at;
     for _ in 0..18000 {
         o.tick(STEP, Controls::default());
         o.cues.clear();
-        let cell = (((o.daniel.at.x / 8.0).floor() as i32), ((o.daniel.at.z / 8.0).floor() as i32));
+        let cell = (((o.villain.at.x / 8.0).floor() as i32), ((o.villain.at.z / 8.0).floor() as i32));
         if !cells.contains(&cell) {
             cells.push(cell)
         }
@@ -145,13 +145,13 @@ fn daniel_patrols_the_floor_for_five_minutes_without_getting_stuck() {
                 opened.push(i)
             }
         }
-        if o.daniel.at.distance(anchor) > 0.5 {
-            anchor = o.daniel.at;
+        if o.villain.at.distance(anchor) > 0.5 {
+            anchor = o.villain.at;
             still = 0.0;
         }
         still += STEP;
         longest = longest.max(still);
-        assert!(!o.solids_overlap(o.daniel.at));
+        assert!(!o.solids_overlap(o.villain.at));
     }
     assert!(cells.len() >= 10);
     assert!(opened.len() >= 2);

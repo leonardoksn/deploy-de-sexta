@@ -143,7 +143,7 @@ pub struct Session {
     /// Tells `Game` to write `saved` to the disk.
     pub must_save_game: bool,
     pub wants_to_quit: bool,
-    pub with_daniel: bool,
+    pub with_villain: bool,
     pub attempts: usize,
     pub seed: usize,
     pub left_over: f32,
@@ -180,7 +180,7 @@ impl Session {
             is_saved_night: false,
             must_save_game: false,
             wants_to_quit: false,
-            with_daniel: true,
+            with_villain: true,
             attempts: 0,
             left_over: 0.0,
             play_time: 0.0,
@@ -206,8 +206,8 @@ impl Session {
         self.play_time = 0.0;
         self.is_saved_night = false;
         self.office = Office::new(&self.plan, self.seed);
-        if !self.with_daniel {
-            self.office.without_daniel()
+        if !self.with_villain {
+            self.office.without_villain()
         }
         self.office.begin();
         self.enter_match()
@@ -216,7 +216,7 @@ impl Session {
     /// The saved night again.
     pub fn load(&mut self) {
         let Some(saved) = &self.saved else { return };
-        self.office = Office::restore(&self.plan, saved, self.with_daniel);
+        self.office = Office::restore(&self.plan, saved, self.with_villain);
         self.seed = saved.seed as usize;
         self.play_time = saved.play_time;
         self.is_saved_night = true;
@@ -247,7 +247,7 @@ impl Session {
         // Nem perde a planta, nem o que anotou nela.
         let (has_plan, visited, searched) = (self.office.pockets.has(Find::Plan), self.office.visited, self.office.searched);
         let marks: Vec<(bool, bool)> = self.office.doors.iter().map(|door| (door.tried, door.crossed)).collect();
-        self.office = Office::resume(&self.plan, self.seed, point, self.with_daniel);
+        self.office = Office::resume(&self.plan, self.seed, point, self.with_villain);
         self.office.puzzles.read = read;
         (self.office.visited, self.office.searched) = (visited, searched);
         self.office.pockets.finds[Find::Plan as usize] |= has_plan;

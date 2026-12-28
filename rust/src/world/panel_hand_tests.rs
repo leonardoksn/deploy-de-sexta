@@ -10,7 +10,7 @@ fn middle(job: Job, part: Part) -> (f32, f32) {
 
 fn open(job: Job) -> Session {
     let mut s = playing_session();
-    s.office.without_daniel();
+    s.office.without_villain();
     for clue in CLUES {
         s.office.puzzles.read_clue(clue)
     }
@@ -187,7 +187,7 @@ fn hand_his_steps_arrive_while_the_panel_is_open() {
     let front = Errand::Task(Job::Mail).stand(o);
     put(o, front);
     o.summon(front.add(v3(0.0, 0.0, 9.0)), 0.0);
-    let (mut steps, far) = (0, o.daniel.pose.at.distance(front));
+    let (mut steps, far) = (0, o.villain.pose.at.distance(front));
     for _ in 0..(12.0 / STEP) as usize {
         o.cues.clear();
         // Um erro o chama; daí em diante é só esperar de cara no painel.
@@ -203,5 +203,5 @@ fn hand_his_steps_arrive_while_the_panel_is_open() {
         steps += o.cues.iter().filter(is_step).count()
     }
     assert!(steps > 3, "{steps} passos com o painel aberto");
-    assert!(o.daniel.pose.at.distance(front) < far, "ele veio ver o que foi")
+    assert!(o.villain.pose.at.distance(front) < far, "ele veio ver o que foi")
 }

@@ -1,6 +1,6 @@
 """O rosto pintado a partir de uma foto de frente da própria pessoa, sem guardar a foto: só a textura.
 
-FOTO_LEO=<caminho> liga; os pontos abaixo valem para a foto usada (ver ../FONTES.md), medidos nela ampliada
+FOTO_JOGADOR=<caminho> liga; os pontos abaixo valem para a foto usada (ver ../FONTES.md), medidos nela ampliada
 para um recorte de 900 x 1200.
 """
 

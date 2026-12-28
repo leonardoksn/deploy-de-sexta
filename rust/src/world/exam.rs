@@ -29,7 +29,7 @@ pub enum Kept {
     Carried(Thing),
     /// Dos bolsos.
     Pocket(Find),
-    /// O crachá do Daniel.
+    /// O crachá do vilão.
     Badge,
     /// Um papel ou objeto de pista já lido.
     Paper(Clue),

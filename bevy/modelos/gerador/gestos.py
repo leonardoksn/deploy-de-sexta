@@ -1,8 +1,8 @@
-# Os gestos do Leo, feitos por código sobre o esqueleto dele: tirar o celular para iluminar e para ler, beber o
+# Os gestos do jogador, feitos por código sobre o esqueleto dele: tirar o celular para iluminar e para ler, beber o
 # café, mancar ferido e entrar embaixo de uma mesa. Lê ../jogador.glb.
 #   blender -b --factory-startup --python-exit-code 1 -P gestos.py -- --dados            (grava movimentos_gestos.npz)
 #   blender -b --factory-startup --python-exit-code 1 -P gestos.py -- pasta [clip...]    (prévias de frente e de lado)
-# Depois do --dados, rodar leo.py para `leo`.
+# Depois do --dados, rodar personagem.py para `jogador`.
 import math
 import os
 import sys
@@ -359,7 +359,7 @@ def limp_still():
 
 # ---------------------------------------------------------------- embaixo da mesa
 
-# O vão de uma mesa tem 0,71 m. Sentado no chão, dobrado sobre os joelhos, o Leo vira-se de lado: o comprido
+# O vão de uma mesa tem 0,71 m. Sentado no chão, dobrado sobre os joelhos, o jogador vira-se de lado: o comprido
 # do corpo corre pela largura da mesa, com o quadril para o lado do gaveteiro.
 HIDDEN_TOP = .66
 
@@ -657,7 +657,7 @@ for act, seconds in ACT_SECONDS.items():
 
 
 def sample():
-    """A pose como o leo.py a grava: o giro de cada osso desde o repouso, em eixos do mundo, e onde está o quadril."""
+    """A pose como o personagem.py a grava: o giro de cada osso desde o repouso, em eixos do mundo, e onde está o quadril."""
     world = arm.matrix_world
     turns = [(world @ arm.pose.bones[n].matrix).to_quaternion()
              @ arm.data.bones[n].matrix_local.to_quaternion().inverted() for n in NAMES]

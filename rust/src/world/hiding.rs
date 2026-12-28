@@ -192,8 +192,8 @@ impl Office {
         self.player.crouching |= place.low;
         self.sound(if place.low { S_STEP_PLAYER } else { S_LOCKER }, place.view, -3.0);
         self.make_noise(place.entrance, self.player.tuning.hide_noise);
-        if self.daniel.active && haven_at(place.entrance).is_none() {
-            self.daniel.brain.player_hid(place.entrance)
+        if self.villain.active && haven_at(place.entrance).is_none() {
+            self.villain.brain.player_hid(place.entrance)
         }
     }
 
@@ -243,8 +243,8 @@ impl Office {
         if !quietly {
             self.make_noise(place.entrance, self.player.tuning.leave_noise)
         }
-        if self.daniel.active {
-            self.daniel.brain.player_left_hiding()
+        if self.villain.active {
+            self.villain.brain.player_left_hiding()
         }
     }
 
@@ -267,8 +267,8 @@ impl Office {
                 self.sting(S_FLASHLIGHT, -8.0)
             }
             // He saw it, from wherever he is.
-            if self.daniel.active && self.daniel.sees_player {
-                self.daniel.brain.saw_player_hide(place.entrance)
+            if self.villain.active && self.villain.sees_player {
+                self.villain.brain.saw_player_hide(place.entrance)
             }
             self.player.at = p.feet.lerp(place.entrance, ease(p.done / 0.5));
             let inward = radians(place.yaw);

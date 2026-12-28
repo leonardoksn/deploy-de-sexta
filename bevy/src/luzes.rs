@@ -366,7 +366,7 @@ mod tests {
     }
 
     /// Toda luz fixa do andar tem uma coisa acesa por perto. Uma sem fonte seria uma mancha no chão, ou, sem se
-    /// desenhar, um ponto escuro na tela em que o Daniel vê o jogador.
+    /// desenhar, um ponto escuro na tela em que o vilão vê o jogador.
     #[test]
     fn every_fixed_light_has_something_lit_beside_it() {
         /// Mais longe que isto de tudo o que brilha, uma luz não tem de onde vir.

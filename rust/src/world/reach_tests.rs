@@ -1,4 +1,4 @@
-//! No corner of the floor is out of Daniel's reach. The review found one, between the racks and the
+//! No corner of the floor is out of the villain's reach. The review found one, between the racks and the
 //! east wall of the server room, where he stood still in the middle of a chase.
 
 use crate::prelude::*;
@@ -11,9 +11,9 @@ pub fn is_caught_at(player: Vec3, from: Vec3) -> bool {
     }
     put(&mut o, player);
     o.summon(from, 0.0);
-    o.daniel.brain.start_chase(Reason::Sight);
+    o.villain.brain.start_chase(Reason::Sight);
     let _ = wait_for(&mut o, 10.0, |x| !x.running);
-    let gap = flat_distance(o.daniel.at, o.player.at);
+    let gap = flat_distance(o.villain.at, o.player.at);
     if o.running {
         eprintln!("not caught at {}, {}: he is {gap} m away", player.x, player.z)
     }

@@ -183,9 +183,9 @@ impl Office {
             director.relief_seconds *= SABOTAGE.rest;
         }
         self.director.retune(director);
-        self.daniel.tuning = him;
-        self.daniel.anger = level;
-        self.daniel.brain.retune(him, director)
+        self.villain.tuning = him;
+        self.villain.anger = level;
+        self.villain.brain.retune(him, director)
     }
 
     /// O que o diretor pede da ronda. Sem a rede ele não sabe para onde chamar, mas o descanso continua.
@@ -223,9 +223,9 @@ impl Office {
     }
 
     /// A mesma partida, de volta ao ponto de controle, com o gerente longe.
-    pub fn resume(plan: &Plan, seed: usize, point: Checkpoint, with_daniel: bool) -> Office {
+    pub fn resume(plan: &Plan, seed: usize, point: Checkpoint, with_villain: bool) -> Office {
         let mut o = Office::new(plan, seed);
-        o.with_daniel = with_daniel;
+        o.with_villain = with_villain;
         o.memory = point.memory.clone();
         let (at, yaw, battery, elapsed) = (point.at, point.yaw, point.battery, point.elapsed);
         o.puzzles = point.puzzles;
@@ -246,7 +246,7 @@ impl Office {
         o.intro_sent = 2;
         o.skip_news();
         o.begin();
-        if with_daniel {
+        if with_villain {
             let gap = |p: &Vec3| flat_distance(*p, at);
             let far = patrol_points().into_iter().max_by(|a, b| gap(a).total_cmp(&gap(b))).unwrap_or(MANAGER_ENTRY);
             o.director.begin_relief();

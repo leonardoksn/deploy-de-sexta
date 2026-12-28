@@ -272,8 +272,8 @@ pub const STAINS: [f32; 6] = [0.1, 0.12, 0.09, 0.13, 0.1, 0.17];
 
 /// Os inimigos que estão no andar.
 pub fn foes(o: &Office) -> Vec<Foe> {
-    let daniel = Foe { id: 0, pose: o.daniel.pose, wounds: o.showdown.hits };
-    o.arrived.then_some(daniel).into_iter().collect()
+    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits };
+    o.arrived.then_some(villain).into_iter().collect()
 }
 
 /// O que se mexe ou muda no andar, onde quer que esteja: quem desenha descarta o que não se vê.

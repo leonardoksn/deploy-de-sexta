@@ -1,4 +1,4 @@
-//! What Daniel learns with the sabotages, and how the phone hisses: the rules alone.
+//! What the villain learns with the sabotages, and how the phone hisses: the rules alone.
 
 use crate::prelude::*;
 

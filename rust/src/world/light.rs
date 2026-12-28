@@ -84,9 +84,9 @@ impl Office {
                 decay: 1.0,
             });
         }
-        // The phone's cold light on his face is what makes Daniel readable in the dark.
+        // The phone's cold light on his face is what makes the villain readable in the dark.
         if self.arrived {
-            let pose = self.daniel.pose;
+            let pose = self.villain.pose;
             lights.push(Light {
                 at: pose.at.add(turn_y(phone_spot(pose.stance), pose.yaw)),
                 color: to_linear(v3(0.6, 0.8, 1.0)).scale(0.55),

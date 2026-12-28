@@ -4,7 +4,7 @@ use crate::prelude::*;
 
 fn night() -> Office {
     let mut o = new_office(1);
-    o.without_daniel();
+    o.without_villain();
     o
 }
 

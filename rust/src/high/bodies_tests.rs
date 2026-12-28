@@ -24,7 +24,7 @@ fn a_mug_keeps_its_edge_between_finer_cuts() {
 }
 
 #[test]
-fn every_body_of_daniel_can_become_another() {
+fn every_body_of_villain_can_become_another() {
     let bodies = build_bodies(RICH);
     let first = &bodies[0].mesh;
     assert!(first.vertices.len() < 65536);

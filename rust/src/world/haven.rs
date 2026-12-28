@@ -1,4 +1,4 @@
-//! The two safe rooms, the storeroom and the pantry: Daniel never walks into them. In each, a printer that
+//! The two safe rooms, the storeroom and the pantry: the villain never walks into them. In each, a printer that
 //! saves the night and the chest.
 
 use crate::prelude::*;
@@ -78,7 +78,7 @@ impl Office {
         haven_at(self.player.at).is_some()
     }
 
-    /// Notices the player getting into a room, before Daniel thinks again.
+    /// Notices the player getting into a room, before the villain thinks again.
     pub fn tick_haven(&mut self) {
         let now = haven_at(self.player.at);
         if now.is_none() {
@@ -86,14 +86,14 @@ impl Office {
         }
         if let Some(i) = now
             && self.haven != now
-            && self.daniel.active
+            && self.villain.active
         {
-            self.daniel.brain.give_up(door_front(i), HAVEN.linger_seconds);
-            self.daniel.path_target = None;
-            self.daniel.noise = None;
-            self.daniel.sees_player = false;
+            self.villain.brain.give_up(door_front(i), HAVEN.linger_seconds);
+            self.villain.path_target = None;
+            self.villain.noise = None;
+            self.villain.sees_player = false;
             // Or the director would send him elsewhere in the same step.
-            self.daniel.pull = Pull::Away;
+            self.villain.pull = Pull::Away;
         }
         self.haven = now;
     }

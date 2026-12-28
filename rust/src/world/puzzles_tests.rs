@@ -127,21 +127,21 @@ fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
         let stand = job.stand().at;
         let far = if stand.z < -45.0 { v3(-3.0, 0.0, -12.0) } else { v3(-3.0, 0.0, -72.0) };
         o.summon(far, 0.0);
-        o.daniel.noise = None;
+        o.villain.noise = None;
         o.cues.clear();
         get_it_wrong(&mut o, job);
         assert!(o.puzzle_noise == Some(stand) && o.panel_alarm > 0.0 && o.panel.is_some(), "{job:?}");
-        assert!(o.daniel.noise == Some(stand), "{job:?}: ele não ouviu");
+        assert!(o.villain.noise == Some(stand), "{job:?}: ele não ouviu");
         let told: Vec<_> = o.cues.iter().filter(|c| matches!(c, Cue::Mistake { job: j, .. } if *j == job)).collect();
         assert_eq!(told.len(), 1, "{job:?}");
         assert!(!o.sabotage.is_done(job) && o.sabotage.count() == 0);
         // E ele vem, dando a volta que for.
-        let before = flat_distance(o.daniel.at, stand);
+        let before = flat_distance(o.villain.at, stand);
         let came = (0..(40.0 / STEP) as usize).any(|_| {
             o.tick(STEP, Controls::default());
-            flat_distance(o.daniel.at, stand) < before - 12.0
+            flat_distance(o.villain.at, stand) < before - 12.0
         });
-        assert!(came, "{job:?}: ele não veio, está em {:?}", o.daniel.at);
+        assert!(came, "{job:?}: ele não veio, está em {:?}", o.villain.at);
     }
 }
 
@@ -310,7 +310,7 @@ fn puzzle_he_says_one_line_the_first_time_he_reads_each_object() {
         for _ in 0..(20.0 / STEP) as usize {
             o.tick(STEP, Controls::default())
         }
-        let line = line_of(LEO_READS, clue as usize);
+        let line = line_of(PLAYER_READS, clue as usize);
         let said = |o: &mut Office| {
             o.cues.clear();
             o.read_clue(clue);

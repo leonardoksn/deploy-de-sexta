@@ -392,7 +392,7 @@ mod tests {
             looks.insert(Sheet::Plain, figure_of(None, Vec2::ONE, &mut app.world_mut().resource_mut()));
             let plan = jogo::Plan::build(game_font());
             let mut session = jogo::Session::new(&plan, 1);
-            session.with_daniel = false;
+            session.with_villain = false;
             session.start_attempt();
             session.hud = jogo::Hud::default();
             let mut screens = Screens::new(game_font()).expect("as figuras fazem parte do programa");
@@ -453,7 +453,7 @@ mod tests {
     fn nothing_old_stays_on_the_screen_and_nothing_still_is_made_again() {
         let say = |text: &str| jogo::Cue::Notice(text.to_string());
         let speak =
-            |text: &str| jogo::Cue::Line { who: jogo::Speaker::Leo, text: text.to_string(), seconds: 5.0, subtitle: true };
+            |text: &str| jogo::Cue::Line { who: jogo::Speaker::Player, text: text.to_string(), seconds: 5.0, subtitle: true };
         let mut desk = Desk::new();
         desk.check("aviso", |s| s.hud.take(&say("Porta trancada à chave"), 5.0));
         desk.check("outro aviso, mais curto", |s| s.hud.take(&say("Pronto"), 5.0));

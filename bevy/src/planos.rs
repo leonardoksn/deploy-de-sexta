@@ -37,7 +37,7 @@ pub const WALLS: u32 = jogo::BLOCKS_SIGHT | jogo::BLOCKS_BODY;
 /// Para entrar é preciso passar tanto da borda para dentro, e para sair, tanto para fora.
 pub const ENTER_MARGIN: f32 = 0.6;
 pub const LEAVE_MARGIN: f32 = 0.3;
-/// Daniel mais perto do que isto, mesmo atrás de uma parede, é alarme. Ele só acaba além de `FAR`.
+/// O vilão mais perto do que isto, mesmo atrás de uma parede, é alarme. Ele só acaba além de `FAR`.
 pub const NEAR: f32 = 14.0;
 pub const FAR: f32 = 17.0;
 /// E depois de tanto tempo assim, sem interrupção: trocar a cada passo seria pior do que não trocar.
@@ -47,7 +47,7 @@ pub const ENTER_SECONDS: f32 = 1.0;
 pub const LEAVE_SECONDS: f32 = 0.8;
 pub const ALARM_SECONDS: f32 = 0.2;
 
-/// O que se sabe de Daniel. Sem ele no andar, tudo vazio.
+/// O que se sabe do vilão. Sem ele no andar, tudo vazio.
 #[derive(Clone, Copy, Default)]
 pub struct Threat {
     /// No chão.
@@ -661,7 +661,7 @@ mod tests {
     }
 
     #[test]
-    fn daniel_near_seen_or_chasing_brings_the_following_camera_back_at_once() {
+    fn villain_near_seen_or_chasing_brings_the_following_camera_back_at_once() {
         let seen = Threat { distance: Some(25.0), seen: true, ..calm() };
         let chasing = Threat { distance: Some(40.0), chasing: true, ..calm() };
         for threat in [near(), seen, chasing] {
@@ -673,7 +673,7 @@ mod tests {
     }
 
     #[test]
-    fn after_daniel_it_takes_a_while_of_calm_and_more_distance() {
+    fn after_villain_it_takes_a_while_of_calm_and_more_distance() {
         let mut cut = Cut::default();
         run(&mut cut, middle(0), near(), 1.0);
         // Entre o alarme e a folga: ainda não.
@@ -754,7 +754,7 @@ mod tests {
     }
 
     #[test]
-    fn in_a_safe_room_the_printer_and_the_chest_stay_in_the_frame_with_leo() {
+    fn in_a_safe_room_the_printer_and_the_chest_stay_in_the_frame_with_player() {
         let o = floor();
         for (i, zone) in jogo::HAVEN_ZONES.into_iter().enumerate() {
             let things = [jogo::printer_box(i), jogo::chest_box(i)].map(on_top);
@@ -774,13 +774,13 @@ mod tests {
                     let at = jogo::v3(x, 0.0, z);
                     let way = still.yaw_to(at);
                     let inside = |to: jogo::Vec3| jogo::angle_difference(way, flat(to)).abs() <= still.half + 0.01;
-                    assert!(things.iter().all(|thing| inside(*thing)), "sala {zone}: impressora ou baú fora com o Leo em {at:?}");
+                    assert!(things.iter().all(|thing| inside(*thing)), "sala {zone}: impressora ou baú fora com o jogador em {at:?}");
                     (kept, all) = (kept + usize::from(inside(at)), all + 1);
                     z += 0.5
                 }
                 x += 0.5
             }
-            assert!(kept * 10 >= all * 9, "sala {zone}: o Leo no quadro em {kept} de {all}")
+            assert!(kept * 10 >= all * 9, "sala {zone}: o jogador no quadro em {kept} de {all}")
         }
     }
 

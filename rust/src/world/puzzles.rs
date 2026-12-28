@@ -72,7 +72,7 @@ impl Office {
         if !self.puzzles.has_read(clue) {
             self.puzzles.read_clue(clue);
             self.pack.unturned[clue as usize] = clue_back_from(clue) != usize::MAX;
-            self.chat(Speaker::Leo, LEO_READS, clue as usize)
+            self.chat(Speaker::Player, PLAYER_READS, clue as usize)
         }
         self.panel = Some(Panel::Clue(clue));
         self.pack.exam = Some(Exam::of(Kept::Paper(clue), true));
@@ -84,8 +84,8 @@ impl Office {
     /// O erro num painel se ouve no andar todo, por mais paredes que haja: ele vem ver, ou se apressa em chegar.
     fn call_him_to(&mut self, at: Vec3) {
         self.loud_noise(at);
-        if self.daniel.active {
-            self.daniel.noise = Some(at)
+        if self.villain.active {
+            self.villain.noise = Some(at)
         }
     }
 

@@ -1,4 +1,4 @@
-//! The closed floor together with what Daniel and the saved game came to do.
+//! The closed floor together with what the villain and the saved game came to do.
 
 use crate::prelude::*;
 
@@ -11,14 +11,14 @@ fn closed_a_fire_door_found_open_is_checked_once_and_shut_and_his_round_goes_on(
             let spot = o.doors[door].spot;
             let him = spot.at.add(turn_y(v3(0.0, 0.0, side * 2.5), radians(spot.yaw)));
             o.summon(him, yaw_of(spot.at.sub(him)));
-            o.daniel.brain.wait = 999.0;
+            o.villain.brain.wait = 999.0;
             stay(&mut o, 0.3);
             o.set_door(door, true);
             stay(&mut o, 0.3);
             assert!(o.chore.is_some(), "não foi conferir a porta {door} pelo lado {side}");
             assert!(wait_for(&mut o, 40.0, |o| o.chore.is_none()), "preso na porta {door} pelo lado {side}");
             assert!(!o.doors[door].is_open, "não fechou a porta {door} pelo lado {side}");
-            assert!(o.daniel.brain.mood == Mood::Patrol);
+            assert!(o.villain.brain.mood == Mood::Patrol);
         }
     }
 }

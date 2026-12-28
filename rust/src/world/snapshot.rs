@@ -83,15 +83,15 @@ impl Office {
             arrived: self.arrived,
             arrival_time: self.arrival_time,
             pending_noise: self.pending_noise.map(|at| [at.x, at.y, at.z]),
-            daniel_active: self.daniel.active,
-            daniel: [self.daniel.at.x, self.daniel.at.z, self.daniel.yaw],
+            villain_active: self.villain.active,
+            villain: [self.villain.at.x, self.villain.at.z, self.villain.yaw],
         }
     }
 
-    /// The same night, as it was saved. Daniel comes back patrolling, resting and not too near.
-    pub fn restore(plan: &Plan, s: &Snapshot, with_daniel: bool) -> Office {
+    /// The same night, as it was saved. The villain comes back patrolling, resting and not too near.
+    pub fn restore(plan: &Plan, s: &Snapshot, with_villain: bool) -> Office {
         let mut o = Office::new(plan, s.seed as usize);
-        o.with_daniel = with_daniel;
+        o.with_villain = with_villain;
         // Um arquivo mexido à mão não pode levar os painéis para fora deles.
         let q = &mut o.puzzles;
         flags(&mut q.read, &s.papers_read);
@@ -155,11 +155,11 @@ impl Office {
         o.skip_news();
         o.haven = haven_at(o.player.at);
         o.begin();
-        if let Some(stage) = s.lesson.filter(|_| with_daniel) {
+        if let Some(stage) = s.lesson.filter(|_| with_villain) {
             o.after(1.0, Later::Lesson(stage))
         }
-        if with_daniel && s.arrived && s.daniel_active {
-            o.bring_him_back(v3(s.daniel[0], 0.0, s.daniel[1]), s.daniel[2])
+        if with_villain && s.arrived && s.villain_active {
+            o.bring_him_back(v3(s.villain[0], 0.0, s.villain[1]), s.villain[2])
         }
         o
     }

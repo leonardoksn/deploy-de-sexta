@@ -175,7 +175,7 @@ impl Stored for SavedBreaker {
     }
 }
 
-/// A hiding place Daniel remembers.
+/// A hiding place the villain remembers.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct SavedMark {
     pub spot: usize,
@@ -290,13 +290,13 @@ saved_fields! {
     arrived: bool = false,
     arrival_time: f32 = SliceTuning::default().arrival_delay,
     pending_noise: Option<[f32; 3]> = None,
-    /// What Daniel remembers: hiding places, doors as he saw them and when the last thing was thrown.
+    /// What the villain remembers: hiding places, doors as he saw them and when the last thing was thrown.
     marks: Vec<SavedMark> = Vec::new(),
     doors_seen: Vec<Option<bool>> = Vec::new(),
     last_throw: Option<f32> = None,
     /// The stage he has still to announce.
     lesson: Option<usize> = None,
-    daniel_active: bool = false,
+    villain_active: bool = false,
     /// x, z and yaw.
-    daniel: [f32; 3] = [MANAGER_ENTRY.x, MANAGER_ENTRY.z, MANAGER_YAW],
+    villain: [f32; 3] = [MANAGER_ENTRY.x, MANAGER_ENTRY.z, MANAGER_YAW],
 }

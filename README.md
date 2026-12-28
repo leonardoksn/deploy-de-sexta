@@ -44,7 +44,7 @@ Use fones de ouvido.
 
 ## Como trocar o vilão ou o protagonista
 
-Os dois são papéis: nada no código nem nos textos depende de quem os ocupa. Hoje o `vilao` é Plantonista e o `jogador` é Leo.
+Os dois são papéis: nada no código nem nos textos depende de quem os ocupa. Os nomes em uso são os que estão nesse arquivo.
 
 1. **Nome:** `vilao` e `jogador` em `rust/src/names.cfg` (ou num `nomes.cfg` ao lado do programa, sem compilar). Vale para objetivos, avisos, legendas e mensagens; a gagueira de medo é montada do nome. A chave antiga `gerente` continua valendo.
 2. **Corpo:** `bevy/modelos/vilao.glb` e `bevy/modelos/jogador.glb`, com os mesmos nomes de animação. Como remontar: `bevy/modelos/FONTES.md`. O crachá com foto que se lê de perto é desenhado em `rust/src/gfx/exam_screen.rs`.

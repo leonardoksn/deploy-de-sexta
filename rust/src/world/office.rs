@@ -1,4 +1,4 @@
-//! One attempt at the slice: the floor, the player and Daniel, without window, sound or GPU.
+//! One attempt at the slice: the floor, the player and the villain, without window, sound or GPU.
 //! Whatever has to be shown or heard comes out as cues.
 
 use crate::prelude::*;
@@ -42,7 +42,7 @@ pub enum Cue {
     Vibrate,
     Caught(Reason),
     /// Uma resposta errada num painel, e onde: `audio/player.rs` toca a recusa, e o painel treme e fica vermelho
-    /// enquanto `panel_alarm` dura. O barulho que chama o Daniel já foi feito nas regras.
+    /// enquanto `panel_alarm` dura. O barulho que chama o vilão já foi feito nas regras.
     Mistake {
         #[allow(dead_code)]
         job: Job,
@@ -52,7 +52,7 @@ pub enum Cue {
     Save,
     /// He grabbed and the player got loose, with less life.
     Grabbed,
-    /// Out of the building, with Daniel on the floor.
+    /// Out of the building, with the villain on the floor.
     Won,
 }
 
@@ -67,7 +67,7 @@ pub struct Door {
     pub locked: bool,
     /// The side from which it opens with nothing: the room of a key, the side of a bar.
     pub inside: f32,
-    /// Trancada pelo Daniel atrás de si.
+    /// Trancada pelo vilão atrás de si.
     pub his_lock: bool,
     /// O jogador já deu com ela trancada: a planta a mostra com um X até ela destrancar.
     pub tried: bool,
@@ -101,7 +101,7 @@ pub struct Lamp {
     pub interference: f32,
 }
 
-/// A hiding place; the front of the lockers opens when Daniel looks inside.
+/// A hiding place; the front of the lockers opens when the villain looks inside.
 pub struct Hideout {
     pub place: HidingPlace,
     pub front: f32,
@@ -151,7 +151,7 @@ pub enum Target {
     /// A coffee machine.
     Brewer(usize),
     Gun,
-    /// Daniel's, with the badge in the pocket.
+    /// The villain's, with the badge in the pocket.
     Body,
     /// The printer of a safe room.
     SaveSpot(usize),
@@ -241,7 +241,7 @@ pub struct Office {
     pub exit: Exit,
     pub elevator: Elevator,
     pub player: Player,
-    pub daniel: Daniel,
+    pub villain: Villain,
     pub director: TensionDirector,
     pub mission: Mission,
     /// The zones the player has been in, for the map.
@@ -264,18 +264,18 @@ pub struct Office {
     /// Onde foi o último erro num painel.
     pub puzzle_noise: Option<Vec3>,
     pub speech: Speech,
-    /// What Daniel remembers for what the sabotages teach him.
+    /// What the villain remembers for what the sabotages teach him.
     pub memory: Memory,
     pub chore: Option<Chore>,
     pub balloons: Vec<Balloons>,
     pub later: Vec<(f32, Later)>,
-    pub with_daniel: bool,
-    /// A sabotage, heard by Daniel as soon as he arrives.
+    pub with_villain: bool,
+    /// A sabotage, heard by the villain as soon as he arrives.
     pub pending_noise: Option<Vec3>,
     pub rng: Rng,
     pub cues: Vec<Cue>,
     pub elapsed: f32,
-    /// 0..1: how close and how dangerous Daniel is.
+    /// 0..1: how close and how dangerous the villain is.
     pub tension: f32,
     pub running: bool,
     pub arrival_time: f32,
@@ -392,7 +392,7 @@ impl Office {
             exit,
             elevator,
             player: Player::new(START_AT),
-            daniel: Daniel::new(seed, plan.places.iter().map(|place| place.entrance).collect::<Vec<_>>()),
+            villain: Villain::new(seed, plan.places.iter().map(|place| place.entrance).collect::<Vec<_>>()),
             speech: Speech::new(seed),
             memory: Memory::default(),
             chore: None,
@@ -414,7 +414,7 @@ impl Office {
             hand: PanelHand::default(),
             puzzle_noise: None,
             later: Vec::new(),
-            with_daniel: true,
+            with_villain: true,
             pending_noise: None,
             cues: Vec::new(),
             elapsed: 0.0,
@@ -435,9 +435,9 @@ impl Office {
 }
 
 impl Office {
-    /// The floor alone, for the tests of what does not depend on Daniel.
-    pub fn without_daniel(&mut self) {
-        self.with_daniel = false;
+    /// The floor alone, for the tests of what does not depend on the villain.
+    pub fn without_villain(&mut self) {
+        self.with_villain = false;
     }
 
     pub fn begin(&mut self) {
@@ -491,7 +491,7 @@ impl Office {
             self.tick_showdown(delta)
         }
         if self.running {
-            self.tick_daniel(delta)
+            self.tick_villain(delta)
         }
         self.tick_tension(delta);
         if self.running {
@@ -527,7 +527,7 @@ impl Office {
         if self.grabbed_left > SHOVE_SECONDS {
             return;
         }
-        let away = self.player.at.sub(self.daniel.at);
+        let away = self.player.at.sub(self.villain.at);
         let away = v3(away.x, 0.0, away.z);
         if away.length() < 0.01 {
             return;
@@ -551,7 +551,7 @@ impl Office {
             self.intro_sent = 1;
             self.post(Mail::new(name_of(FROM_THE_SYSTEM), line_of(FROM_THE_SYSTEM, 0), About::Outage));
             // Once it was read.
-            self.after(self.tuning.message_seconds + 0.7, Later::Say(Speaker::Leo, LEO_START, 0))
+            self.after(self.tuning.message_seconds + 0.7, Later::Say(Speaker::Player, PLAYER_START, 0))
         } else if self.intro_sent == 1 && self.elapsed >= self.tuning.intro_message_delay + self.tuning.message_seconds + 5.0 {
             // After what he says about the first one.
             self.intro_sent = 2;
@@ -564,7 +564,7 @@ impl Office {
     }
 
     pub fn tick_arrival(&mut self) {
-        if !self.with_daniel || self.arrived || self.elapsed < self.arrival_time {
+        if !self.with_villain || self.arrived || self.elapsed < self.arrival_time {
             return;
         }
         if !self.announced {
@@ -577,19 +577,19 @@ impl Office {
             self.elevator.hold_left = 7.1;
             self.summon(MANAGER_ENTRY, MANAGER_YAW);
             // The whole floor hears him arrive.
-            self.chat_any(Speaker::Daniel, HE_ARRIVES);
+            self.chat_any(Speaker::Villain, HE_ARRIVES);
             self.speech.keep_last();
-            self.daniel.voice_left = 9.0
+            self.villain.voice_left = 9.0
         }
     }
 
-    /// Puts Daniel on the floor. Also used by the tests and by the screenshots.
+    /// Puts the villain on the floor. Also used by the tests and by the screenshots.
     pub fn summon(&mut self, at: Vec3, yaw: f32) {
         self.announced = true;
         self.arrived = true;
-        self.daniel.appear(at, yaw);
-        self.daniel.region_center = self.his_region();
-        self.on_daniel_step();
+        self.villain.appear(at, yaw);
+        self.villain.region_center = self.his_region();
+        self.on_villain_step();
         if let Some(noise) = self.pending_noise {
             self.make_noise(noise, self.tuning.rollback_noise_radius * 2.0);
             self.pending_noise = None;
@@ -598,9 +598,9 @@ impl Office {
 
     /// If he is not here yet, the noise brings him.
     pub fn loud_noise(&mut self, at: Vec3) {
-        if self.daniel.active {
+        if self.villain.active {
             self.make_noise(at, self.tuning.rollback_noise_radius)
-        } else if self.with_daniel {
+        } else if self.with_villain {
             self.pending_noise = Some(at);
             if !self.announced {
                 self.arrival_time = self.arrival_time.min(self.elapsed + self.tuning.elevator_hurry);
@@ -659,7 +659,7 @@ impl Door {
 impl Office {
     pub fn is_doorway_clear(&self, i: usize) -> bool {
         let player_in = self.player.spot.is_none() && self.doors[i].has_in_doorway(self.player.at);
-        !player_in && !(self.daniel.active && self.doors[i].has_in_doorway(self.daniel.at))
+        !player_in && !(self.villain.active && self.doors[i].has_in_doorway(self.villain.at))
     }
 
     pub fn swing_door(&mut self, i: usize, open: bool) {
@@ -689,7 +689,7 @@ impl Office {
         self.solids[self.doors[i].solid].layer = if open { 0 } else { self.doors[i].spot.shut_layer() };
     }
 
-    /// Daniel needs no key.
+    /// The villain needs no key.
     pub fn open_by_itself(&mut self, i: usize) {
         let shut_to_him = self.doors[i].locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar);
         if self.doors[i].is_held() || HAVEN_DOORS.contains(&i) || shut_to_him {
@@ -793,12 +793,12 @@ impl Office {
     }
 
     /// Stays open while the player is in the cabin or in the doorway, for there is no button inside, and
-    /// with Daniel fallen there: the badge is on him.
+    /// with the villain fallen there: the badge is on him.
     pub fn tick_elevator(&mut self, delta: f32) {
         self.elevator.hold_left -= delta;
         let is_in = |at: Vec3| (at.z - ELEVATOR_AT.z).abs() < 1.0 && at.x < ELEVATOR_AT.x + 0.4;
         let inside = is_in(self.player.at) && self.elevator.ratio > 0.0;
-        let holds = self.showdown.has_fallen() && is_in(self.daniel.at);
+        let holds = self.showdown.has_fallen() && is_in(self.villain.at);
         let wanted: f32 = if self.elevator.hold_left > 0.0 || inside || holds { 1.0 } else { 0.0 };
         if self.elevator.ratio == wanted {
             return;
@@ -847,11 +847,11 @@ impl Office {
         let mut distance: f32 = 1000.0;
         let mut chasing = false;
         let mut nearness: f32 = 0.0;
-        if self.daniel.active {
-            distance = self.daniel.at.distance(self.player.at);
-            chasing = self.daniel.brain.mood == Mood::Chase;
+        if self.villain.active {
+            distance = self.villain.at.distance(self.player.at);
+            chasing = self.villain.brain.mood == Mood::Chase;
             nearness = (1.0 - distance / self.tuning.tension_distance).clamp(0.0, 1.0);
-            if self.daniel.is_occluded {
+            if self.villain.is_occluded {
                 nearness *= self.tuning.occluded_tension_factor;
             }
             if self.is_in_server_room() {
@@ -874,28 +874,28 @@ impl Office {
         }
     }
 
-    /// Daniel only learns a region and a direction from here, never a position.
+    /// The villain only learns a region and a direction from here, never a position.
     pub fn consult_director(&mut self, delta: f32, nearness: f32) {
         let phase = self.director.phase;
-        self.director.tick(delta, nearness, self.daniel.brain.is_hunting());
+        self.director.tick(delta, nearness, self.villain.brain.is_hunting());
         if self.director.phase != phase {
             self.director_changed()
         }
-        self.daniel.region_center = self.his_region();
+        self.villain.region_center = self.his_region();
         let pull = self.his_pull();
-        if pull != self.daniel.pull {
-            self.daniel.pull = pull;
+        if pull != self.villain.pull {
+            self.villain.pull = pull;
             if pull != Pull::Free {
-                self.daniel.replan()
+                self.villain.replan()
             }
         }
     }
 
     /// Another phase counts at once.
     pub fn director_changed(&mut self) {
-        self.daniel.pull = self.his_pull();
-        if self.daniel.active {
-            self.daniel.replan()
+        self.villain.pull = self.his_pull();
+        if self.villain.active {
+            self.villain.replan()
         }
     }
 
@@ -906,8 +906,8 @@ impl Office {
     }
 
     /// Of his steps and his voice, by what is between him and the player.
-    pub fn daniel_volume_db(&self) -> f32 {
-        let wall = if self.daniel.is_occluded { self.daniel.tuning.occluded_volume_db } else { 0.0 };
+    pub fn villain_volume_db(&self) -> f32 {
+        let wall = if self.villain.is_occluded { self.villain.tuning.occluded_volume_db } else { 0.0 };
         if self.is_in_server_room() { wall + self.tuning.server_mask_db } else { wall }
     }
 
@@ -918,16 +918,16 @@ impl Office {
 
     /// A sign for the player, if it reaches them.
     pub fn give_sign(&mut self, reach: f32) {
-        let factor = if self.daniel.is_occluded || self.is_in_server_room() { self.director.tuning.muffled_factor } else { 1.0 };
-        if self.daniel.at.distance(self.player.at) <= reach * factor {
+        let factor = if self.villain.is_occluded || self.is_in_server_room() { self.director.tuning.muffled_factor } else { 1.0 };
+        if self.villain.at.distance(self.player.at) <= reach * factor {
             self.director.notice_sign()
         }
     }
 
     /// Lamps answer to each step he takes, before he is in sight.
-    pub fn on_daniel_step(&mut self) {
+    pub fn on_villain_step(&mut self) {
         self.give_sign(self.director.tuning.step_sign_distance);
-        let at = self.daniel.at;
+        let at = self.villain.at;
         for lamp in &mut self.lamps {
             // Measured as if the ceiling were low: how high it is must not weaken the warning.
             let away = flat_distance(lamp.spot.at, at).hypot(2.7);
@@ -946,7 +946,7 @@ impl Office {
         self.cues.push(Cue::Sound { id: S_CRACKLE, at: Some(at), db: -8.0, pitch })
     }
 
-    /// Flickers when faulty and, whatever its condition, when Daniel is near.
+    /// Flickers when faulty and, whatever its condition, when the villain is near.
     pub fn tick_lamps(&mut self, delta: f32) {
         self.lamp_clock += delta;
         if self.lamp_clock < LAMP_STEP {

@@ -42,7 +42,7 @@ pub const S_HELD: usize = 27;
 pub const S_ROLLBACK_DONE: usize = 29;
 pub const S_SWITCH: usize = 30;
 pub const S_MEETING_OFF: usize = 31;
-/// Three murmurs for each voice, from the shortest to the longest: Daniel and the player.
+/// Three murmurs for each voice, from the shortest to the longest: the villain and the player.
 pub const S_VOICE: usize = 33;
 pub const MURMURS: usize = 3;
 
@@ -68,7 +68,7 @@ pub const S_GULP: usize = 54;
 /// A fechadura que cedeu à chave.
 pub const S_LOCK_DONE: usize = 55;
 
-/// One mouth for the recorded lines of each voice, Daniel and the player: the recording changes with the line.
+/// One mouth for the recorded lines of each voice, the villain and the player: the recording changes with the line.
 pub const S_SAID: usize = 61;
 
 /// The music of the safe rooms.
@@ -129,8 +129,8 @@ pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
 /// The murmur of a line, by who says it and for how long.
 pub fn murmur_of(who: Speaker, seconds: f32) -> usize {
     let voice = match who {
-        Speaker::Daniel => 0,
-        Speaker::Leo => 1,
+        Speaker::Villain => 0,
+        Speaker::Player => 1,
     };
     let long = if seconds < 2.3 {
         0

@@ -48,13 +48,13 @@ fn go_on(o: &mut Office, seconds: f32, c: Controls) {
 fn facing(off: f32) -> Office {
     let mut o = armed(3, FAR);
     o.assisted = true;
-    let to = o.daniel.at.sub(o.player.at);
+    let to = o.villain.at.sub(o.player.at);
     o.player.yaw = yaw_of(v3(to.x, 0.0, to.z)) + radians(off);
     o
 }
 
 fn gap_to_him(o: &Office) -> f32 {
-    let to = o.daniel.at.sub(o.player.at);
+    let to = o.villain.at.sub(o.player.at);
     angle_difference(o.player.yaw, yaw_of(v3(to.x, 0.0, to.z))).abs()
 }
 
@@ -75,7 +75,7 @@ fn aim_is_not_through_a_wall_nor_in_total_darkness() {
     let mut o = facing(0.0);
     // Somewhere within reach with a wall in between.
     let eye = o.eye();
-    o.daniel.at = (0..360)
+    o.villain.at = (0..360)
         .flat_map(|turn| [4.0, 7.0, 10.0].map(|far| o.player.at.add(forward_of(radians(turn as f32)).scale(far))))
         .find(|at| !line_clear(&o.solids, eye, at.add(v3(0.0, 1.15, 0.0)), BLOCKS_BODY))
         .unwrap();
@@ -85,7 +85,7 @@ fn aim_is_not_through_a_wall_nor_in_total_darkness() {
     o.sees_in_the_dark = false;
     o.player.battery.turn_off();
     go_on(&mut o, 0.1, AIM);
-    let chest = o.daniel.at.add(v3(0.0, 1.15, 0.0));
+    let chest = o.villain.at.add(v3(0.0, 1.15, 0.0));
     assert_eq!(o.locked_aim().is_some(), o.is_lit(chest));
 }
 

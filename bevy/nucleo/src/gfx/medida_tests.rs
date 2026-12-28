@@ -15,7 +15,7 @@ impl Stage {
     fn new() -> Stage {
         let font = Font::parse(include_str!("../../../../assets/fonts/deploy_pixel.fnt"));
         let mut session = Session::new(&Plan::build(font.clone()), 16);
-        session.with_daniel = false;
+        session.with_villain = false;
         session.start_attempt();
         let mut screens = Screens::new(font).expect("as figuras fazem parte do programa");
         screens.fit(Frame::of(1280.0, 720.0));

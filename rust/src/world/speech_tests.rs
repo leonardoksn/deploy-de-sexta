@@ -5,17 +5,17 @@ use crate::prelude::*;
 /// Every moment the game takes lines from.
 pub fn every_pool() -> Vec<Pool> {
     let all = vec![
-        LEO_START,
-        LEO_EXPLORES,
-        LEO_READS_THE_PLAN,
-        LEO_FINDS_NOTHING,
-        LEO_READS,
-        LEO_FINDS_IT_LOCKED,
-        LEO_IN_THE_DARK,
-        LEO_AFRAID,
-        LEO_HIDDEN,
-        LEO_ESCAPED,
-        LEO_FIGHT,
+        PLAYER_START,
+        PLAYER_EXPLORES,
+        PLAYER_READS_THE_PLAN,
+        PLAYER_FINDS_NOTHING,
+        PLAYER_READS,
+        PLAYER_FINDS_IT_LOCKED,
+        PLAYER_IN_THE_DARK,
+        PLAYER_AFRAID,
+        PLAYER_HIDDEN,
+        PLAYER_ESCAPED,
+        PLAYER_FIGHT,
         HE_ARRIVES,
         HE_ROAMS,
         HE_SPOTS,
@@ -41,14 +41,14 @@ pub fn every_pool() -> Vec<Pool> {
 fn script_every_moment_is_in_the_file_with_all_its_lines() {
     let pools = every_pool();
     assert!(pools.iter().all(|pool| !lines_of(*pool).is_empty() && !name_of(*pool).is_empty()));
-    assert!(line_of(LEO_START, 0).starts_with("Sexta, seis da tarde."));
+    assert!(line_of(PLAYER_START, 0).starts_with("Sexta, seis da tarde."));
 }
 
 #[test]
 fn script_every_line_fits_in_two_rows_and_has_every_letter() {
     let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
     let one = font.layout("A", 0.0, false).height;
-    let speakers = [Speaker::Leo.name(), Speaker::Daniel.name()];
+    let speakers = [Speaker::Player.name(), Speaker::Villain.name()];
     for pool in every_pool().into_iter().filter(|pool| pool.0 < speakers.len()) {
         for line in lines_of(pool) {
             let text = format!("{}: {line}", speakers[pool.0]);
@@ -104,7 +104,7 @@ fn phone_waits_for_whoever_is_speaking_and_never_comes_up_by_itself() {
     let mut o = quiet_office(5);
     o.intro_sent = 2;
     o.take_phone_out();
-    o.chat(Speaker::Leo, LEO_EXPLORES, 1);
+    o.chat(Speaker::Player, PLAYER_EXPLORES, 1);
     o.send("Portaria", "Teste");
     stay(&mut o, 0.5);
     assert!(messages(&o).is_empty() && !subtitles(&o).is_empty());
@@ -116,7 +116,7 @@ fn phone_waits_for_whoever_is_speaking_and_never_comes_up_by_itself() {
         h.update(TICK)
     }
     assert!(h.message_left > 0.0);
-    h.take(&Cue::Line { who: Speaker::Leo, text: "x".to_string(), seconds: 2.0, subtitle: true }, 5.0);
+    h.take(&Cue::Line { who: Speaker::Player, text: "x".to_string(), seconds: 2.0, subtitle: true }, 5.0);
     let left = h.message_left;
     for _ in 0..60 {
         h.update(TICK)
@@ -150,12 +150,12 @@ fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
     assert!(wait_for(&mut o, 1.0, |o| o.announced));
     assert!(messages(&o).contains("convocou você. Agora."), "{}", messages(&o));
     let told = o.elapsed;
-    assert!(!o.daniel.active && wait_for(&mut o, 10.0, |o| o.daniel.active));
+    assert!(!o.villain.active && wait_for(&mut o, 10.0, |o| o.villain.active));
     assert!(o.elapsed - told > 3.9);
     // It stays up with a subtitle, which goes aside.
     let mut h = Hud::default();
     h.take(&Cue::Message { sender: "a".to_string(), text: "b".to_string(), urgent: true }, 5.0);
-    h.take(&Cue::Line { who: Speaker::Leo, text: "x".to_string(), seconds: 3.0, subtitle: true }, 5.0);
+    h.take(&Cue::Line { who: Speaker::Player, text: "x".to_string(), seconds: 3.0, subtitle: true }, 5.0);
     for _ in 0..60 {
         h.update(TICK)
     }
@@ -173,7 +173,7 @@ fn phone_the_call_always_comes_before_him() {
         r.play(&mut o, 85.0);
         // The robot never takes the phone out: the call is the buzz in the pocket.
         let is_call = |cue: &Cue| matches!(cue, Cue::Vibrate);
-        let is_him = |cue: &Cue| matches!(cue, Cue::Line { who: Speaker::Daniel, .. });
+        let is_him = |cue: &Cue| matches!(cue, Cue::Line { who: Speaker::Villain, .. });
         let (call, him) = (o.cues.iter().position(is_call), o.cues.iter().position(is_him));
         assert!(call.is_some() && him.is_none_or(|him| call.unwrap() < him), "{seed}: {call:?} {him:?}");
     }
@@ -194,10 +194,10 @@ fn phone_what_an_urgent_message_covers_comes_back() {
 }
 
 #[test]
-fn daniel_asks_for_his_agent_only_once() {
+fn villain_asks_for_his_agent_only_once() {
     let mut o = quiet_office(5);
-    o.daniel.active = true;
-    o.daniel.anger = 2;
+    o.villain.active = true;
+    o.villain.anger = 2;
     for _ in 0..4 {
         o.vent();
         stay(&mut o, 6.0)
@@ -208,10 +208,10 @@ fn daniel_asks_for_his_agent_only_once() {
 
 #[test]
 fn voices_every_line_of_both_is_recorded_and_the_subtitle_outlasts_it() {
-    let both = [LEO_START, LEO_EXPLORES, LEO_IN_THE_DARK, LEO_AFRAID, LEO_HIDDEN, LEO_ESCAPED, LEO_FIGHT];
+    let both = [PLAYER_START, PLAYER_EXPLORES, PLAYER_IN_THE_DARK, PLAYER_AFRAID, PLAYER_HIDDEN, PLAYER_ESCAPED, PLAYER_FIGHT];
     let his = every_pool().into_iter().filter(|pool| pool.0 == HE_ARRIVES.0);
     for pool in both.into_iter().chain([Pool(0, "Itens")]).chain(his) {
-        let (who, other) = [(Speaker::Leo, Speaker::Daniel), (Speaker::Daniel, Speaker::Leo)][pool.0];
+        let (who, other) = [(Speaker::Player, Speaker::Villain), (Speaker::Villain, Speaker::Player)][pool.0];
         for line in lines_of(pool) {
             let clip = recording_of(who, line).unwrap_or_else(|| panic!("{line}"));
             let heard = clip.len() as f32 / SAMPLE_RATE as f32;

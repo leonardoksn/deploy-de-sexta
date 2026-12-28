@@ -32,7 +32,7 @@ pub struct Robot {
     pub unseen: f32,
     pub hides: usize,
     pub chases: usize,
-    /// The longest time without any sign of Daniel, once he is on the floor.
+    /// The longest time without any sign of the villain, once he is on the floor.
     pub quietest: f32,
     /// How good it is with the gun.
     pub hands: Fighter,
@@ -122,7 +122,7 @@ impl Robot {
         if self.first_job.is_none() && o.sabotage.count() > 0 {
             self.first_job = Some(o.elapsed)
         }
-        if o.daniel.active {
+        if o.villain.active {
             self.quietest = self.quietest.max(o.director.quiet_time);
         }
     }
@@ -335,7 +335,7 @@ impl Robot {
             self.solve(o, job)
         }
         // That was heard on the whole floor: away from there.
-        if o.running && !self.careless && o.daniel.active && o.sabotage.is_done(job) {
+        if o.running && !self.careless && o.villain.active && o.sabotage.is_done(job) {
             self.avoid(o)
         }
     }
@@ -603,21 +603,21 @@ pub fn length_of(way: &[Vec3]) -> f32 {
 
 // --- Hearing him
 pub fn gap_to_him(o: &Office) -> f32 {
-    o.daniel.at.distance(o.player.at)
+    o.villain.at.distance(o.player.at)
 }
 
 impl Robot {
     pub fn hears(&self, o: &Office) -> bool {
-        if !o.daniel.active {
+        if !o.villain.active {
             return false;
         }
-        let reach = HEARING * (if o.daniel.is_occluded { 0.7 } else { 1.0 }) * (if o.is_in_server_room() { 0.6 } else { 1.0 });
+        let reach = HEARING * (if o.villain.is_occluded { 0.7 } else { 1.0 }) * (if o.is_in_server_room() { 0.6 } else { 1.0 });
         gap_to_him(o) <= reach
     }
 }
 
 pub fn is_coming(o: &Office) -> bool {
-    o.daniel.velocity.dot(o.player.at.sub(o.daniel.at).normalize_or_zero()) > 0.3
+    o.villain.velocity.dot(o.player.at.sub(o.villain.at).normalize_or_zero()) > 0.3
 }
 
 impl Robot {
@@ -636,7 +636,7 @@ impl Robot {
     }
 
     pub fn is_chased(&mut self, o: &Office) -> bool {
-        let chased = o.daniel.active && o.daniel.brain.mood == Mood::Chase;
+        let chased = o.villain.active && o.villain.brain.mood == Mood::Chase;
         if chased && !self.was_chased {
             self.chases += 1;
         }
@@ -701,7 +701,7 @@ impl Robot {
                 self.keys.run = true;
                 self.steer(o, goal);
                 self.step(o);
-                self.unseen = if o.daniel.sees_player { 0.0 } else { self.unseen + STEP_SECONDS };
+                self.unseen = if o.villain.sees_player { 0.0 } else { self.unseen + STEP_SECONDS };
             }
             if !o.running || flat_distance(o.player.at, goal) >= 0.5 {
                 continue;
@@ -736,7 +736,7 @@ impl Robot {
         let mut best_cost = reach;
         for i in 0..o.closed_hideouts {
             let entrance = o.hideouts[i].place.entrance;
-            let his = o.daniel.at.distance(entrance);
+            let his = o.villain.at.distance(entrance);
             if o.is_shut_away(entrance) || his < 3.0 || o.player.at.distance(entrance) >= best_cost {
                 continue;
             }
@@ -761,7 +761,7 @@ impl Robot {
             }
             let way = forward_way(o, o.player.at, entrance);
             let length = length_of(&way);
-            let his = o.daniel.at.distance(entrance);
+            let his = o.villain.at.distance(entrance);
             if length < best_length
                 && gets_to(&way, entrance)
                 && length / 1.9 + HIDE_SECONDS < his / 1.45 - 1.0
@@ -785,7 +785,7 @@ pub fn segment_gap(p: Vec3, a: Vec3, b: Vec3) -> f32 {
 pub fn way_gap(o: &Office, way: &[Vec3], from: usize) -> f32 {
     let mut gap: f32 = 100000.0;
     for i in (if from > 1 { from } else { 1 })..way.len() {
-        gap = gap.min(segment_gap(o.daniel.at, if i > from { way[i - 1] } else { o.player.at }, way[i]));
+        gap = gap.min(segment_gap(o.villain.at, if i > from { way[i - 1] } else { o.player.at }, way[i]));
     }
     gap
 }
@@ -793,8 +793,8 @@ pub fn way_gap(o: &Office, way: &[Vec3], from: usize) -> f32 {
 impl Robot {
     /// Out of his way and behind something, not just farther along the line he is walking.
     pub fn point_away(&self, o: &Office, distance: f32) -> Vec3 {
-        let him = o.daniel.at;
-        let heading = if o.daniel.velocity.length() > 0.2 { o.daniel.velocity } else { o.player.at.sub(him) };
+        let him = o.villain.at;
+        let heading = if o.villain.velocity.length() > 0.2 { o.villain.velocity } else { o.player.at.sub(him) };
         let ahead = him.add(heading.normalize_or_zero().scale(12.0));
         let mut best = o.player.at;
         let mut best_score: f32 = -100000.0;
@@ -860,7 +860,7 @@ impl Robot {
             return;
         }
         // With him near, it does not stand up to open the door.
-        self.keys.crouch = o.daniel.active && gap_to_him(o) < 14.0 && !self.was_chased;
+        self.keys.crouch = o.villain.active && gap_to_him(o) < 14.0 && !self.was_chased;
         self.use_it(o, hideout_aim(place));
         if o.player.spot.is_some() {
             self.hides += 1;
@@ -935,7 +935,7 @@ impl Gunslinger {
 
     /// To a box when there is little left, or just away from him.
     fn choose(&mut self, o: &Office) {
-        let him = o.daniel.at;
+        let him = o.villain.at;
         let boxes = (0..AMMO_BOXES.len()).filter(|i| o.showdown.rounds < 2 && o.is_box_there(*i)).map(|i| AMMO_BOXES[i]);
         let goals: Vec<(Vec3, f32)> = boxes.map(|p| (p, 14.0)).chain(patrol_points().into_iter().map(|p| (p, 0.0))).collect();
         let mut best = f32::MIN;
@@ -967,12 +967,12 @@ impl Gunslinger {
     pub fn controls(&mut self, o: &Office) -> Controls {
         let turned = |look: Controls| Controls { turn: look.turn.clamp(-7.0 * STEP_SECONDS, 7.0 * STEP_SECONDS), ..look };
         let gap = gap_to_him(o);
-        let sees = line_clear(&o.solids, o.eye(), o.daniel.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY);
+        let sees = line_clear(&o.solids, o.eye(), o.villain.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY);
         let near = if self.kind == Fighter::Stands { 0.0 } else { 4.5 };
         if o.showdown.rounds > 0 && sees && gap < 16.0 && (gap > near || o.showdown.stun_left > 0.25 && gap > 3.0) {
             self.way.clear();
             self.settle -= STEP_SECONDS;
-            let to = o.daniel.at.add(v3(0.0, 1.2, 0.0)).sub(o.eye());
+            let to = o.villain.at.add(v3(0.0, 1.2, 0.0)).sub(o.eye());
             let look = Bot::look_at(o, o.eye().add(to));
             let aimed = Controls { turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
             let steady = aimed.turn.abs() < 0.05;

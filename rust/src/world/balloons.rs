@@ -1,4 +1,4 @@
-//! The balloons left from the party: they sway by themselves or, more, when Daniel passes near.
+//! The balloons left from the party: they sway by themselves or, more, when the villain passes near.
 
 use crate::prelude::*;
 

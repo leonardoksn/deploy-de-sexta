@@ -19,7 +19,7 @@ impl Stage {
         let font = Font::parse(include_str!("../../../../assets/fonts/deploy_pixel.fnt"));
         let plan = Plan::build(font.clone());
         let mut session = Session::new(&plan, 1);
-        session.with_daniel = false;
+        session.with_villain = false;
         session.start_attempt();
         session.office.visited = [true; ZONES.len()];
         for clue in CLUES {
@@ -32,7 +32,7 @@ impl Stage {
     /// Tudo o que se quer dizer ao mesmo tempo.
     fn busy(&mut self) {
         let h = &mut self.session.hud;
-        h.take(&Cue::Line { who: Speaker::Leo, text: LINE.to_string(), seconds: 5.0, subtitle: true }, 5.0);
+        h.take(&Cue::Line { who: Speaker::Player, text: LINE.to_string(), seconds: 5.0, subtitle: true }, 5.0);
         h.take(&Cue::Notice("O que você ler pelo andar fica guardado na mochila [B].".to_string()), 5.0);
         h.take(&Cue::Message { sender: "Portaria".to_string(), text: LINE.to_string(), urgent: true }, 5.0);
         h.show_objective(LINE);
@@ -124,7 +124,7 @@ fn layers_the_paper_plan_with_everything_being_said() {
         s.session.office.player.paper = PaperMap::held(wing);
         s.check(&format!("planta {wing:?}"));
     }
-    s.session.office.without_daniel();
+    s.session.office.without_villain();
     s.session.office.start_fire();
     s.check("planta com o fogo");
 }
@@ -134,7 +134,7 @@ fn layers_the_hud_alone_in_a_fire_and_in_the_fight() {
     let mut s = Stage::new();
     s.busy();
     s.check("andando");
-    s.session.office.without_daniel();
+    s.session.office.without_villain();
     s.session.office.start_fire();
     s.check("fogo");
     hold_phone(&mut s.session.office, PhonePage::Messages, 0);

@@ -11,7 +11,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 enum Origin {
     Head,
     Point(Vec3),
-    Daniel,
+    Villain,
 }
 
 /// What a sound is doing: its own volume and where it comes from.
@@ -71,7 +71,7 @@ impl SoundSpec {
 }
 
 /// His steps and his lines are the only ones that walls muffle, as in the Godot version.
-fn is_daniels(id: usize) -> bool {
+fn is_villains(id: usize) -> bool {
     (S_STEP_MANAGER..S_STEP_MANAGER + 3).contains(&id) || (S_VOICE..S_VOICE + MURMURS).contains(&id) || id == S_SAID
 }
 
@@ -154,9 +154,9 @@ impl Audio {
                     }
                 }
                 let (gain, from) = match who {
-                    Speaker::Daniel => (1.0, Origin::Daniel),
+                    Speaker::Villain => (1.0, Origin::Villain),
                     // The recordings already come quiet or loud, from a whisper to a shout.
-                    Speaker::Leo => (gain_of(if recorded.is_some() { -4.0 } else { -9.0 }), Origin::Head),
+                    Speaker::Player => (gain_of(if recorded.is_some() { -4.0 } else { -9.0 }), Origin::Head),
                 };
                 self.start(id, Source { gain, from }, 1.0, o, ear);
             }
@@ -215,18 +215,18 @@ impl Audio {
     /// How the sound arrives at the ears now.
     fn reaching(&self, id: usize, o: &Office, ear: Ear) -> Reaching {
         let source = self.sources[id];
-        let daniels = is_daniels(id);
+        let villains = is_villains(id);
         let mut gain = source.gain;
-        if daniels {
+        if villains {
             // Behind a wall, or from inside the server room, one hears him late.
-            gain *= gain_of(o.daniel_volume_db());
+            gain *= gain_of(o.villain_volume_db());
         }
         let place = match source.from {
             Origin::Head => {
                 return Reaching { left: gain, right: gain, ..Default::default() };
             }
             Origin::Point(at) => at,
-            Origin::Daniel => o.daniel.at.add(v3(0.0, 1.8, 0.0)),
+            Origin::Villain => o.villain.at.add(v3(0.0, 1.8, 0.0)),
         };
         let to = place.sub(ear.at);
         let loudness = SOUNDS[id].loudness(to.length());
@@ -237,7 +237,7 @@ impl Audio {
             left: gain * share(-pan),
             right: gain * share(pan),
             dull: dullness(loudness),
-            walled: daniels && o.daniel.is_occluded,
+            walled: villains && o.villain.is_occluded,
         }
     }
 
@@ -261,7 +261,7 @@ impl Audio {
         let ambient = if safe { -24.0 } else if o.wants_pointer() { -18.0 } else { -13.0 };
         self.sustain(mixer, S_AMBIENT, true, gain_of(ambient), Origin::Head);
         self.sustain(mixer, S_SAFE, safe, gain_of(-9.0), Origin::Head);
-        let chasing = o.running && o.daniel.active && o.daniel.brain.mood == Mood::Chase;
+        let chasing = o.running && o.villain.active && o.villain.brain.mood == Mood::Chase;
         let (goal, speed) = if chasing { (-2.0, 120.0) } else { (-60.0, 22.0) };
         self.chase_db = move_toward(self.chase_db, goal, delta * speed);
         self.sustain(mixer, S_CHASE, self.chase_db > -60.0 && o.running, gain_of(self.chase_db), Origin::Head);

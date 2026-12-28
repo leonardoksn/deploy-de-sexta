@@ -1,4 +1,4 @@
-//! The rules alone, without geometry: what Daniel thinks, the mission, the helps and the settings.
+//! The rules alone, without geometry: what the villain thinks, the mission, the helps and the settings.
 
 mod battery;
 mod brain;

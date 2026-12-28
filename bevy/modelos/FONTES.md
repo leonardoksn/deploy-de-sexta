@@ -1,7 +1,7 @@
 # De onde vêm os personagens
 
 O jogo leva dois arquivos: `vilao.glb` e `jogador.glb`, um por papel. Os dois são uma malha de poucos polígonos
-presa a um esqueleto com animações, por `gerador/leo.py`.
+presa a um esqueleto com animações, por `gerador/personagem.py`.
 
 ## Malhas e texturas
 
@@ -17,7 +17,7 @@ presa a um esqueleto com animações, por `gerador/leo.py`.
 - `parado`, `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. O esqueleto e o clip
   `agarrando` do vilão vêm do corpo anterior, montado com o MakeHuman (CC0, tabela abaixo).
-- `gerador/leo.py` ajusta escala (jogador 1,86 m; vilão 2,16 m) e ossos, calcula os pesos, desfaz a pose de A,
+- `gerador/personagem.py` ajusta escala (jogador 1,86 m; vilão 2,16 m) e ossos, calcula os pesos, desfaz a pose de A,
   inclina o tronco do vilão e, no jogador, faz os movimentos de agachar e mirar por cinemática inversa.
 - Os seis agarrões em par saem de `gerador/agarrao.py`, medidos nos dois corpos.
 
@@ -31,7 +31,7 @@ gerador/construir.sh            # grava vilao.glb e jogador.glb
 
 Se o corpo de um dos dois mudou, meça o agarrão de novo (os comandos estão no fim do `construir.sh`). Para um
 modelo novo do Tripo: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/vilao-tripo.glb`,
-depois acerte as juntas em `WHO`, no `leo.py`. Conferir: `-P gerador/renders.py -- pasta [vilao|jogador]`.
+depois acerte as juntas em `WHO`, no `personagem.py`. Conferir: `-P gerador/renders.py -- pasta [vilao|jogador]`.
 
 ## MakeHuman e outros assets (só o esqueleto do vilão e personagens fora do jogo)
 
@@ -78,11 +78,11 @@ de antes.
 
 - `gerador/gestos.py`: `iluminar`, `ler`, `beber`, `mancando_parado`, `mancando`, `mancando_correndo`, `esconder` e `escondido`
   (a respiração).
-  Grava as poses em `gerador/movimentos_gestos.npz`, que o `leo.py` lê.
+  Grava as poses em `gerador/movimentos_gestos.npz`, que o `personagem.py` lê.
 - `gerador/objetos.py`: o celular e a caneca, presos às mãos (malhas `celular` e `caneca` do `jogador.glb`, e o nó `facho`, de
   onde sai a lanterna).
-- `gerador/leo.py`: o `agachado` (um joelho no chão, topo da cabeça a 75 cm) e o `agachado_andando` (105 cm). A regra
-  de visão conta com essa altura (`HEAD_CROUCHED`, em `rust/src/world/daniel.rs`).
+- `gerador/personagem.py`: o `agachado` (um joelho no chão, topo da cabeça a 75 cm) e o `agachado_andando` (105 cm). A regra
+  de visão conta com essa altura (`HEAD_CROUCHED`, em `rust/src/world/villain.rs`).
 
 Ações que levam tempo (2026-12-27), também só por código: `cafe`, `cracha`, `chave`, `barra`, `alavanca`, `fusivel`,
 `gaveta`, `pe_de_cabra`, `revistar`, `imprimir` e `extintor`, em `gestos.py`, com o `cracha`, a `chave`, o `fusivel`, o
@@ -92,10 +92,10 @@ Ações que levam tempo (2026-12-27), também só por código: `cafe`, `cracha`,
 Para refazer o `jogador.glb` (por exemplo, depois de juntar dois ramos que o mudaram), de `bevy/modelos/`:
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P gerador/leo.py -- jogador
+blender -b --factory-startup --python-exit-code 1 -P gerador/personagem.py -- jogador
 # só se alguma pose de gesto mudou, e depois o comando de cima outra vez:
 blender -b --factory-startup --python-exit-code 1 -P gerador/gestos.py -- --dados
 ```
 
-O `gestos.py` parte do `jogador.glb` que existe: se a pose `agachado` mudou, rode `leo.py`, `gestos.py --dados` e `leo.py`,
+O `gestos.py` parte do `jogador.glb` que existe: se a pose `agachado` mudou, rode `personagem.py`, `gestos.py --dados` e `personagem.py`,
 nessa ordem.

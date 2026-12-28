@@ -238,9 +238,9 @@ fn acts_the_hands_at_work_do_not_call_him() {
                 continue;
             }
             worked += 1;
-            o.daniel.active = true;
-            o.daniel.at = beside.add(v3(1.0, 0.0, 1.0));
-            assert!(o.daniel.noise.is_none(), "{target:?}")
+            o.villain.active = true;
+            o.villain.at = beside.add(v3(1.0, 0.0, 1.0));
+            assert!(o.villain.noise.is_none(), "{target:?}")
         }
         assert!(worked > 20, "{target:?}: {worked}")
     }

@@ -210,7 +210,7 @@ def clips(name, d):
     stand = [d.head[d.i("foot_l")].copy(), d.head[d.i("foot_r")].copy()]
     chest = d.head[d.i("spine_03")]
     is_monster = name == "monstro"
-    is_heavy = name in ("daniel", "monstro")
+    is_heavy = name in ("vilao", "monstro")
 
     def trunk(lean, sway=0.0, twist=0.0, bow=0.0):
         for bone, part in (("spine_01", 0.4), ("spine_02", 0.35), ("spine_03", 0.25)):
@@ -221,7 +221,7 @@ def clips(name, d):
         d.spin("head", LEFT, bow * 0.5)
 
     def phone_or_mug(t, bounce=0.0):
-        """A mão direita: o celular do Daniel ou a caneca do Michel."""
+        """A mão direita: o celular do vilão ou a caneca do Michel."""
         shift = np.array([0.0, 0.0, 0.006 * np.sin(TAU * t) + bounce])
         if is_monster:
             goal = chest + shift + [-0.24, -0.40, 0.02]

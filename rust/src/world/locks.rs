@@ -1,9 +1,9 @@
 //! As trancas no andar: qual porta tem qual, as gavetas e os armários, o que se pega para os bolsos e
-//! o Daniel trancando atrás de si. O que abre o quê está em `rules/locks.rs`.
+//! o vilão trancando atrás de si. O que abre o quê está em `rules/locks.rs`.
 
 use crate::prelude::*;
 
-/// Do estágio 1 em diante o Daniel tranca as portas corta-fogo por onde passa.
+/// Do estágio 1 em diante o vilão tranca as portas corta-fogo por onde passa.
 pub const HE_LOCKS_DOORS: bool = true;
 /// Quanto se segura `E` para o crachá destrancar o que ele trancou.
 pub const UNLOCK_SECONDS: f32 = 2.5;
@@ -32,10 +32,10 @@ pub fn bolt_of(door: usize) -> Bolt {
     }
 }
 
-/// De `LEO_FINDS_IT_LOCKED`: a que o Daniel trancou.
+/// De `PLAYER_FINDS_IT_LOCKED`: a que o vilão trancou.
 const LOCKED_BY_HIM: usize = 7;
 
-/// De `LEO_FINDS_IT_LOCKED`: o que ele diz de cada porta que começa trancada.
+/// De `PLAYER_FINDS_IT_LOCKED`: o que ele diz de cada porta que começa trancada.
 pub fn locked_line(door: usize) -> Option<usize> {
     [D_STORAGE, D_PANTRY, D_ROOM_1, D_FIRE_SOUTH, D_FIRE_NORTH, D_RECEPTION, D_FIRE_WEST].iter().position(|d| *d == door)
 }
@@ -147,14 +147,14 @@ impl Office {
         if self.doors[i].his_lock {
             if !self.pockets.has(Find::Card) || !self.doors[i].tried {
                 self.refuse_door(i);
-                self.leo_finds_it_locked(LOCKED_BY_HIM)
+                self.player_finds_it_locked(LOCKED_BY_HIM)
             }
             return false;
         }
         if !self.pockets.opens(bolt_of(i)) {
             self.refuse_door(i);
             if let Some(line) = locked_line(i) {
-                self.leo_finds_it_locked(line)
+                self.player_finds_it_locked(line)
             }
             return false;
         }
@@ -165,9 +165,9 @@ impl Office {
     }
 
     /// O que ele diz da porta que não cedeu, uma vez por noite cada uma. Fugindo, ele não comenta.
-    fn leo_finds_it_locked(&mut self, line: usize) {
+    fn player_finds_it_locked(&mut self, line: usize) {
         if !self.is_hunted() {
-            self.chat(Speaker::Leo, LEO_FINDS_IT_LOCKED, line)
+            self.chat(Speaker::Player, PLAYER_FINDS_IT_LOCKED, line)
         }
     }
 
@@ -218,11 +218,11 @@ impl Office {
         for i in FIRE_DOORS..ROOM_DOORS.start {
             let d = &self.doors[i];
             let is_shut = !d.is_open && d.angle == 0.0;
-            if !d.his_passing || !is_shut || flat_distance(self.daniel.at, d.spot.at) < LEFT_BEHIND {
+            if !d.his_passing || !is_shut || flat_distance(self.villain.at, d.spot.at) < LEFT_BEHIND {
                 continue;
             }
             self.doors[i].his_passing = false;
-            if self.daniel.brain.mood != Mood::Chase && self.showdown.stage == Stage::Peace {
+            if self.villain.brain.mood != Mood::Chase && self.showdown.stage == Stage::Peace {
                 self.doors[i].his_lock = true;
                 self.sound(S_DOOR_LOCKED, self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0)), 6.0)
             }
@@ -240,8 +240,8 @@ impl Office {
         self.his_grid = grid;
         let mut off = off_limits();
         off.extend(self.doors[D_ROOM_1].locked.then(|| ZONES[Z_ROOM_1].area));
-        self.daniel.brain.planner.off_limits = off;
-        self.daniel.path_target = None
+        self.villain.brain.planner.off_limits = off;
+        self.villain.path_target = None
     }
 
     /// O cartão do armário só aparece com ele aberto.
@@ -331,7 +331,7 @@ impl Office {
             self.notice(PLAN_FOUND);
             // Quem a pega antes de tudo ouve por onde começar.
             if self.sabotage.next() == Some(Job::Mail) {
-                self.chat(Speaker::Leo, LEO_READS_THE_PLAN, 0)
+                self.chat(Speaker::Player, PLAYER_READS_THE_PLAN, 0)
             }
             return;
         }

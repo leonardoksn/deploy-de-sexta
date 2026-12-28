@@ -501,7 +501,7 @@ impl Office {
 }
 
 impl Office {
-    /// From 0 to 1, how much the edges of the picture redden: Daniel near, or the fire.
+    /// From 0 to 1, how much the edges of the picture redden: the villain near, or the fire.
     pub fn danger(&self) -> f32 {
         (self.tension * 0.8).max(self.fire.as_ref().map_or(0.0, Fire::glare))
     }

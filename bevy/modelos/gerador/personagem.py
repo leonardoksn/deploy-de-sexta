@@ -1,6 +1,6 @@
 # O jogador e o vilão: a malha de poucos polígonos do Tripo presa ao esqueleto do jogo, com a textura sem
-# suavização, os passos com a coluna mais dura e, no Leo, os movimentos de agachar por cinemática inversa.
-#   blender -b --factory-startup --python-exit-code 1 -P leo.py -- [jogador|vilao]
+# suavização, os passos com a coluna mais dura e, no jogador, os movimentos de agachar por cinemática inversa.
+#   blender -b --factory-startup --python-exit-code 1 -P personagem.py -- [jogador|vilao]
 # Lê ../origem/<papel>-movimentos.glb (esqueleto e clips) e a malha (../origem/jogador-tripo.glb ou
 # ../origem/vilao-tripo.glb, que o reduzir.py tira do modelo grande), e grava ../<papel>.glb.
 import math

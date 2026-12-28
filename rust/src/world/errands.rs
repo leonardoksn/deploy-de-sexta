@@ -60,7 +60,7 @@ impl Errand {
     pub fn stand(&self, o: &Office) -> Vec3 {
         let at = match *self {
             Errand::Gun => GUN_CASE.point(v3(0.1, 0.0, 1.1)),
-            Errand::Badge => return beside(o, o.badge_on_body().unwrap_or(o.daniel.pose.at)),
+            Errand::Badge => return beside(o, o.badge_on_body().unwrap_or(o.villain.pose.at)),
             Errand::Take(find) => return beside(o, o.find_at(find).unwrap_or(o.player.at)),
             Errand::Crowbar => return beside(o, loose_crowbar(o)),
             Errand::Open(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.9)),
@@ -93,7 +93,7 @@ impl Errand {
             Errand::Take(find) => o.find_at(find).unwrap_or(o.player.at),
             Errand::Crowbar => loose_crowbar(o),
             Errand::Gun => GUN_CASE.point(v3(0.0, 1.35, 0.12)),
-            Errand::Badge => o.badge_on_body().unwrap_or(o.daniel.pose.at),
+            Errand::Badge => o.badge_on_body().unwrap_or(o.villain.pose.at),
             Errand::Task(Job::Mail) => MAIL_DESK.point(v3(0.0, 1.0, 0.0)),
             Errand::Task(job) => job.stand().point(v3(0.0, if job == Job::Screen { 1.45 } else { 1.4 }, 0.1)),
             Errand::Leave => EXIT.point(v3(0.0, 1.5, -4.0)),

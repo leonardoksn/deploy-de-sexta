@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 /// Clouds of the fog, after all the others.
 pub const T_CLOUDS: u32 = T_FONT + 1;
-/// Hands, ears and necks of who is alive; the skin of the game is the one of Daniel.
+/// Hands, ears and necks of who is alive; the skin of the game is the one of the villain.
 pub const T_ALIVE: u32 = T_FONT + 2;
 const S: f32 = 128.0;
 
@@ -59,8 +59,8 @@ pub fn fine_sheet(font: &Font, loading: &mut Loading, share: f32) -> Option<u32>
 
 fn repaint(tile: u32, a: &mut Art) {
     match tile {
-        T_FACE => daniel_face(a),
-        T_SKIN => daniel_skin(a),
+        T_FACE => villain_face(a),
+        T_SKIN => villain_skin(a),
         T_ALIVE => {
             let tone = v3(0.78, 0.605, 0.495);
             a.each(|x, y, _| tone.scale(0.9 + cloud(x, y, 4, 511) * 0.17));
@@ -237,7 +237,7 @@ fn pores(a: &mut Art, amount: f32, seed: u32) {
     })
 }
 
-fn daniel_skin(a: &mut Art) {
+fn villain_skin(a: &mut Art) {
     a.each(|x, y, _| skin_at(x, y));
     a.stains(v3(0.42, 0.22, 0.18), 5, 0.36, 0.5, 146);
     a.stains(v3(0.3, 0.27, 0.23), 7, 0.3, 0.45, 148);
@@ -250,7 +250,7 @@ fn daniel_skin(a: &mut Art) {
 }
 
 /// What the sculpture of the head cannot say: colour, veins, wounds and what ran from the mouth.
-fn daniel_face(a: &mut Art) {
+fn villain_face(a: &mut Art) {
     a.each(|x, y, _| skin_at(x, y));
     a.stains(v3(0.42, 0.22, 0.18), 5, 0.34, 0.5, 146);
     a.stains(v3(0.34, 0.32, 0.27), 4, 0.36, 0.4, 143);

@@ -49,7 +49,7 @@ const PULL: f32 = 3.0;
 /// A pressa de virar logo depois de recentrar, e por quanto tempo.
 const SNAP: f32 = 14.0;
 const SNAP_SECONDS: f32 = 0.5;
-/// Longe disto, à vista ou não, Daniel não se distingue na névoa.
+/// Longe disto, à vista ou não, o vilão não se distingue na névoa.
 const SIGHT: f32 = 30.0;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Mode {
@@ -257,7 +257,7 @@ pub fn follow(
         chase.cut.rest();
         chase.staged = 1.0;
         chase.eye = vec(still.eye);
-        // Seguindo o Leo, sem perder o que o plano guarda.
+        // Seguindo o jogador, sem perder o que o plano guarda.
         let look = still.look.map_or_else(
             || {
                 let way = jogo::forward_of(still.yaw_to(o.player.at));
@@ -313,9 +313,9 @@ fn clear(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
     if free < 1.0 { (free - GAP / way.length().max(GAP)).max(0.0) } else { 1.0 }
 }
 
-/// O que a escolha do plano precisa saber de Daniel.
+/// O que a escolha do plano precisa saber do vilão.
 fn threat(o: &jogo::Office) -> Threat {
-    let d = &o.daniel;
+    let d = &o.villain;
     // Caído, não ameaça mais ninguém.
     if !d.active || o.showdown.has_fallen() {
         return Threat::default();

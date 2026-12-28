@@ -4,7 +4,7 @@
 use crate::prelude::*;
 
 /// From this long, a piece of a tube has that many cuts. No piece crosses these lengths from one pose of
-/// Daniel to another: all his bodies have the same vertices, and one can become the other.
+/// The villain to another: all his bodies have the same vertices, and one can become the other.
 const STEPS_OF_CUTS: [(f32, usize); 3] = [(0.255, 10), (0.0245, 5), (0.0065, 2)];
 
 /// How the cloth folds: how deep, and how many waves per metre along each axis of the body.

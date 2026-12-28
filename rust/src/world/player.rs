@@ -110,7 +110,7 @@ pub struct Player {
     pub handset: Handset,
     /// A planta de papel, aberta ou dobrada.
     pub paper: PaperMap,
-    /// 0..1: the flashlight fails when Daniel is near.
+    /// 0..1: the flashlight fails when the villain is near.
     pub interference: f32,
     pub flicker: f32,
     pub flicker_left: f32,
@@ -173,14 +173,14 @@ impl Office {
         self.player.at.add(v3(0.0, height, 0.0))
     }
 
-    /// How far Daniel would see the player from right now, in metres.
+    /// How far the villain would see the player from right now, in metres.
     #[cfg(test)]
     pub fn seen_from(&self) -> f32 {
         if let Some(i) = self.player.spot {
             return if self.hideouts[i].place.open { self.tuning.open_desk_sight } else { 0.0 };
         }
         let how = Exposure {
-            chasing: self.daniel.active && self.daniel.brain.mood == Mood::Chase,
+            chasing: self.villain.active && self.villain.brain.mood == Mood::Chase,
             flashlight_on: self.player.battery.is_on,
             phone_only: self.player.battery.is_empty(),
             running: self.player.running,
@@ -188,23 +188,23 @@ impl Office {
             lit: self.player.lit,
             dark: self.player.dark,
         };
-        sight_range(self.daniel.tuning, how)
+        sight_range(self.villain.tuning, how)
     }
 
-    /// Daniel hears it if it reaches him.
+    /// The villain hears it if it reaches him.
     pub fn make_noise(&mut self, at: Vec3, radius: f32) {
         if self.would_hear(at, radius) {
-            self.daniel.noise = Some(at);
+            self.villain.noise = Some(at);
         }
     }
 
     pub fn would_hear(&self, at: Vec3, radius: f32) -> bool {
         // What sounds inside a safe room stays there.
-        if !self.daniel.active || radius <= 0.0 || haven_at(at).is_some() {
+        if !self.villain.active || radius <= 0.0 || haven_at(at).is_some() {
             return false;
         }
-        let muffled = !line_clear(&self.solids, self.daniel.eye(), at.add(Vec3::Y), BLOCKS_BODY);
-        can_hear(self.daniel.tuning, self.daniel.at, at, radius, muffled)
+        let muffled = !line_clear(&self.solids, self.villain.eye(), at.add(Vec3::Y), BLOCKS_BODY);
+        can_hear(self.villain.tuning, self.villain.at, at, radius, muffled)
     }
 
     pub fn tick_player(&mut self, delta: f32, c: Controls) {
@@ -272,7 +272,7 @@ impl Office {
     }
 
     /// Nothing on the screen counts the coffee: near its end the breath gets short, and when it is over
-    /// he lets it all out. The heart is left out of it, which tells of Daniel.
+    /// he lets it all out. The heart is left out of it, which tells of the villain.
     fn tick_coffee(&mut self, delta: f32) {
         let before = self.player.coffee_left;
         self.player.coffee_left = (before - delta).max(0.0);

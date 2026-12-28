@@ -4,7 +4,7 @@ use crate::prelude::*;
 
 pub fn quiet_office(seed: usize) -> Office {
     let mut o = new_office(seed);
-    o.without_daniel();
+    o.without_villain();
     o
 }
 
@@ -90,29 +90,29 @@ fn capture_a_real_one_stops_everything() {
     o.summon(v3(7.4, 0.0, -27.8), PI);
     assert!(wait_for(&mut o, 20.0, |x| !x.running));
     assert!(caught_by(&o).is_some());
-    let (clock, at) = (o.elapsed, o.daniel.at);
+    let (clock, at) = (o.elapsed, o.villain.at);
     stay(&mut o, 1.0);
-    assert!(o.elapsed == clock && o.daniel.at == at && !has_won(&o));
+    assert!(o.elapsed == clock && o.villain.at == at && !has_won(&o));
 }
 
 #[test]
-fn region_daniel_cannot_tell_where_in_it_the_player_is_on_arrival_or_while_he_patrols() {
+fn region_villain_cannot_tell_where_in_it_the_player_is_on_arrival_or_while_he_patrols() {
     let mut o = new_office(6);
-    o.daniel.tuning.vision_range = 0.0;
-    o.daniel.tuning.proximity_range = 0.0;
+    o.villain.tuning.vision_range = 0.0;
+    o.villain.tuning.proximity_range = 0.0;
     let mut centers: Vec<Vec3> = Vec::new();
     for at in [v3(1.0, 0.0, -30.9), v3(7.4, 0.0, -25.5), v3(7.4, 0.0, -34.5)] {
         put(&mut o, at);
         o.summon(v3(-9.0, 0.0, -10.0), 0.0);
-        centers.push(o.daniel.region_center);
+        centers.push(o.villain.region_center);
         stay(&mut o, 0.05);
-        centers.push(o.daniel.region_center)
+        centers.push(o.villain.region_center)
     }
     for c in &centers {
         assert!(*c == centers[0]);
     }
     put(&mut o, v3(7.4, 0.0, -8.0));
-    assert!(o.daniel.region_center != centers[0]);
+    assert!(o.villain.region_center != centers[0]);
 }
 
 #[test]
@@ -120,11 +120,11 @@ fn omens_lamps_and_balloons_answer_to_his_steps_and_the_balloons_settle() {
     let mut o = new_office(6);
     o.enter_hiding(4);
     assert!(o.lamps[0].interference == 0.0 && o.balloons[1].disturbance == 0.0);
-    o.daniel.at = o.lamps[0].spot.at.add(v3(1.0, -HEIGHT, 0.0));
-    o.on_daniel_step();
+    o.villain.at = o.lamps[0].spot.at.add(v3(1.0, -HEIGHT, 0.0));
+    o.on_villain_step();
     assert!(o.lamps[0].interference > 0.8);
-    o.daniel.at = o.balloons[1].at.add(v3(2.0, -HEIGHT, 0.0));
-    o.on_daniel_step();
+    o.villain.at = o.balloons[1].at.add(v3(2.0, -HEIGHT, 0.0));
+    o.on_villain_step();
     assert!(o.balloons[1].disturbance > 0.5);
     let mut swing: f32 = 0.0;
     for _ in 0..90 {
@@ -143,21 +143,21 @@ fn rhythm_after_a_hunt_he_keeps_away_and_then_he_comes_back() {
         o.enter_hiding(1);
         o.summon(v3(1.0, 0.0, -30.9), 0.0);
         stay(&mut o, 0.03);
-        o.daniel.brain.start_chase(Reason::Sight);
-        o.daniel.brain.target = v3(7.4, 0.0, -40.0);
-        o.daniel.brain.unseen_time = 2.0;
-        assert!(wait_for(&mut o, 60.0, |x| !x.daniel.brain.is_hunting()));
+        o.villain.brain.start_chase(Reason::Sight);
+        o.villain.brain.target = v3(7.4, 0.0, -40.0);
+        o.villain.brain.unseen_time = 2.0;
+        assert!(wait_for(&mut o, 60.0, |x| !x.villain.brain.is_hunting()));
         stay(&mut o, 19.0);
-        assert!(o.director.phase == Phase::Relief && o.daniel.at.distance(o.player.at) > 11.0);
-        assert!(wait_for(&mut o, 50.0, |x| x.daniel.at.distance(x.player.at) < 14.0));
+        assert!(o.director.phase == Phase::Relief && o.villain.at.distance(o.player.at) > 11.0);
+        assert!(wait_for(&mut o, 50.0, |x| x.villain.at.distance(x.player.at) < 14.0));
     }
 }
 
 /// The systems back, with the first one on his way out.
-pub fn joined_office(seed: usize, with_daniel: bool) -> Office {
+pub fn joined_office(seed: usize, with_villain: bool) -> Office {
     let mut o = new_office(seed);
-    if !with_daniel {
-        o.without_daniel()
+    if !with_villain {
+        o.without_villain()
     }
     put(&mut o, v3(1.0, 0.0, -30.9));
     stay(&mut o, 0.1);
@@ -206,8 +206,8 @@ fn mission_three_sabotages_the_shooting_and_the_way_out() {
     }
     assert!(do_it(&mut o, Errand::Gun, 120.0));
     // Out of the elevator, where it ends.
-    o.daniel.at = v3(7.4, 0.0, -36.0);
-    o.daniel.pose.at = o.daniel.at;
+    o.villain.at = v3(7.4, 0.0, -36.0);
+    o.villain.pose.at = o.villain.at;
     fell_him(&mut o);
     for e in [Errand::Badge, Errand::Reader, Errand::Leave] {
         assert!(do_it(&mut o, e, 120.0), "{e:?}");

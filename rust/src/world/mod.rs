@@ -23,7 +23,7 @@ mod collision_tests;
 mod cupboards;
 #[cfg(test)]
 mod cupboards_tests;
-mod daniel;
+mod villain;
 mod encaixe;
 #[cfg(test)]
 mod encaixe_tests;
@@ -152,7 +152,7 @@ pub use bot::*;
 pub use breakers::*;
 pub use brewer::*;
 pub use collision::*;
-pub use daniel::*;
+pub use villain::*;
 pub use encaixe::*;
 pub use errands::*;
 pub use exam::*;

@@ -186,10 +186,10 @@ impl Office {
     /// How loud the phone hisses, from 0 to 1: in the pocket or in the hand, through any wall. Silent in a safe room.
     pub fn static_level(&self) -> f32 {
         // Na sala segura não chia: ali ele não entra.
-        if !self.daniel.active || self.showdown.has_fallen() || self.is_safe() {
+        if !self.villain.active || self.showdown.has_fallen() || self.is_safe() {
             return 0.0;
         }
-        static_level(StageTuning::default(), self.daniel.at.distance(self.player.at))
+        static_level(StageTuning::default(), self.villain.at.distance(self.player.at))
     }
 
     /// Whatever needs the hand puts the phone away. Returns what is left to do in this step.

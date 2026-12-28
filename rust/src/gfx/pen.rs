@@ -14,7 +14,7 @@ pub const fn tint(code: u32, cover: f32) -> Tint {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Face {
-    /// A letra do Leo.
+    /// A letra do jogador.
     Hand,
     /// A máquina de escrever do impresso.
     Type,

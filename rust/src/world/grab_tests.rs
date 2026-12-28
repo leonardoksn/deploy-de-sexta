@@ -33,9 +33,9 @@ fn grab_the_first_one_takes_half_of_the_life_and_the_night_goes_on() {
 fn grab_he_stands_there_and_cannot_grab_again_for_a_while() {
     let mut o = grabbed(5);
     let t = o.life.tuning;
-    let he_was = o.daniel.at;
+    let he_was = o.villain.at;
     stay(&mut o, t.grab_seconds + t.stagger_seconds - 0.2);
-    assert!(flat_distance(o.daniel.at, he_was) < 0.05);
+    assert!(flat_distance(o.villain.at, he_was) < 0.05);
     // Still within reach of him, and nothing happens before the time is up.
     stay(&mut o, t.no_grab_seconds - t.grab_seconds - t.stagger_seconds);
     assert!(o.running && grabs(&o) == 1 && caught_by(&o).is_none())
@@ -87,7 +87,7 @@ fn grab_pulled_out_of_a_hiding_place_the_player_ends_up_outside() {
     o.player.at = v3(-28.7, 0.0, -58.0);
     o.summon(v3(-23.5, 0.0, -58.0), PI * 0.5);
     for _ in 0..300 {
-        if o.daniel.brain.mood == Mood::Chase {
+        if o.villain.brain.mood == Mood::Chase {
             break;
         }
         o.tick(STEP, Controls::default())
@@ -118,10 +118,10 @@ fn grab_drinking_a_coffee_gives_half_of_the_life_back() {
 #[test]
 fn grab_getting_loose_throws_the_player_back_and_says_what_it_cost() {
     let mut o = grabbed(5);
-    let gap = flat_distance(o.player.at, o.daniel.at);
+    let gap = flat_distance(o.player.at, o.villain.at);
     let seconds = o.life.tuning.grab_seconds + 0.1;
     stay(&mut o, seconds);
-    assert!(flat_distance(o.player.at, o.daniel.at) > gap + 0.4);
+    assert!(flat_distance(o.player.at, o.villain.at) > gap + 0.4);
     assert!(o.cues.iter().any(|c| matches!(c, Cue::Notice(text) if text.contains("café"))))
 }
 
@@ -139,7 +139,7 @@ fn grab_the_cry_comes_at_once_and_the_heavy_breaths_take_turns_after_it() {
     stay(&mut o, 1.0);
     assert_eq!(voice(&o), [S_HURT_GASP]);
     // Without him around, or the second grab would end the night.
-    o.daniel.active = false;
+    o.villain.active = false;
     stay(&mut o, 7.5);
     let [a, b, c] = HURT_BREATHS;
     assert_eq!(voice(&o), [S_HURT_GASP, a, b, c, a]);

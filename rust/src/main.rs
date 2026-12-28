@@ -28,6 +28,8 @@ mod math;
 mod names;
 #[cfg(test)]
 mod names_tests;
+#[cfg(test)]
+mod roles_tests;
 #[cfg(all(target_os = "linux", target_env = "gnu", target_arch = "x86_64"))]
 mod oldlibc;
 mod rules;

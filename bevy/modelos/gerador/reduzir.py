@@ -26,7 +26,7 @@ high.parent = None
 high.matrix_world = Matrix.Identity(4)
 mesh = high.data
 mesh.transform(world)
-# o arquivo do Tripo olha para +X e é assim que o leo.py o espera
+# o arquivo do Tripo olha para +X e é assim que o personagem.py o espera
 zs = [v.co.z for v in mesh.vertices]
 floor, tall = min(zs), max(zs) - min(zs)
 mesh.calc_loop_triangles()

@@ -1,6 +1,6 @@
 use crate::prelude::*;
 
-/// In front of the locker or of the desk `i`, with Daniel far away and still.
+/// In front of the locker or of the desk `i`, with the villain far away and still.
 fn before(i: usize) -> Office {
     let mut o = new_office(1);
 
@@ -20,7 +20,7 @@ fn hiding_moves_the_camera_smoothly_in_and_out() {
     let desk = before(0).closed_hideouts + 4;
     for i in [0, 4, 21, desk] {
         let mut o = before(i);
-        o.without_daniel();
+        o.without_villain();
         o.player.yaw = 1.0;
         let place = o.hideouts[i].place;
         o.start_hiding(i);
@@ -57,7 +57,7 @@ fn hiding_the_body_never_jumps_and_comes_out_looking_the_same_way() {
     let desk = before(0).closed_hideouts + 4;
     for i in [0, 4, 21, desk] {
         let mut o = before(i);
-        o.without_daniel();
+        o.without_villain();
         o.assisted = true;
         o.player.yaw = 1.0;
         o.start_hiding(i);
@@ -82,7 +82,7 @@ fn hiding_the_body_never_jumps_and_comes_out_looking_the_same_way() {
 fn hiding_the_locker_opens_for_whoever_gets_in_and_shuts_behind_them() {
     let i = (0..).find(|i| !before(0).hideouts[*i].place.low).unwrap();
     let mut o = before(i);
-    o.without_daniel();
+    o.without_villain();
     o.start_hiding(i);
     go_on(&mut o, 0.5);
     assert!(o.hideouts[i].front < -90.0);
@@ -98,12 +98,12 @@ fn hiding_in_his_sight_tells_him_where_and_out_of_it_does_not() {
         let place = o.hideouts[0].place;
         let out = placed_yaw(place.at, place.yaw).transform_vector3(Vec3::Z);
         o.start_hiding(0);
-        assert!(!o.daniel.brain.hiding_place_known);
+        assert!(!o.villain.brain.hiding_place_known);
         go_on(&mut o, 0.4);
         if sees {
             let at = o.grid.nearest_point(place.entrance.add(out.scale(2.2)));
             o.summon(at, 0.0);
-            o.daniel.yaw = yaw_of(place.entrance.sub(at));
+            o.villain.yaw = yaw_of(place.entrance.sub(at));
         }
         for _ in 0..60 {
             if o.running && o.player.passage.is_some() {
@@ -111,15 +111,15 @@ fn hiding_in_his_sight_tells_him_where_and_out_of_it_does_not() {
             }
         }
         assert!(o.player.spot == Some(0));
-        assert!(o.daniel.brain.hiding_place_known == sees);
-        assert!((o.daniel.brain.mood == Mood::Chase) == sees);
+        assert!(o.villain.brain.hiding_place_known == sees);
+        assert!((o.villain.brain.mood == Mood::Chase) == sees);
     }
 }
 
 #[test]
 fn hiding_puts_the_phone_away_and_the_flashlight_stays_off() {
     let mut o = before(0);
-    o.without_daniel();
+    o.without_villain();
     o.player.battery.toggle();
     o.take_phone_out();
     go_on(&mut o, 0.0);
@@ -148,13 +148,13 @@ fn hiding_behind_low_furniture_only_what_shows_over_it_is_seen() {
     // The top of the furniture, and whether he sees the head: crouched still, crouched walking and standing.
     for (top, seen) in [(DESK_HEIGHT, [false, true, true]), (1.14, [false, false, true]), (2.1, [false; 3])] {
         o.solids = vec![Solid::centered(v3(0.0, top * 0.5, 0.0), v3(3.0, top, 0.7), ON_WORLD)];
-        o.daniel.at = v3(0.0, 0.0, -2.5);
+        o.villain.at = v3(0.0, 0.0, -2.5);
         o.player.at = v3(0.0, 0.0, 0.65);
         for ((height, speed), seen) in [(crouch, 0.0), (crouch, 1.0), (stand, 0.0)].into_iter().zip(seen) {
             (o.player.height, o.player.velocity) = (height, v3(speed, 0.0, 0.0));
-            o.daniel.sight.left = 0.0;
+            o.villain.sight.left = 0.0;
             assert!(o.check_sight(STEP));
-            assert_eq!(o.daniel.sight.head, seen, "{top} {height} {speed}");
+            assert_eq!(o.villain.sight.head, seen, "{top} {height} {speed}");
         }
     }
 }

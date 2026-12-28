@@ -233,7 +233,7 @@ const HIDE: &str = "esconder";
 /// Já lá embaixo, parado: respira, em volta.
 const HIDDEN: &str = "escondido";
 
-/// No agarrão os dois partem do mesmo ponto, e a animação em par os põe um diante do outro. O Daniel segue nela
+/// No agarrão os dois partem do mesmo ponto, e a animação em par os põe um diante do outro. O vilão segue nela
 /// enquanto está parado; quem joga, só até se soltar.
 fn hold(o: &jogo::Office, cue: &mut Cue) {
     let t = o.life.tuning;
@@ -707,7 +707,7 @@ mod tests {
         assert_eq!(clock_of("agarrando", 1.55, 1.0), 0.5)
     }
 
-    /// O programa só com os corpos: um Leo com todas as animações, sem a malha.
+    /// O programa só com os corpos: um o jogador com todas as animações, sem a malha.
     struct Stage {
         app: App,
         graph: Handle<AnimationGraph>,

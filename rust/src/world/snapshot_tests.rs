@@ -28,7 +28,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         chest,
         breakers,
         player,
-        daniel,
+        villain,
         mission,
         visited,
         searched,
@@ -100,7 +100,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         // Never saved: a gesture of some tenths of a second.
         reaching: _,
         crouch_toggle: _,
-        with_daniel: _,
+        with_villain: _,
         rng: _,
         grips: _,
         // Never saved: its patience starts again, resting.
@@ -216,9 +216,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     } = player;
     let Battery { charge, is_on, tuning: _ } = battery;
     saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, coffee_left, charge, is_on);
-    let Daniel { active, .. } = daniel;
+    let Villain { active, .. } = villain;
     saved!(all, active);
-    let Mission { case_open, daniel_fell: _, has_badge: _, won: _ } = mission;
+    let Mission { case_open, villain_fell: _, has_badge: _, won: _ } = mission;
     saved!(all, case_open);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
@@ -301,7 +301,7 @@ fn snapshot_loading_gives_back_the_same_night() {
 #[test]
 fn snapshot_every_saved_field_is_changed_by_the_busy_night() {
     let mut fresh = new_office(30);
-    fresh.without_daniel();
+    fresh.without_villain();
     for ((name, new), (_, busy)) in fingerprint(&fresh).iter().zip(&fingerprint(&busy_night())) {
         assert_ne!(new, busy, "{name} is saved but no test changes it");
     }
@@ -312,27 +312,27 @@ fn snapshot_a_noise_waits_for_whoever_has_not_arrived() {
     let mut o = new_office(2);
     o.pending_noise = Some(v3(1.0, 0.0, -2.0));
     let loaded = through_the_file(&o);
-    assert!(!loaded.arrived && loaded.pending_noise.is_some_and(|p| p.z == -2.0) && !loaded.daniel.active);
+    assert!(!loaded.arrived && loaded.pending_noise.is_some_and(|p| p.z == -2.0) && !loaded.villain.active);
 }
 
 #[test]
-fn snapshot_daniel_comes_back_patrolling_far_and_unable_to_grab_at_once() {
+fn snapshot_villain_comes_back_patrolling_far_and_unable_to_grab_at_once() {
     let mut o = new_office(6);
     o.player.at = v3(11.5, 0.0, -28.3);
     o.summon(door_front(0), 0.0);
     let loaded = through_the_file(&o);
-    assert!(loaded.daniel.active && loaded.daniel.brain.mood == Mood::Patrol);
-    assert!(flat_distance(loaded.daniel.at, loaded.player.at) >= 15.0 && !is_off_limits(loaded.daniel.at));
+    assert!(loaded.villain.active && loaded.villain.brain.mood == Mood::Patrol);
+    assert!(flat_distance(loaded.villain.at, loaded.player.at) >= 15.0 && !is_off_limits(loaded.villain.at));
     assert!(loaded.director.phase == Phase::Relief && loaded.grace >= 5.0 && loaded.running);
     // Far enough, he stays where he was.
     o.summon(v3(7.5, 0.0, -65.0), 0.0);
-    assert!(through_the_file(&o).daniel.at.distance(v3(7.5, 0.0, -65.0)) < 0.01);
+    assert!(through_the_file(&o).villain.at.distance(v3(7.5, 0.0, -65.0)) < 0.01);
 }
 
 #[test]
 fn snapshot_a_stapler_in_the_air_is_not_lost() {
     let mut o = new_office(2);
-    o.without_daniel();
+    o.without_villain();
     o.flight = Some(Flight { thing: Thing::Stapler, at: v3(1.0, 1.4, -20.0), velocity: Vec3::X, from: START_AT, has_landed: false });
     let count = o.loose.len();
     let loaded = through_the_file(&o);

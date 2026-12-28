@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 const PAUSE: f32 = 0.25;
 /// A line that waited longer than this is about something that is over.
 const STALE: f32 = 7.0;
-/// Between two of Daniel's lines with words.
+/// Between two of the villain's lines with words.
 const HIS_REST: f32 = 35.0;
 
 struct Waiting {
@@ -67,7 +67,7 @@ pub struct Speech {
     pub read_at: Vec<f32>,
     /// Quantas delas já foram vistas na página de mensagens.
     seen: usize,
-    /// Until Daniel's words can come again.
+    /// Until the villain's words can come again.
     rest: f32,
     sent: usize,
     hidden_for: f32,
@@ -141,7 +141,7 @@ impl Speech {
         self.said.push((pool, i))
     }
 
-    /// Whether it is time for more of Daniel's words, and not only for his voice.
+    /// Whether it is time for more of the villain's words, and not only for his voice.
     pub fn may_have_words(&mut self) -> bool {
         let may = self.rest <= 0.0;
         if may {
@@ -192,7 +192,7 @@ impl Office {
     }
 
     pub fn is_hunted(&self) -> bool {
-        self.daniel.active && self.daniel.brain.mood == Mood::Chase
+        self.villain.active && self.villain.brain.mood == Mood::Chase
     }
 
     // --- Every step
@@ -307,14 +307,14 @@ impl Office {
     // --- Loose lines
     fn tick_remarks(&mut self, delta: f32) {
         self.speech.hidden_for = if self.player.spot.is_some() { self.speech.hidden_for + delta } else { 0.0 };
-        self.remark_on_daniel();
+        self.remark_on_villain();
         if self.speech.is_quiet() {
             self.remark_on_the_place()
         }
     }
 
-    fn remark_on_daniel(&mut self) {
-        if !self.daniel.active || self.showdown.stage != Stage::Peace {
+    fn remark_on_villain(&mut self) {
+        if !self.villain.active || self.showdown.stage != Stage::Peace {
             return;
         }
         let chased = self.is_hunted();
@@ -325,33 +325,33 @@ impl Office {
         if !self.speech.is_quiet() {
             return;
         }
-        let leo = Speaker::Leo;
-        let gap = self.daniel.at.distance(self.player.at);
+        let player = Speaker::Player;
+        let gap = self.villain.at.distance(self.player.at);
         if chased {
-            self.chat(leo, LEO_AFRAID, 2);
+            self.chat(player, PLAYER_AFRAID, 2);
             return;
         }
         if self.speech.hidden_for > 1.5 && gap < 12.0 {
-            self.chat_any(leo, LEO_HIDDEN);
+            self.chat_any(player, PLAYER_HIDDEN);
             return;
         }
-        let calm = self.daniel.brain.mood == Mood::Patrol;
+        let calm = self.villain.brain.mood == Mood::Patrol;
         if calm && std::mem::take(&mut self.speech.escaped) {
-            self.chat_any(leo, LEO_ESCAPED);
+            self.chat_any(player, PLAYER_ESCAPED);
             return;
         }
-        let to = self.daniel.eye().sub(self.eye());
-        let in_view = gap < 10.0 && !self.daniel.is_occluded && self.player.gaze().dot(to.normalize_or_zero()) > 0.6;
+        let to = self.villain.eye().sub(self.eye());
+        let in_view = gap < 10.0 && !self.villain.is_occluded && self.player.gaze().dot(to.normalize_or_zero()) > 0.6;
         if in_view && self.player.spot.is_none() {
-            self.chat(leo, LEO_AFRAID, 0)
+            self.chat(player, PLAYER_AFRAID, 0)
         }
     }
 
     fn remark_on_the_place(&mut self) {
-        let leo = Speaker::Leo;
+        let player = Speaker::Player;
         if self.fire.is_some() {
             if flat_distance(self.player.at, EXIT_AT) < 7.0 {
-                self.chat(leo, LEO_FIGHT, 5)
+                self.chat(player, PLAYER_FIGHT, 5)
             }
             return;
         }
@@ -360,13 +360,13 @@ impl Office {
         }
         let b = self.player.battery;
         if b.is_on && b.is_empty() {
-            self.chat(leo, LEO_IN_THE_DARK, 2)
+            self.chat(player, PLAYER_IN_THE_DARK, 2)
         } else if b.is_low() && !b.is_empty() {
-            self.chat(leo, LEO_IN_THE_DARK, 1)
+            self.chat(player, PLAYER_IN_THE_DARK, 1)
         }
         match zone_of(self.player.at) {
-            Some(Z_CANTEEN | Z_KITCHEN) => self.chat(leo, LEO_EXPLORES, 1),
-            Some(zone) if GLASS_ROOMS.contains(&zone) => self.chat(leo, LEO_EXPLORES, 3),
+            Some(Z_CANTEEN | Z_KITCHEN) => self.chat(player, PLAYER_EXPLORES, 1),
+            Some(zone) if GLASS_ROOMS.contains(&zone) => self.chat(player, PLAYER_EXPLORES, 3),
             _ => {}
         }
     }

@@ -100,7 +100,7 @@ impl Office {
     pub fn act_of(&self, target: Target) -> Option<Act> {
         match target {
             Target::Brewer(i) => self.brewers.is_ready(i).then_some(Act::Brew),
-            // A que o Daniel trancou só se sabe trancada depois de tentada.
+            // A que o vilão trancou só se sabe trancada depois de tentada.
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
             }

@@ -1,4 +1,4 @@
-//! The whole rescue played by robots, with Daniel on the floor. Same checks and same limits as
+//! The whole rescue played by robots, with the villain on the floor. Same checks and same limits as
 //! `tests/verify_robot_*.gd`; one test for each group of seeds, so that they run side by side.
 
 use crate::prelude::*;
@@ -25,15 +25,15 @@ pub fn play_seeds(first: usize, last: usize, careless: bool, seconds: f32) -> Ta
 }
 
 /// Uma noite por semente, com um robô feito como `how`.
-fn play_as(first: usize, last: usize, how: Robot, with_daniel: bool, seconds: f32) -> Tally {
+fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f32) -> Tally {
     let (careless, lost) = (how.careless, how.lost);
     let mut t = Tally::default();
     let plan = empty_plan();
     for seed in first..=last {
         let mut o = Office::new(plan, seed);
         o.he_locks = std::env::var("SEM_TRANCA").is_err();
-        if !with_daniel {
-            o.without_daniel()
+        if !with_villain {
+            o.without_villain()
         }
         o.assisted = how.third;
         o.begin();
@@ -54,12 +54,12 @@ fn play_as(first: usize, last: usize, how: Robot, with_daniel: bool, seconds: f3
         if has_won(&o) {
             t.nights.push(o.elapsed)
         }
-        assert!(o.arrived || careless || !with_daniel);
+        assert!(o.arrived || careless || !with_villain);
         assert_eq!(r.mistakes, 0, "quem leu não erra o painel: noite {seed}");
     }
     let who = if careless { "descuidado" } else { "cauteloso" };
     let knows = if lost { "perdido" } else { "sabe" };
-    eprintln!("{who} {knows}{} venceu {}, pego {}:{}", if with_daniel { "" } else { " sem ele" }, t.wins, t.caught, t.times);
+    eprintln!("{who} {knows}{} venceu {}, pego {}:{}", if with_villain { "" } else { " sem ele" }, t.wins, t.caught, t.times);
     t
 }
 
@@ -101,11 +101,11 @@ fn robot_in_third_person_leaves_in_as_many_nights() {
 }
 
 /// Quantas das 48 noites um robô vence.
-fn wins_of_48(lost: bool, with_daniel: bool) -> usize {
+fn wins_of_48(lost: bool, with_villain: bool) -> usize {
     let how = move || Robot { lost, ..Default::default() };
     std::thread::scope(|all| {
         let parts: Vec<_> =
-            (0..6).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, how(), with_daniel, 1800.0))).collect();
+            (0..6).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, how(), with_villain, 1800.0))).collect();
         parts.into_iter().map(|part| part.join().unwrap().wins).sum()
     })
 }
@@ -144,9 +144,9 @@ fn a_player_who_knows_the_floor_reads_his_way_through_a_night() {
 fn medida_de_doze_noites_de_cada_robo() {
     std::thread::scope(|all| {
         for i in 0..4 {
-            for (lost, with_daniel) in [(false, false), (true, false), (false, true), (true, true)] {
+            for (lost, with_villain) in [(false, false), (true, false), (false, true), (true, true)] {
                 let how = Robot { lost, ..Default::default() };
-                all.spawn(move || play_as(1 + i * 3, 3 + i * 3, how, with_daniel, 1800.0));
+                all.spawn(move || play_as(1 + i * 3, 3 + i * 3, how, with_villain, 1800.0));
             }
         }
     })
@@ -156,7 +156,7 @@ fn medida_de_doze_noites_de_cada_robo() {
 #[test]
 fn hiding_every_hiding_place_is_entered_with_the_key_standing_or_crouched() {
     let mut o = new_office(3);
-    o.without_daniel();
+    o.without_villain();
     for i in 0..o.closed_hideouts {
         for crouch in [false, true] {
             let place = o.hideouts[i].place;
@@ -181,7 +181,7 @@ fn medida_do_ritmo_da_noite() {
         all.sort_by(f32::total_cmp);
         (all.first().copied().unwrap_or(0.0), all.get(all.len() / 2).copied().unwrap_or(0.0), all.last().copied().unwrap_or(0.0))
     };
-    for (name, careless, lost, with_daniel, third) in [
+    for (name, careless, lost, with_villain, third) in [
         ("sabe, com ele", false, false, true, false),
         ("perdido, com ele", false, true, true, false),
         ("perdido, sem ele", false, true, false, false),
@@ -194,7 +194,7 @@ fn medida_do_ritmo_da_noite() {
         let parts: Vec<Tally> = std::thread::scope(|all| {
             let how = move || Robot { careless, lost, third, ..Default::default() };
             let parts: Vec<_> =
-                (0..12).map(|i| all.spawn(move || play_as(1 + i * 4, 4 + i * 4, how(), with_daniel, 1800.0))).collect();
+                (0..12).map(|i| all.spawn(move || play_as(1 + i * 4, 4 + i * 4, how(), with_villain, 1800.0))).collect();
             parts.into_iter().map(|part| part.join().unwrap()).collect()
         });
         let first = middle(parts.iter().flat_map(|t| t.first.clone()).collect());
@@ -209,7 +209,7 @@ fn medida_do_ritmo_da_noite() {
 #[ignore = "medida: cargo test --release medida_ -- --ignored --nocapture"]
 fn medida_das_portas_para_nada() {
     let mut o = new_office(3);
-    o.without_daniel();
+    o.without_villain();
     let regions = super::locks_tests::Regions::split(&o, |_| true);
     let near = |at: Vec3| o.grid.nearest_open(at).map(|_| regions.at(at));
     let mut useful: Vec<Vec3> = empty_plan().items.iter().map(|i| i.at).collect();

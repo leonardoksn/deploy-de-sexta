@@ -1,6 +1,6 @@
 """Monta um personagem e grava em glTF. Rode por construir.sh.
 
-blender -b --python montar.py -- <daniel|monstro|michel> <pasta de saída>
+blender -b --python montar.py -- <vilao|monstro|michel> <pasta de saída>
 """
 
 import os
@@ -25,15 +25,15 @@ import glb
 from pintura import bump, height_normals, noise, norm, raster, screen, smooth, spots, spread, strands
 
 NAME, OUT = sys.argv[sys.argv.index("--") + 1 :][:2]
-IS_DANIEL = NAME in ("daniel", "monstro")
+IS_VILAO = NAME in ("vilao", "monstro")
 IS_BRIAN = NAME == "brian"
-IS_LEO = NAME == "leo"
+IS_JOGADOR = NAME == "jogador"
 IS_MICHEL = NAME == "michel"
 IS_GABRIEL = NAME == "gabriel"
 IS_BENHUR = NAME == "benhur"
 IS_MONSTER = NAME == "monstro"
-# Só o Leo, e só quando a foto é passada: ela não fica no repositório.
-FACE = foto.Face(os.environ["FOTO_LEO"]) if IS_LEO and os.environ.get("FOTO_LEO") else None
+# Só o jogador, e só quando a foto é passada: ela não fica no repositório.
+FACE = foto.Face(os.environ["FOTO_JOGADOR"]) if IS_JOGADOR and os.environ.get("FOTO_JOGADOR") else None
 # RASCUNHO=4 pinta com um quarto do tamanho, para experimentar.
 DRAFT = int(os.environ.get("RASCUNHO", "1"))
 rng = np.random.default_rng(11)
@@ -299,7 +299,7 @@ def paint_skin(size=2048 // DRAFT):
     cheek = sum(bump(np.hypot((x - s * 0.62 * u), (z - eyes_z + 0.62 * u) * 1.25), 0.40 * u) for s in (-1, 1)) * front
     tip = bump(np.linalg.norm(p - nose, axis=1), 0.27 * u)
     red = 0.55 * cheek + 0.75 * tip + 0.45 * skin_ear(p) + 0.25 * bump(z - chin_z, 0.02) * front
-    if IS_DANIEL:
+    if IS_VILAO:
         red = red * 1.35
     red = np.clip(red * (0.85 + 0.2 * blotch), 0, 1)
     color = screen(color, color * [1.02, 0.66, 0.60], red * 0.75)
@@ -309,11 +309,11 @@ def paint_skin(size=2048 // DRAFT):
     height = 0.00022 * fine + 0.00030 * blotch
     # Sardas e manchas de sol.
     many = front * (0.25 + np.clip(cheek + 0.8 * tip, 0, 1)) * is_face * (lip < 0.3) + 0.12 * hands
-    freckles = spots(p, 1500 if IS_DANIEL else 1100, 0.0004, 0.0013, 5, many + 1e-6)
+    freckles = spots(p, 1500 if IS_VILAO else 1100, 0.0004, 0.0013, 5, many + 1e-6)
     color = screen(color, color * [0.66, 0.47, 0.36], freckles * (0.5 if IS_MONSTER else 0.0))
-    if IS_DANIEL:
+    if IS_VILAO:
         color = screen(color, color * [0.72, 0.56, 0.45], spots(p, 70, 0.0015, 0.0050, 6, many + 0.05 * is_face) * 0.65)
-    moles = spots(p, 9, 0.0008, 0.0017, 8, front * is_face + 1e-6) * (1.0 if IS_DANIEL else 0.0)
+    moles = spots(p, 9, 0.0008, 0.0017, 8, front * is_face + 1e-6) * (1.0 if IS_VILAO else 0.0)
     color = screen(color, (0.22, 0.12, 0.09), moles * 0.85)
     height += moles * 0.0005
     # Poros: furos pequenos, maiores no nariz e nas bochechas.
@@ -329,7 +329,7 @@ def paint_skin(size=2048 // DRAFT):
         height += bump(np.abs(distance) - wide * 2.0, wide * 1.2) * where * deep * 0.45
         color = screen(color, color * [0.66, 0.50, 0.44], line * min(deep * 900, 0.8))
 
-    age = 1.0 if IS_DANIEL else 0.38
+    age = 1.0 if IS_VILAO else 0.38
     if IS_MONSTER:
         age = 1.5
     for k, level in enumerate((0.62, 0.80, 0.98, 1.15)):
@@ -352,7 +352,7 @@ def paint_skin(size=2048 // DRAFT):
         inside = smooth(0.0, 0.12, t) * smooth(1.0, 0.75, t) * front
         if not IS_MONSTER:
             crease(fold, 0.0014, 0.0010 * age, inside)
-    if IS_DANIEL:
+    if IS_VILAO:
         for k in range(3):
             line = z - (chin_z - 0.030 - 0.021 * k) + 0.10 * np.abs(x) + 0.002 * noise(p, 0.02, 60 + k)
             crease(line, 0.0011, 0.0007, smooth(0.02, -0.02, z - chin_z) * (1 - hands))
@@ -360,19 +360,19 @@ def paint_skin(size=2048 // DRAFT):
     # Olheiras.
     for eye in (eye_l, eye_r):
         ring = np.hypot((x - eye[0]) / 1.25, z - eye[2] + 0.15 * u)
-        color = screen(color, color * [0.80, 0.62, 0.66], bump(ring, 0.34 * u) * front * (0.75 if IS_DANIEL else 0.5))
+        color = screen(color, color * [0.80, 0.62, 0.66], bump(ring, 0.34 * u) * front * (0.75 if IS_VILAO else 0.5))
         rim = bump(np.hypot((x - eye[0]) / 1.4, z - eye[2]) - 0.0085, 0.0028) * front
         color = screen(color, (0.50, 0.23, 0.20), rim * 0.45)
     # Lábios secos.
-    color = screen(color, (0.50, 0.27, 0.25) if IS_DANIEL else (0.60, 0.33, 0.30), lip * 0.55)
+    color = screen(color, (0.50, 0.27, 0.25) if IS_VILAO else (0.60, 0.33, 0.30), lip * 0.55)
     height -= lip * 0.00030 * np.abs(noise(p * [1, 1, 0.12], 0.0016, 41))
     # Barba por fazer: pontos escuros sob um azulado.
     jaw = smooth(-0.62, -0.80, up + 0.50 * np.exp(-(((np.abs(x) - 1.02 * u) / (0.26 * u)) ** 2)))
-    beard = (0 if IS_BRIAN or IS_DANIEL else 1.5 if IS_LEO or IS_GABRIEL or IS_BENHUR else 1.25 if IS_MICHEL else 1) * np.clip(jaw * smooth(chin_z - 0.045, chin_z - 0.015, z) * (1 - smooth(0.25, 0.6, lip)), 0, 1) * smooth(0.25, -0.1, n[:, 1])
+    beard = (0 if IS_BRIAN or IS_VILAO else 1.5 if IS_JOGADOR or IS_GABRIEL or IS_BENHUR else 1.25 if IS_MICHEL else 1) * np.clip(jaw * smooth(chin_z - 0.045, chin_z - 0.015, z) * (1 - smooth(0.25, 0.6, lip)), 0, 1) * smooth(0.25, -0.1, n[:, 1])
     hair_seed = smooth(-0.3, 0.5, noise(p * [1, 1, 0.35], 0.0028, 50))
     if IS_BRIAN or IS_MICHEL:
         color = screen(color, (0.20, 0.12, 0.08), moustache(p, n) * (0.60 + 0.35 * hair_seed))
-    if IS_DANIEL:
+    if IS_VILAO:
         color = screen(color, color * [0.76, 0.78, 0.82], beard * 0.62)
         color = screen(color, (0.24, 0.22, 0.21), beard * hair_seed * 0.34)
     else:
@@ -383,8 +383,8 @@ def paint_skin(size=2048 // DRAFT):
     brow_at = evaluated(parts["sobrancelhas"])
     brow_at = np.array([v.co[:] for v in brow_at.vertices])
     gap = cKDTree(brow_at[:, [0, 2]]).query(p[:, [0, 2]])[0]
-    color = screen(color, (0.17, 0.13, 0.11), smooth(0.0040, 0.0012, gap) * front * (y < eye_l[1]) * (0.62 if IS_DANIEL else 0.38))
-    if IS_DANIEL:
+    color = screen(color, (0.17, 0.13, 0.11), smooth(0.0040, 0.0012, gap) * front * (y < eye_l[1]) * (0.62 if IS_VILAO else 0.38))
+    if IS_VILAO:
         color = screen(color, (0.12, 0.075, 0.050), moustache(p, n) * 0.85)
     # A pintura: a luz vem de cima, e cada feição tem o seu traço.
     def paint(tone, where):
@@ -419,7 +419,7 @@ def paint_skin(size=2048 // DRAFT):
 
     # Couro cabeludo escuro embaixo do cabelo.
     crown = scalp * smooth(0.95, 1.35, up + 1.1 * smooth(-0.02, 0.05, y - eye_l[1] - 0.03))
-    base = np.where((np.abs(n[:, 2]) < 0.72)[:, None] & IS_DANIEL, [0.36, 0.34, 0.33], [0.13, 0.10, 0.085])
+    base = np.where((np.abs(n[:, 2]) < 0.72)[:, None] & IS_VILAO, [0.36, 0.34, 0.33], [0.13, 0.10, 0.085])
     color = screen(color, base, crown * 0.80)
     # Veias e nós dos dedos.
     vein = bump(noise(p + 0.004 * noise(p, 0.012, 70)[:, None], 0.024, 71), 0.045) * hands
@@ -542,7 +542,7 @@ def save_relief(key, image):
 paint_skin()
 
 # --- Roupa
-suit = parts["terno" if IS_DANIEL else "roupa"]
+suit = parts["terno" if IS_VILAO else "roupa"]
 low_mesh = evaluated(suit)
 label = components(low_mesh)
 low_at = np.array([v.co[:] for v in low_mesh.vertices])
@@ -597,11 +597,11 @@ cuffs = np.maximum(
 belt = (own_kind == PANTS) * smooth(waist - 0.10, waist - 0.02, at[:, 2])
 hem = (own_kind == PANTS) * smooth(0.12, 0.05, at[:, 2])
 held = np.maximum.reduce([near_neck, cuffs * 0.6, belt, hem * 0.85])
-if IS_DANIEL:
+if IS_VILAO:
     # A frente do paletó fica presa no botão e nas lapelas.
     front = (own_kind == JACKET) * (np.abs(at[:, 0]) < 0.075) * (at[:, 1] < 0)
     held = np.maximum(held, front * 0.9)
-fine_mesh, fine_before = draped(moving, 0.25 if IS_DANIEL else 0.06, held, 1 if IS_DANIEL else 2, 0.045 if IS_DANIEL else 0.05, 26)
+fine_mesh, fine_before = draped(moving, 0.25 if IS_VILAO else 0.06, held, 1 if IS_VILAO else 2, 0.045 if IS_VILAO else 0.05, 26)
 fine_after = np.array([v.co[:] for v in fine_mesh.vertices])
 
 
@@ -640,7 +640,7 @@ for v, p in zip(fine_mesh.vertices, fine_after):
 fine_mesh.update()
 gap, back = cKDTree(fine_before).query(at)
 print(f"  pano fino e grosso batem a {gap.max() * 1000:.1f} mm")
-if IS_DANIEL:
+if IS_VILAO:
     base_mesh = moving
     for v, p in zip(base_mesh.vertices, over_pants(follow(at), own_kind)):
         v.co = p
@@ -662,9 +662,9 @@ else:
     base_mesh.update()
 cloth = piece_of(base_mesh, suit.vertex_groups)
 fine = piece_of(fine_mesh, suit.vertex_groups)
-cloth_kind = (own_kind if IS_DANIEL else middle_kind)[cloth.extra["vertex"]]
+cloth_kind = (own_kind if IS_VILAO else middle_kind)[cloth.extra["vertex"]]
 fine_kind = fine_own[fine.extra["vertex"]]
-if IS_DANIEL:
+if IS_VILAO:
     rest_mesh = submesh(low_mesh, np.isin(kinds, (SHIRT, BUTTON)))
     rest_kind = kinds[np.isin(kinds, (SHIRT, BUTTON))]
     still = piece_of(rest_mesh, suit.vertex_groups)
@@ -761,7 +761,7 @@ def paint_cloth(size=2048 // DRAFT):
     gloss = np.full(len(p), 0.10, np.float32)
     stitch = ((row + column) % 11 < 7) * 1.0
     sewn = bump(edge - 9.0, 1.3)
-    if IS_DANIEL:
+    if IS_VILAO:
         coat, legs_, shirt, button = (kind == k for k in (JACKET, PANTS, SHIRT, BUTTON))
         color[coat] = [0.585, 0.585, 0.580]
         color[legs_] = [0.215, 0.215, 0.235]
@@ -806,7 +806,7 @@ def paint_cloth(size=2048 // DRAFT):
             bare = shirt & (np.abs(x) > 0.085 + 0.42 * np.clip(shoulder_z + 0.045 - z, 0, 0.35) + 0.06) & (z < shoulder_z - 0.17)
             color[bare] = [0.55, 0.36, 0.26]
             arm = np.ones_like(arm)
-        if IS_LEO:
+        if IS_JOGADOR:
             color[shirt] = [0.045, 0.060, 0.135]
             arm = np.ones_like(arm)
         if IS_GABRIEL:
@@ -841,7 +841,7 @@ def paint_cloth(size=2048 // DRAFT):
         color *= (1.0 + shirt * (0.05 * thread + 0.02 * grain))[:, None]
         color = screen(color, color * [0.90, 0.84, 0.72], shirt * smooth(0.0, 0.7, worn) * 0.5)
     # Costuras: a borda de cada peça escura, e o pesponto ao lado.
-    if IS_DANIEL:
+    if IS_VILAO:
         color *= (1.0 - 0.45 * bump(edge, 2.6) * (kind != BUTTON))[:, None]
         color = screen(color, color * 1.5, sewn * stitch * (kind == JACKET) * 0.55)
         height -= (bump(edge, 3.0) * 0.0007 + sewn * 0.0003) * (kind != BUTTON)
@@ -1038,7 +1038,7 @@ u = face_high
 ear_y = np.median(skin.at[skin.extra["ears"] > 0.5][:, 1])
 cap = piece_of(evaluated(parts["cabelo"]), parts["cabelo"].vertex_groups)
 tufts = []
-if IS_DANIEL:
+if IS_VILAO:
     # Escuro e espetado em cima; grisalho e curto dos lados.
     def on_top(p, n):
         hairline = eyes_z + 1.08 * u + 0.25 * np.clip(np.abs(p[:, 0]) / u - 0.7, 0, 1) * u + 0.05 * u * noise(p, 0.007, 20)
@@ -1103,7 +1103,7 @@ else:
     way = n * 0.45 + [0, 0.1, -0.9] + r.normal(0, 0.22, a.shape)
     tufts.append(cards(a, n, way, r.uniform(0.0045, 0.0085, count), r.uniform(0.004, 0.007, count), np.where(r.random(count) < 0.5, 4, 7), r.uniform(0.0, 0.4, count), 36, 2, 0.0005))
 
-if IS_LEO:
+if IS_JOGADOR:
     top = smooth(eyes_z + 0.95 * u, eyes_z + 1.45 * u, cap.at[:, 2])
     front = top * smooth(ear_y - 0.010, ear_y - 0.080, cap.at[:, 1])
     cap.at = cap.at + cap.normal * (top * 0.006)[:, None] + front[:, None] * np.array([0.0, 0.004, 0.012])
@@ -1122,7 +1122,7 @@ if IS_MICHEL:
     top = smooth(eyes_z + 1.0 * u, eyes_z + 1.5 * u, cap.at[:, 2])
     front = top * smooth(ear_y - 0.010, ear_y - 0.085, cap.at[:, 1])
     cap.at = cap.at + cap.normal * (top * 0.010)[:, None] + front[:, None] * np.array([0.018, -0.004, 0.034])
-if IS_DANIEL:
+if IS_VILAO:
     # Espetado em cima, na própria malha.
     top = smooth(eyes_z + 0.95 * u, eyes_z + 1.35 * u, cap.at[:, 2])
     spike = np.clip(np.abs(noise(cap.at, 0.013, 91)) * 2.0, 0, 1)
@@ -1135,15 +1135,15 @@ def plates(count, seed, long, wide, way_of):
     a, n = scattered(count, lambda p, n: smooth(top_ - 0.075, top_ - 0.035, p[:, 2]) * ((n * norm(p - [0, ear_y, eyes_z + 0.4 * u])).sum(1) > 0.35), seed, cap)
     r = np.random.default_rng(seed + 1)
     way = way_of(a, n, r)
-    return cards(a, n, way, r.uniform(*long, count), r.uniform(*wide, count), r.integers(0, 8, count), r.uniform(0.3, 0.9, count) * (0.2 if IS_LEO else 1.0), seed + 2, 4, 0.002)
+    return cards(a, n, way, r.uniform(*long, count), r.uniform(*wide, count), r.integers(0, 8, count), r.uniform(0.3, 0.9, count) * (0.2 if IS_JOGADOR else 1.0), seed + 2, 4, 0.002)
 
 
 locks = None
 if IS_MICHEL:
     locks = plates(70, 301, (0.042, 0.062), (0.038, 0.052), lambda a, n, r: n * 0.25 + np.stack([np.full(len(a), 0.75), np.full(len(a), 0.25), np.full(len(a), 0.12)], 1) + r.normal(0, 0.06, a.shape))
-elif IS_DANIEL:
+elif IS_VILAO:
     locks = plates(64, 311, (0.024, 0.038), (0.028, 0.040), lambda a, n, r: n * 0.8 + [0, -0.25, 0.55] + r.normal(0, 0.35 if IS_MONSTER else 0.2, a.shape))
-elif IS_LEO or IS_BENHUR:
+elif IS_JOGADOR or IS_BENHUR:
     locks = plates(44, 321, (0.055, 0.085), (0.026, 0.040), lambda a, n, r: n * 0.20 + [0, 0.95, 0.05] + r.normal(0, 0.08, a.shape))
 
 
@@ -1162,9 +1162,9 @@ def painted_hair(at_):
 
 
 def paint_hair():
-    light, alpha = strands(1024, 8, 3 if IS_DANIEL else 9, 0.7, 1.0, sparse=(4, 7))
+    light, alpha = strands(1024, 8, 3 if IS_VILAO else 9, 0.7, 1.0, sparse=(4, 7))
     column = np.arange(1024) * 8 // 1024
-    if IS_DANIEL:
+    if IS_VILAO:
         dark, pale = np.array([0.150, 0.125, 0.115]), np.array([0.56, 0.55, 0.54])
         tone = np.where((column >= 5)[:, None], pale, dark)
     else:
@@ -1185,14 +1185,14 @@ def paint_hair():
     grey = old[..., :3] @ np.array([0.3, 0.59, 0.11], np.float32)
     solid = old[..., 3] > 0.5
     grey = grey / max(np.median(grey[solid]), 0.02)
-    if IS_DANIEL:
+    if IS_VILAO:
         up = (place[..., 2] - eyes_z) / u
         above = smooth(0.80, 1.12, up + 0.12 * noise(place.reshape(-1, 3), 0.012, 5, 2).reshape(up.shape))
         mix = np.array([0.30, 0.295, 0.29]) * (1 - above[..., None]) + np.array([0.115, 0.095, 0.088]) * above[..., None]
     else:
         mix = np.array([0.045, 0.030, 0.022] if IS_MICHEL or IS_BENHUR else [0.085, 0.055, 0.038])
     color = np.clip(mix * np.clip(grey, 0.15, 3.0)[..., None] ** 0.3, 0, 1)
-    if IS_LEO:
+    if IS_JOGADOR:
         ring = noise(place.reshape(-1, 3) * [6, 1, 1], 0.012, 41).reshape(grey.shape)
         color = np.clip(np.array([0.040, 0.028, 0.022]) * (0.8 + 1.1 * np.clip(np.abs(ring) * 1.8, 0, 1))[..., None], 0, 1)
     if IS_BRIAN:
@@ -1200,7 +1200,7 @@ def paint_hair():
         color = np.array([0.105, 0.068, 0.042]) * (0.55 + 1.7 * np.clip(np.abs(ring) * 1.8, 0, 1))[..., None]
         color = np.clip(color, 0, 1)
     if not IS_BRIAN:
-        color = color * np.clip(painted_hair(place.reshape(-1, 3)), 0.5, 1.3 if IS_DANIEL else 3.6).reshape(*grey.shape, 1)
+        color = color * np.clip(painted_hair(place.reshape(-1, 3)), 0.5, 1.3 if IS_VILAO else 3.6).reshape(*grey.shape, 1)
     full = smooth(0.12, 0.35, ndimage.gaussian_filter(old[..., 3], 2.5))
     save("cabelo", np.concatenate([np.clip(color, 0, 1), full[..., None]], -1).astype(np.float32))
 
@@ -1217,14 +1217,14 @@ def paint_plates(size=256):
     q = np.column_stack([xx.ravel() / 8.0, yy.ravel() / 80.0, column.ravel() * 13.0])
     lock = np.clip(noise(q, 1.0, 212) * 2.2, -1, 1).reshape(size, size)
     base = np.array([0.045, 0.030, 0.022] if IS_MICHEL or IS_BENHUR else [0.085, 0.055, 0.038])
-    if IS_DANIEL:
+    if IS_VILAO:
         base = np.array([0.115, 0.095, 0.088])
-    if IS_LEO:
+    if IS_JOGADOR:
         base = np.array([0.050, 0.035, 0.028])
-    tone = base * np.clip(1.25 + 0.95 * strand + 0.55 * lock + 1.8 * bump(down - 0.35 + 0.08 * lock, 0.14), 0.4, 1.7 if IS_DANIEL else 4.0)[..., None]
+    tone = base * np.clip(1.25 + 0.95 * strand + 0.55 * lock + 1.8 * bump(down - 0.35 + 0.08 * lock, 0.14), 0.4, 1.7 if IS_VILAO else 4.0)[..., None]
     # A ponta em dentes: cada fio acaba numa altura.
-    end = (0.94 + 0.04 * strand - 0.18 * (np.abs(across - 0.5) * 2) ** 2) if IS_DANIEL else 0.80 + 0.16 * strand - 0.35 * (np.abs(across - 0.5) * 2) ** 2
-    alpha = ((down < end) & (np.abs(across - 0.5) < 0.49 - (0.04 if IS_DANIEL else 0.12) * down)) * 1.0
+    end = (0.94 + 0.04 * strand - 0.18 * (np.abs(across - 0.5) * 2) ** 2) if IS_VILAO else 0.80 + 0.16 * strand - 0.35 * (np.abs(across - 0.5) * 2) ** 2
+    alpha = ((down < end) & (np.abs(across - 0.5) < 0.49 - (0.04 if IS_VILAO else 0.12) * down)) * 1.0
     if FACE:
         hair = FACE.patch((310, 25, 600, 90), (size, size), (0.080, 0.058, 0.047))
         tone = np.clip(hair * ((1.0 + 0.9 * bump(down - 0.35, 0.16)) * (1.0 + 0.55 * strand))[..., None], 0, 1)
@@ -1238,7 +1238,7 @@ folder = os.path.join(corpo.DADOS, os.path.dirname(corpo.PEOPLE[NAME]["brows"]))
 source = next(f for f in sorted(os.listdir(folder)) if f.endswith(".png"))
 brow = np.asarray(Image.open(os.path.join(folder, source)).convert("RGBA").resize((512, 512), Image.LANCZOS), np.float32) / 255
 grey = brow[..., :3].mean(-1, keepdims=True)
-tone = np.array([0.15, 0.13, 0.12] if IS_DANIEL else [0.13, 0.085, 0.06])
+tone = np.array([0.15, 0.13, 0.12] if IS_VILAO else [0.13, 0.085, 0.06])
 save("sobrancelhas", np.concatenate([np.clip(tone * (0.7 + 0.9 * grey), 0, 1), np.clip(brow[..., 3:] * 1.35, 0, 1)], -1).astype(np.float32))
 lashes = piece_of(evaluated(parts["cilios"]), parts["cilios"].vertex_groups)
 lash = np.asarray(Image.open(os.path.join(corpo.SISTEMA, "eyelashes/eyelashes02/eyelashes02.png")).convert("RGBA").resize((512, 512), Image.LANCZOS), np.float32) / 255
@@ -1265,7 +1265,7 @@ rectangle(0.04, 0.17, 0.19, 0.39, (0.62, 0.66, 0.70))
 yy, xx = np.mgrid[0:SHEET, 0:SHEET] / SHEET
 sheet[np.hypot(xx - 0.115, (yy - 0.25) * 0.8) < 0.034] = (0.72, 0.52, 0.43)
 sheet[(np.hypot(xx - 0.115, (yy - 0.232) * 1.1) < 0.036) & (yy < 0.236)] = (0.15, 0.12, 0.11)
-sheet[(np.hypot((xx - 0.115) * 0.8, yy - 0.385) < 0.058) & (yy < 0.39)] = (0.30, 0.31, 0.34) if IS_DANIEL else (0.14, 0.18, 0.32)
+sheet[(np.hypot((xx - 0.115) * 0.8, yy - 0.385) < 0.058) & (yy < 0.39)] = (0.30, 0.31, 0.34) if IS_VILAO else (0.14, 0.18, 0.32)
 for k, long in enumerate((0.15, 0.11, 0.13)):
     rectangle(0.22, 0.19 + 0.06 * k, 0.22 + long, 0.215 + 0.06 * k, (0.25, 0.27, 0.31))
 for k in range(26):
@@ -1288,7 +1288,7 @@ if IS_BRIAN:
     sheet[:tall, :wide_] = (0.62, 0.72, 0.16)
     sheet[int(0.40 * tall) : int(0.66 * tall), :wide_] = (0.92, 0.92, 0.90)
     sheet[int(0.50 * tall) : int(0.56 * tall), int(0.25 * wide_) : int(0.75 * wide_)] = (0.10, 0.10, 0.12)
-if IS_LEO:
+if IS_JOGADOR:
     rectangle(0.57, 0.14, 0.71, 0.28, (0.045, 0.030, 0.024))
 save("objetos", sheet)
 
@@ -1347,7 +1347,7 @@ def on_chest(x_, z_):
     return np.array(hit) if hit else np.array([x_, neck[1] - 0.08, z_])
 
 
-card_top = chin_z - (0.375 if IS_DANIEL else 0.34)
+card_top = chin_z - (0.375 if IS_VILAO else 0.34)
 low_point = on_chest(0.0, card_top)
 for s in (-1, 1):
     line = []
@@ -1377,8 +1377,8 @@ out = out if out[1] < 0 else -out
 things += slab(low_point + out * 0.007 + hang_way * 0.012, np.array([1.0, 0, 0]), -hang_way, out, (0.012, 0.028, 0.006), swatch(*METAL), (b, w_))
 things += slab(low_point + out * 0.007 + hang_way * 0.076, np.array([1.0, 0, 0]), -hang_way, out, (0.070, 0.102, 0.004), swatch(*METAL), (b, w_), ((0.0, 0.0), (0.40, 0.56)), 0.10)
 
-leo_beard = []
-if IS_LEO or IS_GABRIEL or IS_BENHUR:
+jogador_beard = []
+if IS_JOGADOR or IS_GABRIEL or IS_BENHUR:
     # A barba: uma casca fechada sobre o queixo e as faces, que engrossa e desce no queixo.
     x, y, z = skin.at.T
     low = mouth[2] + 0.012 + 0.75 * np.clip(np.abs(x) - 0.030, 0, None)
@@ -1394,7 +1394,7 @@ if IS_LEO or IS_GABRIEL or IS_BENHUR:
     held_b = copy_weights(skin, base)
     out_ = out_ + nrm * (0.0028 * noise(base, 0.0045, 62))[:, None]
     uv_of = lambda q: np.clip(np.stack([(q[:, 0] + 0.09) / 0.18, (mouth[2] + 0.03 - q[:, 2]) / 0.16], 1), 0.01, 0.99)
-    leo_beard = [solid(out_, faces, uv_of(out_), *held_b, True)]
+    jogador_beard = [solid(out_, faces, uv_of(out_), *held_b, True)]
     yy_, xx_ = np.mgrid[0:256, 0:256]
     grid = np.stack([xx_.ravel() * 1.0, yy_.ravel() * 0.22, xx_.ravel() * 0.0], 1)
     fibre = np.clip(np.abs(noise(grid, 2.2, 63)) * 2.2, 0, 1).reshape(256, 256)
@@ -1403,12 +1403,12 @@ if IS_LEO or IS_GABRIEL or IS_BENHUR:
         save("barba", FACE.patch((360, 950, 560, 1080), (256, 256), (0.085, 0.060, 0.047)))
     # O bigode.
     for s_ in (-1, 1):
-        leo_beard += slab(mouth + np.array([s_ * 0.015, -0.006, 0.009]), np.array([1.0, 0, -0.32 * s_]) / 1.05, np.array([0.32 * s_, 0, 1.0]) / 1.05, np.array([0, -1.0, 0]), (0.034, 0.008, 0.006), np.array([0.5, 0.3]), held_by("head", 1), sides=10)
-    # Óculos retangulares pretos (só o Leo): quatro lados de cada aro, a ponte e as hastes.
+        jogador_beard += slab(mouth + np.array([s_ * 0.015, -0.006, 0.009]), np.array([1.0, 0, -0.32 * s_]) / 1.05, np.array([0.32 * s_, 0, 1.0]) / 1.05, np.array([0, -1.0, 0]), (0.034, 0.008, 0.006), np.array([0.5, 0.3]), held_by("head", 1), sides=10)
+    # Óculos retangulares pretos (só o jogador): quatro lados de cada aro, a ponte e as hastes.
     front_y = min(eye_l[1], eye_r[1]) - 0.024
     X, Y, Z = np.eye(3)
     bar = lambda c, size: slab(c, X, Z, -Y, size, swatch(*BLACK), held_by("head", 1), sides=4, soft=0.05)
-    for eye in (eye_l, eye_r) if IS_LEO else ():
+    for eye in (eye_l, eye_r) if IS_JOGADOR else ():
         c = np.array([eye[0] * 1.08, front_y, eyes_z - 0.006])
         for dz in (-0.018, 0.018):
             things += bar(c + Z * dz, (0.052, 0.005, 0.004))
@@ -1419,7 +1419,7 @@ if IS_LEO or IS_GABRIEL or IS_BENHUR:
         way_ = norm(end - start)
         across_ = norm(np.cross(way_, Z))
         things += slab((start + end) / 2, way_, norm(np.cross(across_, way_)), across_, (np.linalg.norm(end - start), 0.005, 0.004), swatch(*BLACK), held_by("head", 1))
-    if IS_LEO:
+    if IS_JOGADOR:
         things += bar(np.array([0.0, front_y, eyes_z + 0.004]), (0.020, 0.005, 0.004))
 # A mão direita: eixos da palma no repouso, iguais aos de andar.hold.
 wrist, knuckle = bone_at("hand_r"), bone_at("middle_01_r")
@@ -1428,7 +1428,7 @@ across_hand = norm(bone_at("index_01_r") - bone_at("pinky_01_r"))
 palm = norm(np.cross(across_hand, along))
 hand = held_by("hand_r", 1)
 in_palm = (wrist * 0.25 + knuckle * 0.75)
-if IS_DANIEL:
+if IS_VILAO:
     up_ = norm(along * 0.80 + across_hand * 0.55)
     side_ = norm(np.cross(up_, palm))
     center = in_palm + palm * 0.027 + along * 0.034
@@ -1513,18 +1513,18 @@ def tube(line, radii, sides=12):
 
 
 top_of_head = skin.at[:, 2].max()
-if IS_DANIEL:
+if IS_VILAO:
     # O bigode cheio, que cai pelos cantos da boca.
     for s_ in (-1, 1):
         line = [mouth + [s_ * a_, b_, c_] for a_, b_, c_ in ((0.0, -0.012, 0.013), (0.018, -0.010, 0.011), (0.033, -0.002, 0.002), (0.040, 0.006, -0.016))]
         points, faces = tube(line, (0.0105, 0.0125, 0.0090, 0.003), 8)
-        leo_beard.append(solid(points, faces, (0.5, 0.5), *held_by("head", len(points)), True))
+        jogador_beard.append(solid(points, faces, (0.5, 0.5), *held_by("head", len(points)), True))
     # O tufo logo abaixo do labio.
     middle_lip = lips[np.abs(lips[:, 0]) < 0.006]
     under = middle_lip[middle_lip[:, 2].argmin()]
     line = [under + [0.0, b_, c_] for b_, c_ in ((-0.001, -0.003), (-0.005, -0.010), (-0.002, -0.019))]
     points, faces = tube(line, (0.0050, 0.0062, 0.0015), 8)
-    leo_beard.append(solid(points, faces, (0.5, 0.5), *held_by("head", len(points)), True))
+    jogador_beard.append(solid(points, faces, (0.5, 0.5), *held_by("head", len(points)), True))
     save("barba", np.tile(np.array([0.082, 0.050, 0.032], np.float32), (8, 8, 1)))
 if IS_BENHUR:
     back = skin.at[(np.abs(skin.at[:, 0]) < 0.02) & (np.abs(skin.at[:, 2] - eyes_z) < 0.02), 1].max()
@@ -1532,7 +1532,7 @@ if IS_BENHUR:
             (0, back + 0.045, eyes_z - 0.16), (0, back + 0.055, eyes_z - 0.23)]
     points, faces = tube(line, (0.020, 0.040, 0.034, 0.026, 0.004))
     b, w_ = held_by("head", len(points))
-    leo_beard.append(solid(points, faces, np.stack([np.linspace(0, 6, len(points)) % 1, points[:, 2] % 1], 1), b, w_, True))
+    jogador_beard.append(solid(points, faces, np.stack([np.linspace(0, 6, len(points)) % 1, points[:, 2] % 1], 1), b, w_, True))
 if IS_GABRIEL:
     # O capuz levantado: uma casca em volta da cabeça, aberta no rosto, que desce até os ombros.
     around_, up_count = 28, 18
@@ -1575,8 +1575,8 @@ if glowing:
     pieces.insert(5, ("tela", 0.2, join(glowing)))
 if teeth is not None:
     pieces.insert(5, ("boca", 0.25, teeth))
-if leo_beard:
-    pieces.append(("barba", 1.0, join(leo_beard)))
+if jogador_beard:
+    pieces.append(("barba", 1.0, join(jogador_beard)))
 pieces = [x for x in pieces if x[0] != "mechas"]
 if locks is not None:
     pieces.append(("placas", 0.9, locks))
@@ -1662,9 +1662,9 @@ for key, rough, p in pieces:
 # Segundos e metros de uma volta: a passada é a do jogo, e o pé fica onde pisou.
 PACE = {"parado": (4.0, 0.0), "andando": (1.10, 1.24), "correndo": (0.72, 2.0), "agarrando": (1.2, 0.0)}
 doll = andar.Doll(bones)
-if IS_LEO or IS_BRIAN:
+if IS_JOGADOR or IS_BRIAN:
     movements = ual.clips(doll)
-elif IS_DANIEL:
+elif IS_VILAO:
     # As pernas e o corpo vêm da captura; o braço do celular (e, no monstro, o tronco torto) do gesto de antes.
     hand_made = andar.clips(NAME, doll)
     movements = ual.clips(doll, {k: ual.CLIPS[k] for k in ("parado", "andando", "correndo")})

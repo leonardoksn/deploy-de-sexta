@@ -1,11 +1,11 @@
-//! What moves only in the high graphics: the body of Daniel between two of its steps, and
+//! What moves only in the high graphics: the body of the villain between two of its steps, and
 //! the papers on the floor.
 
 use crate::prelude::*;
 
 const NEW_STANCE_SECONDS: f32 = 0.28;
 
-/// The body of Daniel as it is now: between two of the poses that there are, and with weight.
+/// The body of the villain as it is now: between two of the poses that there are, and with weight.
 pub struct Living {
     /// The corners as they are in every pose, and which of `skins` each pose has.
     corners: Vec<PackedVertex>,

@@ -149,7 +149,7 @@ fn the_whole_night_is_played_with_the_keyboard_and_the_mouse() {
     desk.tap(KeyCode::Enter, None);
     desk.frame();
     assert!(desk.session().screen == Screen::Playing, "Enter não abriu a partida");
-    desk.office().without_daniel();
+    desk.office().without_villain();
     // Até o armário do RH: a chave do depósito, o depósito e o pé de cabra.
     for errand in [
         Errand::Read(Clue::Email),
@@ -194,10 +194,10 @@ fn the_whole_night_is_played_with_the_keyboard_and_the_mouse() {
             break;
         }
         // Quem mira e recarrega bem está nos testes das regras: aqui interessa o clique.
-        o.player.at = o.grid.nearest_point(o.daniel.at.add(jogo::v3(0.0, 0.0, 4.0)));
+        o.player.at = o.grid.nearest_point(o.villain.at.add(jogo::v3(0.0, 0.0, 4.0)));
         o.showdown.rounds = 4;
         o.showdown.stun_left = o.showdown.stun_left.max(0.5);
-        let chest = o.daniel.at.add(jogo::v3(0.0, 1.25, 0.0));
+        let chest = o.villain.at.add(jogo::v3(0.0, 1.25, 0.0));
         let c = Controls { fire_pressed: i % 30 == 29, ..Bot::look_at(o, chest) };
         desk.act(c)
     }
@@ -221,7 +221,7 @@ fn one_aims_and_shoots_with_the_keyboard_alone() {
     o.assisted = true;
     o.summon(jogo::v3(7.4, 0.0, -36.0), 0.0);
     o.showdown.stun_left = 600.0;
-    o.player.at = o.grid.nearest_point(o.daniel.at.add(jogo::v3(0.0, 0.0, 4.0)));
+    o.player.at = o.grid.nearest_point(o.villain.at.add(jogo::v3(0.0, 0.0, 4.0)));
     // De costas para ele: a trava é que vira o corpo.
     o.player.yaw = 180_f32.to_radians();
     desk.tap(KeyCode::KeyF, None);
@@ -311,7 +311,7 @@ fn the_mouse_and_the_number_keys_work_the_open_panel_and_the_pointer_is_loose_on
     let mut desk = Desk::new();
     desk.tap(KeyCode::Enter, None);
     desk.frame();
-    desk.office().without_daniel();
+    desk.office().without_villain();
     let window = desk.window;
     let grab = |desk: &mut Desk| desk.app.world().get::<CursorOptions>(window).map(|c| (c.visible, c.grab_mode));
     assert_eq!(grab(&mut desk), Some((false, CursorGrabMode::Locked)));
