@@ -31,7 +31,7 @@ impl Default for Pose {
     }
 }
 
-/// How high the top of the head of the body is, from the floor, in the clips of `leo.glb`: standing, crouched
+/// How high the top of the head of the body is, from the floor, in the clips of `jogador.glb`: standing, crouched
 /// and still (on one knee, under the top of a desk), crouched on the move, and with the gun raised.
 const HEAD_STANDING: f32 = 1.82;
 const HEAD_CROUCHED: f32 = 0.75;

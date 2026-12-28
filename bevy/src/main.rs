@@ -8,7 +8,7 @@
 //!   deploy-de-sexta-bevy percurso                 uma volta pelo andar, passo a passo
 //!
 //! `DEPLOY_TELA=1920x1080` muda o tamanho das imagens sem janela. As regras são as de `../rust`, sem cópia:
-//! veja `nucleo/`. Um `nomes.cfg` ao lado do programa muda os nomes, e um `modelos/monstro.glb`, o corpo.
+//! veja `nucleo/`. Um `nomes.cfg` ao lado do programa muda os nomes, e um `modelos/vilao.glb`, o corpo.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
 // Os sistemas do Bevy dizem do que precisam pelos argumentos e pelos tipos deles.
@@ -167,7 +167,7 @@ fn by_robot(seed: usize) -> ExitCode {
     session.settings.fullscreen = false;
     let models = folder_of_program().join("modelos");
     if !models.is_dir() {
-        eprintln!("robô: sem a pasta {}, o Leo pode ficar invisível e a medição não vale", models.display())
+        eprintln!("robô: sem a pasta {}, o jogador pode ficar invisível e a medição não vale", models.display())
     }
     let keys = robo::Keys::new(&plan, seed);
     let mut app = in_window(plan, session, PresentMode::AutoVsync, true);

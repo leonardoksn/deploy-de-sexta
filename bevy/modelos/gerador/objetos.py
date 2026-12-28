@@ -1,5 +1,5 @@
 # O celular e a caneca que aparecem nas mãos do Leo nos gestos, e a conta de onde cada um fica na mão. O
-# leo.py os põe no leo.glb, presos por inteiro a um osso; o jogo os acha pelo nome e só os mostra no gesto. O
+# leo.py os põe no jogador.glb, presos por inteiro a um osso; o jogo os acha pelo nome e só os mostra no gesto. O
 # gestos.py usa a mesma conta para virar a mão do jeito certo.
 import math
 

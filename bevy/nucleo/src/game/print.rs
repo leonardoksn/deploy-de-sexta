@@ -75,11 +75,11 @@ pub fn state_report(s: &Session, fps: f32) -> String {
     line("estágio", format!("{:?}: {}", o.mission.step(), o.objective()));
     let d = &o.daniel;
     if o.with_daniel && o.arrived {
-        line("Daniel posição", place(d.at));
-        line("Daniel humor", format!("{:?} ({:?})", d.brain.mood, d.pose.stance));
-        line("Daniel distância", format!("{:.2} m", p.at.distance(d.at)));
+        line("vilão posição", place(d.at));
+        line("vilão humor", format!("{:?} ({:?})", d.brain.mood, d.pose.stance));
+        line("vilão distância", format!("{:.2} m", p.at.distance(d.at)));
     } else {
-        line("Daniel posição", "não está no andar".to_string());
+        line("vilão posição", "não está no andar".to_string());
     }
     line("E faz", o.target().map_or("nada".to_string(), |t| format!("{t:?}")));
     let door = o.doors.iter().enumerate().min_by(|a, b| p.at.distance(a.1.spot.at).total_cmp(&p.at.distance(b.1.spot.at)));
@@ -124,7 +124,7 @@ mod tests {
             "pose: agachado\n",
             "pilha 100%",
             "sabotagens feitas: nenhuma\n",
-            "Daniel posição: não está no andar\n",
+            "vilão posição: não está no andar\n",
             "porta mais próxima: 1, fechada, 2.15 m",
         ] {
             assert!(report.contains(part), "falta {part:?} em:\n{report}");

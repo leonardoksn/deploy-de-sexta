@@ -1,8 +1,8 @@
-# O Leo e o Daniel: a malha de poucos polígonos do Tripo presa ao esqueleto do jogo, com a textura sem
+# O jogador e o vilão: a malha de poucos polígonos do Tripo presa ao esqueleto do jogo, com a textura sem
 # suavização, os passos com a coluna mais dura e, no Leo, os movimentos de agachar por cinemática inversa.
-#   blender -b --factory-startup --python-exit-code 1 -P leo.py -- [leo|daniel]
-# Lê ../origem/<nome>-movimentos.glb (esqueleto e clips) e ../origem/<nome>-tripo.glb, e grava ../leo.glb ou
-# ../monstro.glb, que é o arquivo com que o jogo desenha o gerente.
+#   blender -b --factory-startup --python-exit-code 1 -P leo.py -- [jogador|vilao]
+# Lê ../origem/<papel>-movimentos.glb (esqueleto e clips) e a malha (../origem/jogador-tripo.glb ou
+# ../origem/vilao-tripo.glb, que o reduzir.py tira do modelo grande), e grava ../<papel>.glb.
 import math
 import os
 import sys
@@ -14,21 +14,22 @@ from mathutils import Matrix, Quaternion, Vector as V
 # As medidas são em metros, na pose da malha, do lado +X (o outro é o espelho). `vao` é onde acaba o tronco e
 # começa o braço, em cada altura. `abre` são os graus a mais que os braços se afastam do corpo nos clips.
 WHO = {
-    'leo': dict(
-        height=1.86, target='../leo.glb', abre=0,
+    'jogador': dict(
+        height=1.86, target='../jogador.glb', abre=0,
         joints={'upperarm': (.180, 1.455), 'lowerarm': (.275, 1.215), 'hand': (.350, .960),
                 'thigh': (.105, .960), 'calf': (.120, .500), 'foot': (.140, .100)},
         trunk={'pelvis': .985, 'neck_01': 1.550, 'head': 1.650},
         vao=[(.70, .285), (.95, .255), (1.18, .225), (1.33, .195)]),
-    'daniel': dict(
-        height=2.10, target='../monstro.glb', abre=9, pesado={'andando': 4, 'correndo': 3, 'parado': 2},
-        passada={'correndo': .83},
-        joints={'upperarm': (.250, 1.610), 'lowerarm': (.355, 1.340), 'hand': (.455, 1.050),
-                'thigh': (.110, 1.000), 'calf': (.130, .540), 'foot': (.155, .120)},
-        trunk={'pelvis': 1.030, 'neck_01': 1.735, 'head': 1.820},
-        vao=[(.80, .405), (1.03, .385), (1.20, .320), (1.35, .275), (1.50, .255)]),
+    # O vilão: muito alto, magro e curvado, de braços e dedos compridos.
+    'vilao': dict(
+        height=2.16, target='../vilao.glb', abre=5, pesado={'andando': 15, 'correndo': 12, 'parado': 13},
+        passada={'correndo': .74},
+        joints={'upperarm': (.205, 1.740), 'lowerarm': (.300, 1.465), 'hand': (.380, 1.085),
+                'thigh': (.105, 1.140), 'calf': (.150, .630), 'foot': (.195, .120)},
+        trunk={'pelvis': 1.180, 'neck_01': 1.830, 'head': 1.905},
+        vao=[(.70, .300), (.95, .280), (1.20, .255), (1.45, .215), (1.62, .195)]),
 }
-name_of = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'leo'
+name_of = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'jogador'
 who = WHO[name_of]
 here = os.path.dirname(os.path.abspath(__file__))
 source = os.path.join(here, f'../origem/{name_of}-movimentos.glb')
@@ -52,7 +53,7 @@ world = body.matrix_world.copy()
 body.parent = None
 body.matrix_world = Matrix.Identity(4)
 mesh = body.data
-# O arquivo olha para +X; o personagem daqui olha para +Y, com os pés no chão e 1,86 m.
+# O arquivo olha para +X; o personagem daqui olha para +Y, com os pés no chão.
 mesh.transform(Matrix.Rotation(math.pi / 2, 4, 'Z') @ world)
 # O arquivo repete os pontos nas costuras da textura: soldados, a luz não marca a costura.
 import bmesh
@@ -66,6 +67,7 @@ soup.to_mesh(mesh)
 soup.free()
 heights = [v.co.z for v in mesh.vertices]
 mesh.transform(Matrix.Scale(who['height'] / (max(heights) - min(heights)), 4) @ Matrix.Translation((0, 0, -min(heights))))
+
 
 def depth(x, z):
     """O meio da malha, de frente para trás, perto de um ponto visto de frente."""
@@ -782,7 +784,7 @@ def crouching_clips():
 
 
 
-if name_of == 'leo':
+if name_of == 'jogador':
     crouching_clips()
 
 # ---------------------------------------------------------------- o agarrão em par (agarrao.py)
@@ -827,12 +829,15 @@ def recorded_clip(name, names, all_turns, all_pelvis, metres=None):
 
 def grab_clips():
     data = np.load(os.path.join(here, 'movimentos_agarrao.npz'))
+    if f'{name_of}|ossos' not in data.files:
+        # corpo novo: o agarrao.py ainda vai medir o par
+        return
     names = [str(n) for n in data[f'{name_of}|ossos']]
     for clip in sorted({k.split('|')[1] for k in data.files if k.startswith(name_of + '|') and k.count('|') == 2}):
         recorded_clip('agarrao_' + clip, names, data[f'{name_of}|{clip}|giros'], data[f'{name_of}|{clip}|quadril'])
 
 
-# Os gestos do Leo (gestos.py): celular, café, mancar e embaixo da mesa.
+# Os gestos do jogador (gestos.py): celular, café, mancar e embaixo da mesa.
 def gesture_clips():
     data = np.load(os.path.join(here, 'movimentos_gestos.npz'))
     names = [str(n) for n in data['ossos']]
@@ -853,7 +858,7 @@ for action in list(bpy.data.actions):
     if action.name.startswith('agarrao_'):
         bpy.data.actions.remove(action)
 grab_clips()
-if name_of == 'leo':
+if name_of == 'jogador':
     gesture_clips()
 
 # A sola nos clips de pé: o ponto mais baixo da malha em cada um.
@@ -873,7 +878,7 @@ for pb in arm.pose.bones:
     pb.matrix_basis = Matrix.Identity(4)
 # Depois das contas com a malha do corpo: o celular e a caneca, presos às mãos. Com o esqueleto em repouso,
 # antes de as trilhas voltarem.
-if name_of == 'leo':
+if name_of == 'jogador':
     sys.path.insert(0, here)
     import objetos
     objetos.make(arm)

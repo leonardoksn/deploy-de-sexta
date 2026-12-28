@@ -18,25 +18,25 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 | --- | --- | --- | --- | --- | --- |
 | `ambient` | Fundo do andar (loop) | `ambiente/Ambience Scary 320568__doty21__scary-ambience.wav` | [doty21](https://freesound.org/s/320568/) | CC0 | nome e espectro |
 | `chase_loop` | Música de perseguição (loop) | `musica/chase theme 5.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
-| `phone_static` | Celular chiando com o Daniel por perto (loop) | `ambiente/Tv Static 116395__funnyman374__tv-static.wav` | [DiArchangeli](https://freesound.org/s/116395/) (o nome do arquivo guarda o antigo) | CC0 | nome e espectro |
+| `phone_static` | Celular chiando com o vilão por perto (loop) | `ambiente/Tv Static 116395__funnyman374__tv-static.wav` | [DiArchangeli](https://freesound.org/s/116395/) (o nome do arquivo guarda o antigo) | CC0 | nome e espectro |
 | `server_hum` | Sala dos servidores (loop) | `ambiente/Boiler Room Machinery 496221__subtletransmissions__machinery-whine.wav` | [subtletransmissions](https://freesound.org/s/496221/) | CC BY 3.0 | nome e espectro |
 | `lamp_hum` | Zumbido das lâmpadas e da máquina de venda (loop) | `ambiente/VHS Hum 166178__jacobzeier__vhs-hum.wav` | [jacobzeier](https://freesound.org/s/166178/) | CC0 | nome e espectro |
 | `sting_spotted` | Ele te viu | `musica/Jumpscare 380785__sapisvr__fuzzy-jumpscare.wav` | [sapisvr](https://freesound.org/s/380785/) | **não verificável** (som apagado do freesound) | nome e forma de onda |
 | `sting_caught` | Captura | `musica/Death Music 108619__nikolino__goodsound.wav` | [nikolino](https://freesound.org/s/108619/) | CC BY 3.0 | nome e forma de onda |
 | `save_room` | Música das salas seguras | `musica/Save Room 263479__orangefreesounds__dreamy-melodic-synth-loop.wav` | [orangefreesounds](https://freesound.org/s/263479/) | CC BY 3.0 | nome apenas |
 | `victory` | Vitória | `musica/Save Room 263479__orangefreesounds__dreamy-melodic-synth-loop.wav` | [orangefreesounds](https://freesound.org/s/263479/) | CC BY 3.0 | nome apenas |
-| `hurt_gasp` | Leo agarrado (o instante do dano) | `sfx/gritos_e_vozes_de_efeito/Gasp Male 140585__thecluegeek__pain-gasp.wav` | [thecluegeek](https://freesound.org/s/140585/) | **não verificável** (som apagado do freesound) | nome, duração e espectro |
-| `hurt_breath_1` | Leo ferido: respiração 1 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
-| `hurt_breath_2` | Leo ferido: respiração 2 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
-| `hurt_breath_3` | Leo ferido: respiração 3 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
-| `fire_gasp` | Leo entrando no fogo | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
+| `hurt_gasp` | Jogador agarrado (o instante do dano) | `sfx/gritos_e_vozes_de_efeito/Gasp Male 140585__thecluegeek__pain-gasp.wav` | [thecluegeek](https://freesound.org/s/140585/) | **não verificável** (som apagado do freesound) | nome, duração e espectro |
+| `hurt_breath_1` | Jogador ferido: respiração 1 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
+| `hurt_breath_2` | Jogador ferido: respiração 2 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
+| `hurt_breath_3` | Jogador ferido: respiração 3 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
+| `fire_gasp` | Jogador entrando no fogo | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
 | `lamp_flicker` | Lâmpada falhando | `sfx/objetos_e_interface/Light Failing 2 143915__scotchio__flickeringlight.wav` | [scotchio](https://freesound.org/s/143915/) | CC0 | nome e forma de onda |
-| `step_player_1` | Passo do Leo 1 | `sfx/passos_e_movimento/IndoorMan_B_2.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
-| `step_player_2` | Passo do Leo 2 | `sfx/passos_e_movimento/IndoorMan_B_3.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
-| `step_player_3` | Passo do Leo 3 | `sfx/passos_e_movimento/Footstep01.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
-| `step_manager_1` | Passo do Daniel 1 | `sfx/passos_e_movimento/Simple_Slow_B_Indoor_1 low pass.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e espectro |
-| `step_manager_2` | Passo do Daniel 2 | `sfx/passos_e_movimento/Simple_Slow_B_Indoor_2 low pass.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e espectro |
-| `step_manager_3` | Passo do Daniel 3 | `sfx/passos_e_movimento/Footstep02.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e espectro |
+| `step_player_1` | Passo do jogador 1 | `sfx/passos_e_movimento/IndoorMan_B_2.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
+| `step_player_2` | Passo do jogador 2 | `sfx/passos_e_movimento/IndoorMan_B_3.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
+| `step_player_3` | Passo do jogador 3 | `sfx/passos_e_movimento/Footstep01.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
+| `step_manager_1` | Passo do vilão 1 | `sfx/passos_e_movimento/Simple_Slow_B_Indoor_1 low pass.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e espectro |
+| `step_manager_2` | Passo do vilão 2 | `sfx/passos_e_movimento/Simple_Slow_B_Indoor_2 low pass.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e espectro |
+| `step_manager_3` | Passo do vilão 3 | `sfx/passos_e_movimento/Footstep02.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e espectro |
 | `door_open` | Porta abrindo | `sfx/portas_e_moveis/Door Open 431117__inspectorj__door-front-opening-a.wav` | [inspectorj](https://freesound.org/s/431117/) | CC BY 4.0 | nome e duração |
 | `door_close` | Porta fechando | `sfx/portas_e_moveis/Door Close 431118__inspectorj__door-front-closing-a.wav` | [inspectorj](https://freesound.org/s/431118/) | CC BY 4.0 | nome e duração |
 | `door_locked` | Porta trancada | `sfx/portas_e_moveis/Door Locked Jiggle 104531__skyumori__door-locked-03.wav` | [skyumori](https://freesound.org/s/104531/) | CC0 | nome e forma de onda |
@@ -54,7 +54,7 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 | `gun_hit` | Tiro acertando | `sfx/sangue_e_violencia/Hit Wall 2 346059__martingunchev__punch-a-wall.wav` | [martingunchev](https://freesound.org/s/346059/) | CC0 | nome apenas |
 | `body_fall` | Corpo caindo | `sfx/sangue_e_violencia/Fall 504617__neospica__body-falling.wav` | [neospica](https://freesound.org/s/504617/) | CC0 | nome e duração |
 
-## A voz do Leo
+## A voz do jogador
 
 Antes havia um só som, `breath` (uma respiração de **cavalo**), para o ferido e para o fogo. Agora:
 
@@ -101,6 +101,25 @@ Não há tosse na pasta de áudios, por isso ela é sintetizada: **é a que mais
 
 `key` e `spray` saíram das versões em Rust e Bevy, no lugar deles tocam `key_work` com `lock_done` e `spray_loop`. Os arquivos ficaram.
 
+## Falas que dizem um nome
+
+Em `rust/sounds/voices/`, geradas por `rust/sounds/generate_voices.py` (local, sem serviço pago). Ao trocar um nome, mude o texto no script e grave só a fala.
+
+| Arquivo | Diz | No jogo |
+| --- | --- | --- |
+| `leo_afraid_3.wav` | o nome do vilão antigo | não toca (fora de `SPOKEN`); **falta regravar** |
+| `leo_hidden_0.wav` | o nome do jogador | toca |
+| `daniel_arrives_2.wav` | o nome do jogador | toca |
+| `daniel_roams_5.wav` | o nome do jogador | toca |
+| `daniel_spots_0.wav` | o nome do jogador | toca |
+| `daniel_notes_0.wav` | o nome do jogador | toca |
+
+Os prefixos `leo_` e `daniel_` são nomes internos das vozes do jogador e do vilão. Para regravar a que falta, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
+
+```sh
+uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py leo_afraid_3
+```
+
 ## Mantidos
 
 Todos gerados pelos scripts do repositório.
@@ -121,7 +140,7 @@ Todos gerados pelos scripts do repositório.
 | `panel_right`, `panel_wrong` | Painel que aceita e que recusa | não há bipe |
 | `fire` | Fogo (loop) | não há fogo |
 | `gulp` | Gole de café | não há gole |
-| `murmur_0a`, `0b`, `0c` | Resmungos do Daniel | pedido: manter em português |
-| `murmur_1a`, `1b`, `1c` | Resmungos do Leo | pedido: manter em português |
+| `murmur_0a`, `0b`, `0c` | Resmungos do vilão | pedido: manter em português |
+| `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 
 O jogo não tem música de esconderijo; `musica/Hiding Theme 9695__suonho__suonho-scaryscape-01.wav` não foi usado, porque pediria um som novo no código.

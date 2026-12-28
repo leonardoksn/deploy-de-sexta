@@ -1,5 +1,5 @@
 # Fotos de um personagem para conferir a malha e os pesos: frente, lado, costas e as voltas em degraus de 12
-# poses por segundo, como no jogo.  blender -b --factory-startup -P renders.py -- pasta_de_saida [leo|monstro]
+# poses por segundo, como no jogo.  blender -b --factory-startup -P renders.py -- pasta_de_saida [jogador|vilao]
 import math
 import os
 import sys
@@ -9,7 +9,7 @@ from mathutils import Vector as V
 
 out = os.path.abspath(sys.argv[sys.argv.index('--') + 1])
 os.makedirs(out, exist_ok=True)
-name_of = (sys.argv[sys.argv.index('--') + 2:] or ['leo'])[0]
+name_of = (sys.argv[sys.argv.index('--') + 2:] or ['jogador'])[0]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = 30
@@ -25,7 +25,7 @@ shading.light, shading.color_type = 'STUDIO', 'TEXTURE'
 scene.display.render_aa = 'OFF'
 shading.show_specular_highlight = False
 camera = bpy.data.cameras.new('c')
-camera.type, camera.ortho_scale = 'ORTHO', 2.4 if name_of == 'monstro' else 2.1
+camera.type, camera.ortho_scale = 'ORTHO', 2.4 if name_of == 'vilao' else 2.1
 eye = bpy.data.objects.new('c', camera)
 scene.collection.objects.link(eye)
 scene.camera = eye
@@ -43,7 +43,7 @@ scene.collection.objects.link(bpy.data.objects.new('chao', floor))
 def look(degrees):
     """0 é de frente; 90, o lado esquerdo dele."""
     a = math.radians(degrees)
-    eye.location = V((-5 * math.sin(a), 5 * math.cos(a), 1.07 if name_of == 'monstro' else .95))
+    eye.location = V((-5 * math.sin(a), 5 * math.cos(a), 1.07 if name_of == 'vilao' else .95))
     eye.rotation_euler = (math.pi / 2, 0, math.pi + a)
 
 

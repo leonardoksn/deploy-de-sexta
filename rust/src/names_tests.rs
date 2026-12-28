@@ -12,6 +12,12 @@ fn names_the_file_overrides_only_what_it_has() {
 }
 
 #[test]
+fn names_the_old_key_of_the_villain_still_works() {
+    assert!(Names::parse("gerente = Fulano").manager == "Fulano");
+    assert!(Names::parse("vilao = Sicrano\njogador = Zé").player == "Zé");
+}
+
+#[test]
 fn names_the_file_may_come_from_any_editor() {
     let expected = "empresa = Ação – João\ngerente = Zoé\n";
     let marked = [b"\xEF\xBB\xBF", expected.as_bytes()].concat();
@@ -26,7 +32,7 @@ fn names_the_file_may_come_from_any_editor() {
 #[test]
 fn names_none_is_missing_from_the_file_of_the_program() {
     let n = Names::parse("");
-    let all = [&n.company, &n.company_long, &n.manager, &n.deploy_system, &n.meetings, &n.access];
+    let all = [&n.company, &n.company_long, &n.manager, &n.player, &n.deploy_system, &n.meetings, &n.access];
     assert!(all.into_iter().all(|name| !name.is_empty()));
 }
 
@@ -56,7 +62,7 @@ fn all_texts() -> String {
 fn names_changing_them_changes_every_text() {
     const CHANGED: &str = "DEPLOY_TEST_NAMES";
     let normal = Names::parse("");
-    let people = [&normal.manager];
+    let people = [&normal.manager, &normal.player];
     if std::env::var_os(CHANGED).is_none() {
         let text = all_texts();
         for name in people {
@@ -69,7 +75,7 @@ fn names_changing_them_changes_every_text() {
         assert!(run.status.success() && said.contains("1 passed"), "{said}");
         return;
     }
-    let keys = ["gerente"];
+    let keys = ["vilao", "jogador"];
     use_names(&keys.map(|key| format!("{key}=X{key}")).join("\n"));
     let text = all_texts();
     for name in people {
@@ -84,7 +90,7 @@ fn names_changing_them_changes_every_text() {
 #[test]
 fn names_nothing_else_spells_them_out() {
     let normal = Names::parse("");
-    let names: Vec<&String> = vec![&normal.manager, &normal.company, &normal.deploy_system];
+    let names: Vec<&String> = vec![&normal.manager, &normal.player, &normal.company, &normal.deploy_system];
     let mut count = 0;
     let mut folders = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join("src")];
     while let Some(folder) = folders.pop() {

@@ -16,7 +16,7 @@ Controles: WASD e mouse, Shift corre, Ctrl ou C agacha (um toque; em Opções d�
 Tab tira o celular do bolso, com o que falta fazer; o clique troca para as mensagens e as pistas.
 Com ele na mão o jogo continua, e você anda devagar, sem correr e sem lanterna.
 M abre a planta de papel do andar, caída no corredor principal, perto do depósito. Z troca de ala, X volta
-para onde você está e M ou Esc guarda. O Leo anota nela o que descobre: X na porta trancada que tentou, seta na
+para onde você está e M ou Esc guarda. O jogador anota nela o que descobre: X na porta trancada que tentou, seta na
 que atravessou, sombreado na sala em que entrou, risco na que já não tem nada, um visto no que fez e, no
 incêndio, o trecho em chamas que fecha o caminho. O próximo passo leva marca-texto.
 B abre a mochila, de quatro espaços, também com o jogo correndo; 1 a 4 põem uma coisa na mão. Só
@@ -28,27 +28,27 @@ funciona o que está na mão:
 A chave vai direto para o bolso.
 
 O que fazer:
-1. sabote três dos quatro sistemas do Daniel: o quadro geral (obrigatório), a rede, o ponto e e-mail e o
+1. sabote três dos quatro sistemas do vilão: o quadro geral (obrigatório), a rede, o ponto e e-mail e o
    telão. As respostas estão em pistas pelo andar e mudam a cada partida. Errar faz barulho;
-2. pegue a pistola na caixa vermelha do corredor principal, que então abre, e derrube o Daniel;
+2. pegue a pistola na caixa vermelha do corredor principal, que então abre, e derrube o vilão;
 3. pegue o crachá no bolso dele: o escritório começa a pegar fogo;
 4. corra até a escada, ao lado da Recepção. O fogo fecha um caminho, que não dá para atravessar: dê a volta.
    O alarme bate mais depressa conforme o tempo acaba.
 
-O Daniel agarra e tira metade da vida, que não volta sozinha: beba café. O depósito e a despensa são salas
+O vilão agarra e tira metade da vida, que não volta sozinha: beba café. O depósito e a despensa são salas
 seguras, trancadas à chave: ele não entra, e lá se salva na impressora e se guardam coisas no baú. Sem vida,
 você volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Com a arma na mão não se salva mais.
 
 A arma: o botão esquerdo do mouse atira (na terceira pessoa, o direito mira). São 4 tiros por carga; passe por cima
-de uma caixa de munição para recarregar. Nada mostra quanto o Daniel ainda aguenta: repare nele. Tem sangue.
+de uma caixa de munição para recarregar. Nada mostra quanto o vilão ainda aguenta: repare nele. Tem sangue.
 
 Sem a lanterna quase tudo é preto, e no escuro as portas e os itens não respondem; armários e mesas, só
-bem de perto. O Daniel vê você de
+bem de perto. O vilão vê você de
 mais longe com ela acesa, e também através das paredes e portas de vidro. Sem pilha, sobra a luz do celular.
 
-Para despistar o Daniel:
+Para despistar o vilão:
 - com uma caneca ou um grampeador na mão, R ou o botão esquerdo do mouse arremessa;
-- Q bate a porta aberta ao seu lado e segura o Daniel por 3 segundos;
+- Q bate a porta aberta ao seu lado e segura o vilão por 3 segundos;
 - E num disjuntor apaga as luzes do setor por 25 segundos; depois ele descansa 45, ou 20 com fusível;
 - agachado, E entra embaixo de qualquer mesa.
 

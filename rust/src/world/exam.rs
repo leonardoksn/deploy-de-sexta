@@ -219,14 +219,14 @@ impl Kept {
     /// Uma frase sobre o lado que está à vista.
     pub fn told(self, back: bool) -> String {
         let (front, behind) = self.sides();
-        (if back { behind } else { front }).replace("{gerente}", &names().manager)
+        (if back { behind } else { front }).replace("{vilao}", &names().manager)
     }
 
     /// O que se diz da frente e do verso.
     fn sides(self) -> (&'static str, &'static str) {
         match self {
             Kept::Carried(Thing::Mug) => {
-                ("Caneca. O barulho dela quebrando chama o {gerente}.", "No fundo, um resto de café seco. Nada escrito.")
+                ("Caneca. O barulho dela quebrando chama o {vilao}.", "No fundo, um resto de café seco. Nada escrito.")
             }
             Kept::Carried(Thing::Stapler) => {
                 ("Grampeador. Faz menos barulho, e dá para pegar de volta.", "Embaixo, a etiqueta de patrimônio descascou.")

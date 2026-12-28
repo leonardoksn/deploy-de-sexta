@@ -4,14 +4,14 @@ Jogo de terror 3D inspirado na vida de dev, escrito em **Rust**, com visual entr
 
 Versão atual: **0.11.0** ([releases](https://github.com/leonardoksn/deploy-de-sexta/releases)).
 
-Sexta à noite, você é o Leo, preso no escritório com o Daniel, o gerente, que quer só um minutinho. Para sair:
+Sexta à noite, você é o protagonista, preso no escritório com o vilão, o gerente, que quer só um minutinho. Para sair:
 
-1. **Sabotar** três dos quatro sistemas que o Daniel usa: quadro geral (obrigatório), rede, ponto e e-mail, e telão. As respostas estão em pistas pelo andar e mudam a cada partida.
-2. **Pegar a pistola** na caixa vermelha do corredor principal, que só então abre, e derrubar o Daniel.
+1. **Sabotar** três dos quatro sistemas que o vilão usa: quadro geral (obrigatório), rede, ponto e e-mail, e telão. As respostas estão em pistas pelo andar e mudam a cada partida.
+2. **Pegar a pistola** na caixa vermelha do corredor principal, que só então abre, e derrubar o vilão.
 3. **Pegar o crachá** no bolso dele. O escritório começa a pegar fogo.
 4. **Fugir** pela escada, ao lado da Recepção, antes que o fogo feche o caminho.
 
-Cada sabotagem deixa o Daniel mais esperto. Ele vê, ouve, revista esconderijos e tranca portas atrás de si. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
+Cada sabotagem deixa o vilão mais esperto. Ele vê, ouve, revista esconderijos e tranca portas atrás de si. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
 
 As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 
@@ -41,6 +41,14 @@ Use fones de ouvido.
 | V, X | trocar entre primeira e terceira pessoa; recentrar a câmera |
 | F12 | gravar um print com o estado da partida |
 | Esc | pausa e opções |
+
+## Como trocar o vilão ou o protagonista
+
+Os dois são papéis: nada no código nem nos textos depende de quem os ocupa. Hoje o `vilao` é Plantonista e o `jogador` é Leo.
+
+1. **Nome:** `vilao` e `jogador` em `rust/src/names.cfg` (ou num `nomes.cfg` ao lado do programa, sem compilar). Vale para objetivos, avisos, legendas e mensagens; a gagueira de medo é montada do nome. A chave antiga `gerente` continua valendo.
+2. **Corpo:** `bevy/modelos/vilao.glb` e `bevy/modelos/jogador.glb`, com os mesmos nomes de animação. Como remontar: `bevy/modelos/FONTES.md`. O crachá com foto que se lê de perto é desenhado em `rust/src/gfx/exam_screen.rs`.
+3. **Voz:** as legendas mudam sozinhas, o áudio não. As falas em inglês que dizem um nome estão em `docs/audios.md`.
 
 ## Compilar
 
