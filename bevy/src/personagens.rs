@@ -535,6 +535,10 @@ fn find_player(
                 own.reflectance = 0.0;
             }
         }
+        // O brilho do material somava à lanterna de perto, e a pele e o metal viravam o mesmo branco.
+        if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
+            own.reflectance = 0.0;
+        }
         let Some(material) = materials.get(&material.0) else { continue };
         // As pontas dos fios são finas demais para a sombra.
         if matches!(material.alpha_mode, AlphaMode::Blend) {
@@ -546,6 +550,14 @@ fn find_player(
     let Some(rig) = cast.ready.get(&actor.role) else { return };
     let Some(player) = children.iter_descendants(ready.entity).find(|child| players.contains(*child)) else { return };
     commands.entity(player).insert(AnimationGraphHandle(rig.graph.clone()));
+    if actor.role == Role::Manager {
+        for part in children.iter_descendants(ready.entity) {
+            let Ok((name, _)) = named.get(part) else { continue };
+            if let Some(i) = crate::cabos::POINTS.iter().position(|point| *point == name.as_str()) {
+                commands.entity(part).insert(crate::cabos::Tied(i));
+            }
+        }
+    }
     if actor.role == Role::Player {
         for part in children.iter_descendants(ready.entity) {
             let Ok((name, target)) = named.get(part) else { continue };

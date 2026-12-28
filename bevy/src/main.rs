@@ -17,6 +17,7 @@
 
 mod andar;
 mod ar;
+mod cabos;
 mod camera;
 mod entrada;
 mod estoque;
@@ -268,6 +269,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     }
     app.add_plugins(plugins)
         .add_plugins((camera::EyesPlugin, ar::AirPlugin, fisica::FisicaPlugin, retro::RetroPlugin, facho::FachoPlugin))
+        .add_plugins(cabos::CabosPlugin)
         .insert_resource(ClearColor(backdrop()))
         .insert_resource(camera::ambient())
         .insert_resource(PointLightShadowMap { size: 1024 })

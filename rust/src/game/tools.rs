@@ -1527,6 +1527,44 @@ impl Shots<'_> {
         }
     }
 
+    /// O vilão parado, pendurado pelos cabos: de longe, no escuro, diante de uma porta, no meio dela, na distância do
+    /// agarrão e ao lado de quem joga. `DEPLOY_GIRO` põe a câmera noutro ângulo.
+    fn hanging(&mut self) {
+        // A corta-fogo do corredor principal e a que sai da recepção para o norte.
+        let (hall, wide) = (FIRE_DOORS, 4);
+        let [shut, way] = [hall, wide].map(|i| self.office().doors[i].spot.at);
+        // O nome, quem joga, o vilão, para onde ele olha em graus, a altura olhada, a lanterna e a porta aberta.
+        for (name, player, him, yaw, height, torch, open) in [
+            ("m-corredor-8m", v3(6.8, 0.0, -15.0), v3(7.6, 0.0, -23.0), 180.0, 1.3, true, None),
+            ("m-escuro", shut.add(v3(-0.7, 0.0, 3.2)), shut.add(v3(0.1, 0.0, 0.7)), 175.0, 2.3, false, None),
+            ("m-escuro-b", v3(8.6, 0.0, -14.6), v3(6.6, 0.0, -17.4), 145.0, 2.3, false, None),
+            ("m-diante-da-porta", shut.add(v3(-0.7, 0.0, 4.4)), shut.add(v3(0.1, 0.0, 0.8)), 165.0, 1.9, true, None),
+            ("m-na-porta", way.add(v3(2.6, 0.0, 3.4)), way.add(v3(0.0, 0.0, -0.3)), 180.0, 2.3, true, Some(wide)),
+            ("m-na-porta-lado", way.add(v3(3.2, 0.0, 2.2)), way.add(v3(0.0, 0.0, -0.05)), 180.0, 2.6, true, Some(wide)),
+            ("m-agarrao", v3(7.2, 0.0, -21.0), v3(7.6, 0.0, -22.3), 180.0, 1.75, true, None),
+            ("m-escala", v3(-2.0, 0.0, -36.5), v3(-3.9, 0.0, -36.5), 270.0, 1.5, true, None),
+        ] {
+            self.pose(player, him.add(v3(0.0, height, 0.0)), torch);
+            let o = self.office();
+            o.without_villain();
+            if let Some(i) = open.filter(|i| !o.doors[*i].is_open) {
+                o.doors[i].locked = false;
+                o.use_door(i);
+            }
+            self.wait(40);
+            self.session().hud = Hud::default();
+            let o = self.office();
+            o.player.flicker = 1.0;
+            o.villain.active = true;
+            o.arrived = true;
+            // A câmera que segue só vem se ele estiver perto.
+            o.villain.at = him;
+            o.villain.pose = Pose { at: him, yaw: radians(yaw), stance: Stance::Walk, stride: 0.0, moving: false };
+            self.game.renderer.settle(&mut self.game.session.office);
+            self.save(name);
+        }
+    }
+
     /// Os gestos do corpo, e quem se esconde atrás e embaixo dos móveis. Depois de tudo, pelo mesmo motivo.
     /// Cada sala fechada: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
     fn rooms(&mut self) {
@@ -2228,6 +2266,7 @@ impl Game {
         shots.acts();
         shots.signals();
         shots.cupboards();
+        shots.hanging();
         shots.all_saved
     }
 
