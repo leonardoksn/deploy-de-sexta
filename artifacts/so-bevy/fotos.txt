@@ -1,0 +1,31 @@
+só num lado: nenhuma
+01-titulo-com-partida-antiga.png           média 0.0000 máx   0 pixels   0.00%
+01-titulo.png                              média 0.0000 máx   0 pixels   0.00%
+09-vilao.png                               média 0.0000 máx   0 pixels   0.00%
+11-captura.png                             média 0.0000 máx   0 pixels   0.00%
+14-quadro.png                              média 0.0000 máx   0 pixels   0.00%
+14-rede.png                                média 0.0000 máx   0 pixels   0.00%
+30-pausa.png                               média 0.0000 máx   0 pixels   0.00%
+31-opcoes.png                              média 0.0000 máx   0 pixels   0.00%
+40-sala-3-acesa.png                        média 0.0000 máx   0 pixels   0.00%
+40-sala-3-apagada.png                      média 0.0000 máx   0 pixels   0.00%
+61-confronto.png                           média 0.0000 máx   0 pixels   0.00%
+66-vitoria.png                             média 0.0000 máx   0 pixels   0.00%
+72-fogo-nas-mesas.png                      média 0.0000 máx   0 pixels   0.00%
+80-mapa-em-branco.png                      média 0.0000 máx   0 pixels   0.00%
+81-mapa-ato-1-centre.png                   média 0.0000 máx   0 pixels   0.00%
+81-mapa-ato-1-floor.png                    média 0.0000 máx   0 pixels   0.00%
+81-mapa-ato-1-north.png                    média 0.0000 máx   0 pixels   0.00%
+81-mapa-ato-1-south.png                    média 0.0000 máx   0 pixels   0.00%
+87-mochila-com-mensagem.png                média 0.0000 máx   0 pixels   0.00%
+87-mochila-meio-vazia.png                  média 0.0000 máx   0 pixels   0.00%
+87-mochila.png                             média 0.0000 máx   0 pixels   0.00%
+97-bau-aberto.png                          média 0.0000 máx   0 pixels   0.00%
+c-mensagens-1.png                          média 0.0000 máx   0 pixels   0.00%
+c-mensagens-vazia.png                      média 0.0000 máx   0 pixels   0.00%
+c-mensagens.png                            média 0.0000 máx   0 pixels   0.00%
+inv-20-cartao-frente.png                   média 0.0000 máx   0 pixels   0.00%
+inv-20-cartao-verso.png                    média 0.0000 máx   0 pixels   0.00%
+inv-23-email-frente.png                    média 0.0000 máx   0 pixels   0.00%
+inv-23-email-verso.png                     média 0.0000 máx   0 pixels   0.00%
+iguais: 29 de 29

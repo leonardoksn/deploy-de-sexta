@@ -1,0 +1,44 @@
+diff --git a/bevy/src/fotos.rs b/bevy/src/fotos.rs
+index 37fe6b5..75bcaaa 100644
+--- a/bevy/src/fotos.rs
++++ b/bevy/src/fotos.rs
+@@ -101,6 +101,16 @@ impl Studio {
+         eprintln!("pronto em {:.1} s", began.elapsed().as_secs_f32())
+     }
+ 
++    /// TEMPORARIO: cada foto comeca no mesmo relogio e na mesma contagem de quadros.
++    fn fixed(&mut self, i: usize) {
++        static BASE: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
++        let base = *BASE.get_or_init(Instant::now) + std::time::Duration::from_secs(200);
++        let asked = self.asked as u64;
++        let at = base + std::time::Duration::from_secs(asked * 10) + std::time::Duration::from_micros(i as u64 * 16_667);
++        self.world().insert_resource(bevy::time::TimeUpdateStrategy::ManualInstant(at));
++        self.world().insert_resource(bevy::diagnostic::FrameCount(i as u32))
++    }
++
+     fn world(&mut self) -> &mut World {
+         self.apps.main.world_mut()
+     }
+@@ -197,7 +207,9 @@ impl Palco for Studio {
+             chase.instant = still
+         }
+         self.lend(session, |studio| {
+-            for _ in 0..if studio.still { studio.settle } else { 1 } {
++            studio.fixed(0);
++            for i in 0..if studio.still { studio.settle } else { 1 } {
++                studio.fixed(i);
+                 studio.frame()
+             }
+             // Um material novo ainda pode estar sendo preparado.
+@@ -208,7 +220,10 @@ impl Palco for Studio {
+                 more += 1
+             }
+             if more > 0 {
+-                (0..studio.settle).for_each(|_| studio.frame())
++                (0..studio.settle).for_each(|i| {
++                    studio.fixed(i);
++                    studio.frame()
++                })
+             }
+             drawn = studio.meshes();
+             if studio.still && crate::contas::wanted() {
