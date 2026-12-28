@@ -21,7 +21,7 @@ pub const CLIPS: [&str; 13] = [
 ];
 const LIMPING: usize = 10;
 pub const LOWERING: usize = 5;
-/// Quantos metros cada volta cobre (`extras.metros` do `leo.glb`); zero para as que não andam.
+/// Quantos metros cada volta cobre (`extras.metros` do `jogador.glb`); zero para as que não andam.
 const METRES: [f32; 13] = [0.0, 1.79, 3.23, 0.0, 1.15, 0.0, 0.0, 1.79, 1.10, 1.10, 0.0, 1.75, 3.0];
 /// Quantas poses por segundo, sem meio-termo entre elas. Vale para quem joga e para o gerente.
 pub const POSES: f32 = 12.0;

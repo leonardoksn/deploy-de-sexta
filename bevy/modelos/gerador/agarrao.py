@@ -1,7 +1,7 @@
-# O agarrão em par: o Daniel pega, o Leo se solta; três pela frente e três por trás. Lê ../monstro.glb e ../leo.glb.
+# O agarrão em par: o Daniel pega, o Leo se solta; três pela frente e três por trás. Lê ../vilao.glb e ../jogador.glb.
 #   blender -b --factory-startup --python-exit-code 1 -P agarrao.py -- --dados              (grava movimentos_agarrao.npz)
 #   blender -b --factory-startup --python-exit-code 1 -P agarrao.py -- pasta [variação...]  (prévias)
-# Depois do --dados, rodar leo.py para `leo` e para `daniel`.
+# Depois do --dados, rodar leo.py para `jogador` e para `vilao`.
 import math
 import os
 import sys
@@ -134,8 +134,8 @@ class Actor:
             self.aim(f'hand_{s}', f'middle_01_{s}', grip)
 
 
-leo = Actor('leo.glb')
-daniel = Actor('monstro.glb')
+leo = Actor('jogador.glb')
+daniel = Actor('vilao.glb')
 
 
 def curve(keys, t):
@@ -452,14 +452,15 @@ if out is None:
     data = {}
     for actor, name in ((leo, 'leo'), (daniel, 'daniel')):
         names = [b.name for b in actor.arm.data.bones]
-        data[f'{name}|ossos'] = np.array(names)
+        key = {'leo': 'jogador', 'daniel': 'vilao'}[name]
+        data[f'{key}|ossos'] = np.array(names)
         for label in VARIANTS:
             frames = []
             for i in range(round(length(name) * FPS) + 1):
                 pose(label, i / FPS)
                 frames.append(sample(actor, names))
-            data[f'{name}|{label}|giros'] = np.array([f[0] for f in frames], dtype=np.float32)
-            data[f'{name}|{label}|quadril'] = np.array([f[1] for f in frames], dtype=np.float32)
+            data[f'{key}|{label}|giros'] = np.array([f[0] for f in frames], dtype=np.float32)
+            data[f'{key}|{label}|quadril'] = np.array([f[1] for f in frames], dtype=np.float32)
     np.savez_compressed(os.path.join(here, 'movimentos_agarrao.npz'), **data)
     print('PRONTO movimentos_agarrao.npz')
     sys.exit(0)

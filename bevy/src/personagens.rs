@@ -1,4 +1,4 @@
-//! O Daniel e o Leo.
+//! O vilão e o jogador.
 //!
 //! Cada um pode ter um arquivo `modelos/<nome>.glb` ao lado do programa, com esqueleto e animações, em metros,
 //! com os pés na origem e olhando para -Z. Quem não
@@ -38,8 +38,8 @@ pub enum Role {
 /// O arquivo de cada um. Os nomes que aparecem no jogo mudam com o `nomes.cfg`; estes não.
 pub fn file_of(role: Role) -> &'static str {
     match role {
-        Role::Manager => "monstro.glb",
-        Role::Player => "leo.glb",
+        Role::Manager => "vilao.glb",
+        Role::Player => "jogador.glb",
     }
 }
 

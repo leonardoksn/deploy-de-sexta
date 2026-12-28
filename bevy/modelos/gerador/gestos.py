@@ -1,5 +1,5 @@
 # Os gestos do Leo, feitos por código sobre o esqueleto dele: tirar o celular para iluminar e para ler, beber o
-# café, mancar ferido e entrar embaixo de uma mesa. Lê ../leo.glb.
+# café, mancar ferido e entrar embaixo de uma mesa. Lê ../jogador.glb.
 #   blender -b --factory-startup --python-exit-code 1 -P gestos.py -- --dados            (grava movimentos_gestos.npz)
 #   blender -b --factory-startup --python-exit-code 1 -P gestos.py -- pasta [clip...]    (prévias de frente e de lado)
 # Depois do --dados, rodar leo.py para `leo`.
@@ -25,7 +25,7 @@ SIDES = (('l', -1), ('r', 1))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.fps = 30
-bpy.ops.import_scene.gltf(filepath=os.path.join(here, '../leo.glb'))
+bpy.ops.import_scene.gltf(filepath=os.path.join(here, '../jogador.glb'))
 arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
 body = next(o for o in bpy.data.objects if o.type == 'MESH' and o.name.startswith('corpo'))
 animation = arm.animation_data
@@ -365,7 +365,7 @@ HIDDEN_TOP = .66
 
 
 def basis_of(clip):
-    """A pose do primeiro quadro de um clip que o leo.glb já tem, osso a osso."""
+    """A pose do primeiro quadro de um clip que o jogador.glb já tem, osso a osso."""
     reset()
     use(clip, bpy.data.actions[clip].frame_range[0])
     found = {b.name: b.matrix_basis.copy() for b in arm.pose.bones}
