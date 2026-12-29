@@ -1,21 +1,19 @@
-   Compiling nucleo v0.12.0 (/home/leo/orca/workspaces/deploy-de-sexta/golpe/bevy/nucleo)
    Compiling deploy-de-sexta-bevy v0.12.0 (/home/leo/orca/workspaces/deploy-de-sexta/golpe/bevy)
-    Finished `release` profile [optimized] target(s) in 15.98s
+    Finished `release` profile [optimized] target(s) in 5.51s
      Running unittests src/main.rs (target/release/build/deploy-de-sexta-bevy/ce82b9cbdc061f35/out/deploy_de_sexta_bevy-ce82b9cbdc061f35)
 
-running 74 tests
+running 79 tests
 test alcance::tests::the_trunk_leans_only_as_much_as_the_arm_is_short ... ok
-test camera::tests::a_wide_window_sees_as_much_up_and_down_and_a_standing_one_sees_more ... ok
-test camera::tests::each_quality_has_more_than_the_one_below ... ok
 test alcance::tests::the_wrist_gets_to_whatever_the_arm_can_reach_and_the_bones_keep_their_length ... ok
+test camera::tests::each_quality_has_more_than_the_one_below ... ok
+test camera::tests::a_wide_window_sees_as_much_up_and_down_and_a_standing_one_sees_more ... ok
 test camera::tests::only_the_torch_opens_the_distance ... ok
-test entrada::tests::g_aims_and_space_fires_like_the_buttons_of_the_mouse ... ok
 test entrada::tests::r_throws_a_click_fires_and_q_slams ... ok
+test entrada::tests::g_aims_and_space_fires_like_the_buttons_of_the_mouse ... ok
 test entrada::tests::shift_and_ctrl_count_on_both_sides ... ok
 test entrada::tests::the_numbers_choose_the_slots_of_the_backpack ... ok
 test entrada::tests::walking_both_ways_at_once_goes_nowhere ... ok
 test gestos::tests::a_gesture_takes_only_its_arm_from_the_steps ... ok
-test gestos::tests::the_mug_leaves_the_hand_when_the_rules_show_it_on_the_counter ... ok
 test interface::tests::a_dark_veil_hides_as_much_as_in_the_other_game ... ok
 test interface::tests::what_follows_with_the_same_picture_shares_a_run ... ok
 test interface::tests::what_leaves_the_page_is_cut_with_its_picture ... ok
@@ -31,131 +29,453 @@ test passos::tests::one_turn_covers_the_metres_of_the_mix ... ok
 test passos::tests::standing_up_again_leaves_no_trace_of_the_crouch ... ok
 test personagens::tests::a_step_goes_around_and_a_fall_only_goes_down ... ok
 test personagens::tests::a_struggle_is_played_once_and_stays_in_its_last_pose ... ok
+test personagens::tests::a_warning_is_never_blended_and_a_door_closes_him_little_by_little ... ok
 test personagens::tests::changing_clips_leaves_only_the_new_one_playing ... ok
-test personagens::tests::the_clock_goes_in_steps_and_standing_does_not_breathe ... ok
+test personagens::tests::his_file_has_every_animation_asked_by_name ... ok
 test materiais::tests::a_cut_model_keeps_every_triangle ... ok
+test gestos::tests::an_act_takes_the_body_and_gives_it_back_when_it_is_let_go ... ok
+test personagens::tests::the_blow_walks_in_the_rule_and_the_drawing_takes_its_own_step_away ... ok
+test luzes::tests::every_fixed_light_has_something_lit_beside_it ... ok
+test personagens::tests::the_clock_goes_in_steps_and_standing_does_not_breathe ... ok
+test partida_testes::escape_pauses_and_frees_the_pointer_and_whoever_leaves_the_window_finds_it_paused ... ok
 test planos::tests::after_villain_it_takes_a_while_of_calm_and_more_distance ... ok
 test planos::tests::at_the_entrance_the_player_is_never_a_dot ... ok
 test planos::tests::each_area_has_its_shot_and_it_comes_in_smoothly ... ok
-test gestos::tests::an_act_takes_the_body_and_gives_it_back_when_it_is_let_go ... ok
+test gestos::tests::wrapping_a_wound_takes_both_arms_and_shows_nothing_in_the_hands ... ok
 test planos::tests::from_one_shot_to_another_it_passes_through_the_following_camera ... ok
-test interface::tests::the_phone_is_drawn_where_the_mouse_looks_for_its_buttons ... ok
-test partida_testes::escape_pauses_and_frees_the_pointer_and_whoever_leaves_the_window_finds_it_paused ... ok
 test partida_testes::the_mouse_and_the_number_keys_work_the_open_panel_and_the_pointer_is_loose_only_there ... ok
+test partida_testes::one_aims_and_shoots_with_the_keyboard_alone ... ok
+test personagens::tests::one_pose_gives_way_to_the_next_and_the_blow_comes_at_once ... ok
 test planos::tests::outside_of_every_area_the_camera_follows ... ok
-test luzes::tests::every_fixed_light_has_something_lit_beside_it ... ok
+test planos::tests::recentring_dismisses_the_shot_until_the_area_is_left ... ok
 test planos::tests::the_edge_is_not_enough_to_enter_and_stepping_back_to_it_does_not_leave ... ok
 test planos::tests::the_shortcut_chooses_the_last_of_the_best ... ok
-test planos::tests::recentring_dismisses_the_shot_until_the_area_is_left ... ok
 test planos::tests::villain_near_seen_or_chasing_brings_the_following_camera_back_at_once ... ok
-test partida_testes::one_aims_and_shoots_with_the_keyboard_alone ... ok
-test planos::tests::a_closed_room_holds_still_shots_that_see_it_and_cuts_past_the_line ... ok
-test planos::tests::every_shot_sees_almost_all_of_its_area ... ok
+test interface::tests::the_phone_is_drawn_where_the_mouse_looks_for_its_buttons ... ok
 test fisica::tests::nothing_moves_while_the_game_is_paused ... ok
+test fisica::tests::what_nobody_touches_stays_and_what_the_player_kicks_goes_and_comes_back ... ok
+entrada: 98/98
+corredor principal: 88/88
+sala de vidro: 224/224
+sala de reunião: 176/176
+test planos::tests::every_shot_sees_almost_all_of_its_area ... ok
+test personagens::tests::the_claw_arrives_when_the_rule_strikes ... ok
 test porta::tests::it_darkens_moves_once_in_the_dark_and_ends_within_the_time ... ok
+com transição: ["DEPÓSITO", "RH", "BANHEIRO", "SERVIDORES", "DESPENSA", "SALA 2", "SALA 5"]
+sem transição: ["JURÍDICO", "AUDITÓRIO", "SALA 1", "SALA 3", "SALA 4"]
+test planos::tests::a_closed_room_holds_still_shots_that_see_it_and_cuts_past_the_line ... ok
 test porta::tests::a_shut_door_or_walking_away_does_not_start_it ... ok
-test porta::tests::going_in_and_out_of_every_room_lands_on_the_other_side ... ok
 test print::tests::prints_stay_beside_the_options_and_never_over_one_another ... ok
 test retro::tests::each_kind_of_room_has_its_own_strong_colour ... ok
 test retro::tests::the_small_picture_has_240_lines_in_the_shape_of_the_window ... ok
 test ritmo::tests::one_slow_frame_in_a_hundred_is_left_out_and_two_are_not ... ok
 test planos::tests::in_a_safe_room_the_printer_and_the_chest_stay_in_the_frame_with_player ... ok
-test fisica::tests::what_nobody_touches_stays_and_what_the_player_kicks_goes_and_comes_back ... ok
+test porta::tests::going_in_and_out_of_every_room_lands_on_the_other_side ... ok
 test som::tests::a_ramp_is_still_a_ramp_at_another_rate ... ok
-test porta::tests::only_rooms_of_opaque_walls_go_through_the_dark ... ok
 test porta::tests::during_the_respite_he_does_not_strike_and_after_it_he_does ... ok
-test porta::tests::inside_the_camera_stays_in_the_room_and_sees_him ... ok
-test planos::tests::whoever_hides_is_seen_from_outside_and_from_afar_with_the_door_of_the_room ... ok
 test porta::tests::outside_the_camera_does_not_go_into_a_room ... ok
+test planos::tests::whoever_hides_is_seen_from_outside_and_from_afar_with_the_door_of_the_room ... ok
+test porta::tests::only_rooms_of_opaque_walls_go_through_the_dark ... ok
+test porta::tests::inside_the_camera_stays_in_the_room_and_sees_him ... ok
+   0.3 ms | como nasce | esconderijo 0 | [Still { eye: Vec3 { x: -9.25, y: 1.5, z: -16.455 }, look: Some(Vec3 { x: -9.811373, y: 1.2972232, z: -15.627437 }), reach: 3.5907574, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 1 | [Still { eye: Vec3 { x: 3.25, y: 1.5, z: -30.054998 }, look: Some(Vec3 { x: 3.4900963, y: 1.1889105, z: -29.08425 }), reach: 6.1524763, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 2 | [Still { eye: Vec3 { x: 14.302087, y: 1.8, z: -13.362024 }, look: Some(Vec3 { x: 13.331434, y: 1.5652003, z: -13.602509 }), reach: 4.8348417, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -13.35 }), half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 3 | [Still { eye: Vec3 { x: 15.052087, y: 1.8, z: -13.362024 }, look: Some(Vec3 { x: 14.081481, y: 1.5706171, z: -13.602698 }), reach: 5.57948, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -13.35 }), half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 4 | [Still { eye: Vec3 { x: 10.720749, y: 2.1, z: -13.247218 }, look: Some(Vec3 { x: 11.644629, y: 1.7551724, z: -13.629902 }), reach: 4.0675726, keep: None, door: None, half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 5 | [Still { eye: Vec3 { x: 10.977376, y: 2.1, z: -13.939317 }, look: Some(Vec3 { x: 11.968821, y: 1.7874999, z: -14.069843 }), reach: 4.3526106, keep: None, door: None, half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 6 | [Still { eye: Vec3 { x: 12.024809, y: 2.1, z: -13.978475 }, look: Some(Vec3 { x: 13.016253, y: 1.7551725, z: -14.109001 }), reach: 4.0675726, keep: None, door: None, half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 7 | [Still { eye: Vec3 { x: -26.057, y: 1.8, z: -18.5 }, look: Some(Vec3 { x: -27.057, y: 1.5812501, z: -18.5 }), reach: 4.2756686, keep: None, door: None, half: 0.72 }]
+   3.2 ms | como nasce | esconderijo 8 | [Still { eye: Vec3 { x: -26.2, y: 2.1, z: -9.95 }, look: Some(Vec3 { x: -27.154951, y: 1.787618, z: -9.653237 }), reach: 4.3537655, keep: None, door: None, half: 0.72 }]
+   1.5 ms | como nasce | esconderijo 9 | [Still { eye: Vec3 { x: 9.3, y: 2.1, z: -11.45 }, look: Some(Vec3 { x: 10.283632, y: 1.8581579, z: -11.630191 }), reach: 2.8761659, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -12.65 }), half: 0.72 }]
+   1.4 ms | como nasce | esconderijo 10 | [Still { eye: Vec3 { x: -7.2, y: 2.1, z: -45.7 }, look: Some(Vec3 { x: -6.2727566, y: 1.836854, z: -45.325542 }), reach: 4.0087385, keep: None, door: Some(Vec3 { x: -5.5, y: 1.3, z: -43.35 }), half: 0.72 }]
+   6.1 ms | como nasce | esconderijo 11 | [Still { eye: Vec3 { x: 20.05, y: 2.1, z: -35.2 }, look: Some(Vec3 { x: 21.032413, y: 1.7888138, z: -35.013287 }), reach: 4.365509, keep: None, door: None, half: 0.72 }]
+   3.2 ms | como nasce | esconderijo 12 | [Still { eye: Vec3 { x: -26.057, y: 2.1, z: -58.0 }, look: Some(Vec3 { x: -27.057, y: 1.7875, z: -58.0 }), reach: 4.3526115, keep: None, door: None, half: 0.72 }]
+   4.3 ms | como nasce | esconderijo 13 | [Still { eye: Vec3 { x: -7.9570007, y: 2.1, z: -61.0 }, look: Some(Vec3 { x: -8.924381, y: 1.8235902, z: -61.25333 }), reach: 5.824753, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -64.0 }), half: 0.72 }]
+   5.9 ms | como nasce | esconderijo 14 | [Still { eye: Vec3 { x: -4.2, y: 2.1, z: -49.2 }, look: Some(Vec3 { x: -3.2450354, y: 1.9976684, z: -49.49672 }), reach: 10.023996, keep: None, door: Some(Vec3 { x: 1.5, y: 1.3, z: -56.15 }), half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 15 | [Still { eye: Vec3 { x: -26.100586, y: 2.1, z: -70.42458 }, look: Some(Vec3 { x: -27.024466, y: 1.7874998, z: -70.0419 }), reach: 4.3526096, keep: None, door: None, half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 16 | [Still { eye: Vec3 { x: -16.522339, y: 1.8, z: -76.93103 }, look: Some(Vec3 { x: -16.905022, y: 1.6055555, z: -77.85491 }), reach: 4.667424, keep: None, door: None, half: 0.72 }]
+   1.7 ms | como nasce | esconderijo 17 | [Still { eye: Vec3 { x: 9.8, y: 2.1, z: -70.45 }, look: Some(Vec3 { x: 10.160813, y: 1.8806494, z: -71.38264 }), reach: 2.801391, keep: None, door: Some(Vec3 { x: 9.35, y: 1.3, z: -72.0 }), half: 0.72 }]
+   1.8 ms | como nasce | esconderijo 18 | [Still { eye: Vec3 { x: 14.35, y: 1.5, z: -15.75 }, look: Some(Vec3 { x: 13.4757595, y: 1.3338153, z: -16.235493 }), reach: 7.8994565, keep: None, door: Some(Vec3 { x: 9.35, y: 1.3, z: -20.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 19 | [Still { eye: Vec3 { x: -6.2990375, y: 1.5, z: -11.79678 }, look: Some(Vec3 { x: -7.2065005, y: 1.3205705, z: -12.216911 }), reach: 7.5105023, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.4 ms | como nasce | esconderijo 20 | [Still { eye: Vec3 { x: -9.152741, y: 1.5, z: -10.362258 }, look: Some(Vec3 { x: -8.987028, y: 1.3184321, z: -11.348432 }), reach: 6.716003, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 21 | [Still { eye: Vec3 { x: -4.9129443, y: 1.5, z: -15.072057 }, look: Some(Vec3 { x: -5.848495, y: 1.2664366, z: -14.718864 }), reach: 7.7535954, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 22 | [Still { eye: Vec3 { x: -1.299037, y: 1.5, z: -11.79678 }, look: Some(Vec3 { x: -2.2535758, y: 1.3268412, z: -12.094867 }), reach: 11.995284, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 23 | [Still { eye: Vec3 { x: -2.0315394, y: 1.5, z: -14.575001 }, look: Some(Vec3 { x: -3.008758, y: 1.2709011, z: -14.362765 }), reach: 10.664906, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 24 | [Still { eye: Vec3 { x: -4.661281, y: 1.5, z: -11.025 }, look: Some(Vec3 { x: -3.7681468, y: 1.3270411, z: -11.47479 }), reach: 12.242249, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 25 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: -3.7033138, y: 1.3263515, z: -14.13469 }), reach: 11.433796, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 26 | [Still { eye: Vec3 { x: 3.3812814, y: 1.5, z: -11.025001 }, look: Some(Vec3 { x: 3.0962949, y: 1.3160062, z: -11.983532 }), reach: 6.0212255, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 27 | [Still { eye: Vec3 { x: -2.200963, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: -1.2021658, y: 1.3233705, z: -14.154189 }), reach: 8.959853, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 28 | [Still { eye: Vec3 { x: 5.428222, y: 1.5, z: -12.003835 }, look: Some(Vec3 { x: 4.844891, y: 1.2527046, z: -12.81607 }), reach: 4.508897, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 29 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: 1.298965, y: 1.317775, z: -14.191201 }), reach: 6.509486, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 30 | [Still { eye: Vec3 { x: -6.618719, y: 1.5, z: -16.025 }, look: Some(Vec3 { x: -7.596789, y: 1.3161691, z: -16.233278 }), reach: 6.0625496, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 31 | [Still { eye: Vec3 { x: -6.338719, y: 1.5, z: -19.975 }, look: Some(Vec3 { x: -7.1572914, y: 1.321539, z: -19.400597 }), reach: 7.9480453, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 32 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -16.025 }, look: Some(Vec3 { x: -5.093064, y: 1.3226917, z: -16.250055 }), reach: 8.552206, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 33 | [Still { eye: Vec3 { x: -4.5315394, y: 1.5, z: -19.575 }, look: Some(Vec3 { x: -5.3984833, y: 1.2690583, z: -19.076595 }), reach: 9.2047615, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 34 | [Still { eye: Vec3 { x: -1.1899998, y: 2.9, z: -17.625 }, look: Some(Vec3 { x: -2.1849825, y: 2.442237, z: -17.524954 }), reach: 11.792925, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 35 | [Still { eye: Vec3 { x: -2.4129443, y: 1.5, z: -20.072058 }, look: Some(Vec3 { x: -3.2253637, y: 1.2715476, z: -19.488985 }), reach: 11.308583, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 36 | [Still { eye: Vec3 { x: -4.9809628, y: 1.5, z: -16.79678 }, look: Some(Vec3 { x: -3.9834266, y: 1.3266002, z: -16.86693 }), reach: 11.71163, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 37 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -19.20322 }, look: Some(Vec3 { x: -3.7464242, y: 1.3268412, z: -18.905134 }), reach: 11.995285, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 38 | [Still { eye: Vec3 { x: -1.6527418, y: 1.5, z: -15.362258 }, look: Some(Vec3 { x: -0.7325119, y: 1.3222464, z: -15.753636 }), reach: 8.306779, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 39 | [Still { eye: Vec3 { x: 3.6612806, y: 1.5, z: -19.975 }, look: Some(Vec3 { x: 3.3519373, y: 1.3155168, z: -19.02405 }), reach: 5.901085, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 40 | [Still { eye: Vec3 { x: -0.09000015, y: 2.9, z: -17.625 }, look: Some(Vec3 { x: 0.89432657, y: 2.3864841, z: -17.448645 }), reach: 7.326391, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 41 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -19.20322 }, look: Some(Vec3 { x: 1.2065005, y: 1.3205705, z: -18.783089 }), reach: 7.5105023, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 42 | [Still { eye: Vec3 { x: -6.2990375, y: 1.5, z: -21.79678 }, look: Some(Vec3 { x: -7.2463064, y: 1.3186568, z: -22.11722 }), reach: 6.7902484, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 43 | [Still { eye: Vec3 { x: -6.338719, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -7.2772055, y: 1.317419, z: -24.629684 }), reach: 6.4037333, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 44 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: -5.019208, y: 1.3235881, z: -21.459877 }), reach: 9.100051, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 45 | [Still { eye: Vec3 { x: -3.8387194, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -4.7867246, y: 1.3232341, z: -24.656746 }), reach: 8.874435, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 46 | [Still { eye: Vec3 { x: -1.6187184, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: -2.5374446, y: 1.3263801, z: -21.419895 }), reach: 11.465048, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 47 | [Still { eye: Vec3 { x: -1.0190375, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: -2.0091896, y: 1.3265327, z: -24.063225 }), reach: 11.634786, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 48 | [Still { eye: Vec3 { x: -3.4488456, y: 1.5, z: -21.725 }, look: Some(Vec3 { x: -2.5521002, y: 1.1981819, z: -22.167547 }), reach: 10.852899, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 49 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: -3.7033138, y: 1.3263515, z: -24.134691 }), reach: 11.433796, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 50 | [Still { eye: Vec3 { x: -1.1286664, y: 1.5, z: -22.159126 }, look: Some(Vec3 { x: -0.19271868, y: 1.195101, z: -22.511265 }), reach: 8.559878, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 51 | [Still { eye: Vec3 { x: -1.8812815, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -0.90693575, y: 1.3226917, z: -24.749945 }), reach: 8.552206, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 52 | [Still { eye: Vec3 { x: 0.33871865, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: 1.1572912, y: 1.321539, z: -21.599403 }), reach: 7.9480457, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 53 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: 1.298965, y: 1.317775, z: -24.191202 }), reach: 6.509486, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 54 | [Still { eye: Vec3 { x: -6.618719, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -7.6162367, y: 1.3174993, z: -26.095419 }), reach: 6.4271917, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 55 | [Still { eye: Vec3 { x: -11.188461, y: 1.5, z: -29.575 }, look: Some(Vec3 { x: -10.322436, y: 1.0625002, z: -29.075 }), reach: 3.6196384, keep: None, door: None, half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 56 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -5.1102195, y: 1.323115, z: -26.155096 }), reach: 8.801334, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 57 | [Still { eye: Vec3 { x: -3.8387194, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -4.67061, y: 1.3257692, z: -29.420061 }), reach: 10.8365, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 58 | [Still { eye: Vec3 { x: -1.6187184, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -2.6055923, y: 1.3261658, z: -26.186493 }), reach: 11.235587, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 59 | [Still { eye: Vec3 { x: -2.4129443, y: 1.5, z: -30.072058 }, look: Some(Vec3 { x: -3.1883337, y: 1.2722037, z: -29.440575 }), reach: 12.055906, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | como nasce | esconderijo 60 | [Still { eye: Vec3 { x: -4.661281, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -3.689085, y: 1.326252, z: -26.259169 }), reach: 11.326574, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | como nasce | esconderijo 61 | [Still { eye: Vec3 { x: -4.3812814, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -3.4904408, y: 1.3268335, z: -29.520685 }), reach: 11.986002, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | como nasce | esconderijo 62 | [Still { eye: Vec3 { x: -1.6527418, y: 1.5, z: -25.362259 }, look: Some(Vec3 { x: -0.73251176, y: 1.3222464, z: -25.753637 }), reach: 8.306779, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 63 | [Still { eye: Vec3 { x: -1.8812815, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -1.0184071, y: 1.3245226, z: -29.469582 }), reach: 9.762753, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 64 | [Still { eye: Vec3 { x: 0.019037247, y: 1.5, z: -26.79678 }, look: Some(Vec3 { x: 1.0188801, y: 1.3186315, z: -26.814505 }), reach: 6.7818146, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 65 | [Still { eye: Vec3 { x: -23.299036, y: 1.5, z: -19.29678 }, look: Some(Vec3 { x: -24.264961, y: 1.171875, z: -19.5556 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 66 | [Still { eye: Vec3 { x: -29.200964, y: 1.5, z: -21.70322 }, look: Some(Vec3 { x: -28.235039, y: 1.171875, z: -21.4444 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 67 | [Still { eye: Vec3 { x: -26.15274, y: 1.5, z: -17.862259 }, look: Some(Vec3 { x: -25.218525, y: 1.3250289, z: -18.21897 }), reach: 10.169246, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 68 | [Still { eye: Vec3 { x: -26.700964, y: 1.5, z: -21.70322 }, look: Some(Vec3 { x: -25.758812, y: 1.3265328, z: -21.368034 }), reach: 11.634812, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 69 | [Still { eye: Vec3 { x: -16.39, y: 2.9, z: -20.125 }, look: Some(Vec3 { x: -17.169325, y: 2.3734343, z: -19.49838 }), reach: 4.260786, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 70 | [Still { eye: Vec3 { x: -23.881283, y: 1.5, z: -22.475 }, look: Some(Vec3 { x: -23.045849, y: 1.3242826, z: -21.925411 }), reach: 9.582405, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 71 | [Still { eye: Vec3 { x: -21.661282, y: 1.5, z: -18.525 }, look: Some(Vec3 { x: -20.670834, y: 1.315135, z: -18.662891 }), reach: 5.8112545, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 72 | [Still { eye: Vec3 { x: -15.83872, y: 1.5, z: -22.475 }, look: Some(Vec3 { x: -16.431908, y: 1.3169076, z: -21.669937 }), reach: 6.2587256, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 73 | [Still { eye: Vec3 { x: -29.428223, y: 1.5, z: -26.496166 }, look: Some(Vec3 { x: -28.462297, y: 1.0625, z: -26.237347 }), reach: 3.6196375, keep: None, door: None, half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 74 | [Still { eye: Vec3 { x: -22.571777, y: 1.5, z: -24.503834 }, look: Some(Vec3 { x: -23.537703, y: 1.0625, z: -24.762653 }), reach: 3.6196375, keep: None, door: None, half: 0.72 }]
+   0.1 ms | como nasce | esconderijo 75 | [Still { eye: Vec3 { x: -27.700964, y: 1.5, z: -26.70322 }, look: Some(Vec3 { x: -26.735039, y: 1.171875, z: -26.4444 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.3 ms | como nasce | esconderijo 76 | [Still { eye: Vec3 { x: -25.480963, y: 1.5, z: -24.29678 }, look: Some(Vec3 { x: -24.54098, y: 1.3269845, z: -24.638002 }), reach: 12.171244, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 77 | [Still { eye: Vec3 { x: -25.200964, y: 1.5, z: -26.70322 }, look: Some(Vec3 { x: -24.201097, y: 1.3260514, z: -26.686852 }), reach: 11.117147, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   0.2 ms | como nasce | esconderijo 78 | [Still { eye: Vec3 { x: -15.571777, y: 1.5, z: -25.628834 }, look: Some(Vec3 { x: -16.154156, y: 1.2516507, z: -26.441751 }), reach: 4.384368, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   2.2 ms | como nasce | esconderijo 79 | [Still { eye: Vec3 { x: -29.2, y: 1.5, z: -11.3 }, look: Some(Vec3 { x: -28.287104, y: 1.2285619, z: -11.708189 }), reach: 14.323007, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   2.0 ms | como nasce | esconderijo 80 | [Still { eye: Vec3 { x: -27.8, y: 1.5, z: -16.2 }, look: Some(Vec3 { x: -27.0114, y: 1.3361478, z: -15.585093 }), reach: 11.81122, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   1.9 ms | como nasce | esconderijo 81 | [Still { eye: Vec3 { x: -28.15, y: 1.5, z: -11.65 }, look: Some(Vec3 { x: -27.150034, y: 1.3328915, z: -11.658243 }), reach: 13.907458, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   2.2 ms | como nasce | esconderijo 82 | [Still { eye: Vec3 { x: -27.8, y: 1.5, z: -14.1 }, look: Some(Vec3 { x: -26.858044, y: 1.3387328, z: -13.76426 }), reach: 14.109251, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.6 ms | como nasce | esconderijo 83 | [Still { eye: Vec3 { x: -17.3, y: 1.5, z: -10.950001 }, look: Some(Vec3 { x: -17.845863, y: 1.3236716, z: -11.787874 }), reach: 6.711391, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   3.9 ms | como nasce | esconderijo 84 | [Still { eye: Vec3 { x: -23.25, y: 1.5, z: -14.8 }, look: Some(Vec3 { x: -22.39642, y: 1.3466392, z: -14.27904 }), reach: 10.246079, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
 test partida_testes::the_pointer_drags_the_volume_in_a_screen_of_any_shape ... ok
+   3.2 ms | como nasce | esconderijo 85 | [Still { eye: Vec3 { x: -20.45, y: 1.5, z: -10.25 }, look: Some(Vec3 { x: -19.793234, y: 1.3207983, z: -11.004093 }), reach: 8.273411, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   4.0 ms | como nasce | esconderijo 86 | [Still { eye: Vec3 { x: -20.8, y: 1.5, z: -14.1 }, look: Some(Vec3 { x: -19.925217, y: 1.3316991, z: -13.615486 }), reach: 7.8229384, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   1.7 ms | como nasce | DEPÓSITO 7 | [Still { eye: Vec3 { x: 9.3, y: 2.9, z: -29.225 }, look: None, reach: 7.4357667, keep: Some([Vec3 { x: 9.75, y: 1.47, z: -26.449999 }, Vec3 { x: 15.639999, y: 0.855, z: -29.0 }]), door: None, half: 0.9 }]
+   2.4 ms | como nasce | RH 8 | [Still { eye: Vec3 { x: 14.5, y: 2.9, z: -16.5 }, look: None, reach: 10.977249, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: 14.5, y: 2.9, z: -24.5 }, look: None, reach: 10.977249, keep: None, door: None, half: 0.72 }]
+   1.0 ms | como nasce | BANHEIRO 10 | [Still { eye: Vec3 { x: 15.3, y: 2.9, z: -12.3 }, look: None, reach: 7.9202275, keep: None, door: None, half: 0.72 }]
+   1.3 ms | como nasce | SERVIDORES 11 | [Still { eye: Vec3 { x: -3.2, y: 2.9, z: -44.475 }, look: None, reach: 9.305409, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -7.25, y: 2.9, z: -46.8 }, look: None, reach: 6.0829678, keep: None, door: None, half: 0.72 }]
+   1.8 ms | como nasce | DESPENSA 19 | [Still { eye: Vec3 { x: 15.7, y: 2.9, z: -70.3 }, look: None, reach: 9.475228, keep: Some([Vec3 { x: 15.55, y: 1.47, z: -73.4 }, Vec3 { x: 12.4, y: 0.855, z: -70.36 }]), door: None, half: 0.9 }]
+   2.8 ms | como nasce | SALA 2 21 | [Still { eye: Vec3 { x: 4.5, y: 2.9, z: -49.0 }, look: None, reach: 11.715375, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -3.0, y: 2.9, z: -49.0 }, look: None, reach: 11.715375, keep: None, door: None, half: 0.72 }]
+   4.8 ms | como nasce | SALA 5 24 | [Still { eye: Vec3 { x: -17.5, y: 2.9, z: -58.0 }, look: None, reach: 16.324827, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -28.5, y: 2.9, z: -58.0 }, look: None, reach: 16.324827, keep: None, door: None, half: 0.72 }]
+603 caixas no andar
+   0.3 ms | fechadas | esconderijo 0 | [Still { eye: Vec3 { x: -9.25, y: 1.5, z: -16.455 }, look: Some(Vec3 { x: -9.811373, y: 1.2972232, z: -15.627437 }), reach: 3.5907574, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 1 | [Still { eye: Vec3 { x: 3.25, y: 1.5, z: -30.054998 }, look: Some(Vec3 { x: 3.4900963, y: 1.1889105, z: -29.08425 }), reach: 6.1524763, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 2 | [Still { eye: Vec3 { x: 14.302087, y: 1.8, z: -13.362024 }, look: Some(Vec3 { x: 13.331434, y: 1.5652003, z: -13.602509 }), reach: 4.8348417, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -13.35 }), half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 3 | [Still { eye: Vec3 { x: 15.052087, y: 1.8, z: -13.362024 }, look: Some(Vec3 { x: 14.081481, y: 1.5706171, z: -13.602698 }), reach: 5.57948, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -13.35 }), half: 0.72 }]
+   0.1 ms | fechadas | esconderijo 4 | [Still { eye: Vec3 { x: 10.720749, y: 2.1, z: -13.247218 }, look: Some(Vec3 { x: 11.644629, y: 1.7551724, z: -13.629902 }), reach: 4.0675726, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 5 | [Still { eye: Vec3 { x: 10.977376, y: 2.1, z: -13.939317 }, look: Some(Vec3 { x: 11.968821, y: 1.7874999, z: -14.069843 }), reach: 4.3526106, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 6 | [Still { eye: Vec3 { x: 12.024809, y: 2.1, z: -13.978475 }, look: Some(Vec3 { x: 13.016253, y: 1.7551725, z: -14.109001 }), reach: 4.0675726, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 7 | [Still { eye: Vec3 { x: -26.057, y: 1.8, z: -18.5 }, look: Some(Vec3 { x: -27.057, y: 1.5812501, z: -18.5 }), reach: 4.2756686, keep: None, door: None, half: 0.72 }]
+   4.6 ms | fechadas | esconderijo 8 | [Still { eye: Vec3 { x: -26.2, y: 2.1, z: -9.95 }, look: Some(Vec3 { x: -27.154951, y: 1.787618, z: -9.653237 }), reach: 4.3537655, keep: None, door: None, half: 0.72 }]
+   2.0 ms | fechadas | esconderijo 9 | [Still { eye: Vec3 { x: 9.3, y: 2.1, z: -11.45 }, look: Some(Vec3 { x: 10.283632, y: 1.8581579, z: -11.630191 }), reach: 2.8761659, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -12.65 }), half: 0.72 }]
+   2.3 ms | fechadas | esconderijo 10 | [Still { eye: Vec3 { x: -7.2, y: 2.1, z: -45.7 }, look: Some(Vec3 { x: -6.2727566, y: 1.836854, z: -45.325542 }), reach: 4.0087385, keep: None, door: Some(Vec3 { x: -5.5, y: 1.3, z: -43.35 }), half: 0.72 }]
+   9.6 ms | fechadas | esconderijo 11 | [Still { eye: Vec3 { x: 20.05, y: 2.1, z: -35.2 }, look: Some(Vec3 { x: 21.032413, y: 1.7888138, z: -35.013287 }), reach: 4.365509, keep: None, door: None, half: 0.72 }]
+   5.4 ms | fechadas | esconderijo 12 | [Still { eye: Vec3 { x: -26.057, y: 2.1, z: -58.0 }, look: Some(Vec3 { x: -27.057, y: 1.7875, z: -58.0 }), reach: 4.3526115, keep: None, door: None, half: 0.72 }]
+   6.5 ms | fechadas | esconderijo 13 | [Still { eye: Vec3 { x: -7.9570007, y: 2.1, z: -61.0 }, look: Some(Vec3 { x: -8.924381, y: 1.8235902, z: -61.25333 }), reach: 5.824753, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -64.0 }), half: 0.72 }]
+   8.5 ms | fechadas | esconderijo 14 | [Still { eye: Vec3 { x: -4.2, y: 2.1, z: -49.2 }, look: Some(Vec3 { x: -3.2450354, y: 1.9976684, z: -49.49672 }), reach: 10.023996, keep: None, door: Some(Vec3 { x: 1.5, y: 1.3, z: -56.15 }), half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 15 | [Still { eye: Vec3 { x: -26.100586, y: 2.1, z: -70.42458 }, look: Some(Vec3 { x: -27.024466, y: 1.7874998, z: -70.0419 }), reach: 4.3526096, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 16 | [Still { eye: Vec3 { x: -16.522339, y: 1.8, z: -76.93103 }, look: Some(Vec3 { x: -16.905022, y: 1.6055555, z: -77.85491 }), reach: 4.667424, keep: None, door: None, half: 0.72 }]
+   2.0 ms | fechadas | esconderijo 17 | [Still { eye: Vec3 { x: 9.8, y: 2.1, z: -70.45 }, look: Some(Vec3 { x: 10.160813, y: 1.8806494, z: -71.38264 }), reach: 2.801391, keep: None, door: Some(Vec3 { x: 9.35, y: 1.3, z: -72.0 }), half: 0.72 }]
+   1.8 ms | fechadas | esconderijo 18 | [Still { eye: Vec3 { x: 14.35, y: 1.5, z: -15.75 }, look: Some(Vec3 { x: 13.4757595, y: 1.3338153, z: -16.235493 }), reach: 7.8994565, keep: None, door: Some(Vec3 { x: 9.35, y: 1.3, z: -20.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 19 | [Still { eye: Vec3 { x: -6.2990375, y: 1.5, z: -11.79678 }, look: Some(Vec3 { x: -7.2065005, y: 1.3205705, z: -12.216911 }), reach: 7.5105023, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 20 | [Still { eye: Vec3 { x: -9.152741, y: 1.5, z: -10.362258 }, look: Some(Vec3 { x: -8.987028, y: 1.3184321, z: -11.348432 }), reach: 6.716003, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.5 ms | fechadas | esconderijo 21 | [Still { eye: Vec3 { x: -4.9129443, y: 1.5, z: -15.072057 }, look: Some(Vec3 { x: -5.848495, y: 1.2664366, z: -14.718864 }), reach: 7.7535954, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
 test interface::tests::nothing_old_stays_on_the_screen_and_nothing_still_is_made_again ... ok
-test alcance::tests::the_hand_is_all_there_when_it_closes_and_stays_on_the_handle_while_the_leaf_goes ... ok
+   0.3 ms | fechadas | esconderijo 22 | [Still { eye: Vec3 { x: -1.299037, y: 1.5, z: -11.79678 }, look: Some(Vec3 { x: -2.2535758, y: 1.3268412, z: -12.094867 }), reach: 11.995284, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 23 | [Still { eye: Vec3 { x: -2.0315394, y: 1.5, z: -14.575001 }, look: Some(Vec3 { x: -3.008758, y: 1.2709011, z: -14.362765 }), reach: 10.664906, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 24 | [Still { eye: Vec3 { x: -4.661281, y: 1.5, z: -11.025 }, look: Some(Vec3 { x: -3.7681468, y: 1.3270411, z: -11.47479 }), reach: 12.242249, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 25 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: -3.7033138, y: 1.3263515, z: -14.13469 }), reach: 11.433796, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 26 | [Still { eye: Vec3 { x: 3.3812814, y: 1.5, z: -11.025001 }, look: Some(Vec3 { x: 3.0962949, y: 1.3160062, z: -11.983532 }), reach: 6.0212255, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 27 | [Still { eye: Vec3 { x: -2.200963, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: -1.2021658, y: 1.3233705, z: -14.154189 }), reach: 8.959853, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 28 | [Still { eye: Vec3 { x: 5.428222, y: 1.5, z: -12.003835 }, look: Some(Vec3 { x: 4.844891, y: 1.2527046, z: -12.81607 }), reach: 4.508897, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 29 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: 1.298965, y: 1.317775, z: -14.191201 }), reach: 6.509486, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 30 | [Still { eye: Vec3 { x: -6.618719, y: 1.5, z: -16.025 }, look: Some(Vec3 { x: -7.596789, y: 1.3161691, z: -16.233278 }), reach: 6.0625496, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 31 | [Still { eye: Vec3 { x: -6.338719, y: 1.5, z: -19.975 }, look: Some(Vec3 { x: -7.1572914, y: 1.321539, z: -19.400597 }), reach: 7.9480453, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 32 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -16.025 }, look: Some(Vec3 { x: -5.093064, y: 1.3226917, z: -16.250055 }), reach: 8.552206, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 33 | [Still { eye: Vec3 { x: -4.5315394, y: 1.5, z: -19.575 }, look: Some(Vec3 { x: -5.3984833, y: 1.2690583, z: -19.076595 }), reach: 9.2047615, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 34 | [Still { eye: Vec3 { x: -1.1899998, y: 2.9, z: -17.625 }, look: Some(Vec3 { x: -2.1849825, y: 2.442237, z: -17.524954 }), reach: 11.792925, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 35 | [Still { eye: Vec3 { x: -2.4129443, y: 1.5, z: -20.072058 }, look: Some(Vec3 { x: -3.2253637, y: 1.2715476, z: -19.488985 }), reach: 11.308583, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 36 | [Still { eye: Vec3 { x: -4.9809628, y: 1.5, z: -16.79678 }, look: Some(Vec3 { x: -3.9834266, y: 1.3266002, z: -16.86693 }), reach: 11.71163, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 37 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -19.20322 }, look: Some(Vec3 { x: -3.7464242, y: 1.3268412, z: -18.905134 }), reach: 11.995285, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 38 | [Still { eye: Vec3 { x: -1.6527418, y: 1.5, z: -15.362258 }, look: Some(Vec3 { x: -0.7325119, y: 1.3222464, z: -15.753636 }), reach: 8.306779, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 39 | [Still { eye: Vec3 { x: 3.6612806, y: 1.5, z: -19.975 }, look: Some(Vec3 { x: 3.3519373, y: 1.3155168, z: -19.02405 }), reach: 5.901085, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 40 | [Still { eye: Vec3 { x: -0.09000015, y: 2.9, z: -17.625 }, look: Some(Vec3 { x: 0.89432657, y: 2.3864841, z: -17.448645 }), reach: 7.326391, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 41 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -19.20322 }, look: Some(Vec3 { x: 1.2065005, y: 1.3205705, z: -18.783089 }), reach: 7.5105023, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 42 | [Still { eye: Vec3 { x: -6.2990375, y: 1.5, z: -21.79678 }, look: Some(Vec3 { x: -7.2463064, y: 1.3186568, z: -22.11722 }), reach: 6.7902484, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 43 | [Still { eye: Vec3 { x: -6.338719, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -7.2772055, y: 1.317419, z: -24.629684 }), reach: 6.4037333, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 44 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: -5.019208, y: 1.3235881, z: -21.459877 }), reach: 9.100051, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 45 | [Still { eye: Vec3 { x: -3.8387194, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -4.7867246, y: 1.3232341, z: -24.656746 }), reach: 8.874435, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 46 | [Still { eye: Vec3 { x: -1.6187184, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: -2.5374446, y: 1.3263801, z: -21.419895 }), reach: 11.465048, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 47 | [Still { eye: Vec3 { x: -1.0190375, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: -2.0091896, y: 1.3265327, z: -24.063225 }), reach: 11.634786, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 48 | [Still { eye: Vec3 { x: -3.4488456, y: 1.5, z: -21.725 }, look: Some(Vec3 { x: -2.5521002, y: 1.1981819, z: -22.167547 }), reach: 10.852899, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 49 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: -3.7033138, y: 1.3263515, z: -24.134691 }), reach: 11.433796, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 50 | [Still { eye: Vec3 { x: -1.1286664, y: 1.5, z: -22.159126 }, look: Some(Vec3 { x: -0.19271868, y: 1.195101, z: -22.511265 }), reach: 8.559878, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 51 | [Still { eye: Vec3 { x: -1.8812815, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -0.90693575, y: 1.3226917, z: -24.749945 }), reach: 8.552206, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 52 | [Still { eye: Vec3 { x: 0.33871865, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: 1.1572912, y: 1.321539, z: -21.599403 }), reach: 7.9480457, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 53 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: 1.298965, y: 1.317775, z: -24.191202 }), reach: 6.509486, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 54 | [Still { eye: Vec3 { x: -6.618719, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -7.6162367, y: 1.3174993, z: -26.095419 }), reach: 6.4271917, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 55 | [Still { eye: Vec3 { x: -11.188461, y: 1.5, z: -29.575 }, look: Some(Vec3 { x: -10.322436, y: 1.0625002, z: -29.075 }), reach: 3.6196384, keep: None, door: None, half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 56 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -5.1102195, y: 1.323115, z: -26.155096 }), reach: 8.801334, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 57 | [Still { eye: Vec3 { x: -3.8387194, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -4.67061, y: 1.3257692, z: -29.420061 }), reach: 10.8365, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 58 | [Still { eye: Vec3 { x: -1.6187184, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -2.6055923, y: 1.3261658, z: -26.186493 }), reach: 11.235587, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 59 | [Still { eye: Vec3 { x: -2.4129443, y: 1.5, z: -30.072058 }, look: Some(Vec3 { x: -3.1883337, y: 1.2722037, z: -29.440575 }), reach: 12.055906, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.9 ms | fechadas | esconderijo 60 | [Still { eye: Vec3 { x: -4.661281, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -3.689085, y: 1.326252, z: -26.259169 }), reach: 11.326574, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 61 | [Still { eye: Vec3 { x: -4.3812814, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -3.4904408, y: 1.3268335, z: -29.520685 }), reach: 11.986002, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 62 | [Still { eye: Vec3 { x: -1.6527418, y: 1.5, z: -25.362259 }, look: Some(Vec3 { x: -0.73251176, y: 1.3222464, z: -25.753637 }), reach: 8.306779, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 63 | [Still { eye: Vec3 { x: -1.8812815, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -1.0184071, y: 1.3245226, z: -29.469582 }), reach: 9.762753, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 64 | [Still { eye: Vec3 { x: 0.019037247, y: 1.5, z: -26.79678 }, look: Some(Vec3 { x: 1.0188801, y: 1.3186315, z: -26.814505 }), reach: 6.7818146, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 65 | [Still { eye: Vec3 { x: -23.299036, y: 1.5, z: -19.29678 }, look: Some(Vec3 { x: -24.264961, y: 1.171875, z: -19.5556 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 66 | [Still { eye: Vec3 { x: -29.200964, y: 1.5, z: -21.70322 }, look: Some(Vec3 { x: -28.235039, y: 1.171875, z: -21.4444 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 67 | [Still { eye: Vec3 { x: -26.15274, y: 1.5, z: -17.862259 }, look: Some(Vec3 { x: -25.218525, y: 1.3250289, z: -18.21897 }), reach: 10.169246, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 68 | [Still { eye: Vec3 { x: -26.700964, y: 1.5, z: -21.70322 }, look: Some(Vec3 { x: -25.758812, y: 1.3265328, z: -21.368034 }), reach: 11.634812, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 69 | [Still { eye: Vec3 { x: -16.39, y: 2.9, z: -20.125 }, look: Some(Vec3 { x: -17.169325, y: 2.3734343, z: -19.49838 }), reach: 4.260786, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 70 | [Still { eye: Vec3 { x: -23.881283, y: 1.5, z: -22.475 }, look: Some(Vec3 { x: -23.045849, y: 1.3242826, z: -21.925411 }), reach: 9.582405, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 71 | [Still { eye: Vec3 { x: -21.661282, y: 1.5, z: -18.525 }, look: Some(Vec3 { x: -20.670834, y: 1.315135, z: -18.662891 }), reach: 5.8112545, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 72 | [Still { eye: Vec3 { x: -15.83872, y: 1.5, z: -22.475 }, look: Some(Vec3 { x: -16.431908, y: 1.3169076, z: -21.669937 }), reach: 6.2587256, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 73 | [Still { eye: Vec3 { x: -29.428223, y: 1.5, z: -26.496166 }, look: Some(Vec3 { x: -28.462297, y: 1.0625, z: -26.237347 }), reach: 3.6196375, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 74 | [Still { eye: Vec3 { x: -22.571777, y: 1.5, z: -24.503834 }, look: Some(Vec3 { x: -23.537703, y: 1.0625, z: -24.762653 }), reach: 3.6196375, keep: None, door: None, half: 0.72 }]
+   0.2 ms | fechadas | esconderijo 75 | [Still { eye: Vec3 { x: -27.700964, y: 1.5, z: -26.70322 }, look: Some(Vec3 { x: -26.735039, y: 1.171875, z: -26.4444 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.4 ms | fechadas | esconderijo 76 | [Still { eye: Vec3 { x: -25.480963, y: 1.5, z: -24.29678 }, look: Some(Vec3 { x: -24.54098, y: 1.3269845, z: -24.638002 }), reach: 12.171244, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 77 | [Still { eye: Vec3 { x: -25.200964, y: 1.5, z: -26.70322 }, look: Some(Vec3 { x: -24.201097, y: 1.3260514, z: -26.686852 }), reach: 11.117147, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   0.3 ms | fechadas | esconderijo 78 | [Still { eye: Vec3 { x: -15.571777, y: 1.5, z: -25.628834 }, look: Some(Vec3 { x: -16.154156, y: 1.2516507, z: -26.441751 }), reach: 4.384368, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   2.3 ms | fechadas | esconderijo 79 | [Still { eye: Vec3 { x: -29.2, y: 1.5, z: -11.3 }, look: Some(Vec3 { x: -28.287104, y: 1.2285619, z: -11.708189 }), reach: 14.323007, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   2.6 ms | fechadas | esconderijo 80 | [Still { eye: Vec3 { x: -27.8, y: 1.5, z: -16.2 }, look: Some(Vec3 { x: -27.0114, y: 1.3361478, z: -15.585093 }), reach: 11.81122, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   3.0 ms | fechadas | esconderijo 81 | [Still { eye: Vec3 { x: -28.15, y: 1.5, z: -11.65 }, look: Some(Vec3 { x: -27.150034, y: 1.3328915, z: -11.658243 }), reach: 13.907458, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.3 ms | fechadas | esconderijo 82 | [Still { eye: Vec3 { x: -27.8, y: 1.5, z: -14.1 }, look: Some(Vec3 { x: -26.858044, y: 1.3387328, z: -13.76426 }), reach: 14.109251, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.5 ms | fechadas | esconderijo 83 | [Still { eye: Vec3 { x: -17.3, y: 1.5, z: -10.950001 }, look: Some(Vec3 { x: -17.845863, y: 1.3236716, z: -11.787874 }), reach: 6.711391, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   3.8 ms | fechadas | esconderijo 84 | [Still { eye: Vec3 { x: -23.25, y: 1.5, z: -14.8 }, look: Some(Vec3 { x: -22.39642, y: 1.3466392, z: -14.27904 }), reach: 10.246079, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.8 ms | fechadas | esconderijo 85 | [Still { eye: Vec3 { x: -20.45, y: 1.5, z: -10.25 }, look: Some(Vec3 { x: -19.793234, y: 1.3207983, z: -11.004093 }), reach: 8.273411, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   4.4 ms | fechadas | esconderijo 86 | [Still { eye: Vec3 { x: -20.8, y: 1.5, z: -14.1 }, look: Some(Vec3 { x: -19.925217, y: 1.3316991, z: -13.615486 }), reach: 7.8229384, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   0.9 ms | fechadas | DEPÓSITO 7 | [Still { eye: Vec3 { x: 9.3, y: 2.9, z: -29.225 }, look: None, reach: 7.4357667, keep: Some([Vec3 { x: 9.75, y: 1.47, z: -26.449999 }, Vec3 { x: 15.639999, y: 0.855, z: -29.0 }]), door: None, half: 0.9 }]
+   2.1 ms | fechadas | RH 8 | [Still { eye: Vec3 { x: 14.5, y: 2.9, z: -16.5 }, look: None, reach: 10.977249, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: 14.5, y: 2.9, z: -24.5 }, look: None, reach: 10.977249, keep: None, door: None, half: 0.72 }]
+   0.8 ms | fechadas | BANHEIRO 10 | [Still { eye: Vec3 { x: 15.3, y: 2.9, z: -12.3 }, look: None, reach: 7.9202275, keep: None, door: None, half: 0.72 }]
+   1.5 ms | fechadas | SERVIDORES 11 | [Still { eye: Vec3 { x: -3.2, y: 2.9, z: -44.475 }, look: None, reach: 9.305409, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -7.25, y: 2.9, z: -46.8 }, look: None, reach: 6.0829678, keep: None, door: None, half: 0.72 }]
+   1.7 ms | fechadas | DESPENSA 19 | [Still { eye: Vec3 { x: 15.7, y: 2.9, z: -70.3 }, look: None, reach: 9.475228, keep: Some([Vec3 { x: 15.55, y: 1.47, z: -73.4 }, Vec3 { x: 12.4, y: 0.855, z: -70.36 }]), door: None, half: 0.9 }]
+   2.5 ms | fechadas | SALA 2 21 | [Still { eye: Vec3 { x: 4.5, y: 2.9, z: -49.0 }, look: None, reach: 11.715375, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -3.0, y: 2.9, z: -49.0 }, look: None, reach: 11.715375, keep: None, door: None, half: 0.72 }]
+   4.2 ms | fechadas | SALA 5 24 | [Still { eye: Vec3 { x: -17.5, y: 2.9, z: -58.0 }, look: None, reach: 16.324827, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -28.5, y: 2.9, z: -58.0 }, look: None, reach: 16.324827, keep: None, door: None, half: 0.72 }]
+603 caixas no andar
+   0.4 ms | abertas | esconderijo 0 | [Still { eye: Vec3 { x: -9.25, y: 1.5, z: -16.455 }, look: Some(Vec3 { x: -9.811373, y: 1.2972232, z: -15.627437 }), reach: 3.5907574, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 1 | [Still { eye: Vec3 { x: 3.25, y: 1.5, z: -30.054998 }, look: Some(Vec3 { x: 3.4900963, y: 1.1889105, z: -29.08425 }), reach: 6.1524763, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | abertas | esconderijo 2 | [Still { eye: Vec3 { x: 14.302087, y: 1.8, z: -13.362024 }, look: Some(Vec3 { x: 13.331434, y: 1.5652003, z: -13.602509 }), reach: 4.8348417, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -13.35 }), half: 0.72 }]
+   0.2 ms | abertas | esconderijo 3 | [Still { eye: Vec3 { x: 15.052087, y: 1.8, z: -13.362024 }, look: Some(Vec3 { x: 14.081481, y: 1.5706171, z: -13.602698 }), reach: 5.57948, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -13.35 }), half: 0.72 }]
+   0.2 ms | abertas | esconderijo 4 | [Still { eye: Vec3 { x: 10.443584, y: 2.1, z: -13.132414 }, look: Some(Vec3 { x: 11.367464, y: 1.7875, z: -13.515097 }), reach: 4.3526115, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 5 | [Still { eye: Vec3 { x: 10.977376, y: 2.1, z: -13.939317 }, look: Some(Vec3 { x: 11.968821, y: 1.7874999, z: -14.069843 }), reach: 4.3526106, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 6 | [Still { eye: Vec3 { x: 12.024809, y: 2.1, z: -13.978475 }, look: Some(Vec3 { x: 13.016253, y: 1.7551725, z: -14.109001 }), reach: 4.0675726, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 7 | [Still { eye: Vec3 { x: -26.057, y: 1.8, z: -18.5 }, look: Some(Vec3 { x: -27.057, y: 1.5812501, z: -18.5 }), reach: 4.2756686, keep: None, door: None, half: 0.72 }]
+   4.4 ms | abertas | esconderijo 8 | [Still { eye: Vec3 { x: -26.2, y: 2.1, z: -9.95 }, look: Some(Vec3 { x: -27.154951, y: 1.787618, z: -9.653237 }), reach: 4.3537655, keep: None, door: None, half: 0.72 }]
+   1.9 ms | abertas | esconderijo 9 | [Still { eye: Vec3 { x: 9.3, y: 2.1, z: -11.45 }, look: Some(Vec3 { x: 10.283632, y: 1.8581579, z: -11.630191 }), reach: 2.8761659, keep: None, door: Some(Vec3 { x: 10.5, y: 1.3, z: -12.65 }), half: 0.72 }]
+   2.4 ms | abertas | esconderijo 10 | [Still { eye: Vec3 { x: -7.2, y: 2.1, z: -45.7 }, look: Some(Vec3 { x: -6.2727566, y: 1.836854, z: -45.325542 }), reach: 4.0087385, keep: None, door: Some(Vec3 { x: -5.5, y: 1.3, z: -43.35 }), half: 0.72 }]
+   8.2 ms | abertas | esconderijo 11 | [Still { eye: Vec3 { x: 20.05, y: 2.1, z: -35.2 }, look: Some(Vec3 { x: 21.032413, y: 1.7888138, z: -35.013287 }), reach: 4.365509, keep: None, door: None, half: 0.72 }]
+   4.8 ms | abertas | esconderijo 12 | [Still { eye: Vec3 { x: -26.057, y: 2.1, z: -58.0 }, look: Some(Vec3 { x: -27.057, y: 1.7875, z: -58.0 }), reach: 4.3526115, keep: None, door: None, half: 0.72 }]
+   6.3 ms | abertas | esconderijo 13 | [Still { eye: Vec3 { x: -7.9570007, y: 2.1, z: -61.0 }, look: Some(Vec3 { x: -8.924381, y: 1.8235902, z: -61.25333 }), reach: 5.824753, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -64.0 }), half: 0.72 }]
+   8.2 ms | abertas | esconderijo 14 | [Still { eye: Vec3 { x: -4.2, y: 2.1, z: -49.2 }, look: Some(Vec3 { x: -3.2450354, y: 1.9976684, z: -49.49672 }), reach: 10.023996, keep: None, door: Some(Vec3 { x: 1.5, y: 1.3, z: -56.15 }), half: 0.72 }]
+   0.2 ms | abertas | esconderijo 15 | [Still { eye: Vec3 { x: -26.100586, y: 2.1, z: -70.42458 }, look: Some(Vec3 { x: -27.024466, y: 1.7874998, z: -70.0419 }), reach: 4.3526096, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 16 | [Still { eye: Vec3 { x: -16.522339, y: 1.8, z: -76.93103 }, look: Some(Vec3 { x: -16.905022, y: 1.6055555, z: -77.85491 }), reach: 4.667424, keep: None, door: None, half: 0.72 }]
+   2.5 ms | abertas | esconderijo 17 | [Still { eye: Vec3 { x: 9.8, y: 2.1, z: -70.45 }, look: Some(Vec3 { x: 10.160813, y: 1.8806494, z: -71.38264 }), reach: 2.801391, keep: None, door: Some(Vec3 { x: 9.35, y: 1.3, z: -72.0 }), half: 0.72 }]
+   1.8 ms | abertas | esconderijo 18 | [Still { eye: Vec3 { x: 14.35, y: 1.5, z: -15.75 }, look: Some(Vec3 { x: 13.4757595, y: 1.3338153, z: -16.235493 }), reach: 7.8994565, keep: None, door: Some(Vec3 { x: 9.35, y: 1.3, z: -20.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 19 | [Still { eye: Vec3 { x: -6.2990375, y: 1.5, z: -11.79678 }, look: Some(Vec3 { x: -7.2065005, y: 1.3205705, z: -12.216911 }), reach: 7.5105023, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 20 | [Still { eye: Vec3 { x: -9.152741, y: 1.5, z: -10.362258 }, look: Some(Vec3 { x: -8.987028, y: 1.3184321, z: -11.348432 }), reach: 6.716003, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 21 | [Still { eye: Vec3 { x: -4.9129443, y: 1.5, z: -15.072057 }, look: Some(Vec3 { x: -5.848495, y: 1.2664366, z: -14.718864 }), reach: 7.7535954, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 22 | [Still { eye: Vec3 { x: -1.299037, y: 1.5, z: -11.79678 }, look: Some(Vec3 { x: -2.2535758, y: 1.3268412, z: -12.094867 }), reach: 11.995284, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 23 | [Still { eye: Vec3 { x: -2.0315394, y: 1.5, z: -14.575001 }, look: Some(Vec3 { x: -3.008758, y: 1.2709011, z: -14.362765 }), reach: 10.664906, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 24 | [Still { eye: Vec3 { x: -4.661281, y: 1.5, z: -11.025 }, look: Some(Vec3 { x: -3.7681468, y: 1.3270411, z: -11.47479 }), reach: 12.242249, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 25 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: -3.7033138, y: 1.3263515, z: -14.13469 }), reach: 11.433796, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 26 | [Still { eye: Vec3 { x: 3.3812814, y: 1.5, z: -11.025001 }, look: Some(Vec3 { x: 3.0962949, y: 1.3160062, z: -11.983532 }), reach: 6.0212255, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 27 | [Still { eye: Vec3 { x: -2.200963, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: -1.2021658, y: 1.3233705, z: -14.154189 }), reach: 8.959853, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 28 | [Still { eye: Vec3 { x: 5.428222, y: 1.5, z: -12.003835 }, look: Some(Vec3 { x: 4.844891, y: 1.2527046, z: -12.81607 }), reach: 4.508897, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 29 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -14.20322 }, look: Some(Vec3 { x: 1.298965, y: 1.317775, z: -14.191201 }), reach: 6.509486, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 30 | [Still { eye: Vec3 { x: -6.618719, y: 1.5, z: -16.025 }, look: Some(Vec3 { x: -7.596789, y: 1.3161691, z: -16.233278 }), reach: 6.0625496, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 31 | [Still { eye: Vec3 { x: -6.338719, y: 1.5, z: -19.975 }, look: Some(Vec3 { x: -7.1572914, y: 1.321539, z: -19.400597 }), reach: 7.9480453, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 32 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -16.025 }, look: Some(Vec3 { x: -5.093064, y: 1.3226917, z: -16.250055 }), reach: 8.552206, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   1.0 ms | abertas | esconderijo 33 | [Still { eye: Vec3 { x: -4.5315394, y: 1.5, z: -19.575 }, look: Some(Vec3 { x: -5.3984833, y: 1.2690583, z: -19.076595 }), reach: 9.2047615, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 34 | [Still { eye: Vec3 { x: -1.1899998, y: 2.9, z: -17.625 }, look: Some(Vec3 { x: -2.1849825, y: 2.442237, z: -17.524954 }), reach: 11.792925, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 35 | [Still { eye: Vec3 { x: -2.4129443, y: 1.5, z: -20.072058 }, look: Some(Vec3 { x: -3.2253637, y: 1.2715476, z: -19.488985 }), reach: 11.308583, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 36 | [Still { eye: Vec3 { x: -4.9809628, y: 1.5, z: -16.79678 }, look: Some(Vec3 { x: -3.9834266, y: 1.3266002, z: -16.86693 }), reach: 11.71163, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 37 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -19.20322 }, look: Some(Vec3 { x: -3.7464242, y: 1.3268412, z: -18.905134 }), reach: 11.995285, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.7 ms | abertas | esconderijo 38 | [Still { eye: Vec3 { x: -1.6527418, y: 1.5, z: -15.362258 }, look: Some(Vec3 { x: -0.7325119, y: 1.3222464, z: -15.753636 }), reach: 8.306779, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 39 | [Still { eye: Vec3 { x: 3.6612806, y: 1.5, z: -19.975 }, look: Some(Vec3 { x: 3.3519373, y: 1.3155168, z: -19.02405 }), reach: 5.901085, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 40 | [Still { eye: Vec3 { x: -0.09000015, y: 2.9, z: -17.625 }, look: Some(Vec3 { x: 0.89432657, y: 2.3864841, z: -17.448645 }), reach: 7.326391, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 41 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -19.20322 }, look: Some(Vec3 { x: 1.2065005, y: 1.3205705, z: -18.783089 }), reach: 7.5105023, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -15.5 }), half: 0.72 }]
+   0.5 ms | abertas | esconderijo 42 | [Still { eye: Vec3 { x: -6.2990375, y: 1.5, z: -21.79678 }, look: Some(Vec3 { x: -7.2463064, y: 1.3186568, z: -22.11722 }), reach: 6.7902484, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 43 | [Still { eye: Vec3 { x: -6.338719, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -7.2772055, y: 1.317419, z: -24.629684 }), reach: 6.4037333, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 44 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: -5.019208, y: 1.3235881, z: -21.459877 }), reach: 9.100051, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 45 | [Still { eye: Vec3 { x: -3.8387194, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -4.7867246, y: 1.3232341, z: -24.656746 }), reach: 8.874435, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 46 | [Still { eye: Vec3 { x: -1.6187184, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: -2.5374446, y: 1.3263801, z: -21.419895 }), reach: 11.465048, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 47 | [Still { eye: Vec3 { x: -1.0190375, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: -2.0091896, y: 1.3265327, z: -24.063225 }), reach: 11.634786, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 48 | [Still { eye: Vec3 { x: -3.4488456, y: 1.5, z: -21.725 }, look: Some(Vec3 { x: -2.5521002, y: 1.1981819, z: -22.167547 }), reach: 10.852899, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 49 | [Still { eye: Vec3 { x: -4.700963, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: -3.7033138, y: 1.3263515, z: -24.134691 }), reach: 11.433796, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 50 | [Still { eye: Vec3 { x: -1.1286664, y: 1.5, z: -22.159126 }, look: Some(Vec3 { x: -0.19271868, y: 1.195101, z: -22.511265 }), reach: 8.559878, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 51 | [Still { eye: Vec3 { x: -1.8812815, y: 1.5, z: -24.975 }, look: Some(Vec3 { x: -0.90693575, y: 1.3226917, z: -24.749945 }), reach: 8.552206, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 52 | [Still { eye: Vec3 { x: 0.33871865, y: 1.5, z: -21.025 }, look: Some(Vec3 { x: 1.1572912, y: 1.321539, z: -21.599403 }), reach: 7.9480457, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 53 | [Still { eye: Vec3 { x: 0.29903722, y: 1.5, z: -24.20322 }, look: Some(Vec3 { x: 1.298965, y: 1.317775, z: -24.191202 }), reach: 6.509486, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 54 | [Still { eye: Vec3 { x: -6.618719, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -7.6162367, y: 1.3174993, z: -26.095419 }), reach: 6.4271917, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 55 | [Still { eye: Vec3 { x: -11.188461, y: 1.5, z: -29.575 }, look: Some(Vec3 { x: -10.322436, y: 1.0625002, z: -29.075 }), reach: 3.6196384, keep: None, door: None, half: 0.72 }]
+   0.4 ms | abertas | esconderijo 56 | [Still { eye: Vec3 { x: -4.118718, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -5.1102195, y: 1.323115, z: -26.155096 }), reach: 8.801334, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 57 | [Still { eye: Vec3 { x: -3.8387194, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -4.67061, y: 1.3257692, z: -29.420061 }), reach: 10.8365, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 58 | [Still { eye: Vec3 { x: -1.6187184, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -2.6055923, y: 1.3261658, z: -26.186493 }), reach: 11.235587, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 59 | [Still { eye: Vec3 { x: -2.4129443, y: 1.5, z: -30.072058 }, look: Some(Vec3 { x: -3.1883337, y: 1.2722037, z: -29.440575 }), reach: 12.055906, keep: None, door: Some(Vec3 { x: -11.65, y: 1.3, z: -24.0 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 60 | [Still { eye: Vec3 { x: -4.661281, y: 1.5, z: -26.025 }, look: Some(Vec3 { x: -3.689085, y: 1.326252, z: -26.259169 }), reach: 11.326574, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 61 | [Still { eye: Vec3 { x: -4.3812814, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -3.4904408, y: 1.3268335, z: -29.520685 }), reach: 11.986002, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.4 ms | abertas | esconderijo 62 | [Still { eye: Vec3 { x: -1.6527418, y: 1.5, z: -25.362259 }, look: Some(Vec3 { x: -0.73251176, y: 1.3222464, z: -25.753637 }), reach: 8.306779, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 63 | [Still { eye: Vec3 { x: -1.8812815, y: 1.5, z: -29.975 }, look: Some(Vec3 { x: -1.0184071, y: 1.3245226, z: -29.469582 }), reach: 9.762753, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 64 | [Still { eye: Vec3 { x: 0.019037247, y: 1.5, z: -26.79678 }, look: Some(Vec3 { x: 1.0188801, y: 1.3186315, z: -26.814505 }), reach: 6.7818146, keep: None, door: Some(Vec3 { x: 5.65, y: 1.3, z: -25.5 }), half: 0.72 }]
+   0.2 ms | abertas | esconderijo 65 | [Still { eye: Vec3 { x: -23.299036, y: 1.5, z: -19.29678 }, look: Some(Vec3 { x: -24.264961, y: 1.171875, z: -19.5556 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 66 | [Still { eye: Vec3 { x: -29.200964, y: 1.5, z: -21.70322 }, look: Some(Vec3 { x: -28.235039, y: 1.171875, z: -21.4444 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.3 ms | abertas | esconderijo 67 | [Still { eye: Vec3 { x: -26.15274, y: 1.5, z: -17.862259 }, look: Some(Vec3 { x: -25.218525, y: 1.3250289, z: -18.21897 }), reach: 10.169246, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 68 | [Still { eye: Vec3 { x: -26.700964, y: 1.5, z: -21.70322 }, look: Some(Vec3 { x: -25.758812, y: 1.3265328, z: -21.368034 }), reach: 11.634812, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 69 | [Still { eye: Vec3 { x: -16.39, y: 2.9, z: -20.125 }, look: Some(Vec3 { x: -17.169325, y: 2.3734343, z: -19.49838 }), reach: 4.260786, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 70 | [Still { eye: Vec3 { x: -23.881283, y: 1.5, z: -22.475 }, look: Some(Vec3 { x: -23.045849, y: 1.3242826, z: -21.925411 }), reach: 9.582405, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 71 | [Still { eye: Vec3 { x: -21.661282, y: 1.5, z: -18.525 }, look: Some(Vec3 { x: -20.670834, y: 1.315135, z: -18.662891 }), reach: 5.8112545, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 72 | [Still { eye: Vec3 { x: -15.83872, y: 1.5, z: -22.475 }, look: Some(Vec3 { x: -16.431908, y: 1.3169076, z: -21.669937 }), reach: 6.2587256, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -17.35 }), half: 0.72 }]
+   0.2 ms | abertas | esconderijo 73 | [Still { eye: Vec3 { x: -29.428223, y: 1.5, z: -26.496166 }, look: Some(Vec3 { x: -28.462297, y: 1.0625, z: -26.237347 }), reach: 3.6196375, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 74 | [Still { eye: Vec3 { x: -22.571777, y: 1.5, z: -24.503834 }, look: Some(Vec3 { x: -23.537703, y: 1.0625, z: -24.762653 }), reach: 3.6196375, keep: None, door: None, half: 0.72 }]
+   0.2 ms | abertas | esconderijo 75 | [Still { eye: Vec3 { x: -27.700964, y: 1.5, z: -26.70322 }, look: Some(Vec3 { x: -26.735039, y: 1.171875, z: -26.4444 }), reach: 4.3678637, keep: None, door: None, half: 0.72 }]
+   0.4 ms | abertas | esconderijo 76 | [Still { eye: Vec3 { x: -25.480963, y: 1.5, z: -24.29678 }, look: Some(Vec3 { x: -24.54098, y: 1.3269845, z: -24.638002 }), reach: 12.171244, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 77 | [Still { eye: Vec3 { x: -25.200964, y: 1.5, z: -26.70322 }, look: Some(Vec3 { x: -24.201097, y: 1.3260514, z: -26.686852 }), reach: 11.117147, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   0.3 ms | abertas | esconderijo 78 | [Still { eye: Vec3 { x: -15.571777, y: 1.5, z: -25.628834 }, look: Some(Vec3 { x: -16.154156, y: 1.2516507, z: -26.441751 }), reach: 4.384368, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -29.0 }), half: 0.72 }]
+   2.2 ms | abertas | esconderijo 79 | [Still { eye: Vec3 { x: -29.2, y: 1.5, z: -11.3 }, look: Some(Vec3 { x: -28.287104, y: 1.2285619, z: -11.708189 }), reach: 14.323007, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   3.0 ms | abertas | esconderijo 80 | [Still { eye: Vec3 { x: -27.8, y: 1.5, z: -16.2 }, look: Some(Vec3 { x: -27.0114, y: 1.3361478, z: -15.585093 }), reach: 11.81122, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   2.9 ms | abertas | esconderijo 81 | [Still { eye: Vec3 { x: -28.15, y: 1.5, z: -11.65 }, look: Some(Vec3 { x: -27.150034, y: 1.3328915, z: -11.658243 }), reach: 13.907458, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.1 ms | abertas | esconderijo 82 | [Still { eye: Vec3 { x: -27.8, y: 1.5, z: -14.1 }, look: Some(Vec3 { x: -26.858044, y: 1.3387328, z: -13.76426 }), reach: 14.109251, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.4 ms | abertas | esconderijo 83 | [Still { eye: Vec3 { x: -17.3, y: 1.5, z: -10.950001 }, look: Some(Vec3 { x: -17.845863, y: 1.3236716, z: -11.787874 }), reach: 6.711391, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   3.7 ms | abertas | esconderijo 84 | [Still { eye: Vec3 { x: -23.25, y: 1.5, z: -14.8 }, look: Some(Vec3 { x: -22.39642, y: 1.3466392, z: -14.27904 }), reach: 10.246079, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   3.5 ms | abertas | esconderijo 85 | [Still { eye: Vec3 { x: -20.45, y: 1.5, z: -10.25 }, look: Some(Vec3 { x: -19.793234, y: 1.3207983, z: -11.004093 }), reach: 8.273411, keep: None, door: Some(Vec3 { x: -17.0, y: 1.3, z: -16.65 }), half: 0.72 }]
+   3.7 ms | abertas | esconderijo 86 | [Still { eye: Vec3 { x: -20.8, y: 1.5, z: -14.1 }, look: Some(Vec3 { x: -19.925217, y: 1.3316991, z: -13.615486 }), reach: 7.8229384, keep: None, door: Some(Vec3 { x: -15.35, y: 1.3, z: -10.0 }), half: 0.72 }]
+   0.8 ms | abertas | DEPÓSITO 7 | [Still { eye: Vec3 { x: 9.3, y: 2.9, z: -29.225 }, look: None, reach: 7.4357667, keep: Some([Vec3 { x: 9.75, y: 1.47, z: -26.449999 }, Vec3 { x: 15.639999, y: 0.855, z: -29.0 }]), door: None, half: 0.9 }]
+   1.9 ms | abertas | RH 8 | [Still { eye: Vec3 { x: 14.5, y: 2.9, z: -16.5 }, look: None, reach: 10.977249, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: 14.5, y: 2.9, z: -24.5 }, look: None, reach: 10.977249, keep: None, door: None, half: 0.72 }]
+   0.9 ms | abertas | BANHEIRO 10 | [Still { eye: Vec3 { x: 15.3, y: 2.9, z: -12.3 }, look: None, reach: 7.9202275, keep: None, door: None, half: 0.72 }]
+   1.1 ms | abertas | SERVIDORES 11 | [Still { eye: Vec3 { x: -3.2, y: 2.9, z: -44.475 }, look: None, reach: 9.305409, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -7.25, y: 2.9, z: -46.8 }, look: None, reach: 6.0829678, keep: None, door: None, half: 0.72 }]
+   1.6 ms | abertas | DESPENSA 19 | [Still { eye: Vec3 { x: 15.7, y: 2.9, z: -70.3 }, look: None, reach: 9.475228, keep: Some([Vec3 { x: 15.55, y: 1.47, z: -73.4 }, Vec3 { x: 12.4, y: 0.855, z: -70.36 }]), door: None, half: 0.9 }]
+   2.4 ms | abertas | SALA 2 21 | [Still { eye: Vec3 { x: 4.5, y: 2.9, z: -49.0 }, look: None, reach: 11.715375, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -3.0, y: 2.9, z: -49.0 }, look: None, reach: 11.715375, keep: None, door: None, half: 0.72 }]
+   3.5 ms | abertas | SALA 5 24 | [Still { eye: Vec3 { x: -17.5, y: 2.9, z: -58.0 }, look: None, reach: 16.324827, keep: None, door: None, half: 0.72 }, Still { eye: Vec3 { x: -28.5, y: 2.9, z: -58.0 }, look: None, reach: 16.324827, keep: None, door: None, half: 0.72 }]
+603 caixas no andar
 test planos::tests::medida_de_quanto_demora_escolher_cada_plano ... ok
+test alcance::tests::the_hand_is_all_there_when_it_closes_and_stays_on_the_handle_while_the_leaf_goes ... ok
 test partida_testes::the_whole_night_is_played_with_the_keyboard_and_the_mouse ... ok
 test interface::tests::no_frame_goes_without_its_picture_while_the_mouse_turns_zooms_and_hovers ... ok
 test planos::tests::looking_only_at_what_is_near_chooses_the_same_shots ... ok
 test personagens::tests::switching_cameras_in_any_state_leaves_no_arm_behind ... ok
 test robo::tests::the_robot_plays_a_whole_night_through_the_doors_of_the_game ... ok
 test terceira::tests::in_third_person_the_mouse_never_turns_nor_tilts_anything ... ok
+4: venceu em 420 s com 4 sabotagens | venceu em 590 s com 4 sabotagens | venceu em 554 s com 4 sabotagens
+3: venceu em 560 s com 4 sabotagens | pego (Noise) aos 257 s com 2 sabotagens | venceu em 519 s com 4 sabotagens
+2: venceu em 488 s com 4 sabotagens | venceu em 505 s com 4 sabotagens | venceu em 659 s com 4 sabotagens
+1: venceu em 639 s com 4 sabotagens | venceu em 877 s com 4 sabotagens | venceu em 643 s com 4 sabotagens
+8: venceu em 489 s com 4 sabotagens | venceu em 460 s com 4 sabotagens | venceu em 538 s com 4 sabotagens
+6: venceu em 534 s com 4 sabotagens | venceu em 600 s com 4 sabotagens | venceu em 645 s com 4 sabotagens
+7: venceu em 567 s com 4 sabotagens | venceu em 576 s com 4 sabotagens | venceu em 615 s com 4 sabotagens
+5: venceu em 477 s com 4 sabotagens | venceu em 560 s com 4 sabotagens | pego (Sight) aos 587 s com 3 sabotagens
+12: pego (Hiding) aos 201 s com 1 sabotagens | venceu em 703 s com 4 sabotagens | venceu em 560 s com 4 sabotagens
+10: venceu em 584 s com 4 sabotagens | venceu em 626 s com 4 sabotagens | venceu em 668 s com 4 sabotagens
+11: venceu em 577 s com 4 sabotagens | venceu em 662 s com 4 sabotagens | venceu em 480 s com 4 sabotagens
+9: venceu em 531 s com 4 sabotagens | venceu em 532 s com 4 sabotagens | venceu em 555 s com 4 sabotagens
+16: venceu em 547 s com 4 sabotagens | venceu em 460 s com 4 sabotagens | venceu em 638 s com 4 sabotagens
+15: venceu em 448 s com 4 sabotagens | venceu em 677 s com 4 sabotagens | venceu em 548 s com 4 sabotagens
+14: venceu em 603 s com 4 sabotagens | venceu em 646 s com 4 sabotagens | venceu em 536 s com 4 sabotagens
+13: venceu em 516 s com 4 sabotagens | venceu em 552 s com 4 sabotagens | venceu em 615 s com 4 sabotagens
+20: venceu em 513 s com 4 sabotagens | venceu em 583 s com 4 sabotagens | venceu em 573 s com 4 sabotagens
+19: venceu em 580 s com 4 sabotagens | venceu em 769 s com 4 sabotagens | venceu em 569 s com 4 sabotagens
+18: venceu em 562 s com 4 sabotagens | venceu em 469 s com 4 sabotagens | venceu em 618 s com 4 sabotagens
+17: venceu em 514 s com 4 sabotagens | venceu em 452 s com 4 sabotagens | venceu em 557 s com 4 sabotagens
+24: venceu em 608 s com 4 sabotagens | venceu em 559 s com 4 sabotagens | venceu em 618 s com 4 sabotagens
+22: venceu em 559 s com 4 sabotagens | pego (Hiding) aos 113 s com 0 sabotagens | venceu em 517 s com 4 sabotagens
+23: venceu em 581 s com 4 sabotagens | venceu em 550 s com 4 sabotagens | venceu em 819 s com 4 sabotagens
+21: venceu em 542 s com 4 sabotagens | venceu em 523 s com 4 sabotagens | venceu em 567 s com 4 sabotagens
 test robo::tests::medida_de_como_acabam_as_noites_do_robo ... ok
 
-test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.90s
+test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.90s
 
      Running unittests src/lib.rs (target/release/build/nucleo/17fa018afd759f9f/out/nucleo-17fa018afd759f9f)
 
-running 594 tests
+running 593 tests
 test audio::mixer_tests::mixer_a_change_of_volume_slides_instead_of_clicking ... ok
-test game::print::tests::the_name_of_a_print_has_date_and_time_and_sorts_by_them ... ok
-test audio::mixer_tests::sounds_the_second_players_point_to_the_right_files ... ok
-test audio::mixer_tests::mixer_a_loop_has_no_seam_and_what_does_not_loop_ends ... ok
 test audio::mixer_tests::sounds_a_file_is_read_as_it_is_and_a_broken_one_refused ... ok
+test audio::mixer_tests::sounds_the_second_players_point_to_the_right_files ... ok
+test game::print::tests::the_name_of_a_print_has_date_and_time_and_sorts_by_them ... ok
+test audio::mixer_tests::sounds_all_the_files_are_there_and_the_loops_are_known ... ok
 test audio::mixer_tests::mixer_too_loud_is_cut_and_each_side_and_the_volume_count ... ok
-test audio::mixer_tests::mixer_a_new_attempt_silences_everything_but_the_sting ... ok
 test audio::mixer_tests::mixer_the_pitch_changes_how_fast_it_goes ... ok
+test audio::mixer_tests::mixer_a_new_attempt_silences_everything_but_the_sting ... ok
+test audio::mixer_tests::mixer_a_loop_has_no_seam_and_what_does_not_loop_ends ... ok
 test audio::mixer_tests::mixer_behind_a_wall_the_treble_goes_and_the_bass_stays ... ok
 test audio::mixer_tests::mixer_the_pause_is_silence_and_every_sound_goes_on_from_where_it_was ... ok
-test audio::mixer_tests::sounds_all_the_files_are_there_and_the_loops_are_known ... ok
 test audio::mixer_tests::mixer_the_echo_comes_after_the_sound_far_below_it_and_dies ... ok
 test game::print::tests::the_report_of_a_print_says_where_and_how_the_match_was ... ok
+test game::session_tests::frames_a_thrown_mug_leaves_the_hand_only_once ... ok
+deploy: não consegui gravar /tmp/deploy-de-sexta-teste-2329234-recusa/save.cfg: Is a directory (os error 21)
+test game::session_tests::focus_losing_it_pauses_the_game_and_nothing_else ... ok
+test game::save_tests::save_using_the_printer_keeps_the_night_and_says_so ... ok
+test game::save_tests::save_the_file_is_written_whole_beside_the_options_and_read_back ... ok
+test game::save_tests::save_a_disk_that_refuses_is_told_on_the_screen ... ok
+test game::session_tests::frames_at_30_have_two_steps_and_a_turn_or_a_press_counts_in_only_one ... ok
+test game::session_tests::map_the_phone_moves_smoothly_and_ends_where_the_screen_is ... ok
+test game::session_tests::options_only_a_whole_path_is_a_place_for_the_file ... ok
+test game::session_tests::capture_tells_why_holds_the_view_for_a_moment_and_starts_again ... ok
+test game::session_tests::frames_shorter_than_a_step_keep_the_turn_and_the_presses_for_the_next_one ... ok
 test game::save_tests::save_out_of_life_goes_back_to_the_last_save ... ok
 test game::session_tests::capture_before_any_sabotage_starts_the_next_match_from_nothing ... ok
 test game::session_tests::map_remembers_every_place_that_was_visited ... ok
-test game::session_tests::map_comes_out_of_the_pocket_with_tab_and_the_game_goes_on ... ok
-test game::save_tests::save_using_the_printer_keeps_the_night_and_says_so ... ok
-test game::session_tests::focus_losing_it_pauses_the_game_and_nothing_else ... ok
-test game::session_tests::capture_tells_why_holds_the_view_for_a_moment_and_starts_again ... ok
-test game::session_tests::frames_shorter_than_a_step_keep_the_turn_and_the_presses_for_the_next_one ... ok
-test game::session_tests::map_the_phone_moves_smoothly_and_ends_where_the_screen_is ... ok
-test game::session_tests::frames_a_thrown_mug_leaves_the_hand_only_once ... ok
-test game::session_tests::frames_at_30_have_two_steps_and_a_turn_or_a_press_counts_in_only_one ... ok
-test game::save_tests::save_the_file_is_written_whole_beside_the_options_and_read_back ... ok
-test game::session_tests::options_open_in_place_of_the_menu_change_at_once_and_esc_closes_only_them ... ok
-test game::session_tests::map_tells_where_the_fire_closes_the_way_even_if_never_visited ... ok
-test game::session_tests::options_only_a_whole_path_is_a_place_for_the_file ... ok
-test game::session_tests::frames_after_a_hitch_the_game_slows_down_instead_of_jumping ... ok
-test game::save_tests::save_a_disk_that_refuses_is_told_on_the_screen ... ok
-test game::save_tests::save_a_new_night_does_not_go_back_to_the_save_of_another ... ok
-test game::session_tests::options_the_file_is_written_read_back_and_nothing_breaks_without_it ... ok
-test game::save_tests::save_the_title_offers_to_continue_only_with_a_saved_game ... ok
-test game::session_tests::map_what_needs_the_hand_puts_the_phone_away ... ok
 test game::session_tests::pack_open_still_tells_the_messages_and_the_notices ... ok
+test game::session_tests::options_the_file_is_written_read_back_and_nothing_breaks_without_it ... ok
+test game::session_tests::frames_after_a_hitch_the_game_slows_down_instead_of_jumping ... ok
+test game::session_tests::map_comes_out_of_the_pocket_with_tab_and_the_game_goes_on ... ok
+test game::session_tests::options_open_in_place_of_the_menu_change_at_once_and_esc_closes_only_them ... ok
+test game::save_tests::save_a_new_night_does_not_go_back_to_the_save_of_another ... ok
 test game::session_tests::options_from_the_pause_they_go_back_to_the_pause_and_the_sensitivity_counts_at_once ... ok
 test gfx::coarse::tests::coarse_what_is_lowered_has_fifteen_bits_and_no_soft_edge ... ok
-test game::session_tests::options_the_limit_of_pictures_goes_from_30_to_60_and_back ... ok
 test gfx::early::tests::early_what_is_made_behind_is_made_once_and_what_nobody_keeps_is_not_made ... ok
+test game::session_tests::map_what_needs_the_hand_puts_the_phone_away ... ok
 test gfx::font_tests::lines_break_between_words_and_are_centred ... ok
+test game::session_tests::session_opens_on_the_title_and_the_keys_walk_around_its_menu ... ok
 test gfx::font_tests::the_font_table_is_read_accents_included ... ok
 test gfx::font_tests::the_version_stays_in_the_corner_beside_the_keys_of_the_title ... ok
 test gfx::font_tests::what_is_told_keeps_clear_of_the_phone ... ok
+test gfx::frame_tests::frame_fills_every_window_in_whole_pixels_without_bars ... ok
 test gfx::frame_tests::frame_of_an_absurd_window_is_never_larger_than_a_video_card_takes ... ok
 test gfx::frame_tests::frame_the_pictures_of_a_quality_grow_only_to_where_there_is_more_to_see ... ok
 test gfx::frame_tests::frame_what_is_in_the_corners_of_the_picture_is_drawn ... ok
-test gfx::frame_tests::frame_fills_every_window_in_whole_pixels_without_bars ... ok
+test game::session_tests::threshold_caught_beside_the_open_exit_nobody_wins_afterwards ... ok
+test game::session_tests::options_the_click_that_opens_them_moves_no_bar ... ok
+test game::save_tests::save_the_title_offers_to_continue_only_with_a_saved_game ... ok
+test game::session_tests::options_the_limit_of_pictures_goes_from_30_to_60_and_back ... ok
 test game::session_tests::session_a_click_counts_where_it_lands_and_only_there ... ok
 test game::session_tests::objective_shown_at_the_start_and_at_each_change_never_for_what_does_not_change_it ... ok
-test game::session_tests::end_tells_who_left_how_long_it_took_and_goes_back_to_the_title ... ok
-test gfx::exam_screen::tests::exam_the_tape_of_the_storage_key_is_only_seen_from_behind ... ok
-test game::session_tests::session_opens_on_the_title_and_the_keys_walk_around_its_menu ... ok
-test game::session_tests::options_the_click_that_opens_them_moves_no_bar ... ok
-test game::session_tests::pause_time_stops_and_messages_notices_and_the_objective_wait ... ok
-test gfx::layers_tests::coarse_a_figure_is_swapped_for_the_size_it_takes_in_whole_pixels_and_goes_with_its_owner ... ok
-test gfx::paper_tests::paper_goes_from_the_floor_to_the_sheet_and_back ... ok
-test gfx::packed_tests::packed_colours_keep_eleven_bits_and_the_tiles_are_exact ... ok
-test gfx::paper_tests::paper_the_sheet_fits_every_window ... ok
-test gfx::paper_tests::paper_every_sign_it_writes_exists_in_its_face ... ok
+test game::session_tests::map_tells_where_the_fire_closes_the_way_even_if_never_visited ... ok
 test game::save_tests::save_of_the_old_floor_is_not_offered_and_the_title_says_why ... ok
+test gfx::exam_screen::tests::exam_the_tape_of_the_storage_key_is_only_seen_from_behind ... ok
+test gfx::layers_tests::coarse_a_figure_is_swapped_for_the_size_it_takes_in_whole_pixels_and_goes_with_its_owner ... ok
+test gfx::packed_tests::packed_colours_keep_eleven_bits_and_the_tiles_are_exact ... ok
+test game::session_tests::pause_time_stops_and_messages_notices_and_the_objective_wait ... ok
+test game::session_tests::end_tells_who_left_how_long_it_took_and_goes_back_to_the_title ... ok
+test gfx::paper_tests::paper_every_sign_it_writes_exists_in_its_face ... ok
+test gfx::paper_tests::paper_goes_from_the_floor_to_the_sheet_and_back ... ok
+test gfx::paper_tests::paper_the_sheet_fits_every_window ... ok
 test gfx::rl::tests::a_picture_goes_away_with_its_owner ... ok
 test gfx::rl::tests::a_place_inside_another_adds_up_and_goes_away ... ok
-test game::session_tests::threshold_caught_beside_the_open_exit_nobody_wins_afterwards ... ok
+test game::session_tests::sounds_the_pause_holds_them_and_another_attempt_starts_without_those_of_the_last_one ... ok
 test gfx::paper_tests::paper_every_numbered_room_has_its_number_on_a_wing ... ok
-test gfx::paper_tests::paper_no_name_or_note_covers_another_nor_leaves_the_sheet ... ok
 test gfx::paper_tests::paper_the_walls_of_every_wing_stay_inside_the_drawing ... ok
 test high::bodies_tests::a_mug_keeps_its_edge_between_finer_cuts ... ok
+test gfx::turntable::tests::turntable_a_sheet_shows_one_face_at_a_time_and_fills_the_picture_from_the_front ... ok
+test gfx::paper_tests::paper_no_name_or_note_covers_another_nor_leaves_the_sheet ... ok
 test gfx::paper_tests::paper_every_job_is_on_the_whole_floor_and_on_one_wing ... ok
-test game::session_tests::sounds_the_pause_holds_them_and_another_attempt_starts_without_those_of_the_last_one ... ok
 test math::tests::rotations_turn_to_the_west_and_compose ... ok
 test math::tests::the_draws_are_those_of_the_blood_version ... ok
-test gfx::turntable::tests::turntable_a_sheet_shows_one_face_at_a_time_and_fills_the_picture_from_the_front ... ok
 test names_tests::names_none_is_missing_from_the_file_of_the_program ... ok
 test names_tests::names_nothing_else_spells_them_out ... ok
 test names_tests::names_the_file_may_come_from_any_editor ... ok
@@ -169,146 +489,185 @@ test rules::brain_tests::brain_doubt_grows_into_a_chase_or_fades ... ok
 test rules::brain_tests::brain_noise_draws_him_and_finding_nothing_sends_him_back ... ok
 test rules::brain_tests::brain_the_flashlight_and_touching_him_have_reasons_of_their_own ... ok
 test rules::brain_tests::chase_he_stops_for_a_moment_before_running ... ok
-test game::window_tests::window_the_mouse_points_at_the_row_under_it_in_any_shape ... ok
 test rules::brain_tests::chase_noise_leads_him_but_does_not_renew_it ... ok
-test rules::brain_tests::hiding_he_only_knows_the_place_if_he_saw_the_player_get_in ... ok
 test rules::brain_tests::hiding_a_moment_out_of_his_sight_is_enough ... ok
+test rules::brain_tests::hiding_he_only_knows_the_place_if_he_saw_the_player_get_in ... ok
 test rules::brain_tests::hiding_works_after_breaking_the_line_of_sight_and_leaving_unseen_reveals_nothing ... ok
 test rules::brain_tests::inspection_an_empty_place_sends_him_back_to_the_search_once ... ok
-test rules::brain_tests::inspection_noise_sight_and_an_unreachable_place_interrupt_it ... ok
 test rules::brain_tests::inspection_likelier_near_where_he_lost_the_player_never_far_from_it ... ok
+test rules::brain_tests::inspection_noise_sight_and_an_unreachable_place_interrupt_it ... ok
 test rules::brain_tests::inspection_warns_walks_opens_and_finds_whoever_is_inside ... ok
 test rules::brain_tests::patrol_guarding_keeps_to_the_points_whatever_the_director_asks ... ok
+test rules::brain_tests::patrol_reproducible_by_seed ... ok
 test rules::brain_tests::patrol_the_director_s_pull_means_a_region_not_one_place ... ok
 test rules::brain_tests::patrol_visits_everything_repeats_nothing_recent_and_leans_towards_the_player ... ok
-test rules::brain_tests::patrol_reproducible_by_seed ... ok
 test rules::chest_tests::chest_a_thing_goes_to_the_first_free_slot_of_the_other_side ... ok
 test rules::chest_tests::chest_nothing_is_lost_when_the_other_side_is_full_or_the_slot_is_empty ... ok
 test rules::chest_tests::chest_the_cursor_wraps_inside_each_list ... ok
 test rules::director_tests::director_a_hunt_peaks_is_never_interrupted_and_ends_in_relief ... ok
-test rules::director_tests::director_silence_draws_him_closer_and_a_sign_stops_it ... ok
 test rules::director_tests::director_guarantees_under_random_play ... ok
+test rules::director_tests::director_silence_draws_him_closer_and_a_sign_stops_it ... ok
 test rules::director_tests::director_staying_beside_the_player_also_ends_in_relief_and_relief_may_be_cut_by_a_hunt ... ok
+test rules::director_tests::regions_far_coarser_than_a_position ... ok
 test rules::estagios_tests::stages_a_hideout_is_forgotten_after_a_while_unless_found_there_again ... ok
 test rules::estagios_tests::stages_a_hideout_marked_at_arm_s_length_waits_for_the_next_pass ... ok
-test rules::director_tests::regions_far_coarser_than_a_position ... ok
+test rules::estagios_tests::stages_a_marked_hideout_is_searched_when_he_passes_and_only_once_a_pass ... ok
 test rules::estagios_tests::stages_add_habits_and_never_take_one_away ... ok
 test rules::estagios_tests::stages_only_a_door_he_saw_shut_counts_when_found_open ... ok
-test rules::estagios_tests::stages_a_marked_hideout_is_searched_when_he_passes_and_only_once_a_pass ... ok
+test rules::estagios_tests::stages_the_phone_hisses_from_fifteen_metres_and_is_loudest_at_four ... ok
 test rules::estagios_tests::stages_the_same_trick_twice_in_a_minute_does_not_work ... ok
 test rules::life_tests::life_never_goes_past_full_nor_below_nothing ... ok
-test rules::estagios_tests::stages_the_phone_hisses_from_fifteen_metres_and_is_loudest_at_four ... ok
+test rules::life_tests::life_of_one_quarter_is_hurt_and_alive ... ok
 test rules::life_tests::life_starts_full_and_unhurt ... ok
 test rules::life_tests::life_survives_one_blow_and_not_two ... ok
-test rules::life_tests::life_of_one_quarter_is_hurt_and_alive ... ok
+test rules::life_tests::life_with_a_bandage_between_two_blows_goes_on ... ok
 test rules::locks_tests::lock_each_bolt_takes_its_own_thing ... ok
-test rules::life_tests::life_with_a_coffee_between_two_blows_goes_on ... ok
+test rules::locks_tests::lock_the_pockets_are_saved_as_they_were ... ok
 test rules::pace_tests::pace_a_hitch_or_the_first_moments_are_not_slowness ... ok
 test rules::pace_tests::pace_the_automatic_choice_goes_down_one_step_at_a_time_and_remembers ... ok
 test rules::pace_tests::pace_what_keeps_up_stays_and_what_does_not_is_told ... ok
 test rules::pace_tests::pace_what_the_player_chose_is_theirs ... ok
 test rules::puzzle_tests::puzzle_a_clue_is_known_only_after_it_was_read ... ok
 test rules::puzzle_tests::puzzle_a_wrong_lever_drops_them_all ... ok
-test rules::locks_tests::lock_the_pockets_are_saved_as_they_were ... ok
-test rules::puzzle_tests::puzzle_cables_are_checked_when_all_are_in_and_all_come_out ... ok
 test rules::puzzle_tests::puzzle_a_wrong_terminal_answer_is_heard_and_keeps_the_digits ... ok
-test rules::puzzle_tests::puzzle_the_answers_are_drawn_again_in_each_match ... ok
+test rules::puzzle_tests::puzzle_cables_are_checked_when_all_are_in_and_all_come_out ... ok
 test rules::puzzle_tests::puzzle_every_drawn_one_can_be_solved_with_the_presses_of_the_panel ... ok
+test rules::puzzle_tests::puzzle_the_answers_are_drawn_again_in_each_match ... ok
 test rules::puzzle_tests::puzzle_the_first_object_of_each_panel_leads_to_all_the_others ... ok
 test rules::puzzle_tests::puzzle_the_keypad_checks_at_the_fourth_digit_and_clears_when_wrong ... ok
 test rules::rescue_tests::mission_the_whole_sequence_each_fact_once_and_nothing_out_of_its_time ... ok
-test rules::save_tests::save_a_field_that_is_not_in_the_file_takes_its_default_and_an_unknown_one_is_ignored ... ok
 test rules::save_tests::save_a_damaged_cut_or_newer_file_is_not_a_saved_game ... ok
-test rules::senses_tests::a_running_torch_is_seen_from_farther_but_not_in_a_chase ... ok
+test rules::save_tests::save_a_field_that_is_not_in_the_file_takes_its_default_and_an_unknown_one_is_ignored ... ok
 test rules::save_tests::save_what_is_written_is_read_back ... ok
+test rules::senses_tests::a_running_torch_is_seen_from_farther_but_not_in_a_chase ... ok
 test rules::senses_tests::balance_running_is_louder_than_walking_and_escapes_where_walking_does_not ... ok
 test rules::senses_tests::battery_drains_only_while_on_dims_when_low_and_leaves_the_phone_when_empty ... ok
-test rules::senses_tests::proximity_works_from_behind_but_not_through_walls_nor_glass ... ok
 test rules::senses_tests::hearing_depends_on_the_radius_and_on_walls ... ok
+test game::window_tests::window_the_mouse_points_at_the_row_under_it_in_any_shape ... ok
+test rules::senses_tests::proximity_works_from_behind_but_not_through_walls_nor_glass ... ok
 test rules::senses_tests::spare_batteries_recharge_up_to_a_ceiling ... ok
+test rules::senses_tests::the_torch_is_seen_from_farther_than_the_phone ... ok
 test rules::senses_tests::vision_has_a_range_that_light_posture_and_a_chase_change ... ok
 test rules::settings_tests::settings_a_damaged_or_incomplete_file_falls_back_to_the_defaults ... ok
 test rules::settings_tests::settings_what_is_written_is_read_back ... ok
 test the_version_is_the_one_of_the_game ... ok
-test rules::senses_tests::the_torch_is_seen_from_farther_than_the_phone ... ok
-test roles_tests::roles_no_file_is_named_after_who_plays_them ... ok
-test names_tests::names_changing_them_changes_every_text ... ok
-test high::bodies_tests::the_rich_bodies_fit_in_what_the_game_draws ... ok
+primeira: escrever 32.562µs, iluminar 240.033122ms, 1024000 pontos
+outra ala: escrever 842ns, iluminar 21.155199ms, 1024000 pontos
 test gfx::paper_tests::paper_what_it_costs_to_paint_stays_short ... ok
 test high::bodies_tests::every_body_of_villain_can_become_another ... ok
-test world::acts_tests::acts_let_go_halfway_cut_the_sound_and_do_nothing ... ok
+test roles_tests::roles_no_file_is_named_after_who_plays_them ... ok
+test names_tests::names_changing_them_changes_every_text ... ok
 test world::acts_tests::acts_in_first_person_the_short_ones_stay_a_single_press ... ok
+test world::acts_tests::acts_let_go_halfway_cut_the_sound_and_do_nothing ... ok
 test world::acts_tests::acts_his_lock_gives_way_even_to_who_keeps_pressing ... ok
-test world::acts_tests::acts_each_one_lasts_its_time_and_ends_with_its_own_sound ... ok
-test vitrine::tests::he_only_shows_after_he_arrives ... ok
-test world::acts_tests::acts_no_prompt_tells_a_percentage ... ok
 test world::acts_tests::acts_releasing_the_key_in_first_person_cuts_the_sound ... ok
-test world::aim_tests::aim_locks_on_him_only_while_the_button_is_down_and_turns_the_body ... ok
-test world::aim_tests::aim_walks_at_two_fifths_sideways_and_back_without_looking_away ... ok
-test world::aim_tests::aim_is_not_through_a_wall_nor_in_total_darkness ... ok
+test world::acts_tests::acts_no_prompt_tells_a_percentage ... ok
+test high::bodies_tests::the_rich_bodies_fit_in_what_the_game_draws ... ok
+test world::acts_tests::acts_each_one_lasts_its_time_and_ends_with_its_own_sound ... ok
+test world::aid_tests::aid_with_the_bag_full_the_bandage_stays_in_the_box ... ok
+test world::aid_tests::aid_the_night_has_six_bandages_and_no_more ... ok
 test world::acts_tests::acts_the_hands_at_work_do_not_call_him ... ok
-test world::aim_tests::aim_without_the_button_the_shot_forgives_only_a_little ... ok
+test world::aid_tests::aid_each_box_gives_one_bandage_and_stays_open_and_empty ... ok
+test world::aid_tests::bandage_keeps_the_hands_busy_and_the_feet_still ... ok
+test world::aid_tests::bandage_takes_its_time_and_gives_half_of_the_life_back ... ok
+test world::aim_tests::aim_is_not_through_a_wall_nor_in_total_darkness ... ok
+test world::aid_tests::bandage_is_not_spent_without_a_wound_and_does_not_make_anyone_faster ... ok
+test world::aid_tests::bandage_let_go_is_not_lost_and_starts_again ... ok
+test world::aim_tests::aim_locks_on_him_only_while_the_button_is_down_and_turns_the_body ... ok
 test world::aim_tests::crouch_stays_down_with_no_room_over_the_head ... ok
-test world::aim_tests::crouch_toggle_takes_one_touch_each_way_and_holding_still_works ... ok
+test world::aim_tests::aim_walks_at_two_fifths_sideways_and_back_without_looking_away ... ok
 test world::assist::tests::an_item_is_taken_with_the_key_from_any_side_and_not_by_passing ... ok
-test world::aim_tests::crouch_toggle_is_let_go_by_hiding_and_by_the_gun ... ok
-test world::assist::tests::one_press_starts_the_work_and_holds_the_player_and_another_lets_go ... ok
-test world::assist::tests::the_gun_locks_on_him_from_any_side_and_the_shot_turns_the_player ... ok
-test world::brewer_tests::brewer_is_heard_by_him_from_far_but_not_from_the_other_end ... ok
-test world::brewer_tests::brewer_gives_a_coffee_after_the_whole_time_and_not_before ... ok
 test world::assist::tests::of_two_doors_in_a_corner_the_one_ahead_is_used ... ok
-test world::brewer_tests::brewer_is_what_the_key_finds_beside_the_counter ... ok
-test world::brewer_tests::brewer_the_night_starts_with_four_coffees ... ok
-test world::brewer_tests::brewer_keeps_what_was_done_when_the_key_is_let_go ... ok
+test world::aim_tests::crouch_toggle_takes_one_touch_each_way_and_holding_still_works ... ok
+test world::assist::tests::the_gun_locks_on_him_from_any_side_and_the_shot_turns_the_player ... ok
+test world::assist::tests::one_press_starts_the_work_and_holds_the_player_and_another_lets_go ... ok
+test world::aim_tests::crouch_toggle_is_let_go_by_hiding_and_by_the_gun ... ok
+test world::aim_tests::aim_without_the_button_the_shot_forgives_only_a_little ... ok
+test vitrine::tests::he_only_shows_after_he_arrives ... ok
 test world::closed_tests::closed_no_clue_and_no_panel_has_anything_built_over_it ... ok
-test vitrine::tests::the_hand_only_shows_what_it_has ... ok
 test world::closed_tests::closed_the_fire_doors_are_kept_in_a_saved_game ... ok
 test world::closed_tests::closed_the_first_fire_door_and_the_storage_door_do_not_cross_when_open ... ok
-test vitrine::tests::everything_shown_has_a_model ... ok
-test world::closed_tests::closed_every_work_room_has_two_ways_out ... ok
 test world::collision_tests::a_body_stops_at_the_wall_and_slides_along_it ... ok
 test world::collision_tests::a_turned_box_covers_the_same_floor ... ok
-test world::collision_tests::rays_respect_the_box_the_layer_and_the_height ... ok
 test world::collision_tests::paths_go_around_a_wall_and_into_a_closed_box_they_end_at_its_wall ... ok
-test world::brewer_tests::brewer_rests_for_a_long_while_and_then_works_again ... ok
-test world::cupboards_tests::a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_is_used ... ok
+test world::collision_tests::rays_respect_the_box_the_layer_and_the_height ... ok
 test world::closed_tests::closed_a_fire_door_found_open_is_checked_once_and_shut_and_his_round_goes_on ... ok
+test world::cupboards_tests::a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_is_used ... ok
+test world::closed_tests::closed_every_work_room_has_two_ways_out ... ok
+test world::cupboards_tests::cupboards_a_save_keeps_what_was_opened ... ok
 test world::cupboards_tests::cupboards_a_crouched_player_at_a_desk_hides_instead_of_pulling_the_drawer ... ok
 test world::cupboards_tests::cupboards_are_dozens_and_none_is_beside_a_hiding_place ... ok
-test world::cupboards_tests::cupboards_a_save_keeps_what_was_opened ... ok
+test vitrine::tests::the_hand_only_shows_what_it_has ... ok
+test vitrine::tests::everything_shown_has_a_model ... ok
 test world::cupboards_tests::cupboards_make_a_small_noise_that_he_hears_only_from_near ... ok
-test world::cupboards_tests::cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it ... ok
+abertos = None: 83.5 µs por quadro, 35 peças
+abertos = Some(false): 44.1 µs por quadro, 55 peças
 test world::cupboards_tests::cupboards_give_what_they_keep_only_once_and_it_is_taken_in_both_cameras ... ok
-test world::cupboards_tests::cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens ... ok
-test world::cupboards_tests::cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them ... ok
+test world::cupboards_tests::cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it ... ok
 test world::cupboards_tests::cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight ... ok
+porta corta-fogo 13: contornável abrindo outras portas: true
+test world::cupboards_tests::cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens ... ok
 test world::cupboards_tests::cupboards_the_head_turns_to_the_door_the_drawer_and_the_item_at_hand_even_in_the_dark ... ok
-test world::cupboards_tests::cupboards_the_screen_says_nothing_of_opening_shutting_and_taking ... ok
+test world::cupboards_tests::cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them ... ok
+87 móveis, 603 caixas; o pior, 79: 0.0353 ms
 test world::cupboards_tests::cupboards_the_new_furniture_stands_clear_of_doors_and_of_the_rest ... ok
+test world::cupboards_tests::cupboards_the_screen_says_nothing_of_opening_shutting_and_taking ... ok
 test world::cupboards_tests::medida_do_corte_de_cada_movel_aberto ... ok
-test world::encaixe_tests::every_paper_on_a_wall_touches_what_is_behind_it ... ok
+abertos = Some(true): 73.5 µs por quadro, 177 peças
+test world::cupboards_tests::cupboards_cost_of_a_frame ... ok
 test world::encaixe_tests::loose_things_rest_on_something_and_out_of_the_walls ... ok
-test world::encaixe_tests::every_flat_panel_has_something_behind_it ... ok
+test world::encaixe_tests::every_paper_on_a_wall_touches_what_is_behind_it ... ok
 test world::encaixe_tests::no_sheet_hangs_from_the_ceiling ... ok
 test world::encaixe_tests::nothing_on_a_wall_covers_another ... ok
 test world::encaixe_tests::the_paint_of_the_walls_is_one_rule ... ok
 test world::encaixe_tests::the_reader_of_each_electronic_door_is_fixed_to_the_wall ... ok
-test world::cupboards_tests::cupboards_cost_of_a_frame ... ok
-test world::encaixe_tests::no_open_door_goes_through_anything ... ok
+test world::encaixe_tests::every_flat_panel_has_something_behind_it ... ok
 test world::encaixe_tests::what_hangs_on_a_wall_touches_it ... ok
-test world::encaixe_tests::there_is_ground_and_ceiling_everywhere ... ok
-test world::encaixe_tests::nothing_floats ... ok
+porta corta-fogo 14: contornável abrindo outras portas: false
+test world::encaixe_tests::no_open_door_goes_through_anything ... ok
 test world::cupboards_tests::cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras ... ok
+test world::encaixe_tests::there_is_ground_and_ceiling_everywhere ... ok
 test gfx::turntable::tests::turntable_every_thing_of_the_pack_has_a_model_that_is_seen_from_both_sides ... ok
-test world::escape_tests::escape_running_in_a_straight_line_is_not_a_way_out ... ok
+test world::encaixe_tests::nothing_floats ... ok
+porta corta-fogo 15: contornável abrindo outras portas: true
 test world::closed_tests::closed_no_fire_door_is_walked_around_without_opening_another ... ok
-test world::closed_tests::closed_from_nowhere_the_eye_runs_far ... ok
+agora, RunsStraight: escapa em 1% de 186 (185 pegos, 0 em revista; perde de vista em 5.9 s; pego em 6.9 s; 185 golpes em 185 encontros, erra 0%, o primeiro 0%) {"aberto": 68, "corredor": 33, "mesas": 28, "sala": 56}
+test world::escape_tests::escape_running_in_a_straight_line_is_not_a_way_out ... ok
 test world::exam_tests::exam_a_long_drag_keeps_up_with_the_mouse_wherever_the_cursor_goes ... ok
 test world::exam_tests::exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it ... ok
 test world::exam_tests::exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again ... ok
+agora, Stands: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 5.6 s; 186 golpes em 186 encontros, erra 0%, o primeiro 0%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+agora, WalksStraight: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 6.2 s; 186 golpes em 186 encontros, erra 0%, o primeiro 0%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
 test world::escape_tests::escape_standing_still_or_walking_straight_is_always_caught ... ok
 test world::exam_tests::exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones ... ok
-test gfx::layers_tests::layers_the_hud_alone_in_a_fire_and_in_the_fight ... ok
+andar: 1343 pontos, média 6.3 m, pior 39.0 m em COZINHA (8.0, -80.4); passam de 20 m 44.2%, de 25 m 27.6%
+  MESAS DO INÍCIO: média 5.7, pior 19.0 (5.4, -21.5 até -11.7, -29.8), passam de 20 m 0%
+  MESAS DO SUL: média 6.6, pior 20.5 (5.4, -19.9 até -11.6, -8.4), passam de 20 m 1%
+  CORREDOR PRINCIPAL: média 4.4, pior 27.5 (7.8, -46.3 até -15.0, -30.9), passam de 20 m 29%
+  CORREDOR OESTE: média 6.4, pior 22.0 (-13.2, -8.3 até -13.2, -30.3), passam de 20 m 26%
+  CORREDOR DO MEIO: média 5.9, pior 28.0 (-11.4, -58.9 até -13.4, -31.0), passam de 20 m 26%
+  SALA DA TI: média 7.1, pior 23.0 (-18.6, -29.9 até -12.3, -7.8), passam de 20 m 7%
+  JURÍDICO: média 5.7, pior 19.5 (-29.4, -8.0 até -12.5, -17.8), passam de 20 m 0%
+  DEPÓSITO: média 2.2, pior 6.5 (9.6, -27.5 até 15.9, -29.1), passam de 20 m 0%
+  RH: média 3.8, pior 12.0 (9.6, -25.4 até 16.0, -15.2), passam de 20 m 0%
+  ARMÁRIOS: média 1.9, pior 7.0 (9.6, -14.4 até 6.3, -8.2), passam de 20 m 0%
+  BANHEIRO: média 2.6, pior 7.0 (14.4, -12.4 até 9.2, -7.7), passam de 20 m 0%
+  SERVIDORES: média 2.0, pior 9.0 (-11.4, -44.5 até -2.7, -46.7), passam de 20 m 0%
+  ELEVADOR: média 1.5, pior 4.0 (-11.4, -37.5 até -8.6, -40.4), passam de 20 m 0%
+  RECEPÇÃO: média 7.5, pior 38.5 (-14.4, -31.3 até 23.9, -35.3), passam de 20 m 93%
+  ESCADA: média 2.2, pior 7.0 (-16.0, -33.9 até -18.4, -40.5), passam de 20 m 0%
+  PALANQUE: média 8.4, pior 36.0 (21.2, -44.7 até -14.6, -40.9), passam de 20 m 88%
+  AUDITÓRIO: média 8.3, pior 38.0 (22.8, -36.1 até -15.0, -32.1), passam de 20 m 78%
+  COPA: média 8.3, pior 38.5 (-29.4, -73.2 até 8.9, -77.2), passam de 20 m 94%
+  COZINHA: média 8.5, pior 39.0 (8.0, -80.4 até -29.8, -71.0), passam de 20 m 100%
+  DESPENSA: média 3.0, pior 8.5 (9.6, -70.4 até 15.1, -76.9), passam de 20 m 0%
+  SALA 1: média 6.2, pior 27.0 (-13.2, -48.7 até 5.6, -68.1), passam de 20 m 45%
+  SALA 2: média 4.2, pior 12.0 (-3.9, -48.7 até 5.6, -56.1), passam de 20 m 0%
+  SALA 3: média 7.5, pior 29.5 (-4.2, -64.3 até -28.7, -80.8), passam de 20 m 100%
+  SALA 4: média 5.0, pior 28.5 (4.8, -66.7 até -15.0, -46.2), passam de 20 m 44%
+  SALA 5: média 5.7, pior 16.5 (-17.4, -57.1 até -29.7, -68.1), passam de 20 m 0%
+  CORREDOR NOROESTE: média 4.6, pior 37.0 (-13.0, -67.9 até -13.0, -30.9), passam de 20 m 100%
+test world::closed_tests::closed_from_nowhere_the_eye_runs_far ... ok
 test world::exam_tests::exam_the_game_does_not_wait_for_the_inventory_nor_for_the_item ... ok
 test world::exam_tests::exam_the_mouse_chooses_examines_drags_and_presses_the_buttons ... ok
 test world::exam_tests::exam_the_phone_and_the_inventory_do_not_fight_over_the_keys ... ok
@@ -317,16 +676,18 @@ test world::exam_tests::exam_the_turn_goes_in_steps_and_stops_at_its_limits ... 
 test world::exam_tests::exam_turning_flipping_and_zooming_make_no_sound ... ok
 test world::exam_tests::exam_what_is_written_behind_only_counts_after_the_paper_is_turned ... ok
 test world::fire_tests::fire_a_step_into_the_closed_way_can_be_taken_back ... ok
+test world::exam_tests::exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners ... ok
 test world::fire_tests::fire_a_step_through_it_hurts_and_staying_a_moment_kills ... ok
 test world::fire_tests::fire_begins_with_the_badge_and_says_where_to_go ... ok
 test world::fire_tests::fire_hiding_or_wasting_time_is_no_way_out ... ok
-test gfx::layers_tests::layers_pause_and_the_other_menus ... ok
-test world::exam_tests::exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners ... ok
+test gfx::layers_tests::layers_the_hud_alone_in_a_fire_and_in_the_fight ... ok
 test world::fire_tests::fire_shows_few_lights_and_only_the_flames_that_are_near ... ok
 test world::fire_tests::fire_takes_the_floor_piece_by_piece_and_the_stairs_last ... ok
 test gfx::exam_screen::tests::exam_every_item_has_a_model_an_icon_and_words_that_fit ... ok
 test world::fire_tests::fire_is_planned_before_the_badge_can_be_taken ... ok
-test gfx::layers_tests::layers_the_paper_plan_with_everything_being_said ... ok
+agora, BacksOffLikePeople: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 9.9 s; 614 golpes em 186 encontros, erra 70%, o primeiro 72%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+test gfx::layers_tests::layers_pause_and_the_other_menus ... ok
+    3.5 ms, depois   0.1 | andando | 14fe0d200e6a2d71
 test world::floor_tests::corners_villain_gets_away_from_every_corner_of_the_desks ... ok
 test world::floor_tests::cover_crouched_against_the_desks_he_does_not_see_the_player_standing_there_he_does ... ok
 test world::floor_tests::door_closed_in_villain_s_face_he_opens_it_again_and_goes_in ... ok
@@ -336,44 +697,51 @@ test world::floor_tests::glass_doors_he_sees_through_them_shut_and_nothing_else_
 test world::floor_tests::glass_he_sees_through_it_does_not_catch_through_it_and_walks_around_by_the_door ... ok
 test world::floor_tests::glass_with_his_back_turned_it_protects_who_is_right_behind_it ... ok
 test world::floor_tests::inspection_he_stops_warns_and_whoever_stays_inside_is_pulled_out_after_four_seconds ... ok
-test world::fire_tests::fire_whoever_stays_dies_wherever_they_are_and_starts_again_from_nothing ... ok
-test world::floor_tests::inspection_opens_the_empty_locker_goes_back_to_patrol_and_the_locker_closes ... ok
-test world::floor_tests::obstacles_he_gets_to_every_desk ... ok
-test world::floor_tests::obstacles_he_gets_to_every_pillar ... ok
 test world::floor_tests::inspection_hidden_far_from_where_he_lost_the_player_or_unseen_one_is_safe ... ok
-test world::floor_tests::obstacles_he_gets_to_every_plant ... ok
-test world::floor_tests::senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player ... ok
+test world::floor_tests::inspection_opens_the_empty_locker_goes_back_to_patrol_and_the_locker_closes ... ok
+test world::fire_tests::fire_whoever_stays_dies_wherever_they_are_and_starts_again_from_nothing ... ok
+test world::floor_tests::obstacles_he_gets_to_every_pillar ... ok
+test world::floor_tests::obstacles_he_gets_to_every_desk ... ok
 test world::floor_tests::rhythm_a_minute_alone_the_elevator_and_villain_by_a_minute_and_a_half ... ok
+test world::floor_tests::senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player ... ok
+test world::floor_tests::obstacles_he_gets_to_every_plant ... ok
+seed 11: longest stop 2.616665 s, walked 410.1742 m, 10 rooms
 test world::floor_tests::villain_with_noises_around_never_stops_for_long_and_covers_the_floor_seed_11 ... ok
+seed 2026: longest stop 2.5833316 s, walked 402.03513 m, 12 rooms
 test world::floor_tests::villain_with_noises_around_never_stops_for_long_and_covers_the_floor_seed_2026 ... ok
 test world::habits_tests::habits_a_checkpoint_gives_back_the_memories_of_that_moment ... ok
 test world::habits_tests::habits_a_door_he_opened_himself_does_not_count ... ok
 test world::habits_tests::habits_a_door_he_saw_shut_is_checked_inside_and_shut_again ... ok
 test world::habits_tests::habits_a_noise_calls_him_away_from_the_door ... ok
 test world::habits_tests::habits_a_remembered_hideout_is_searched_when_he_passes ... ok
-test world::exam_tests::exam_the_drag_turns_the_item_from_any_point_of_the_whole_screen ... ok
 test world::habits_tests::habits_a_second_throw_takes_him_to_where_it_came_from ... ok
 test world::habits_tests::habits_before_the_first_sabotage_an_open_door_is_nothing ... ok
-test world::habits_tests::habits_he_goes_to_the_breaker_and_gets_the_light_back_if_in_time ... ok
 test world::habits_tests::habits_before_the_second_sabotage_or_in_a_chase_the_breaker_is_just_a_noise ... ok
+test world::habits_tests::habits_he_goes_to_the_breaker_and_gets_the_light_back_if_in_time ... ok
 test world::habits_tests::habits_he_remembers_where_he_pulled_the_player_out_of ... ok
 test world::habits_tests::habits_he_remembers_where_he_saw_the_player_come_out_of ... ok
 test world::habits_tests::habits_the_phone_hisses_by_how_near_he_is_and_not_when_he_is_down ... ok
 test world::habits_tests::habits_the_screen_is_optional_and_teaches_him_nothing ... ok
 test world::habits_tests::habits_with_the_whole_floor_already_dark_there_is_nothing_to_go_for ... ok
 test world::habits_tests::habits_without_a_sabotage_or_in_a_chase_no_hideout_is_searched ... ok
+test world::handset_tests::capture_the_phone_is_not_in_the_hand ... ok
 test world::handset_tests::handset_a_click_on_the_phone_never_fires ... ok
 test world::handset_tests::handset_enter_opens_and_the_side_arrows_choose ... ok
-test world::handset_tests::capture_the_phone_is_not_in_the_hand ... ok
 test world::handset_tests::handset_escape_goes_back_one_screen_and_then_puts_it_away ... ok
+   56.3 ms, depois   0.0 | celular Home | 5c39ecb746e4ce4d
+test gfx::layers_tests::layers_the_paper_plan_with_everything_being_said ... ok
 test world::handset_tests::handset_every_spot_fits_the_screen_and_is_found_by_its_middle ... ok
 test world::handset_tests::handset_the_arrow_in_the_corner_scrolls_for_who_is_hidden ... ok
+  113.6 ms, depois   0.0 | celular Objectives | 7f7669a87db93cc0
+  169.4 ms, depois   0.0 | celular Messages | d7e23476c463aaeb
 test world::handset_tests::handset_the_mouse_chooses_what_is_under_it_and_the_click_opens ... ok
+43 morreram nas chamas que fecham o caminho, a até 2.2 m da borda; 6 passaram ao lado
 test world::fire_tests::fire_nobody_runs_through_what_closes_the_way ... ok
-test world::haven_tests::haven_he_does_not_strike_from_the_doorway_nor_open_the_door ... ok
+   93.0 ms, depois   0.0 | celular Lamp | f615e1fbc2444fb5
+test world::exam_tests::exam_the_drag_turns_the_item_from_any_point_of_the_whole_screen ... ok
 test world::haven_tests::haven_hiding_inside_in_his_sight_tells_him_nothing ... ok
 test world::haven_tests::haven_his_way_stops_outside ... ok
-test world::floor_tests::senses_looking_less_often_changes_when_he_notices_by_less_than_a_glance ... ok
+test world::haven_tests::haven_he_does_not_strike_from_the_doorway_nor_open_the_door ... ok
 test world::haven_tests::haven_no_patrol_point_nor_inspection_falls_inside ... ok
 test world::haven_tests::haven_noises_from_inside_do_not_reach_him_and_from_outside_do ... ok
 test world::haven_tests::haven_the_chest_closes_when_its_owner_is_not_in_a_room ... ok
@@ -384,17 +752,21 @@ test world::haven_tests::haven_what_is_drawn_in_each_room_is_the_save_printer_wi
 test world::haven_tests::haven_with_the_gun_he_gives_up_at_the_door_and_no_shot_leaves_the_room ... ok
 test world::hiding_tests::hiding_behind_low_furniture_only_what_shows_over_it_is_seen ... ok
 test world::hiding_tests::hiding_in_his_sight_tells_him_where_and_out_of_it_does_not ... ok
+  116.9 ms, depois   0.0 | planta, ao pegar | 5032efbf46d665de
 test world::hiding_tests::hiding_moves_the_camera_smoothly_in_and_out ... ok
 test world::hiding_tests::hiding_puts_the_phone_away_and_the_flashlight_stays_off ... ok
+test world::floor_tests::senses_looking_less_often_changes_when_he_notices_by_less_than_a_glance ... ok
 test world::hiding_tests::hiding_the_body_never_jumps_and_comes_out_looking_the_same_way ... ok
-test world::hiding_tests::hiding_the_locker_opens_for_whoever_gets_in_and_shuts_behind_them ... ok
 test world::interest_tests::in_the_dark_only_what_can_be_seen ... ok
 test world::interest_tests::the_head_turns_to_what_is_near_and_not_behind ... ok
+test world::hiding_tests::hiding_the_locker_opens_for_whoever_gets_in_and_shuts_behind_them ... ok
 test world::interest_tests::villain_in_sight_comes_first ... ok
 test world::light_tests::light_a_door_is_found_by_hand_and_opens_without_the_flashlight ... ok
+test world::light_tests::light_he_brings_none_with_him ... ok
+4 de 87 respondem de mais longe
 test world::light_tests::light_every_hiding_place_answers_by_hand_in_the_dark ... ok
+14 de 59 pontos com alguma luz
 test world::light_tests::light_most_of_the_floor_is_black ... ok
-test world::haven_tests::haven_chased_to_the_door_he_gives_up_waits_a_little_and_leaves ... ok
 test world::light_tests::light_the_fire_lights_what_is_around_it ... ok
 test world::light_tests::light_what_shines_by_itself_answers_without_the_flashlight ... ok
 test world::light_tests::light_things_in_the_dark_are_found_only_with_the_flashlight ... ok
@@ -414,141 +786,217 @@ test world::locks_tests::lock_the_network_releases_the_electronic_ones_and_nothi
 test world::locks_tests::lock_the_night_starts_with_each_bolt_shut ... ok
 test world::locks_tests::lock_the_saved_night_keeps_pockets_drawers_and_doors ... ok
 test world::locks_tests::lock_there_is_one_crowbar_in_the_storeroom ... ok
-test world::masking_tests::lamps_each_crackle_has_its_own_pitch_and_three_can_be_heard_at_once_without_cutting_any ... ok
+test world::light_tests::light_without_batteries_the_phone_still_shows_the_way ... ok
 test world::masking_tests::masking_his_steps_leave_him_at_the_same_volume_with_or_without_a_wall ... ok
 test world::masking_tests::masking_in_the_locker_of_the_server_room_one_hears_him_as_in_any_other_locker ... ok
+test world::masking_tests::lamps_each_crackle_has_its_own_pitch_and_three_can_be_heard_at_once_without_cutting_any ... ok
 test world::masking_tests::masking_the_racks_drown_his_steps_and_the_heartbeat_of_who_stands_in_the_server_room ... ok
-test world::light_tests::light_without_batteries_the_phone_still_shows_the_way ... ok
 test world::mesh_tests::dead_lamps_hang_over_the_heads ... ok
 test world::mesh_tests::every_primitive_faces_outwards ... ok
 test world::mesh_tests::the_box_around_a_mesh_is_right_and_the_texture_repeats_by_the_metre ... ok
 test world::mission_tests::capture_a_real_one_stops_everything ... ok
+    0.1 ms, depois   0.0 | planta Floor | 847687fbe2d8c6f8
 test world::mesh_tests::every_piece_of_furniture_is_sound_and_simpler_from_afar ... ok
 test world::mission_tests::omens_lamps_and_balloons_answer_to_his_steps_and_the_balloons_settle ... ok
 test world::mission_tests::region_villain_cannot_tell_where_in_it_the_player_is_on_arrival_or_while_he_patrols ... ok
 test world::mission_tests::rhythm_after_a_hunt_he_keeps_away_and_then_he_comes_back ... ok
 test world::mission_tests::servers_the_racks_drown_the_warning_of_the_heartbeat ... ok
 test world::monster_tests::villain_each_stance_has_its_own_body_and_the_steps_come_around ... ok
-test world::fire_tests::fire_whoever_runs_into_the_closed_way_still_has_time_to_go_around ... ok
+  133.6 ms, depois   0.0 | planta South | 0d6e60cc23c87a77
 test world::monster_tests::villain_every_pose_is_sound_stands_on_the_floor_and_fits_under_the_ceiling ... ok
 test world::mission_tests::mission_three_sabotages_the_shooting_and_the_way_out ... ok
 test world::monster_tests::villain_on_the_floor_the_badge_lies_on_his_belly ... ok
-test world::monster_tests::villain_the_light_of_the_phone_comes_from_the_phone ... ok
 test world::noise_tests::noise_getting_into_a_locker_is_heard_from_beside_it_and_not_from_down_the_corridor ... ok
 test world::noise_tests::noise_getting_out_in_a_hurry_is_heard_and_crouched_it_is_not ... ok
-test world::noise_tests::noise_the_doors_are_heard ... ok
 test world::noise_tests::noise_running_near_him_makes_him_investigate_walking_or_crouched_at_the_same_distance_does_not ... ok
+test world::noise_tests::noise_the_doors_are_heard ... ok
 test world::noise_tests::noise_walking_is_heard_only_at_arm_s_length_and_crouched_not_even_there ... ok
 test world::noise_tests::omens_the_phone_vibrates_when_he_starts_to_search_and_only_then ... ok
-test gfx::layers_tests::layers_every_page_of_the_phone_with_everything_being_said ... ok
+   81.6 ms, depois   0.0 | planta Centre | d83cd716b4ca8b9a
+test world::office_tests::battery_spare_cells_and_noise_reach_the_simulation ... ok
+test world::haven_tests::haven_chased_to_the_door_he_gives_up_waits_a_little_and_leaves ... ok
 test world::office_tests::slice_lost_behind_the_desks_he_soon_gives_up_running_and_searches_around_the_last_place ... ok
 test world::office_tests::slice_standing_in_front_of_him_he_sees_chases_and_catches ... ok
-test gfx::sheets::tests::sheets_every_word_of_every_object_is_written_and_fits_on_both_sides ... ok
 test world::office_tests::slice_hiding_in_his_sight_does_not_work_hiding_unseen_does ... ok
-test world::office_tests::battery_spare_cells_and_noise_reach_the_simulation ... ok
 test world::office_tests::villain_patrols_the_floor_for_five_minutes_without_getting_stuck ... ok
-test world::pack_tests::pack_a_locked_room_lets_out_without_the_key ... ok
-test world::pack_tests::pack_coffee_hurries_for_a_while_and_leaves_nothing_to_throw ... ok
-test world::pack_tests::pack_he_never_takes_what_the_player_put_down ... ok
+  112.8 ms, depois   0.0 | planta North | 968f9e8ce6b27758
 test world::haven_tests::haven_in_ten_minutes_inside_he_never_enters_nor_camps_at_the_door ... ok
+  146.9 ms, depois   0.0 | planta de onde se está | bd9def794c16ad82
+    0.0 ms, depois   0.0 | planta, andando com ela | 7c5cf335315ab713
+test world::pack_tests::pack_a_fuse_brings_the_light_of_its_sector_back_for_good ... ok
+test world::pack_tests::pack_a_locked_room_lets_out_without_the_key ... ok
+test world::pack_tests::pack_he_never_takes_what_the_player_put_down ... ok
+test gfx::sheets::tests::sheets_every_word_of_every_object_is_written_and_fits_on_both_sides ... ok
 test world::pack_tests::pack_open_the_floor_goes_on_and_the_player_stands_still ... ok
 test world::pack_tests::pack_takes_four_things_and_the_fifth_stays_on_the_floor ... ok
-test world::pack_tests::pack_the_extinguisher_opens_the_closed_way_for_a_while_and_runs_out ... ok
+test gfx::layers_tests::layers_every_page_of_the_phone_with_everything_being_said ... ok
 test world::pack_tests::pack_the_hand_moves_smoothly_from_one_thing_to_the_other ... ok
+test world::pack_tests::pack_the_extinguisher_opens_the_closed_way_for_a_while_and_runs_out ... ok
 test world::pack_tests::pack_the_key_in_the_pocket_opens_both_rooms_without_a_slot ... ok
-test world::pack_tests::pack_a_fuse_brings_the_light_of_its_sector_back_for_good ... ok
-test world::pack_tests::pack_what_is_put_down_can_always_be_taken_again ... ok
-test world::panel_hand_tests::hand_arrows_and_enter_solve_every_panel ... ok
-test world::panel_hand_tests::hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor ... ok
 test world::orders_tests::orders_the_four_sabotages_in_any_order_open_the_case_and_lead_out ... ok
+test world::panel_hand_tests::hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor ... ok
+test world::pack_tests::pack_what_is_put_down_can_always_be_taken_again ... ok
 test world::panel_hand_tests::hand_digits_and_enter_solve_the_two_keypads ... ok
+test world::panel_hand_tests::hand_arrows_and_enter_solve_every_panel ... ok
+test world::panel_hand_tests::hand_erases_the_last_digit ... ok
 test world::panel_hand_tests::hand_drags_a_cable_to_its_port_and_drops_it_nowhere_without_harm ... ok
 test world::panel_hand_tests::hand_parts_lie_on_the_object_and_apart_from_each_other ... ok
-test world::panel_hand_tests::hand_erases_the_last_digit ... ok
-test world::panel_hand_tests::hand_the_pointer_is_loose_only_over_a_panel_and_the_floor_goes_on ... ok
 test world::panel_hand_tests::hand_his_steps_arrive_while_the_panel_is_open ... ok
 test world::paper_map_tests::paper_a_door_gets_its_cross_when_tried_and_loses_it_when_unlocked ... ok
+test world::panel_hand_tests::hand_the_pointer_is_loose_only_over_a_panel_and_the_floor_goes_on ... ok
 test world::paper_map_tests::paper_a_door_walked_through_gets_its_arrow_and_keeps_it ... ok
 test world::paper_map_tests::paper_every_job_is_ringed_from_the_start_and_the_next_one_stands_out ... ok
 test world::paper_map_tests::paper_every_place_of_the_floor_is_on_the_page_of_its_wing ... ok
-test world::panel_hand_tests::hand_the_mouse_alone_solves_every_panel ... ok
 test world::paper_map_tests::paper_leaves_the_hands_when_they_are_needed ... ok
 test world::paper_map_tests::paper_opens_turns_and_closes_while_the_game_goes_on ... ok
-test world::paper_map_tests::paper_the_plan_is_reached_early_and_opens_when_taken ... ok
-test world::paper_map_tests::paper_there_is_a_line_for_each_room_that_can_be_struck ... ok
-test world::paper_map_tests::paper_a_room_is_struck_when_nothing_is_left_and_player_says_it_once ... ok
+   90.1 ms, depois   0.0 | planta, com uma anotação nova | 07b0c229f04a703c
+    3.3 ms, depois   0.0 | papel Email | 8e3a2b94c89acb27
+test world::panel_hand_tests::hand_the_mouse_alone_solves_every_panel ... ok
 test world::paper_map_tests::paper_taking_the_plan_player_says_where_to_begin ... ok
+test world::paper_map_tests::paper_there_is_a_line_for_each_room_that_can_be_struck ... ok
+test world::paper_map_tests::paper_the_plan_is_reached_early_and_opens_when_taken ... ok
+test world::paper_map_tests::paper_a_room_is_struck_when_nothing_is_left_and_player_says_it_once ... ok
 test world::paper_map_tests::paper_without_the_plan_the_key_only_says_that_it_is_missing ... ok
 test world::phone_pages_tests::phone_comes_out_on_the_home_screen_with_the_new_message_chosen ... ok
 test world::phone_pages_tests::phone_e_opens_the_chosen_app_and_back_returns_to_its_icon ... ok
+test world::pack_tests::pack_nothing_essential_is_behind_the_key ... ok
 test world::phone_pages_tests::phone_home_has_three_apps_and_the_arrows_go_round_them ... ok
-test world::overlap_tests::nothing_shares_a_plane_with_something_else_and_blinks ... ok
-test world::phone_pages_tests::phone_lamp_button_lights_the_flashlight_like_its_key ... ok
 test world::phone_pages_tests::phone_lists_scroll_one_entry_at_a_time_and_stop_at_the_ends ... ok
+test world::phone_pages_tests::phone_lamp_button_lights_the_flashlight_like_its_key ... ok
 test world::phone_pages_tests::phone_objectives_say_what_is_left_in_plain_words ... ok
 test world::phone_pages_tests::phone_out_keeps_the_use_key_for_itself ... ok
 test world::phone_pages_tests::phone_panel_has_its_clue_beside_it_once_read ... ok
 test world::phone_pages_tests::phone_counts_the_unread_messages_until_their_page_is_seen ... ok
 test world::phone_pages_tests::phone_tab_with_the_panel_open_closes_it_and_shows_the_home_screen ... ok
 test world::plan_tests::every_door_frame_goes_around_the_door_and_up_to_the_wall_above_it ... ok
-test world::phone_pages_tests::phone_tells_no_place_before_anything_is_read ... ok
 test world::plan_tests::map_each_glass_room_has_a_small_plate_beside_its_door_at_eye_height_outside ... ok
-test world::plan_tests::map_no_eye_gets_into_a_frosted_room_and_the_others_still_show ... ok
+test world::phone_pages_tests::phone_tells_no_place_before_anything_is_read ... ok
 test world::plan_tests::map_every_area_of_the_approved_plan_is_a_zone_of_the_floor_and_there_is_no_other ... ok
-test world::plan_tests::map_nothing_is_written_on_the_scenery_but_the_logo_and_the_screens ... ok
+test world::plan_tests::map_no_eye_gets_into_a_frosted_room_and_the_others_still_show ... ok
 test world::plan_tests::map_no_sector_desk_or_equipment_is_named_on_the_scenery ... ok
 test world::plan_tests::map_the_canteen_has_one_wide_way_through_its_division ... ok
+test world::plan_tests::map_nothing_is_written_on_the_scenery_but_the_logo_and_the_screens ... ok
 test world::plan_tests::map_the_desks_the_doors_and_the_marks_are_where_they_were_drawn ... ok
 test world::plan_tests::map_the_chokes_narrow_the_corridor_without_closing_it ... ok
 test world::plan_tests::map_the_words_of_the_televisions_are_on_their_screens ... ok
 test world::plan_tests::map_the_fire_doors_cut_the_long_corridors ... ok
 test world::plan_tests::map_what_was_drawn_as_glass_is_glass_and_the_closed_rooms_are_walled ... ok
 test world::plan_tests::the_floor_each_chunk_fits_in_16_bit_indices ... ok
+vista nas mesas: média 6.6 m, mais longa em média 20.0 m, além de 20 m em 34%
 test world::plan_tests::map_the_work_areas_do_not_let_the_eye_run ... ok
 test world::plan_tests::the_floor_every_zone_has_something_to_use ... ok
 test world::plan_tests::the_floor_outside_of_the_plan_only_the_stairs_and_the_elevator_are_open_to_him ... ok
-test world::plan_tests::the_floor_there_is_a_way_from_the_start_into_every_zone ... ok
+test world::overlap_tests::nothing_shares_a_plane_with_something_else_and_blinks ... ok
 test world::plan_tests::the_floor_whoever_stands_on_a_patrol_point_touches_nothing ... ok
 test world::puzzles_tests::puzzle_a_blow_closes_the_panel ... ok
 test world::puzzles_tests::puzzle_a_mistake_before_he_arrives_hurries_him ... ok
-test world::plan_tests::the_floor_every_patrol_point_and_every_hiding_place_can_be_reached_from_the_elevator ... ok
-test world::pack_tests::pack_nothing_essential_is_behind_the_key ... ok
+test world::phone_pages_tests::phone_never_puts_an_answer_together ... ok
+test world::plan_tests::the_floor_there_is_a_way_from_the_start_into_every_zone ... ok
 test world::puzzles_tests::puzzle_a_new_match_forgets_the_papers_and_draws_again ... ok
+test world::plan_tests::the_floor_every_patrol_point_and_every_hiding_place_can_be_reached_from_the_elevator ... ok
 test world::puzzles_tests::puzzle_coming_back_to_the_last_point_keeps_the_papers_read ... ok
 test world::puzzles_tests::puzzle_escape_leaves_the_panel_and_keeps_what_was_done ... ok
-test world::paper_map_tests::paper_walls_are_the_ones_of_the_world ... ok
-test world::phone_pages_tests::phone_never_puts_an_answer_together ... ok
+   60.1 ms, depois   0.0 | papel Email, girando | 8f2442b9f28353c1
+    1.0 ms, depois   0.0 | papel Card | 66a5b4f765a44aaf
+test world::puzzles_tests::puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there ... ok
 test world::puzzles_tests::puzzle_no_piece_is_left_in_a_locked_room ... ok
 test world::puzzles_tests::puzzle_no_single_object_carries_a_whole_answer ... ok
 test world::puzzles_tests::puzzle_no_two_objects_look_the_same ... ok
 test world::puzzles_tests::puzzle_the_objects_and_nothing_else_solve_every_panel ... ok
 test world::puzzles_tests::puzzle_the_phone_takes_the_place_of_the_panel ... ok
 test world::puzzles_tests::puzzle_while_it_is_open_time_runs_and_the_player_stays ... ok
-test world::puzzles_tests::puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there ... ok
+test world::paper_map_tests::paper_walls_are_the_ones_of_the_world ... ok
 test world::puzzles_tests::puzzle_without_the_papers_the_panel_is_not_solved_by_those_who_play_alone ... ok
-test world::reach_tests::reach_he_catches_the_player_behind_the_racks ... ok
+4355 quedas; 152 com o corpo empurrado; 36 com mais de 4 cm dentro de algo, até 0.08 m
+test world::monster_tests::villain_on_the_floor_is_not_inside_of_walls_or_furniture ... ok
 test world::reaching_tests::reaching_a_locked_handle_goes_down_and_does_not_give ... ok
 test world::reaching_tests::reaching_for_a_point_is_there_for_whatever_opens ... ok
 test world::reaching_tests::reaching_in_the_first_person_everything_is_still_of_one_touch ... ok
 test world::reaching_tests::reaching_the_leaf_only_moves_once_the_hand_is_on_the_handle ... ok
 test world::reaching_tests::reaching_the_thing_leaves_the_floor_only_when_the_hand_closes ... ok
+   66.9 ms, depois   0.0 | papel Card, girando | b478f24e6fc0bdc3
+    1.8 ms, depois   0.0 | papel Roster | 0b0924a449e88924
+test world::reach_tests::reach_he_catches_the_player_behind_the_racks ... ok
+195065 places, 0 in doubt, 0 out of reach
 test world::reach_tests::reach_wherever_the_player_fits_his_way_ends_within_arm_s_length_with_nothing_between ... ok
-test world::puzzles_tests::puzzle_each_panel_is_solved_on_foot_with_what_was_read ... ok
 test world::puzzles_tests::puzzle_he_says_one_line_the_first_time_he_reads_each_object ... ok
+MEDIDA corrida de início a ponto: 5 s
 test world::robot_tests::hiding_every_hiding_place_is_entered_with_the_key_standing_or_crouched ... ok
+MEDIDA corrida de ponto a rede: 9 s
+MEDIDA corrida de rede a quadro geral: 17 s
+MEDIDA corrida de quadro geral a arma: 16 s
+MEDIDA portas 23: 0 para nada, 0 só para um esconderijo
+MEDIDA corrida de arma a saída: 5 s
 test world::robot_tests::medida_das_portas_para_nada ... ok
+    0.0 ms, depois   0.0 | papel Roster, girando | a9c04d2b2140a2d7
+    0.1 ms, depois   0.0 | papel Receipt | 125dde113e11b583
+MEDIDA corrida mais longa entre dois objetivos: 20 s, quadro geral a ponto
 test world::robot_tests::medida_da_corrida_entre_objetivos ... ok
-test world::monster_tests::villain_on_the_floor_is_not_inside_of_walls_or_furniture ... ok
+test world::fire_tests::fire_whoever_runs_into_the_closed_way_still_has_time_to_go_around ... ok
 test world::puzzles_tests::puzzle_every_clue_can_be_reached_and_read_before_any_panel ... ok
-test gfx::medida_tests::medida_de_cada_tela_no_quadro_em_que_abre ... ok
+  176.8 ms, depois   0.0 | papel Receipt, girando | 994839ac77c763b0
+    1.1 ms, depois   0.0 | papel Tag | b8e7bfc543e017ac
+    0.0 ms, depois   0.0 | papel Tag, girando | 2c2a64ad34ec4ef7
+    0.9 ms, depois   0.0 | papel Planner | a56fd6d75f16b214
+test world::puzzles_tests::puzzle_each_panel_is_solved_on_foot_with_what_was_read ... ok
+    0.0 ms, depois   0.0 | papel Planner, girando | 54eddbecaf7aaeef
+    0.2 ms, depois   0.0 | papel Badge | 536306e23e1d4a57
+  143.6 ms, depois   0.0 | papel Badge, girando | 5b2e41051836362a
+    0.1 ms, depois   0.1 | papel WorkOrder | 5e36100a7bd8aef8
+    0.0 ms, depois   0.0 | papel WorkOrder, girando | 839adc0e35b033c9
+    0.1 ms, depois   0.1 | papel Minutes | 2b856075a5cd9786
+    8.8 ms, depois   0.0 | papel Minutes, girando | c56a5fce108242a6
+    0.1 ms, depois   0.0 | papel Legend | 2e5c1f4ad0d675e6
+    0.0 ms, depois   0.0 | papel Legend, girando | fe1b045c8d4948a9
+    1.2 ms, depois   0.0 | papel PostIt | 1e1c0e52d8d2f574
+    0.0 ms, depois   0.0 | papel PostIt, girando | 46d669b548ae234c
+    0.2 ms, depois   0.0 | papel Photo | 28e313e1f63aeed2
+    0.0 ms, depois   0.0 | papel Photo, girando | f135faf4d312c2ee
+    0.1 ms, depois   0.0 | papel Menu | dad24e8d5eed06e4
+cauteloso sabe sem ele venceu 1, pego 0: 2:venceu/3/308s/0
 test world::robot_tests::a_player_who_knows_the_floor_reads_his_way_through_a_night ... ok
+    0.0 ms, depois   0.0 | papel Menu, girando | bf5408c3fb0b7cc5
+    0.1 ms, depois   0.0 | papel Notice | 23a7e3549684f1a1
+   75.9 ms, depois   0.0 | papel Notice, girando | 708003e5a1c9b05d
+    0.1 ms, depois   0.0 | papel Napkin | 46b8e0dd3326c9eb
+    0.0 ms, depois   0.0 | papel Napkin, girando | d3b034be0333c5fa
+   20.4 ms, depois   0.1 | inventário | e52a6328ab93b7f3
+  187.1 ms, depois   0.0 | exame Carried(Mug) | 9d2b59008e23377a
+antes, OnlyRuns: escapa em 84% de 186 (30 pegos, 0 em revista; perde de vista em 9.2 s; pego em 16.6 s; 89 golpes em 71 encontros, erra 66%, o primeiro 66%) {"aberto": 8, "corredor": 6, "mesas": 7, "sala": 9}
+  102.3 ms, depois   0.0 | exame Carried(Stapler) | 1b1663fcabf5ab48
+   99.3 ms, depois   0.0 | exame Carried(Extinguisher) | 6f8020d1a36987b2
+  112.2 ms, depois   0.0 | exame Carried(Fuse) | 6d1db49dac77a1dc
+   72.4 ms, depois   0.0 | exame Carried(Bandage) | 94997d1aa0e8bd0e
+   80.8 ms, depois   0.0 | exame Carried(Key) | dbbdc28e73318400
+   97.3 ms, depois   0.0 | exame Carried(Crowbar) | 1a5ac8a1158e0920
+    0.1 ms, depois   0.0 | exame Pocket(Card) | f5d5859ee0c7959f
+  108.0 ms, depois   0.0 | exame Pocket(StorageKey) | a7a61381532292a0
+  102.4 ms, depois   0.0 | exame Pocket(PantryKey) | 0047ed260fba476f
+cauteloso perdido sem ele venceu 1, pego 0: 2:venceu/3/406s/0
 test world::robot_tests::a_lost_player_finds_every_paper_of_a_night ... ok
-test world::escape_tests::escape_backing_off_from_the_raised_blade_works_more_often_than_not ... ok
-test world::fire_tests::fire_the_stairs_can_be_reached_walking_from_everywhere ... ok
+  199.1 ms, depois   0.0 | exame Pocket(OfficeKey) | dbbdc28e73318400
+    0.1 ms, depois   0.0 | exame Pocket(Plan) | 5ae0e8599a972fe1
+    0.1 ms, depois   0.0 | exame Badge | 0480157d12cc56ac
+    0.0 ms, depois   0.0 | baú | 7921bfe31ac989d0
+  280.4 ms, depois   0.0 | painel Power | e44ef8569fbc13ac
+  198.5 ms, depois   0.4 | painel Network | 620d1fd9cf8e3b7a
+  357.2 ms, depois   0.0 | painel Mail | ce48117de89bdc6f
+  328.5 ms, depois   0.0 | painel Screen | 2f5bcabb9acc736f
+cauteloso sabe sem ele venceu 3, pego 0: 1:venceu/3/296s/0 2:venceu/3/308s/0 3:venceu/3/263s/0
+  332.3 ms, depois   0.0 | painel sem pista Power | 7b8e2de5bd42f253
+  401.7 ms, depois   0.0 | painel sem pista Network | baf1cf6d4c9978cb
+  295.2 ms, depois   0.0 | painel sem pista Mail | ffd469a49e39876c
+  438.5 ms, depois   0.0 | painel sem pista Screen | 3fd173e1911de692
+test gfx::medida_tests::medida_de_cada_tela_no_quadro_em_que_abre ... ok
+cauteloso sabe sem ele venceu 3, pego 0: 10:venceu/3/300s/0 11:venceu/3/260s/0 12:venceu/3/261s/0
+agora, OnlyRuns: escapa em 61% de 186 (72 pegos, 0 em revista; perde de vista em 16.4 s; pego em 16.7 s; 200 golpes em 130 encontros, erra 64%, o primeiro 60%) {"aberto": 23, "corredor": 14, "mesas": 11, "sala": 24}
+test world::escape_tests::escape_running_out_of_sight_works_without_any_hiding_place ... ok
 test world::sabotagem_tests::sabotagem_a_solved_panel_makes_noise_that_brings_him ... ok
+cauteloso sabe venceu 3, pego 0: 4:venceu/3/394s/116 5:venceu/3/392s/105 6:venceu/3/491s/89
 test world::sabotagem_tests::sabotagem_before_the_first_one_there_is_nothing_to_go_back_to ... ok
 test world::sabotagem_tests::sabotagem_being_caught_goes_back_to_the_last_one_with_him_far ... ok
 test world::sabotagem_tests::sabotagem_caught_in_the_shooting_goes_back_to_the_opening_of_the_case ... ok
+cauteloso sabe sem ele venceu 3, pego 0: 4:venceu/3/263s/0 5:venceu/3/297s/0 6:venceu/3/257s/0
 test world::sabotagem_tests::sabotagem_each_one_has_its_effect_and_only_it ... ok
 test world::sabotagem_tests::sabotagem_in_third_person_one_press_opens_the_panel_and_holding_does_nothing ... ok
 test world::sabotagem_tests::sabotagem_the_case_opens_with_the_main_board_and_two_more_and_not_before ... ok
@@ -569,45 +1017,71 @@ test world::search_tests::search_the_map_marks_only_what_one_already_heard_of ..
 test world::search_tests::search_the_night_begins_by_telling_about_the_papers_once ... ok
 test world::search_tests::search_what_one_takes_flashes_and_what_one_only_throws_does_not ... ok
 test world::showdown_tests::showdown_a_click_inside_a_hiding_place_says_why_nothing_comes_out ... ok
-test world::escape_tests::escape_running_out_of_sight_works_without_any_hiding_place ... ok
-test world::escape_tests::escape_slamming_the_doors_is_no_formality_either ... ok
+cauteloso sabe sem ele venceu 3, pego 0: 7:venceu/3/298s/0 8:venceu/3/257s/0 9:venceu/3/270s/0
+cauteloso perdido sem ele venceu 3, pego 0: 10:venceu/3/398s/0 11:venceu/3/394s/0 12:venceu/3/393s/0
+cauteloso perdido sem ele venceu 3, pego 0: 1:venceu/3/394s/0 2:venceu/3/406s/0 3:venceu/3/397s/0
+cauteloso sabe venceu 3, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93
+agora, BacksOff: escapa em 5% de 186 (176 pegos, 0 em revista; perde de vista em 55.9 s; pego em 21.3 s; 1936 golpes em 186 encontros, erra 91%, o primeiro 99%) {"aberto": 68, "corredor": 33, "mesas": 21, "sala": 54}
+test world::escape_tests::escape_backing_off_from_the_raised_claw_works_more_often_than_not ... ok
+cauteloso sabe venceu 4, pego 0: 33:venceu/3/445s/81 34:venceu/3/343s/99 35:venceu/3/407s/60 36:venceu/3/417s/111
+cauteloso perdido sem ele venceu 3, pego 0: 7:venceu/3/396s/0 8:venceu/3/388s/0 9:venceu/3/402s/0
+cauteloso perdido sem ele venceu 3, pego 0: 4:venceu/3/397s/0 5:venceu/3/394s/0 6:venceu/3/388s/0
+cauteloso sabe venceu 4, pego 0: 29:venceu/3/532s/100 30:venceu/3/583s/54 31:venceu/3/345s/84 32:venceu/3/356s/110
+cauteloso perdido venceu 2, pego 1: 1:pego(Sight)/2/389s/39 2:venceu/3/542s/96 3:venceu/3/580s/112
+descuidado sabe venceu 4, pego 4: 17:pego(Noise)/2/104s/3 18:venceu/3/180s/78 19:venceu/3/173s/59 20:pego(Noise)/3/166s/49 21:venceu/3/181s/70 22:pego(Noise)/3/130s/3 23:pego(Noise)/2/104s/3 24:venceu/3/163s/51
+cauteloso sabe venceu 4, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93 4:venceu/3/394s/116
+cauteloso sabe venceu 2, pego 1: 10:pego(Proximity)/2/313s/37 11:venceu/3/434s/46 12:venceu/3/556s/96
+descuidado sabe venceu 2, pego 6: 1:pego(Noise)/3/164s/67 2:pego(Noise)/3/160s/43 3:venceu/3/163s/62 4:pego(Noise)/2/102s/1 5:pego(Noise)/3/161s/46 6:pego(Noise)/3/130s/4 7:venceu/3/186s/51 8:pego(Noise)/3/146s/49
+cauteloso sabe venceu 4, pego 0: 41:venceu/3/418s/76 42:venceu/3/481s/107 43:venceu/3/539s/93 44:venceu/3/474s/87
+88 lugares, 49 com desvio; na saída mais apertada sobraram 8.8 s
+test world::fire_tests::fire_the_stairs_can_be_reached_walking_from_everywhere ... ok
 test world::showdown_tests::showdown_he_falls_where_there_is_room ... ok
-test world::showdown_tests::showdown_no_shot_goes_through_a_shut_door_he_leans_on ... ok
+agora, SlamsDoors: escapa em 70% de 186 (55 pegos, 0 em revista; perde de vista em 7.7 s; pego em 18.8 s; 123 golpes em 95 encontros, erra 55%, o primeiro 57%) {"aberto": 19, "corredor": 11, "mesas": 10, "sala": 15}
+test world::escape_tests::escape_slamming_the_doors_is_no_formality_either ... ok
 test world::showdown_tests::showdown_nothing_tells_how_much_he_still_takes_and_the_ammunition_does_not_shine ... ok
 test world::showdown_tests::showdown_six_hits_with_one_reload_fell_him_and_that_is_the_victory ... ok
-test gfx::layers_tests::layers_backpack_chest_panels_and_papers has been running for over 60 seconds
-test world::escape_tests::escape_at_the_old_speed_running_would_be_too_much has been running for over 60 seconds
-test world::handset_tests::handset_every_button_of_every_page_answers_at_its_middle_and_at_its_four_corners ... ok
-test world::escape_tests::escape_those_who_react_get_away_but_not_always has been running for over 60 seconds
-test world::escape_tests::escape_with_a_coffee_is_easier has been running for over 60 seconds
-test world::showdown_tests::showdown_between_chairs_and_desks_the_fire_still_begins ... ok
+cauteloso sabe venceu 4, pego 0: 45:venceu/3/414s/43 46:venceu/3/548s/49 47:venceu/3/637s/93 48:venceu/3/371s/89
+cauteloso sabe venceu 4, pego 0: 21:venceu/3/424s/62 22:venceu/3/426s/58 23:venceu/3/392s/90 24:venceu/3/428s/54
+test world::showdown_tests::showdown_no_shot_goes_through_a_shut_door_he_leans_on ... ok
+descuidado sabe venceu 2, pego 6: 25:pego(Noise)/2/103s/0 26:pego(Noise)/3/168s/52 27:pego(Noise)/3/158s/40 28:venceu/3/171s/60 29:pego(Noise)/2/131s/17 30:venceu/3/183s/52 31:pego(Noise)/2/103s/2 32:pego(Noise)/3/138s/23
+descuidado sabe venceu 2, pego 6: 33:pego(Flashlight)/2/116s/1 34:venceu/3/166s/5 35:venceu/3/185s/53 36:pego(Noise)/3/130s/4 37:pego(Showdown)/3/158s/58 38:pego(Noise)/2/117s/19 39:pego(Noise)/2/105s/4 40:pego(Noise)/2/105s/4
+cauteloso sabe venceu 3, pego 0: 7:venceu/3/537s/61 8:venceu/3/436s/49 9:venceu/3/502s/146
+descuidado sabe venceu 3, pego 5: 9:pego(Noise)/3/130s/4 10:pego(Noise)/2/125s/8 11:venceu/3/168s/34 12:pego(Noise)/3/134s/6 13:pego(Noise)/2/102s/1 14:venceu/3/186s/62 15:venceu/3/164s/51 16:pego(Noise)/3/132s/4
+cauteloso sabe venceu 3, pego 1: 9:venceu/3/502s/146 10:pego(Proximity)/2/313s/37 11:venceu/3/434s/46 12:venceu/3/556s/96
+cauteloso sabe venceu 4, pego 0: 5:venceu/3/392s/105 6:venceu/3/491s/89 7:venceu/3/537s/61 8:venceu/3/436s/49
+cauteloso sabe venceu 3, pego 1: 25:venceu/3/422s/88 26:pego(Inspection)/2/330s/38 27:venceu/3/384s/69 28:venceu/3/456s/101
+cauteloso sabe venceu 4, pego 0: 37:venceu/3/601s/75 38:venceu/3/437s/91 39:venceu/3/487s/103 40:venceu/3/480s/115
+Stands: vence 0% de 48 (48 pegos), 4.0 tiros; dura 15.4 s em média, 15.5 s de mediana e 17.7 s no máximo
+test world::showdown_tests::showdown_standing_and_shooting_never_wins ... ok
 test world::showdown_tests::showdown_the_badge_is_in_his_pocket_opens_the_exit_and_going_out_is_the_victory ... ok
 test world::showdown_tests::showdown_the_blood_is_few_squares_that_settle ... ok
 test world::showdown_tests::showdown_the_boxes_come_back_so_missing_everything_is_not_the_end ... ok
-test world::showdown_tests::showdown_standing_and_shooting_never_wins ... ok
 test world::showdown_tests::showdown_the_click_after_the_last_shot_spends_nothing ... ok
 test world::showdown_tests::showdown_the_gun_only_shows_with_the_case_open_and_the_exit_stays_locked ... ok
 test world::showdown_tests::showdown_the_session_tells_the_choice_and_ends_in_a_screen_of_its_own ... ok
-test world::showdown_tests::showdown_walls_doors_and_bad_aim_waste_the_shot ... ok
+cauteloso sabe venceu 3, pego 1: 13:pego(Proximity)/2/308s/28 14:venceu/3/344s/104 15:venceu/3/461s/138 16:venceu/3/427s/75
 test world::showdown_tests::showdown_the_stairs_have_no_corner_out_of_his_reach ... ok
+test world::showdown_tests::showdown_walls_doors_and_bad_aim_waste_the_shot ... ok
+cauteloso sabe venceu 6, pego 2: 57:venceu/3/386s/86 58:venceu/3/502s/77 59:venceu/3/491s/71 60:venceu/3/499s/92 61:venceu/3/579s/40 62:pego(Sight)/1/185s/22 63:venceu/3/445s/92 64:pego(Hiding)/1/177s/22
+test world::showdown_tests::showdown_between_chairs_and_desks_the_fire_still_begins ... ok
 test world::showdown_tests::showdown_whoever_stands_there_is_caught_and_no_hiding_place_helps ... ok
 test world::showdown_tests::showdown_with_the_gun_he_comes_from_anywhere_after_a_head_start ... ok
 test world::showdown_tests::showdown_with_the_gun_taken_no_badge_ends_up_behind_a_locked_door ... ok
 test world::showdown_tests::showdown_without_room_to_fall_the_badge_slips_out_of_the_pocket ... ok
 test world::showdown_tests::showdown_without_the_gun_a_click_throws_and_with_it_r_still_does ... ok
-test world::signals_tests::signals_the_alarm_hurries_and_rises_at_the_end ... ok
-test world::signals_tests::signals_the_breath_tells_that_the_coffee_ends ... ok
+descuidado sabe venceu 5, pego 3: 41:pego(Showdown)/3/176s/50 42:pego(Noise)/2/102s/1 43:venceu/3/183s/51 44:venceu/3/181s/52 45:venceu/3/168s/64 46:pego(Showdown)/3/168s/52 47:venceu/3/162s/58 48:venceu/3/168s/53
+test world::robot_tests::robot_running_with_the_light_on_caught_in_half_or_more ... ok
 test world::signals_tests::signals_the_hand_is_told_when_it_changes_and_not_while_he_works ... ok
 test world::signals_tests::signals_the_heat_is_seen_and_coughed ... ok
 test world::snapshot_tests::snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such ... ok
 test world::snapshot_tests::snapshot_a_noise_waits_for_whoever_has_not_arrived ... ok
-test world::snapshot_tests::snapshot_a_stapler_in_the_air_is_not_lost ... ok
+test world::signals_tests::signals_the_alarm_hurries_and_rises_at_the_end ... ok
 test world::snapshot_tests::snapshot_after_the_gun_there_is_no_saving ... ok
+test world::snapshot_tests::snapshot_a_stapler_in_the_air_is_not_lost ... ok
 test world::snapshot_tests::snapshot_every_saved_field_is_changed_by_the_busy_night ... ok
 test world::snapshot_tests::snapshot_loading_gives_back_the_same_night ... ok
-test world::snapshot_tests::snapshot_villain_comes_back_patrolling_far_and_unable_to_grab_at_once ... ok
 test world::speech_tests::lines_each_one_is_said_once_in_a_match ... ok
-test world::robot_tests::robot_running_with_the_light_on_caught_in_half_or_more ... ok
+test world::snapshot_tests::snapshot_villain_comes_back_patrolling_far_and_unable_to_grab_at_once ... ok
 test world::speech_tests::phone_in_the_pocket_it_only_buzzes_and_the_message_waits_for_the_hand ... ok
 test world::speech_tests::phone_waits_for_whoever_is_speaking_and_never_comes_up_by_itself ... ok
 test world::speech_tests::phone_what_an_urgent_message_covers_comes_back ... ok
@@ -616,31 +1090,69 @@ test world::speech_tests::script_every_line_fits_in_two_rows_and_has_every_lette
 test world::speech_tests::script_every_moment_is_in_the_file_with_all_its_lines ... ok
 test world::speech_tests::subtitles_stay_clear_of_the_prompt_and_of_the_corner ... ok
 test world::speech_tests::voices_every_line_of_the_player_is_recorded_and_the_subtitle_outlasts_it ... ok
-test world::strike_tests::coffee_drinking_one_gives_half_of_the_life_back ... ok
 test world::strike_tests::senses_still_in_the_dark_only_a_touch_finds_the_player ... ok
-test world::strike_tests::strike_a_shot_that_hits_takes_the_blade_down ... ok
+test world::strike_tests::strike_a_shot_that_hits_takes_the_claw_down ... ok
 test world::strike_tests::strike_a_shut_door_in_between_stops_it ... ok
-test world::strike_tests::strike_after_the_rollback_he_stalls_and_a_raised_blade_waits ... ok
+test world::strike_tests::strike_after_the_rollback_he_stalls_and_a_raised_claw_waits ... ok
+perseguindo: 3.91 m/s; depois do rollback: 3.46 m/s
 test world::strike_tests::strike_after_the_rollback_the_chase_is_slower ... ok
 test world::strike_tests::strike_follows_the_player_and_then_keeps_its_direction ... ok
+test world::strike_tests::strike_he_does_not_warn_over_furniture_he_cannot_step_through ... ok
 test world::strike_tests::strike_he_never_speaks_nor_sends_messages ... ok
-test world::strike_tests::strike_he_warns_first_and_the_blade_comes_down_when_the_warning_is_over ... ok
+test world::strike_tests::strike_he_warns_first_and_the_claw_comes_down_when_the_warning_is_over ... ok
 test world::strike_tests::strike_hits_once_then_he_stands_and_only_warns_again_after_the_rest ... ok
+test world::strike_tests::strike_in_a_doorway_it_is_a_thrust_with_the_same_warning ... ok
 test world::strike_tests::strike_in_a_hiding_place_he_opened_comes_after_the_warning_too ... ok
-test world::strike_tests::strike_misses_whoever_backs_off_and_the_tip_stays_in_the_floor ... ok
+test world::strike_tests::strike_misses_whoever_backs_off_and_loses_his_balance ... ok
 test world::strike_tests::strike_only_in_a_chase_and_never_over_the_look_that_comes_before_it ... ok
 test world::strike_tests::strike_pulls_the_player_out_of_the_hiding_place_he_saw_them_get_into ... ok
 test world::strike_tests::strike_the_cry_comes_at_once_and_the_heavy_breaths_take_turns_after_it ... ok
 test world::strike_tests::strike_the_dark_and_crouching_do_not_protect ... ok
-test world::strike_tests::strike_the_second_one_without_coffee_knocks_the_player_down_and_ends_the_night ... ok
+test world::strike_tests::strike_the_second_one_without_a_bandage_knocks_the_player_down_and_ends_the_night ... ok
 test world::strike_tests::strike_throws_the_player_back_without_controls_for_a_moment_and_says_what_it_cost ... ok
-test world::strike_tests::strike_with_a_coffee_in_between_the_second_one_is_survived_too ... ok
+test world::strike_tests::strike_with_a_bandage_in_between_the_second_one_is_survived_too ... ok
 test world::through_wall_tests::a_locker_is_not_used_from_behind_nor_from_its_side ... ok
 test world::through_wall_tests::a_tall_piece_of_furniture_is_in_the_way_of_the_hand_and_a_low_one_is_not ... ok
+cauteloso sabe venceu 4, pego 0: 17:venceu/3/491s/136 18:venceu/3/546s/70 19:venceu/3/570s/118 20:venceu/3/465s/97
+MEDIDA sabe, com ele: venceu 45/48, pego 3; 1a sabotagem (93, 115, 159); noite vencida (343, 437, 637)
+test gfx::layers_tests::layers_backpack_chest_panels_and_papers has been running for over 60 seconds
+cauteloso perdido venceu 3, pego 0: 10:venceu/3/598s/175 11:venceu/3/632s/89 12:venceu/3/639s/60
+agora, Flees: escapa em 61% de 186 (72 pegos, 0 em revista; perde de vista em 16.4 s; pego em 16.7 s; 200 golpes em 130 encontros, erra 64%, o primeiro 60%) {"aberto": 23, "corredor": 14, "mesas": 11, "sala": 24}
 test world::escape_tests::escape_those_who_react_get_away_but_not_always ... ok
-test world::escape_tests::escape_with_a_coffee_is_easier ... ok
+test world::handset_tests::handset_every_button_of_every_page_answers_at_its_middle_and_at_its_four_corners ... ok
+test world::escape_tests::escape_at_the_old_speed_running_would_be_too_much has been running for over 60 seconds
+cauteloso perdido venceu 3, pego 0: 4:venceu/3/663s/122 5:venceu/3/663s/66 6:venceu/3/648s/114
 test world::through_wall_tests::everything_still_answers_to_whoever_is_on_its_own_side ... ok
+cauteloso sabe venceu 5, pego 3: 1:venceu/3/534s/65 2:venceu/3/407s/77 3:pego(Noise)/2/241s/22 4:venceu/3/449s/119 5:venceu/3/412s/106 6:pego(Proximity)/2/276s/31 7:venceu/3/531s/106 8:pego(Sight)/1/177s/21
 test world::through_wall_tests::every_thing_to_pick_up_answers_to_the_key_in_both_cameras_from_where_one_can_walk ... ok
+  * O que você ler pelo andar fica guardado na mochila [B].
+  Leo: O aniversário da Cida. Eu devia saber isso.
+  Leo: Sexta, seis da tarde. Lógico que o SGL ia cair agora.
+  Leo: Porta e serviço. A cor é outra história.
+  Leo: Cor e serviço. E a porta, Rafael?
+  * Chave do depósito: no bolso.
+  Leo: O dia eu tenho. De que mês?
+  Leo: Folga no mês do aniversário. E eu aqui.
+  * O relógio de ponto imprimiu um crachá provisório.
+  Leo: N-não, não, não... reunião agora não.
+  Leo: Respira, Leo. Respira baixo.
+  * Crachá provisório: no bolso.
+  Leo: Sala de vidro. Privacidade zero, susto em 4K.
+  Leo: As salas estão na ordem. As alavancas só têm número.
+  Leo: Limparam antes de mim.
+  Leo: Ordem das reservas. Quem reserva sala numa sexta?
+  Leo: Nada que preste.
+  Leo: Esse cheiro é do café ou de alguém que desistiu?
+  Leo: Cada alavanca é uma sala. Falta saber a ordem.
+  * Algo destravou no corredor principal.
+  Leo: Pilha acabando. Que nem a minha paciência.
+  * Espaço atira.
+  Leo: Isso é pelo feedback de fim de ano.
+  Leo: Ele caiu. Ninguém marca mais nada na minha agenda.
+  Leo: Fogo? FOGO? Quem foi que ligou a sanduicheira?
+  * Fogo em Recepção. Dê a volta.
+  Leo: Escada. Nunca mais elevador, nunca mais sexta.
+1: 20 falas e 7 avisos em 392 s
 test world::through_wall_tests::nothing_answers_through_a_wall_with_the_doors_open ... ok
 test world::tricks_tests::breakers_every_one_can_be_reached_and_darkens_its_own_sector ... ok
 test world::tricks_tests::breakers_every_place_of_the_floor_belongs_to_one ... ok
@@ -658,40 +1170,246 @@ test world::tricks_tests::thrown_a_stapler_can_be_used_again_until_he_finds_it .
 test world::tricks_tests::thrown_at_him_it_tells_him_where_the_player_is ... ok
 test world::tricks_tests::thrown_every_loose_thing_can_be_picked_up ... ok
 test world::tricks_tests::thrown_onto_a_table_he_puts_the_stapler_away_and_leaves_the_others ... ok
+cauteloso sabe venceu 8, pego 0: 25:venceu/3/508s/73 26:venceu/3/508s/109 27:venceu/3/501s/38 28:venceu/3/432s/134 29:venceu/3/488s/105 30:venceu/3/446s/42 31:venceu/3/583s/73 32:venceu/3/372s/111
 test world::through_wall_tests::nothing_answers_through_a_wall_with_the_doors_shut ... ok
 test world::tricks_tests::thrown_the_stapler_does_not_stay_on_the_printer_or_the_chest ... ok
 test world::tricks_tests::thrown_the_stapler_does_not_stay_on_top_of_what_is_waiting_to_be_picked_up ... ok
 test world::tricks_tests::thrown_the_stapler_does_not_stay_where_something_else_takes_the_key ... ok
 test world::tricks_tests::thrown_the_stapler_on_the_middle_of_a_wide_table_is_within_the_hand ... ok
 test world::tricks_tests::thrown_there_are_only_two_things_in_each_act ... ok
-test world::tricks_tests::thrown_things_begin_clear_of_what_is_on_the_desks ... ok
-test world::escape_tests::escape_at_the_old_speed_running_would_be_too_much ... ok
-test world::tricks_tests::walls_that_hide_never_hide_what_is_in_sight ... ok
-test world::tricks_tests::thrown_things_stay_on_the_floor_and_out_of_the_walls ... ok
-test world::through_wall_tests::the_shut_drawer_and_cabinets_and_the_new_things_answer_only_from_their_side ... ok
+cauteloso perdido venceu 2, pego 1: 7:venceu/3/667s/80 8:venceu/3/802s/91 9:pego(Sight)/2/562s/56
 test world::robot_tests::medida_de_doze_noites_de_cada_robo ... ok
+test world::tricks_tests::thrown_things_begin_clear_of_what_is_on_the_desks ... ok
+test world::tricks_tests::walls_that_hide_never_hide_what_is_in_sight ... ok
+cauteloso sabe venceu 8, pego 0: 25:venceu/3/508s/73 26:venceu/3/508s/109 27:venceu/3/501s/38 28:venceu/3/432s/134 29:venceu/3/488s/105 30:venceu/3/446s/42 31:venceu/3/583s/73 32:venceu/3/372s/111
+agora, OnlyRuns: escapa em 61% de 186 (72 pegos, 0 em revista; perde de vista em 16.4 s; pego em 16.7 s; 200 golpes em 130 encontros, erra 64%, o primeiro 60%) {"aberto": 23, "corredor": 14, "mesas": 11, "sala": 24}
+test world::escape_tests::escape_at_the_old_speed_running_would_be_too_much ... ok
+test world::tricks_tests::thrown_things_stay_on_the_floor_and_out_of_the_walls ... ok
+cauteloso sabe venceu 6, pego 2: 33:pego(Noise)/3/415s/82 34:venceu/3/562s/85 35:venceu/3/452s/72 36:venceu/3/405s/115 37:venceu/3/529s/76 38:pego(Showdown)/3/512s/93 39:venceu/3/502s/103 40:venceu/3/498s/116
+cauteloso sabe venceu 7, pego 1: 65:venceu/3/466s/118 66:venceu/3/415s/73 67:venceu/3/588s/57 68:venceu/3/542s/42 69:venceu/3/430s/42 70:venceu/3/444s/78 71:pego(Sight)/2/260s/22 72:venceu/3/559s/83
+test world::through_wall_tests::the_shut_drawer_and_cabinets_and_the_new_things_answer_only_from_their_side ... ok
+cauteloso sabe venceu 7, pego 1: 25:venceu/3/422s/88 26:pego(Inspection)/2/330s/38 27:venceu/3/384s/69 28:venceu/3/456s/101 29:venceu/3/532s/100 30:venceu/3/583s/54 31:venceu/3/345s/84 32:venceu/3/356s/110
+cauteloso sabe venceu 8, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93 4:venceu/3/394s/116 5:venceu/3/392s/105 6:venceu/3/491s/89 7:venceu/3/537s/61 8:venceu/3/436s/49
+  * O que você ler pelo andar fica guardado na mochila [B].
+  Leo: O aniversário da Cida. Eu devia saber isso.
+  Leo: Sexta, seis da tarde. Lógico que o SGL ia cair agora.
+  Leo: Porta e serviço. A cor é outra história.
+  Leo: Cor e serviço. E a porta, Rafael?
+  * Chave do depósito: no bolso.
+  Leo: O dia eu tenho. De que mês?
+  Leo: Folga no mês do aniversário. E eu aqui.
+  * O relógio de ponto imprimiu um crachá provisório.
+  Leo: Respira, Leo. Respira baixo.
+  * Crachá provisório: no bolso.
+  Leo: N-não, não, não... reunião agora não.
+  Leo: Sala de vidro. Privacidade zero, susto em 4K.
+  Leo: Ordem das reservas. Quem reserva sala numa sexta?
+  Leo: As salas estão na ordem. As alavancas só têm número.
+  Leo: Nada aqui.
+  Leo: Esse cheiro é do café ou de alguém que desistiu?
+  Leo: Cada alavanca é uma sala. Falta saber a ordem.
+  * Algo destravou no corredor principal.
+  Leo: Pilha acabando. Que nem a minha paciência.
+  * Espaço atira.
+  Leo: Isso é pelo feedback de fim de ano.
+  Leo: Ele caiu. Ninguém marca mais nada na minha agenda.
+  Leo: Fogo? FOGO? Quem foi que ligou a sanduicheira?
+  Leo: Escada. Nunca mais elevador, nunca mais sexta.
+2: 19 falas e 6 avisos em 451 s
+cauteloso sabe venceu 5, pego 3: 1:venceu/3/534s/65 2:venceu/3/407s/77 3:pego(Noise)/2/241s/22 4:venceu/3/449s/119 5:venceu/3/412s/106 6:pego(Proximity)/2/276s/31 7:venceu/3/531s/106 8:pego(Sight)/1/177s/21
+cauteloso sabe venceu 6, pego 2: 41:venceu/3/524s/91 42:venceu/3/478s/111 43:venceu/3/615s/63 44:venceu/3/498s/72 45:venceu/3/422s/44 46:pego(Inspection)/3/488s/52 47:pego(Inspection)/2/477s/76 48:venceu/3/478s/103
+cauteloso sabe venceu 6, pego 2: 33:pego(Noise)/3/415s/82 34:venceu/3/562s/85 35:venceu/3/452s/72 36:venceu/3/405s/115 37:venceu/3/529s/76 38:pego(Showdown)/3/512s/93 39:venceu/3/502s/103 40:venceu/3/498s/116
+cauteloso perdido sem ele venceu 8, pego 0: 25:venceu/3/403s/0 26:venceu/3/411s/0 27:venceu/3/406s/0 28:venceu/3/405s/0 29:venceu/3/395s/0 30:venceu/3/397s/0 31:venceu/3/398s/0 32:venceu/3/393s/0
+cauteloso perdido sem ele venceu 8, pego 0: 1:venceu/3/394s/0 2:venceu/3/406s/0 3:venceu/3/397s/0 4:venceu/3/397s/0 5:venceu/3/394s/0 6:venceu/3/388s/0 7:venceu/3/396s/0 8:venceu/3/388s/0
+cauteloso sabe venceu 7, pego 1: 9:venceu/3/509s/121 10:venceu/3/520s/48 11:venceu/3/445s/46 12:venceu/3/630s/51 13:pego(Sight)/2/333s/29 14:venceu/3/508s/75 15:venceu/3/389s/85 16:venceu/3/483s/104
+  * O que você ler pelo andar fica guardado na mochila [B].
+  Leo: O aniversário da Cida. Eu devia saber isso.
+  Leo: Sexta, seis da tarde. Lógico que o SGL ia cair agora.
+  Leo: Porta e serviço. A cor é outra história.
+  Leo: Cor e serviço. E a porta, Rafael?
+  * Chave do depósito: no bolso.
+  Leo: O dia eu tenho. De que mês?
+  Leo: Folga no mês do aniversário. E eu aqui.
+  * O relógio de ponto imprimiu um crachá provisório.
+  Leo: N-não, não, não... reunião agora não.
+  Leo: Respira, Leo. Respira baixo.
+  * Crachá provisório: no bolso.
+  Leo: Sala de vidro. Privacidade zero, susto em 4K.
+  Leo: Ordem das reservas. Quem reserva sala numa sexta?
+  Leo: As salas estão na ordem. As alavancas só têm número.
+  Leo: Nada que preste.
+  Leo: Esse cheiro é do café ou de alguém que desistiu?
+  Leo: Cada alavanca é uma sala. Falta saber a ordem.
+  * Algo destravou no corredor principal.
+  Leo: Pilha acabando. Que nem a minha paciência.
+  * Espaço atira.
+  Leo: Isso é pelo feedback de fim de ano.
+  Leo: Ele caiu. Ninguém marca mais nada na minha agenda.
+  Leo: Fogo? FOGO? Quem foi que ligou a sanduicheira?
+  Leo: Escada. Nunca mais elevador, nunca mais sexta.
+3: 19 falas e 6 avisos em 353 s
+cauteloso sabe venceu 6, pego 2: 41:venceu/3/524s/91 42:venceu/3/478s/111 43:venceu/3/615s/63 44:venceu/3/498s/72 45:venceu/3/422s/44 46:pego(Inspection)/3/488s/52 47:pego(Inspection)/2/477s/76 48:venceu/3/478s/103
+cauteloso sabe venceu 7, pego 1: 17:venceu/3/485s/137 18:venceu/3/700s/67 19:venceu/3/580s/59 20:venceu/3/454s/97 21:venceu/3/458s/63 22:pego(Sight)/1/184s/20 23:venceu/3/474s/89 24:venceu/3/439s/55
+cauteloso sabe venceu 8, pego 0: 33:venceu/3/445s/81 34:venceu/3/343s/99 35:venceu/3/407s/60 36:venceu/3/417s/111 37:venceu/3/601s/75 38:venceu/3/437s/91 39:venceu/3/487s/103 40:venceu/3/480s/115
+cauteloso sabe venceu 6, pego 2: 9:venceu/3/502s/146 10:pego(Proximity)/2/313s/37 11:venceu/3/434s/46 12:venceu/3/556s/96 13:pego(Proximity)/2/308s/28 14:venceu/3/344s/104 15:venceu/3/461s/138 16:venceu/3/427s/75
+cauteloso sabe venceu 8, pego 0: 41:venceu/3/418s/76 42:venceu/3/481s/107 43:venceu/3/539s/93 44:venceu/3/474s/87 45:venceu/3/414s/43 46:venceu/3/548s/49 47:venceu/3/637s/93 48:venceu/3/371s/89
+cauteloso perdido sem ele venceu 8, pego 0: 41:venceu/3/409s/0 42:venceu/3/397s/0 43:venceu/3/396s/0 44:venceu/3/399s/0 45:venceu/3/391s/0 46:venceu/3/399s/0 47:venceu/3/388s/0 48:venceu/3/395s/0
+cauteloso perdido sem ele venceu 8, pego 0: 17:venceu/3/408s/0 18:venceu/3/396s/0 19:venceu/3/398s/0 20:venceu/3/398s/0 21:venceu/3/406s/0 22:venceu/3/398s/0 23:venceu/3/409s/0 24:venceu/3/409s/0
+  * O que você ler pelo andar fica guardado na mochila [B].
+  Leo: O aniversário da Cida. Eu devia saber isso.
+  Leo: Sexta, seis da tarde. Lógico que o SGL ia cair agora.
+  Leo: Porta e serviço. A cor é outra história.
+  Leo: Cor e serviço. E a porta, Rafael?
+  * Chave do depósito: no bolso.
+  Leo: O dia eu tenho. De que mês?
+  Leo: Folga no mês do aniversário. E eu aqui.
+  * O relógio de ponto imprimiu um crachá provisório.
+  Leo: Respira, Leo. Respira baixo.
+  * Crachá provisório: no bolso.
+  Leo: N-não, não, não... reunião agora não.
+  Leo: Sala de vidro. Privacidade zero, susto em 4K.
+  Leo: Ordem das reservas. Quem reserva sala numa sexta?
+  Leo: Só papel velho.
+  Leo: As salas estão na ordem. As alavancas só têm número.
+  Leo: Vazio. Que nem o meu extrato.
+  Leo: Esse cheiro é do café ou de alguém que desistiu?
+  Leo: Cada alavanca é uma sala. Falta saber a ordem.
+  * Algo destravou no corredor principal.
+  * Espaço atira.
+  Leo: Isso é pelo feedback de fim de ano.
+  Leo: Ele caiu. Ninguém marca mais nada na minha agenda.
+  Leo: Fogo? FOGO? Quem foi que ligou a sanduicheira?
+  Leo: Escada. Nunca mais elevador, nunca mais sexta.
+4: 19 falas e 6 avisos em 394 s
 test world::speech_tests::lines_in_a_whole_match_nobody_talks_too_much ... ok
-test world::robot_tests::medida_do_ritmo_da_noite has been running for over 60 seconds
-test world::robot_tests::robot_cautious_plays_the_whole_night_and_leaves_in_16_of_48 has been running for over 60 seconds
-test world::robot_tests::robot_in_third_person_leaves_in_as_many_nights has been running for over 60 seconds
-test world::tricks_tests::thrown_the_stapler_always_ends_where_somebody_can_get_it ... ok
-test world::robot_tests::robot_in_third_person_never_stands_stuck_in_72_nights has been running for over 60 seconds
-test world::robot_tests::robot_in_third_person_leaves_in_as_many_nights ... ok
+cauteloso sabe venceu 5, pego 3: 49:venceu/3/434s/50 50:pego(Noise)/3/369s/83 51:venceu/3/473s/92 52:pego(Sight)/2/295s/22 53:venceu/3/432s/48 54:pego(Sight)/2/370s/53 55:venceu/3/473s/44 56:venceu/3/429s/110
 test world::robot_tests::robot_in_third_person_never_stands_stuck_in_72_nights ... ok
+cauteloso perdido sem ele venceu 8, pego 0: 33:venceu/3/398s/0 34:venceu/3/391s/0 35:venceu/3/397s/0 36:venceu/3/402s/0 37:venceu/3/404s/0 38:venceu/3/394s/0 39:venceu/3/398s/0 40:venceu/3/400s/0
+cauteloso sabe venceu 7, pego 1: 17:venceu/3/485s/137 18:venceu/3/700s/67 19:venceu/3/580s/59 20:venceu/3/454s/97 21:venceu/3/458s/63 22:pego(Sight)/1/184s/20 23:venceu/3/474s/89 24:venceu/3/439s/55
+cauteloso sabe venceu 7, pego 1: 9:venceu/3/509s/121 10:venceu/3/520s/48 11:venceu/3/445s/46 12:venceu/3/630s/51 13:pego(Sight)/2/333s/29 14:venceu/3/508s/75 15:venceu/3/389s/85 16:venceu/3/483s/104
+test world::robot_tests::robot_in_third_person_leaves_in_as_many_nights ... ok
+cauteloso perdido venceu 3, pego 1: 1:pego(Sight)/2/389s/39 2:venceu/3/542s/96 3:venceu/3/580s/112 4:venceu/3/663s/122
+cauteloso sabe venceu 8, pego 0: 17:venceu/3/491s/136 18:venceu/3/546s/70 19:venceu/3/570s/118 20:venceu/3/465s/97 21:venceu/3/424s/62 22:venceu/3/426s/58 23:venceu/3/392s/90 24:venceu/3/428s/54
 test world::robot_tests::robot_cautious_plays_the_whole_night_and_leaves_in_16_of_48 ... ok
-test world::robot_tests::robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows has been running for over 60 seconds
-test world::showdown_tests::showdown_whoever_shoots_and_runs_usually_wins_but_not_always ... ok
-test world::robot_tests::robot_lost_with_nobody_around_ends_the_night_in_nearly_all_of_48 has been running for over 60 seconds
+cauteloso perdido sem ele venceu 8, pego 0: 9:venceu/3/402s/0 10:venceu/3/398s/0 11:venceu/3/394s/0 12:venceu/3/393s/0 13:venceu/3/396s/0 14:venceu/3/402s/0 15:venceu/3/388s/0 16:venceu/3/403s/0
 test world::robot_tests::robot_lost_with_nobody_around_ends_the_night_in_nearly_all_of_48 ... ok
+test world::tricks_tests::thrown_the_stapler_always_ends_where_somebody_can_get_it ... ok
+cauteloso perdido venceu 3, pego 1: 45:pego(Inspection)/2/360s/51 46:venceu/3/578s/89 47:venceu/3/652s/72 48:venceu/3/871s/156
+Moves: vence 100% de 48 (0 pegos), 7.6 tiros; dura 11.5 s em média, 9.8 s de mediana e 33.2 s no máximo
+test world::showdown_tests::showdown_whoever_shoots_and_runs_usually_wins_but_not_always ... ok
+63558 quedas; em 0 o crachá saiu do bolso; em 252 parte dele entrou em algo, até 0.37 m
 test world::showdown_tests::showdown_the_badge_can_be_taken_wherever_he_falls ... ok
+test world::robot_tests::medida_do_ritmo_da_noite has been running for over 60 seconds
+cauteloso perdido venceu 1, pego 3: 37:pego(Inspection)/2/369s/45 38:venceu/3/764s/78 39:pego(Inspection)/2/436s/67 40:pego(Inspection)/2/397s/77
+cauteloso perdido venceu 4, pego 0: 33:venceu/3/668s/67 34:venceu/3/631s/76 35:venceu/3/643s/111 36:venceu/3/760s/79
+cauteloso perdido venceu 3, pego 1: 9:pego(Sight)/2/562s/56 10:venceu/3/598s/175 11:venceu/3/632s/89 12:venceu/3/639s/60
+cauteloso perdido venceu 2, pego 2: 17:pego(Sight)/2/476s/40 18:pego(Showdown)/3/579s/145 19:venceu/3/918s/74 20:venceu/3/683s/144
+cauteloso perdido venceu 3, pego 1: 21:venceu/3/620s/152 22:venceu/3/588s/135 23:pego(Sight)/2/720s/110 24:venceu/3/584s/179
+cauteloso perdido venceu 4, pego 0: 13:venceu/3/673s/162 14:venceu/3/598s/75 15:venceu/3/663s/139 16:venceu/3/772s/87
+cauteloso perdido venceu 4, pego 0: 29:venceu/3/626s/84 30:venceu/3/591s/80 31:venceu/3/666s/126 32:venceu/3/737s/102
+cauteloso perdido venceu 4, pego 0: 25:venceu/3/749s/84 26:venceu/3/685s/92 27:venceu/3/705s/128 28:venceu/3/696s/100
+cauteloso perdido venceu 5, pego 3: 33:venceu/3/668s/67 34:venceu/3/631s/76 35:venceu/3/643s/111 36:venceu/3/760s/79 37:pego(Inspection)/2/369s/45 38:venceu/3/764s/78 39:pego(Inspection)/2/436s/67 40:pego(Inspection)/2/397s/77
+cauteloso perdido venceu 3, pego 1: 41:venceu/3/704s/169 42:pego(Sight)/2/535s/90 43:venceu/3/830s/60 44:venceu/3/782s/112
+cauteloso perdido venceu 8, pego 0: 25:venceu/3/749s/84 26:venceu/3/685s/92 27:venceu/3/705s/128 28:venceu/3/696s/100 29:venceu/3/626s/84 30:venceu/3/591s/80 31:venceu/3/666s/126 32:venceu/3/737s/102
+cauteloso perdido venceu 5, pego 3: 17:pego(Sight)/2/476s/40 18:pego(Showdown)/3/579s/145 19:venceu/3/918s/74 20:venceu/3/683s/144 21:venceu/3/620s/152 22:venceu/3/588s/135 23:pego(Sight)/2/720s/110 24:venceu/3/584s/179
+cauteloso perdido venceu 4, pego 0: 5:venceu/3/663s/66 6:venceu/3/648s/114 7:venceu/3/667s/80 8:venceu/3/802s/91
+MEDIDA perdido, com ele: venceu 38/48, pego 10; 1a sabotagem (95, 116, 153); noite vencida (542, 666, 918)
+cauteloso perdido venceu 7, pego 1: 9:pego(Sight)/2/562s/56 10:venceu/3/598s/175 11:venceu/3/632s/89 12:venceu/3/639s/60 13:venceu/3/673s/162 14:venceu/3/598s/75 15:venceu/3/663s/139 16:venceu/3/772s/87
+test world::robot_tests::robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows has been running for over 60 seconds
+cauteloso perdido venceu 6, pego 2: 41:venceu/3/704s/169 42:pego(Sight)/2/535s/90 43:venceu/3/830s/60 44:venceu/3/782s/112 45:pego(Inspection)/2/360s/51 46:venceu/3/578s/89 47:venceu/3/652s/72 48:venceu/3/871s/156
+cauteloso perdido venceu 7, pego 1: 1:pego(Sight)/2/389s/39 2:venceu/3/542s/96 3:venceu/3/580s/112 4:venceu/3/663s/122 5:venceu/3/663s/66 6:venceu/3/648s/114 7:venceu/3/667s/80 8:venceu/3/802s/91
+Clumsy: vence 69% de 48 (15 pegos), 8.5 tiros; dura 23.5 s em média, 20.4 s de mediana e 76.1 s no máximo
 test world::showdown_tests::showdown_clumsy_hands_still_have_a_chance ... ok
+cauteloso perdido sem ele venceu 4, pego 0: 5:venceu/3/394s/0 6:venceu/3/388s/0 7:venceu/3/396s/0 8:venceu/3/388s/0
+cauteloso perdido sem ele venceu 4, pego 0: 25:venceu/3/403s/0 26:venceu/3/411s/0 27:venceu/3/406s/0 28:venceu/3/405s/0
+cauteloso perdido sem ele venceu 4, pego 0: 9:venceu/3/402s/0 10:venceu/3/398s/0 11:venceu/3/394s/0 12:venceu/3/393s/0
+cauteloso perdido sem ele venceu 4, pego 0: 45:venceu/3/391s/0 46:venceu/3/399s/0 47:venceu/3/388s/0 48:venceu/3/395s/0
+cauteloso perdido sem ele venceu 4, pego 0: 17:venceu/3/408s/0 18:venceu/3/396s/0 19:venceu/3/398s/0 20:venceu/3/398s/0
+cauteloso perdido sem ele venceu 4, pego 0: 29:venceu/3/395s/0 30:venceu/3/397s/0 31:venceu/3/398s/0 32:venceu/3/393s/0
+cauteloso perdido sem ele venceu 4, pego 0: 13:venceu/3/396s/0 14:venceu/3/402s/0 15:venceu/3/388s/0 16:venceu/3/403s/0
+cauteloso perdido sem ele venceu 4, pego 0: 37:venceu/3/404s/0 38:venceu/3/394s/0 39:venceu/3/398s/0 40:venceu/3/400s/0
+cauteloso perdido sem ele venceu 4, pego 0: 1:venceu/3/394s/0 2:venceu/3/406s/0 3:venceu/3/397s/0 4:venceu/3/397s/0
+cauteloso perdido sem ele venceu 4, pego 0: 41:venceu/3/409s/0 42:venceu/3/397s/0 43:venceu/3/396s/0 44:venceu/3/399s/0
+cauteloso perdido sem ele venceu 4, pego 0: 21:venceu/3/406s/0 22:venceu/3/398s/0 23:venceu/3/409s/0 24:venceu/3/409s/0
+cauteloso perdido sem ele venceu 4, pego 0: 33:venceu/3/398s/0 34:venceu/3/391s/0 35:venceu/3/397s/0 36:venceu/3/402s/0
+MEDIDA perdido, sem ele: venceu 48/48, pego 0; 1a sabotagem (94, 96, 99); noite vencida (388, 398, 411)
+descuidado sabe venceu 2, pego 2: 21:venceu/3/181s/70 22:pego(Noise)/3/130s/3 23:pego(Noise)/2/104s/3 24:venceu/3/163s/51
+descuidado sabe venceu 1, pego 3: 9:pego(Noise)/3/130s/4 10:pego(Noise)/2/125s/8 11:venceu/3/168s/34 12:pego(Noise)/3/134s/6
+descuidado sabe venceu 1, pego 3: 29:pego(Noise)/2/131s/17 30:venceu/3/183s/52 31:pego(Noise)/2/103s/2 32:pego(Noise)/3/138s/23
+descuidado sabe venceu 1, pego 3: 25:pego(Noise)/2/103s/0 26:pego(Noise)/3/168s/52 27:pego(Noise)/3/158s/40 28:venceu/3/171s/60
+descuidado sabe venceu 2, pego 2: 17:pego(Noise)/2/104s/3 18:venceu/3/180s/78 19:venceu/3/173s/59 20:pego(Noise)/3/166s/49
+descuidado sabe venceu 2, pego 2: 33:pego(Flashlight)/2/116s/1 34:venceu/3/166s/5 35:venceu/3/185s/53 36:pego(Noise)/3/130s/4
+descuidado sabe venceu 0, pego 4: 37:pego(Showdown)/3/158s/58 38:pego(Noise)/2/117s/19 39:pego(Noise)/2/105s/4 40:pego(Noise)/2/105s/4
+descuidado sabe venceu 1, pego 3: 1:pego(Noise)/3/164s/67 2:pego(Noise)/3/160s/43 3:venceu/3/163s/62 4:pego(Noise)/2/102s/1
+descuidado sabe venceu 1, pego 3: 5:pego(Noise)/3/161s/46 6:pego(Noise)/3/130s/4 7:venceu/3/186s/51 8:pego(Noise)/3/146s/49
+descuidado sabe venceu 2, pego 2: 13:pego(Noise)/2/102s/1 14:venceu/3/186s/62 15:venceu/3/164s/51 16:pego(Noise)/3/132s/4
+descuidado sabe venceu 3, pego 1: 45:venceu/3/168s/64 46:pego(Showdown)/3/168s/52 47:venceu/3/162s/58 48:venceu/3/168s/53
+descuidado sabe venceu 2, pego 2: 41:pego(Showdown)/3/176s/50 42:pego(Noise)/2/102s/1 43:venceu/3/183s/51 44:venceu/3/181s/52
+MEDIDA correndo com luz: venceu 18/48, pego 30; 1a sabotagem (60, 61, 64); noite vencida (162, 173, 186)
+cauteloso sabe venceu 3, pego 1: 21:venceu/3/458s/63 22:pego(Sight)/1/184s/20 23:venceu/3/474s/89 24:venceu/3/439s/55
+cauteloso sabe venceu 8, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93 4:venceu/3/394s/116 5:venceu/3/392s/105 6:venceu/3/491s/89 7:venceu/3/537s/61 8:venceu/3/436s/49
+cauteloso sabe venceu 7, pego 1: 25:venceu/3/422s/88 26:pego(Inspection)/2/330s/38 27:venceu/3/384s/69 28:venceu/3/456s/101 29:venceu/3/532s/100 30:venceu/3/583s/54 31:venceu/3/345s/84 32:venceu/3/356s/110
+cauteloso sabe venceu 3, pego 1: 33:pego(Noise)/3/415s/82 34:venceu/3/562s/85 35:venceu/3/452s/72 36:venceu/3/405s/115
+cauteloso sabe venceu 4, pego 0: 25:venceu/3/508s/73 26:venceu/3/508s/109 27:venceu/3/501s/38 28:venceu/3/432s/134
+cauteloso sabe venceu 3, pego 1: 37:venceu/3/529s/76 38:pego(Showdown)/3/512s/93 39:venceu/3/502s/103 40:venceu/3/498s/116
+cauteloso sabe venceu 2, pego 2: 5:venceu/3/412s/106 6:pego(Proximity)/2/276s/31 7:venceu/3/531s/106 8:pego(Sight)/1/177s/21
+cauteloso sabe venceu 3, pego 1: 1:venceu/3/534s/65 2:venceu/3/407s/77 3:pego(Noise)/2/241s/22 4:venceu/3/449s/119
+cauteloso sabe venceu 4, pego 0: 41:venceu/3/524s/91 42:venceu/3/478s/111 43:venceu/3/615s/63 44:venceu/3/498s/72
+cauteloso sabe venceu 8, pego 0: 33:venceu/3/445s/81 34:venceu/3/343s/99 35:venceu/3/407s/60 36:venceu/3/417s/111 37:venceu/3/601s/75 38:venceu/3/437s/91 39:venceu/3/487s/103 40:venceu/3/480s/115
+cauteloso sabe venceu 3, pego 1: 13:pego(Sight)/2/333s/29 14:venceu/3/508s/75 15:venceu/3/389s/85 16:venceu/3/483s/104
+cauteloso sabe venceu 4, pego 0: 29:venceu/3/488s/105 30:venceu/3/446s/42 31:venceu/3/583s/73 32:venceu/3/372s/111
+cauteloso sabe venceu 8, pego 0: 17:venceu/3/491s/136 18:venceu/3/546s/70 19:venceu/3/570s/118 20:venceu/3/465s/97 21:venceu/3/424s/62 22:venceu/3/426s/58 23:venceu/3/392s/90 24:venceu/3/428s/54
+cauteloso sabe venceu 4, pego 0: 9:venceu/3/509s/121 10:venceu/3/520s/48 11:venceu/3/445s/46 12:venceu/3/630s/51
+cauteloso sabe venceu 2, pego 2: 45:venceu/3/422s/44 46:pego(Inspection)/3/488s/52 47:pego(Inspection)/2/477s/76 48:venceu/3/478s/103
+cauteloso sabe venceu 8, pego 0: 41:venceu/3/418s/76 42:venceu/3/481s/107 43:venceu/3/539s/93 44:venceu/3/474s/87 45:venceu/3/414s/43 46:venceu/3/548s/49 47:venceu/3/637s/93 48:venceu/3/371s/89
+cauteloso sabe venceu 6, pego 2: 9:venceu/3/502s/146 10:pego(Proximity)/2/313s/37 11:venceu/3/434s/46 12:venceu/3/556s/96 13:pego(Proximity)/2/308s/28 14:venceu/3/344s/104 15:venceu/3/461s/138 16:venceu/3/427s/75
 test world::robot_tests::robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows ... ok
+cauteloso sabe venceu 4, pego 0: 17:venceu/3/485s/137 18:venceu/3/700s/67 19:venceu/3/580s/59 20:venceu/3/454s/97
+MEDIDA sabe, com ele, terceira pessoa: venceu 39/48, pego 9; 1a sabotagem (117, 130, 158); noite vencida (372, 488, 700)
+cauteloso perdido venceu 4, pego 0: 13:venceu/3/677s/77 14:venceu/3/544s/81 15:venceu/3/579s/86 16:venceu/3/768s/82
+cauteloso perdido venceu 2, pego 2: 21:venceu/3/571s/101 22:pego(Noise)/1/185s/21 23:pego(Inspection)/2/526s/72 24:venceu/3/586s/181
+cauteloso perdido venceu 3, pego 1: 29:venceu/3/713s/179 30:pego(Proximity)/2/604s/59 31:venceu/3/695s/92 32:venceu/3/669s/178
+cauteloso perdido venceu 4, pego 0: 25:venceu/3/654s/111 26:venceu/3/627s/93 27:venceu/3/654s/74 28:venceu/3/628s/190
+cauteloso perdido venceu 3, pego 1: 33:pego(Sight)/1/153s/22 34:venceu/3/678s/82 35:venceu/3/670s/84 36:venceu/3/796s/79
+cauteloso perdido venceu 4, pego 0: 9:venceu/3/694s/109 10:venceu/3/582s/166 11:venceu/3/706s/120 12:venceu/3/727s/74
+cauteloso perdido venceu 4, pego 0: 45:venceu/3/582s/152 46:venceu/3/710s/86 47:venceu/3/684s/94 48:venceu/3/715s/72
+cauteloso perdido venceu 4, pego 0: 5:venceu/3/729s/71 6:venceu/3/679s/80 7:venceu/3/725s/108 8:venceu/3/811s/79
+cauteloso perdido venceu 3, pego 1: 41:venceu/3/713s/107 42:venceu/3/787s/112 43:venceu/3/707s/62 44:pego(Sight)/1/354s/31
+cauteloso perdido venceu 4, pego 0: 1:venceu/3/720s/125 2:venceu/3/678s/75 3:venceu/3/752s/72 4:venceu/3/722s/173
+cauteloso perdido venceu 3, pego 1: 17:venceu/3/947s/90 18:venceu/3/643s/113 19:pego(Inspection)/2/597s/80 20:venceu/3/672s/168
 test gfx::layers_tests::layers_backpack_chest_panels_and_papers ... ok
+cauteloso perdido venceu 3, pego 1: 37:venceu/3/689s/81 38:pego(Sight)/2/439s/66 39:venceu/3/850s/96 40:venceu/3/710s/104
+MEDIDA perdido, com ele, terceira pessoa: venceu 41/48, pego 7; 1a sabotagem (103, 125, 153); noite vencida (544, 694, 947)
+cauteloso perdido sem ele venceu 4, pego 0: 29:venceu/3/417s/0 30:venceu/3/419s/0 31:venceu/3/419s/0 32:venceu/3/416s/0
+cauteloso perdido sem ele venceu 4, pego 0: 13:venceu/3/417s/0 14:venceu/3/410s/0 15:venceu/3/408s/0 16:venceu/3/411s/0
+cauteloso perdido sem ele venceu 4, pego 0: 17:venceu/3/417s/0 18:venceu/3/417s/0 19:venceu/3/412s/0 20:venceu/3/420s/0
+cauteloso perdido sem ele venceu 4, pego 0: 21:venceu/3/415s/0 22:venceu/3/412s/0 23:venceu/3/419s/0 24:venceu/3/415s/0
+cauteloso perdido sem ele venceu 4, pego 0: 1:venceu/3/416s/0 2:venceu/3/416s/0 3:venceu/3/418s/0 4:venceu/3/417s/0
+cauteloso perdido sem ele venceu 4, pego 0: 41:venceu/3/416s/0 42:venceu/3/420s/0 43:venceu/3/418s/0 44:venceu/3/418s/0
+cauteloso perdido sem ele venceu 4, pego 0: 33:venceu/3/419s/0 34:venceu/3/413s/0 35:venceu/3/419s/0 36:venceu/3/409s/0
+cauteloso perdido sem ele venceu 4, pego 0: 25:venceu/3/416s/0 26:venceu/3/420s/0 27:venceu/3/419s/0 28:venceu/3/418s/0
+cauteloso perdido sem ele venceu 4, pego 0: 37:venceu/3/410s/0 38:venceu/3/415s/0 39:venceu/3/420s/0 40:venceu/3/421s/0
+cauteloso perdido sem ele venceu 4, pego 0: 45:venceu/3/414s/0 46:venceu/3/420s/0 47:venceu/3/409s/0 48:venceu/3/417s/0
+cauteloso perdido sem ele venceu 4, pego 0: 5:venceu/3/413s/0 6:venceu/3/410s/0 7:venceu/3/417s/0 8:venceu/3/410s/0
+cauteloso perdido sem ele venceu 4, pego 0: 9:venceu/3/411s/0 10:venceu/3/419s/0 11:venceu/3/415s/0 12:venceu/3/414s/0
+MEDIDA perdido, sem ele, terceira pessoa: venceu 48/48, pego 0; 1a sabotagem (103, 105, 107); noite vencida (408, 417, 421)
+descuidado sabe venceu 0, pego 4: 17:pego(Noise)/1/94s/3 18:pego(Sight)/1/92s/1 19:pego(Sight)/1/92s/1 20:pego(Sight)/1/94s/3
+descuidado sabe venceu 0, pego 4: 21:pego(Flashlight)/2/113s/1 22:pego(Sight)/1/94s/2 23:pego(Noise)/1/94s/3 24:pego(Sight)/1/93s/1
+descuidado sabe venceu 0, pego 4: 29:pego(Sight)/1/92s/1 30:pego(Noise)/1/94s/3 31:pego(Sight)/1/94s/2 32:pego(Noise)/3/147s/20
+descuidado sabe venceu 1, pego 3: 25:venceu/3/195s/73 26:pego(Noise)/1/94s/3 27:pego(Sight)/1/94s/3 28:pego(Sight)/1/92s/1
+descuidado sabe venceu 0, pego 4: 37:pego(Sight)/1/91s/1 38:pego(Sight)/1/91s/1 39:pego(Sight)/1/95s/4 40:pego(Sight)/1/95s/4
+descuidado sabe venceu 0, pego 4: 5:pego(Sight)/1/92s/2 6:pego(Sight)/1/92s/2 7:pego(Sight)/1/93s/2 8:pego(Sight)/1/93s/1
+descuidado sabe venceu 0, pego 4: 1:pego(Flashlight)/2/113s/1 2:pego(Sight)/1/94s/2 3:pego(Sight)/1/91s/1 4:pego(Sight)/1/93s/2
+descuidado sabe venceu 0, pego 4: 33:pego(Noise)/2/132s/16 34:pego(Sight)/1/94s/2 35:pego(Sight)/1/93s/2 36:pego(Sight)/1/92s/2
+descuidado sabe venceu 0, pego 4: 41:pego(Sight)/1/93s/2 42:pego(Sight)/1/93s/2 43:pego(Sight)/1/94s/2 44:pego(Noise)/1/94s/3
+descuidado sabe venceu 1, pego 3: 13:pego(Sight)/1/92s/2 14:pego(Sight)/1/91s/1 15:venceu/3/180s/53 16:pego(Sight)/1/94s/3
+descuidado sabe venceu 1, pego 3: 9:pego(Sight)/1/93s/2 10:pego(Sight)/1/94s/3 11:venceu/3/177s/58 12:pego(Noise)/1/94s/3
+descuidado sabe venceu 1, pego 3: 45:pego(Sight)/1/92s/1 46:pego(Sight)/1/94s/2 47:venceu/3/178s/6 48:pego(Noise)/3/150s/24
+MEDIDA correndo com luz, terceira pessoa: venceu 4/48, pego 44; 1a sabotagem (67, 69, 71); noite vencida (177, 180, 195)
 test world::robot_tests::medida_do_ritmo_da_noite ... ok
 
-test result: ok. 594 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 157.05s
+test result: ok. 593 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 115.48s
 
-    Checking nucleo v0.12.0 (/home/leo/orca/workspaces/deploy-de-sexta/golpe/bevy/nucleo)
     Checking deploy-de-sexta-bevy v0.12.0 (/home/leo/orca/workspaces/deploy-de-sexta/golpe/bevy)
-    Finished `release` profile [optimized] target(s) in 5.31s
-saida 0
+    Finished `release` profile [optimized] target(s) in 1.60s
+saída 0

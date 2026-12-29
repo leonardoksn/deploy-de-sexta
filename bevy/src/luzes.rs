@@ -260,12 +260,7 @@ pub fn light_up(
 ) {
     let lamps = &mut *lamps;
     lamps.lights.clear();
-    let o = now.office();
-    o.lights(&mut lamps.lights);
-    // A luz do celular que o vilão carregava ainda conta nas regras, mas este corpo não tem celular: não se desenha.
-    let pose = o.villain.pose;
-    let phone = jogo::Add::add(pose.at, jogo::turn_y(jogo::phone_spot(pose.stance), pose.yaw));
-    lamps.lights.retain(|light| !o.arrived || light.at != phone);
+    now.office().lights(&mut lamps.lights);
     let casting = chosen(&mut lamps.lights, vec(now.camera.eye), vec(now.camera.ahead()), grade.casters());
     let mut hung = 0;
     let mut round = 0;

@@ -34,6 +34,8 @@ pub const CLIPS: [(&str, AnimationMask); 12] = [
 ];
 const READ: usize = 1;
 const SPRAY: usize = 2;
+/// Quantos dos primeiros tiram os ossos dos passos. Os outros os dividem com eles pelo peso.
+pub const OVER_STEPS: usize = SPRAY + 1;
 /// Ainda não há um gesto próprio de enfaixar: o braço direito se ergue como para ler, e a mão esquerda dá voltas
 /// nele como quem vira uma chave.
 const WRAP: usize = 4;
@@ -146,7 +148,7 @@ impl Hands {
     /// Os grupos que os passos têm de largar.
     pub fn taken(&self) -> AnimationMask {
         // As ações dividem os ossos com os passos pelo peso, e não os tiram deles.
-        let arms = CLIPS.iter().zip(self.play).take(SPRAY + 1);
+        let arms = CLIPS.iter().zip(self.play).take(OVER_STEPS);
         arms.filter(|(_, play)| play.is_some()).fold(0, |mask, ((_, groups), _)| mask | groups)
     }
 }

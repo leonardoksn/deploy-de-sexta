@@ -1,39 +1,36 @@
 # Posturas do monstro e as animações delas
 
-Lista final para o modelo. O nome à direita é o da animação no arquivo; quando ela existe, entra sozinha, e o improviso de hoje (corpo inclinado) deixa de valer. Quem liga um ao outro é `clip_of`, em `bevy/src/personagens.rs`.
+Quem liga uma à outra são `clip_of` e `blow_clip`, em `bevy/src/personagens.rs`. Todas as animações já estão no arquivo.
 
 ## Do golpe
 
-| Postura | Animação | Duração | Como toca |
+| Postura | Animação | Na regra | Como toca |
 | --- | --- | --- | --- |
-| `Raise` | `erguendo` | 0,6 s | aviso: a garra sobe e fica no alto. Uma vez; a última pose segura |
-| `Strike` | `golpeando` | 0,35 s | a garra desce. **A primeira pose já é a do acerto.** Uma vez; a última segura (até 2 s parado, se acertou) |
-| `Draw` | `armando` | 0,6 s | aviso no vão de uma porta: a garra recua à altura do peito. Uma vez; a última segura |
-| `Thrust` | `estocando` | 0,35 s | a garra sai reta para a frente. A primeira pose já é a do acerto. Uma vez; a última segura |
-| `Missed` | `desequilibrado` | 0,55 s | depois de errar, dos dois golpes: a garra lá embaixo, o corpo caído para a frente, e ele se recompõe. Uma vez |
-| `Rise` | `levantando` | livre | refazer-se depois de derrubado. Só na fase 2; ainda não é usada |
+| `Raise` | `erguendo` | 0,6 s | uma vez; a última pose segura. No último décimo de segundo já entra `golpeando` |
+| `Strike` | `golpeando` | 0,35 s | a regra acerta na segunda pose, quando a garra chega |
+| `Draw` | `erguendo_porta` | 0,6 s | o mesmo aviso, no vão de uma porta |
+| `Thrust` | `golpeando_porta` | 0,35 s | o mesmo golpe, em estocada |
+| `Missed` | `presa` | 0,55 s | só o segundo puxão (de 0,4 s em diante): o erro da regra é mais curto do que a animação |
+| `Defeat` | `derrota` | 2,55 s | depois do golpe que mata |
+| `Rise` | `levantando` | sem uso | para a fase 2 |
+| `Crawl` | `arrastando` | sem uso | para a fase 2; anda pelo chão percorrido |
 
-- **Quem anda é a regra.** Nos últimos 0,2 s do aviso o corpo avança até 0,69 m (0,95 m atrás de quem corre; até 1,5 m no confronto). As animações ficam no lugar: nada de deslocar a raiz.
-- **Alcance:** no acerto, a ponta da garra fica a 1,23 m do meio do corpo, à frente, nos dois golpes.
-- **Vão de porta:** 1,2 m de largura por 2,6 m de altura. `armando` e `estocando` têm de caber nele inteiras, com os chifres. `erguendo` e `golpeando` nunca tocam ali.
-- **O tempo é o da regra**, não o do relógio da animação: se o golpe atrasa (depois do rollback ele trava 0,4 s), a pose para junto.
-- **Mudança na sua `golpe` de 0,9 s:** aqui a descida e a volta são duas. A descida é `golpeando`; a volta, `desequilibrado`.
+- **Quem anda é a regra.** O passo é de até 0,69 m (0,95 m atrás de quem corre, 1,5 m no confronto), nos últimos 0,2 s do aviso. O desenho desconta os 0,9 m que a animação avança (`advance_of`): ele não anda duas vezes nem volta no fim. Quem mudar esse avanço no modelo muda `ADVANCE`.
+- **Alcance:** na regra, a garra chega a 1,23 m do meio do corpo. No modelo, a 1,35 m: sobram 12 cm a favor de quem joga.
+- **Vão de porta:** 1,2 m de largura por 2,6 m de altura. A regra escolhe a estocada.
 
-## As que já existiam
+## As outras
 
-| Postura | Animação | Como toca |
-| --- | --- | --- |
-| `Walk`, parado | `parado` | repete |
-| `Walk`, andando | `andando` | repete, pelo chão percorrido |
-| `Chase` | `correndo` | repete, pelo chão percorrido |
-| `Reach` | `agarrando` | abre porta ou esconderijo; o nome é antigo, e não há mais agarrão |
-| `Stoop` | `abaixando` | olha embaixo de uma mesa |
-| `Hurt` | `ferido` | leva um tiro |
-| `Kneel` | `ajoelhando` | no confronto |
-| `Fallen` | `caindo` | uma vez, e fica no chão |
+| Postura | Animação |
+| --- | --- |
+| `Walk` | `parado`, `andando`; `encarando`, se parou desconfiado |
+| `Chase` | `correndo`; `encarando`, antes de começar |
+| `Reach` | `agarrando`: abre o esconderijo e enfia a cabeça |
+| `Stoop` | `abaixando` |
+| `Hurt`, `Kneel`, `Fallen` | `ferido`, `ajoelhando`, `caindo` |
 
-`estreito`, o andar encolhido no vão de uma porta, é do modelo: a regra não tem postura para ele.
+Num vão de porta, `andando` e `correndo` viram `estreito` e `estreito_correndo`.
 
 ## Do jogador
 
-Falta um gesto de **enfaixar**: 3 s, parado, as duas mãos, a esquerda dando voltas no antebraço direito, com o rolo de gaze na mão. Por enquanto o jogo soma `ler` (braço direito erguido) e `chave` (mão esquerda). `beber`, `cafe` e a caneca do `jogador.glb` não se usam mais.
+Falta um gesto de **enfaixar**: 3 s, parado, a mão esquerda dando voltas no antebraço direito, com o rolo de gaze. Por enquanto o jogo soma `ler` e `chave`. `beber`, `cafe` e a caneca do `jogador.glb` não se usam mais.

@@ -510,6 +510,8 @@ pub struct StrikeTuning {
     pub swing_seconds: f32,
     /// Do golpe que mata até o chão.
     pub fall_seconds: f32,
+    /// Do golpe que mata até a noite acabar: o corpo já caiu, e ele se curva por cima.
+    pub defeat_seconds: f32,
     /// Depois do rollback, de quanto em quanto ele trava, e por quanto tempo.
     pub stall_every: f32,
     pub stall_seconds: f32,
@@ -555,6 +557,7 @@ impl Default for StrikeTuning {
             protection_seconds: 1.0,
             swing_seconds: 0.35,
             fall_seconds: 0.9,
+            defeat_seconds: 2.9,
             stall_every: 3.5,
             stall_seconds: 0.4,
         }

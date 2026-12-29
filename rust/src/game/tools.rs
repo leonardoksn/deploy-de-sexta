@@ -322,6 +322,62 @@ impl Shots<'_> {
         self.all_saved &= self.session().screen == Screen::Caught;
     }
 
+    /// O golpe jogado de verdade, uma foto a cada décimo de segundo: um acerto, um que mata, um erro, um no vão de uma porta
+    /// e um tiro que o derruba. Em sequência se vê se o corpo pula de uma pose para a outra.
+    fn strikes(&mut self) {
+        const EVERY: usize = 6;
+        let way = self.office().doors[4].spot.at;
+        let hall = (v3(7.5, 0.0, -20.0), v3(7.5, 0.0, -14.0));
+        for (name, (player, him), shots) in [
+            ("acerta", hall, 24),
+            ("erra", hall, 20),
+            ("porta", (way.add(v3(0.0, 0.0, 1.1)), way.add(v3(0.0, 0.0, -3.0))), 18),
+            ("cai", hall, 24),
+            ("mata", hall, 38),
+        ] {
+            self.pose(player, him.add(v3(0.0, 1.5, 0.0)), true);
+            if name == "porta" && !self.office().doors[4].is_open {
+                self.office().doors[4].locked = false;
+                self.office().use_door(4);
+                self.wait(40)
+            }
+            self.session().hud = Hud::default();
+            let o = self.office();
+            o.life.heal(4);
+            if name == "mata" {
+                o.life.hurt(2);
+            }
+            o.arrived = true;
+            o.summon(him, yaw_of(player.sub(him)));
+            o.villain.brain.start_chase(Reason::Sight);
+            if name == "cai" {
+                o.villain.pose.at = him;
+                for i in 0..shots {
+                    self.office().villain.pose.stance = if i < 10 { Stance::Hurt } else { Stance::Fallen };
+                    self.office().villain.pose.stride = ((i as f32 - 10.0) / 10.0).clamp(0.0, 1.0);
+                    self.save(&format!("seq-{name}-{i:02}"))
+                }
+                continue;
+            }
+            for _ in 0..900 {
+                if self.office().villain.strike.is_warning() {
+                    break;
+                }
+                self.session().play(TICK, Controls::default());
+            }
+            for i in 0..shots {
+                self.save(&format!("seq-{name}-{i:02}"));
+                for _ in 0..EVERY {
+                    // Recua até sair do alcance.
+                    let back = if name == "erra" && i < 9 { -1.0 } else { 0.0 };
+                    self.session().play(TICK, Controls { ahead: back, ..Default::default() });
+                }
+            }
+            self.session().screen = Screen::Playing;
+            self.session().locked_left = 0.0;
+        }
+    }
+
     /// The villain in everything he does, three metres away, from the front and from the side.
     fn poses(&mut self) {
         let at = v3(7.5, 0.0, -26.6);
@@ -339,6 +395,8 @@ impl Shots<'_> {
             ("estoca", Stance::Thrust, 0.0),
             ("erra", Stance::Missed, 0.0),
             ("levanta", Stance::Rise, 0.0),
+            ("arrasta", Stance::Crawl, 0.4),
+            ("derrota", Stance::Defeat, 0.0),
         ] {
             for (side, yaw) in [("frente", 0.0), ("lado", 100.0)] {
                 self.pose(v3(7.5, 0.0, -29.3), at.add(v3(0.0, 1.0, 0.0)), true);
@@ -2320,6 +2378,7 @@ impl Game {
         shots.acts();
         shots.signals();
         shots.cupboards();
+        shots.strikes();
         shots.standing();
         shots.all_saved
     }

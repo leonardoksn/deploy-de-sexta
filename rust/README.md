@@ -122,7 +122,7 @@ O monstro não agarra: ergue a garra, avisa, dá um passo à frente e golpeia. S
 | Passo | nesses 0,2 s o corpo anda até 0,69 m na direção travada, ou até a garra chegar ao jogador. Atrás de quem corria ele não freia, e o passo vai a 0,95 m; no confronto é um bote de até 1,5 m |
 | Alcance | a garra chega a 1,23 m do meio dele, e pega o corpo do jogador a 1,51 m. Com o passo, 2,2 m, num arco de 60 graus |
 | Acerto | tira metade da vida, empurra e deixa sem controle por 0,4 s. Ele fica parado por 2 s e só avisa de novo 3,5 s depois |
-| Erro | fica desequilibrado, com a garra lá embaixo, por 0,9 s |
+| Erro | a garra crava no piso, e ele leva 0,9 s para soltá-la e se pôr de pé |
 | No vão de uma porta | o braço erguido não cabe: com o mesmo aviso, a garra recua à altura do peito e sai numa estocada. Vale quando ele está no vão ou quando há um vão entre ele e o jogador |
 | O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), um móvel que impeça o passo dele (ele dá a volta), a sala segura e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
 | No esconderijo | só golpeia se viu o jogador entrar ou se abriu para revistar; o jogador é tirado de lá, e o esconderijo não quebra |
@@ -141,10 +141,10 @@ O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respi
 
 | O quê | Como é |
 | --- | --- |
-| Golpe | tira metade: dois matam. O segundo derruba o jogador, e a noite acaba quando ele chega ao chão |
+| Golpe | tira metade: dois matam. O segundo derruba o jogador em 0,9 s; o monstro solta a garra e se curva por cima, e a noite acaba 2,9 s depois do golpe. Nesse tempo nenhuma tecla vale |
 | Curativo | gaze e faixa: cada um devolve metade da vida. São seis na noite, e nenhum volta: quatro soltos no andar e um em cada caixa de primeiros socorros |
 | Enfaixar | 3 s parado, com as duas mãos ocupadas. Andar, apertar `E` ou levar um golpe larga; o curativo não se perde, e recomeça do zero. Sem ferimento, ele não se gasta. Conta como movimento para quem procura o jogador no escuro |
-| Caixas de primeiros socorros | uma na parede leste da recepção e uma na cozinha, ao lado da pia. `E` abre e leva o curativo; com a mochila cheia, ele fica lá |
+| Caixas de primeiros socorros | uma na parede leste da recepção e uma na cozinha, ao lado da porta. `E` abre e leva o curativo; com a mochila cheia, ele fica lá |
 | Fogo | mata como antes, sem passar pela vida |
 
 Os números ficam em `LifeTuning` (`src/rules/tuning.rs`). As medições de antes e de depois estão em [`artifacts/vida/relatorio.md`](../artifacts/vida/relatorio.md).

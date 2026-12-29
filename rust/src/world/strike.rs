@@ -228,6 +228,7 @@ impl Office {
         match (stance, strike.blow) {
             (Stance::Raise | Stance::Draw, Some(Blow::Warning)) => Some(strike.time),
             (Stance::Strike | Stance::Thrust, Some(Blow::Landed | Blow::Missed)) => Some(strike.time),
+            (Stance::Defeat, _) => self.downed.map(|time| (time - strike.tuning.swing_seconds).max(0.0)),
             (Stance::Missed, Some(Blow::Missed)) => Some((strike.time - strike.tuning.swing_seconds).max(0.0)),
             _ => None,
         }
@@ -365,7 +366,7 @@ impl Office {
         self.cues.push(Cue::Struck)
     }
 
-    /// O segundo golpe: quem joga cai, e a noite acaba quando chega ao chão.
+    /// O segundo golpe: quem joga cai, e a noite acaba com ele curvado por cima.
     fn knock_down(&mut self) {
         self.helpless_left = 0.0;
         self.downed = Some(0.0)
@@ -392,11 +393,12 @@ impl Office {
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
         self.player.pitch += (FALL_PITCH - self.player.pitch) * turn;
         self.villain.strike.time += delta;
-        // A garra fica onde parou.
-        let stance = self.villain.strike.down();
+        // Arranca a garra do chão, chega perto e se curva sobre quem caiu.
+        let strike = &self.villain.strike;
+        let stance = if time < strike.tuning.swing_seconds { strike.down() } else { Stance::Defeat };
         self.villain.animate(delta, stance);
         self.tick_lamps(delta);
-        if time + delta >= self.villain.strike.tuning.fall_seconds {
+        if time + delta >= self.villain.strike.tuning.defeat_seconds {
             self.villain.active = false;
             self.running = false;
             self.cues.push(Cue::Caught(self.villain.brain.reason))

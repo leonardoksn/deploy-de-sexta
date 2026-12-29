@@ -56,7 +56,7 @@ pub const FALLEN_LIFT: f32 = 0.18;
 
 /// How many poses a pair of steps has.
 pub const STEPS: usize = 8;
-pub const STANCES: [Stance; 13] = [
+pub const STANCES: [Stance; 15] = [
     Stance::Walk,
     Stance::Chase,
     Stance::Reach,
@@ -70,6 +70,8 @@ pub const STANCES: [Stance; 13] = [
     Stance::Thrust,
     Stance::Missed,
     Stance::Rise,
+    Stance::Crawl,
+    Stance::Defeat,
 ];
 
 /// Every pose there is: the stance and which one of its steps; walking, the last one stands still.
@@ -171,6 +173,23 @@ fn posture(stance: Stance, step: usize) -> Posture {
             nod: 30.0,
             feet: Some([v3(-0.18, 0.085, -0.3), v3(0.16, 0.1, 0.5)]),
             hands: Some([v3(-0.2, 0.6, -0.55), v3(0.42, 0.6, -0.5)]),
+            ..UPRIGHT
+        },
+        // Só no corpo de reserva, que não se deita: o mais baixo que ele chega.
+        Stance::Crawl => Posture {
+            bend: 44.0,
+            drop: 0.46,
+            nod: 10.0,
+            feet: Some([v3(-0.18, 0.085, -0.34), v3(0.16, 0.1, 0.62)]),
+            hands: Some([v3(-0.2, 0.3, -0.8), v3(0.36, 0.4, -0.6)]),
+            ..UPRIGHT
+        },
+        Stance::Defeat => Posture {
+            bend: 44.0,
+            drop: 0.2,
+            nod: 34.0,
+            feet: Some([v3(-0.18, 0.085, -0.2), v3(0.18, 0.085, 0.3)]),
+            hands: Some([v3(-0.3, 0.8, -0.5), v3(0.3, 0.8, -0.5)]),
             ..UPRIGHT
         },
         Stance::Fallen => Posture {

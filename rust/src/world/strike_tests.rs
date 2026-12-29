@@ -226,13 +226,18 @@ fn strike_a_shot_that_hits_takes_the_claw_down() {
 fn strike_the_second_one_without_a_bandage_knocks_the_player_down_and_ends_the_night() {
     let mut o = struck(5);
     assert!(wait_for(&mut o, 20.0, |o| o.downed.is_some()));
-    // Ainda cai: a noite acaba quando chega ao chão, com os olhos lá embaixo.
+    // Ainda cai, e ele se curva por cima: a noite acaba com os olhos lá embaixo, sem que nenhuma tecla valha.
     assert!(o.running && o.life.is_over() && !o.can_save());
     let eyes = o.eye().y;
     let run = Controls { ahead: 1.0, run: true, ..Default::default() };
+    let mut bowed = false;
+    let mut steps = 0;
     while o.running {
-        o.tick(STEP, run)
+        o.tick(STEP, run);
+        steps += 1;
+        bowed |= o.villain.pose.stance == Stance::Defeat
     }
+    assert!(bowed && (steps as f32 * STEP - o.villain.strike.tuning.defeat_seconds).abs() < 0.1);
     assert!(o.eye().y < 0.6 && eyes > 1.4 && strikes(&o) == 1);
     assert!(caught_by(&o) == Some(Reason::Sight));
     // De frente para ele.

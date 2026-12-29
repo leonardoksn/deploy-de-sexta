@@ -12,7 +12,8 @@ pub fn is_caught_at(player: Vec3, from: Vec3) -> bool {
     put(&mut o, player);
     o.summon(from, 0.0);
     o.villain.brain.start_chase(Reason::Sight);
-    let _ = wait_for(&mut o, 10.0, |x| !x.running);
+    let scene = o.villain.strike.tuning.defeat_seconds;
+    let _ = wait_for(&mut o, 10.0 + scene, |x| !x.running);
     let gap = flat_distance(o.villain.at, o.player.at);
     if o.running {
         eprintln!("not caught at {}, {}: he is {gap} m away", player.x, player.z)

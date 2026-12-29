@@ -63,41 +63,24 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
         Stance::Fallen => FALL,
         Stance::Raise => "erguendo",
         Stance::Strike => "golpeando",
-        Stance::Draw => "armando",
-        Stance::Thrust => "estocando",
-        Stance::Missed => "desequilibrado",
+        Stance::Draw => "erguendo_porta",
+        Stance::Thrust => "golpeando_porta",
+        Stance::Missed => "presa",
         Stance::Rise => "levantando",
-    }
-}
-
-/// O que faz as vezes de uma postura do golpe que o arquivo ainda não tem: outra animação e quantos graus o corpo pende,
-/// para trás ou para a frente. Com a animação própria no arquivo, nada disto conta.
-fn stand_in(clip: &str) -> Option<(&'static str, f32)> {
-    match clip {
-        "erguendo" => Some(("agarrando", 14.0)),
-        "golpeando" => Some(("agarrando", -30.0)),
-        "armando" => Some((IDLE, 8.0)),
-        "estocando" => Some(("agarrando", -22.0)),
-        "desequilibrado" => Some((IDLE, -34.0)),
-        "levantando" => Some((IDLE, -20.0)),
-        _ => None,
+        Stance::Crawl => CRAWL,
+        Stance::Defeat => "derrota",
     }
 }
 
 const IDLE: &str = "parado";
 const FALL: &str = "caindo";
-/// De bruços, puxando-se pelos braços. Nenhuma postura das regras a pede ainda.
+/// De bruços, puxando-se pelos braços.
 const CRAWL: &str = "arrastando";
 /// Imóvel, de frente para quem ele viu: o rosto vira antes do corpo.
 const STARE: &str = "encarando";
-/// O que ele faz no vão de uma porta em vez do que faria fora dela: os braços e o manto fechados, e a estocada no lugar
-/// do golpe de cima, que não cabe debaixo da verga.
-const IN_DOORWAY: [(&str, &str); 4] = [
-    ("andando", "estreito"),
-    ("correndo", "estreito_correndo"),
-    ("erguendo", "erguendo_porta"),
-    ("golpeando", "golpeando_porta"),
-];
+/// O que ele faz no vão de uma porta em vez do que faria fora dela: os braços e o manto fechados. O golpe de lá quem
+/// escolhe é a regra.
+const IN_DOORWAY: [(&str, &str); 2] = [("andando", "estreito"), ("correndo", "estreito_correndo")];
 /// As que vão até a última pose e ficam nela, em vez de recomeçar.
 const ONCE: [&str; 12] = [
     "erguendo",
@@ -113,11 +96,13 @@ const ONCE: [&str; 12] = [
     STARE,
     "derrota",
 ];
-/// Quanto a cintura avança nas animações do golpe, em metros, e até que segundo de `presa` ela fica lá.
+/// Quanto a cintura avança nas animações do golpe, em metros, até que segundo de `presa` ela fica lá, e quando ele já
+/// está de pé outra vez.
 const ADVANCE: f32 = 0.9;
 const STUCK_THERE: f32 = 0.55;
-/// O mais perto que o golpe leva a cintura dele de quem joga e de uma parede.
-const ELBOW_ROOM: (f32, f32) = (1.1, 0.5);
+const UPRIGHT_AGAIN: f32 = 0.93;
+/// Em que segundo de `presa` começa o segundo puxão.
+const SECOND_TUG: f32 = 0.4;
 /// Até onde do vão ele fica encolhido, para os lados e através dele.
 const DOORWAY: (f32, f32) = (0.8, 1.5);
 
@@ -149,7 +134,7 @@ fn blend_of(from: &str, to: &str) -> f32 {
         ("", _) | (_, "erguendo" | "erguendo_porta" | "golpeando" | "golpeando_porta" | "ferido" | FALL) => 0.0,
         // A última pose de uma é a primeira da outra.
         ("golpeando" | "golpeando_porta", "presa" | "derrota") => 0.0,
-        // O que ele avançou, ele volta.
+        // Do chão até de pé.
         ("golpeando" | "golpeando_porta", _) => 0.5,
         _ => 0.3,
     }
@@ -160,24 +145,31 @@ fn through_door(clip: &'static str) -> &'static str {
     IN_DOORWAY.iter().find(|(open, _)| *open == clip).map_or(clip, |(_, narrow)| narrow)
 }
 
-/// Quanto do avanço do golpe não cabe: com quem joga a `gap` metros e uma parede a `wall`, à frente dele.
-fn held_back(clip: &str, since: f32, gap: f32, wall: f32) -> f32 {
-    let advances = match clip {
-        "golpeando" | "golpeando_porta" => true,
-        "presa" => since < STUCK_THERE,
-        _ => false,
-    };
-    if advances { (ADVANCE - (gap - ELBOW_ROOM.0).min(wall - ELBOW_ROOM.1)).clamp(0.0, ADVANCE) } else { 0.0 }
+/// Quantos metros a cintura já avançou neste segundo da animação. A regra anda o passo do golpe, e o desenho desconta o
+/// da animação: senão ele andaria duas vezes, e voltaria no fim.
+fn advance_of(clip: &str, second: f32) -> f32 {
+    match clip {
+        "golpeando" | "golpeando_porta" => ADVANCE.min(0.65 + second * 2.3),
+        "presa" => ADVANCE * (1.0 - (second - STUCK_THERE) / (UPRIGHT_AGAIN - STUCK_THERE)).clamp(0.0, 1.0),
+        "derrota" => ADVANCE,
+        _ => 0.0,
+    }
 }
 
-/// Os metros livres à frente do peito dele, e a distância até quem joga.
-fn room_ahead(o: &jogo::Office, at: jogo::Vec3, ahead: jogo::Vec3) -> (f32, f32) {
-    use jogo::Add;
-    const FAR: f32 = 3.0;
-    let chest = at.add(jogo::v3(0.0, 1.45, 0.0));
-    let end = chest.add(ahead.scale(FAR));
-    let hits = o.solids.iter().filter(|solid| solid.layer & jogo::BLOCKS_BODY != 0).filter_map(|solid| solid.hit(chest, end));
-    (jogo::flat_distance(at, o.player.at), hits.fold(1.0, f32::min) * FAR)
+/// A animação do golpe e o segundo dela, pelo relógio da regra. A que desce começa uma pose antes do acerto: na segunda
+/// a garra chega, e é aí que a regra acerta.
+fn blow_clip(o: &jogo::Office, stance: Stance) -> Option<(&'static str, f32)> {
+    const LEAD: f32 = 1.2 / POSES;
+    let time = o.blow_shown(stance)?;
+    let falls_at = o.villain.strike.tuning.warning_seconds - LEAD;
+    Some(match stance {
+        Stance::Raise if time >= falls_at => (clip_of(Stance::Strike, false), time - falls_at),
+        Stance::Draw if time >= falls_at => (clip_of(Stance::Thrust, false), time - falls_at),
+        Stance::Strike | Stance::Thrust => (clip_of(stance, false), time + LEAD),
+        // O erro da regra é mais curto: só o segundo puxão, e ele está de pé quando ela o solta.
+        Stance::Missed => (clip_of(stance, false), time + SECOND_TUG),
+        _ => (clip_of(stance, false), time),
+    })
 }
 
 /// Um modelo com esqueleto que já foi lido.
@@ -259,8 +251,9 @@ pub struct Actor {
     playing: String,
     /// A animação de antes, enquanto a de agora ainda não tomou o lugar dela, e em quantos segundos toma.
     leaving: Option<(String, f32)>,
-    /// Quanto ele está atrás de onde a regra o põe, para o avanço do golpe não atravessar nada.
-    held_back: f32,
+    /// Quanto da animação o desenho desconta (`advance_of`), e quanto descontava na de antes.
+    advance: f32,
+    advance_before: f32,
     stride: f32,
     gait: crate::passos::Gait,
     /// Há quantos segundos começou a animação que toca.
@@ -323,7 +316,8 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         let clip = if is_in_doorway(o, foe.pose.at) { through_door(clip) } else { clip };
         // Quem tem a animação da queda cai por ela, e não como uma tábua.
         let root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
-        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: o.blow_shown(foe.pose.stance), under: 0.0 }
+        let (clip, held) = blow_clip(o, foe.pose.stance).map_or((clip, None), |(clip, second)| (clip, Some(second)));
+        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held, under: 0.0 }
     });
     foes.collect()
 }
@@ -394,12 +388,6 @@ pub fn direct(
         cue.held = second.parse().ok();
     }
     for cue in &mut cues {
-        if !cast.ready[&cue.role].clips.contains_key(cue.clip)
-            && let Some((clip, tilt)) = stand_in(cue.clip)
-        {
-            cue.clip = clip;
-            cue.root.rotate_local_x(tilt.to_radians());
-        }
         if cue.held.is_none()
             && cue.under > 0.0
             && let Some(&(_, seconds)) = cast.ready[&cue.role].clips.get(HIDE)
@@ -564,24 +552,23 @@ pub fn direct(
             // Só a de antes fica, e parada na pose em que estava: a que ela mesma substituía some.
             let kept = rig.clips.get(&old).filter(|_| blend > 0.0).map(|(node, _)| *node);
             actor.leaving = kept.map(|_| (old, blend));
+            actor.advance_before = actor.advance;
             show_only(&mut player, node, kept).set_repeat(RepeatAnimation::Forever).set_weight(1.0).pause();
         }
-        // Encostado em quem joga ou numa parede, o golpe não leva o corpo através deles.
-        let ahead = jogo::forward_of(now.office().villain.pose.yaw);
-        let (gap, wall) = room_ahead(now.office(), now.office().villain.pose.at, ahead);
-        let wanted = held_back(name, cue.held.unwrap_or(actor.since), gap, wall);
-        actor.held_back += (wanted - actor.held_back) * if chase.instant { 1.0 } else { 1.0 - (-time.delta_secs() * 14.0).exp() };
-        at.translation -= vec(ahead) * actor.held_back;
+        // O desconto só muda com a pose.
+        let ahead = vec(jogo::forward_of(now.office().villain.pose.yaw));
         if !changed && !is_new_pose {
+            at.translation -= ahead * actor.advance;
             continue;
         }
         actor.tick = Some(tick);
         if let Some(animation) = player.animation_mut(node) {
-            let at = match cue.held {
+            let second = match cue.held {
                 Some(elapsed) => held_at(elapsed, seconds),
                 None => phase_of(name, actor.stride).map_or_else(|| clock_of(name, actor.since, seconds), |p| p * seconds),
             };
-            animation.pause().seek_to(at);
+            animation.pause().seek_to(second);
+            actor.advance = advance_of(name, second);
         }
         // Uma cede lugar à outra em poucas poses, e os passos das duas seguem o mesmo chão.
         if let Some((old, blend)) = actor.leaving.take()
@@ -600,7 +587,9 @@ pub fn direct(
             if let Some(animation) = player.animation_mut(node) {
                 animation.set_weight(share.min(1.0));
             }
+            actor.advance = actor.advance_before.lerp(actor.advance, share.min(1.0));
         }
+        at.translation -= ahead * actor.advance;
     }
     for cue in cues {
         let rig = &cast.ready[&cue.role];
@@ -610,7 +599,8 @@ pub fn direct(
             player: None,
             playing: String::new(),
             leaving: None,
-            held_back: 0.0,
+            advance: 0.0,
+            advance_before: 0.0,
             stride: cue.stride,
             gait: default(),
             since: 0.0,
@@ -872,14 +862,29 @@ mod tests {
     }
 
     #[test]
-    fn the_blow_does_not_carry_him_through_anyone_or_any_wall() {
-        assert_eq!(held_back("golpeando", 0.1, 2.2, 3.0), 0.0);
-        assert!((held_back("golpeando", 0.1, 1.4, 3.0) - 0.6).abs() < 1e-4);
-        assert!((held_back("presa", 0.1, 3.0, 0.7) - 0.7).abs() < 1e-4);
-        assert_eq!(held_back("golpeando", 0.1, 0.3, 0.3), ADVANCE);
-        // Solta a garra, ele volta sozinho para onde a regra o põe.
-        assert_eq!(held_back("presa", 0.8, 0.3, 0.3), 0.0);
-        assert_eq!(held_back("andando", 0.1, 0.3, 0.3), 0.0)
+    fn the_blow_walks_in_the_rule_and_the_drawing_takes_its_own_step_away() {
+        assert!((advance_of("golpeando", 0.11) - ADVANCE).abs() < 0.03);
+        // De uma para a outra ele não pula, e no fim está onde a regra o deixou.
+        assert_eq!(advance_of("presa", SECOND_TUG), advance_of("golpeando", 0.9));
+        assert_eq!(advance_of("presa", 0.95), 0.0);
+        assert_eq!(advance_of("andando", 0.1), 0.0)
+    }
+
+    #[test]
+    fn the_claw_arrives_when_the_rule_strikes() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        let mut o = jogo::Office::new(&plan, 3);
+        let warning = o.villain.strike.tuning.warning_seconds;
+        o.villain.strike.blow = Some(jogo::Blow::Warning);
+        o.villain.strike.time = 0.3;
+        assert_eq!(blow_clip(&o, Stance::Raise), Some(("erguendo", 0.3)));
+        o.villain.strike.time = warning - 0.05;
+        assert!(blow_clip(&o, Stance::Raise).is_some_and(|(clip, second)| clip == "golpeando" && held_at(second, 0.9) == 0.0));
+        assert!(blow_clip(&o, Stance::Draw).is_some_and(|(clip, _)| clip == "golpeando_porta"));
+        o.villain.strike.blow = Some(jogo::Blow::Landed);
+        o.villain.strike.time = 0.0;
+        assert!(blow_clip(&o, Stance::Strike).is_some_and(|(_, second)| held_at(second, 0.9) > 0.05));
+        assert_eq!(blow_clip(&o, Stance::Walk), None)
     }
 
     #[test]
@@ -887,7 +892,7 @@ mod tests {
         assert_eq!(blend_of("correndo", "erguendo"), 0.0);
         assert_eq!(blend_of("golpeando", "presa"), 0.0);
         assert!(blend_of("correndo", "estreito_correndo") > 0.2);
-        assert_eq!(through_door("golpeando"), "golpeando_porta");
+        assert_eq!(through_door("andando"), "estreito");
         assert_eq!(through_door("presa"), "presa")
     }
 
@@ -897,8 +902,10 @@ mod tests {
         let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos/vilao.glb")).unwrap();
         let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
         let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
-        let stances = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen];
-        let asked = stances.into_iter().flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
+        let stances = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen]
+            .into_iter()
+            .chain([Stance::Raise, Stance::Strike, Stance::Draw, Stance::Thrust, Stance::Missed, Stance::Rise, Stance::Defeat]);
+        let asked = stances.flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
         for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL]) {
             assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
         }
@@ -964,18 +971,18 @@ mod tests {
         }
 
         /// Os ossos que os passos largaram: no grafo, que é de todos, e o que os gestos do corpo usam.
-        fn arms(&mut self) -> (u64, u64) {
+        fn gestures(&mut self) -> Vec<bool> {
             let world = self.app.world_mut();
-            let actor = world.query::<&Actor>().single(world).unwrap();
-            let player = actor.player.unwrap();
+            let player = world.query::<&Actor>().single(world).unwrap().player.unwrap();
             let playing = world.get::<AnimationPlayer>(player).unwrap();
-            let used = gestos::CLIPS
-                .into_iter()
-                .filter(|(name, _)| {
-                    let node = world.resource::<Cast>().ready[&Role::Player].clips[*name].0;
-                    playing.animation(node).is_some()
-                })
-                .fold(0, |mask, (_, groups)| mask | groups);
+            let clips = &world.resource::<Cast>().ready[&Role::Player].clips;
+            gestos::CLIPS.iter().map(|(name, _)| playing.animation(clips[*name].0).is_some()).collect()
+        }
+
+        fn arms(&mut self) -> (u64, u64) {
+            let used = gestos::CLIPS.into_iter().zip(self.gestures()).take(gestos::OVER_STEPS);
+            let used = used.filter(|(_, plays)| *plays).fold(0, |mask, ((_, groups), _)| mask | groups);
+            let world = self.app.world_mut();
             let graph = world.resource::<Assets<AnimationGraph>>().get(&self.graph).unwrap();
             (graph.get(self.walk).unwrap().mask, used)
         }
@@ -1073,6 +1080,7 @@ mod tests {
                 stop(stage.office());
                 stage.look(true);
                 assert_eq!(stage.arms(), (0, 0), "{name}, depois");
+                assert!(!stage.gestures().contains(&true), "{name}, depois");
             }
         }
     }

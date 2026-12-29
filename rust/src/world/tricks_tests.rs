@@ -152,7 +152,9 @@ fn slammed_the_door_holds_him_for_seconds_and_he_still_catches_whoever_stays() {
     assert!(o.villain.brain.mood == Mood::Chase);
     // The same door does not hold him twice in a row.
     o.doors[i].latch_left = o.tuning.latch_rest;
-    assert!(wait_for(&mut o, 8.0, |x| !x.running) && caught_by(&o).is_some());
+    // O tempo é até o golpe que mata; a cena dele em cima vem depois.
+    let scene = o.villain.strike.tuning.defeat_seconds;
+    assert!(wait_for(&mut o, 8.0 + scene, |x| !x.running) && caught_by(&o).is_some());
 }
 
 #[test]

@@ -16,7 +16,8 @@ fn capture_the_phone_is_not_in_the_hand() {
     };
     let mut o = with_phone(5);
     o.summon(v3(7.4, 0.0, -14.0), 0.0);
-    stay(&mut o, 10.0);
+    let scene = o.villain.strike.tuning.defeat_seconds;
+    stay(&mut o, 10.0 + scene);
     assert!(caught_by(&o) == Some(Reason::Sight));
     assert!(!o.player.handset.is_in_hand() && !o.player.handset.is_out);
     let mut o = with_phone(5);

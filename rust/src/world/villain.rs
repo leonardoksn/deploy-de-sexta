@@ -24,6 +24,10 @@ pub enum Stance {
     Missed,
     /// Do chão para de pé: para a fase em que ele se levanta.
     Rise,
+    /// No chão, de bruços, ainda perigoso: para a mesma fase.
+    Crawl,
+    /// Depois do golpe que mata: solta a garra e se curva sobre quem caiu.
+    Defeat,
 }
 
 /// What is drawn: few poses per second, detached from the smooth body.
