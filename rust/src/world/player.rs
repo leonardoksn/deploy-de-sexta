@@ -2,8 +2,6 @@
 
 use crate::prelude::*;
 
-/// With so many seconds of coffee left, he pants.
-pub const COFFEE_BREATHS: [f32; 3] = [4.0, 2.6, 1.2];
 
 /// Walking with the gun raised, this part of the pace.
 const AIM_PACE: f32 = 0.4;
@@ -91,8 +89,6 @@ pub struct Player {
     pub crouch_latched: bool,
     pub aiming: bool,
     pub running: bool,
-    /// Seconds the last coffee still hurries the legs.
-    pub coffee_left: f32,
     pub battery: Battery,
     /// Standing in the one bright room.
     pub lit: bool,
@@ -123,7 +119,6 @@ impl Player {
         let tuning = PlayerTuning::default();
         Player {
             at,
-            coffee_left: 0.0,
             battery: Battery::new(tuning),
             tuning: PlayerTuning::default(),
             yaw: 0.0,
@@ -253,26 +248,12 @@ impl Office {
             }
             self.move_player(delta, c)
         }
-        self.tick_coffee(delta);
         self.player.flicker_left -= delta;
         if self.player.flicker_left <= 0.0 {
             self.player.flicker_left = self.rng.range_f32(0.04, 0.14);
             let unstable = (self.player.interference * 0.5)
                 .max(if self.player.battery.is_low() && !self.player.battery.is_empty() { 0.25 } else { 0.0 });
             self.player.flicker = if self.rng.unit_f32() < unstable { self.rng.range_f32(0.1, 0.7) } else { 1.0 };
-        }
-    }
-
-    /// Nothing on the screen counts the coffee: near its end the breath gets short, and when it is over
-    /// he lets it all out. The heart is left out of it, which tells of the villain.
-    fn tick_coffee(&mut self, delta: f32) {
-        let before = self.player.coffee_left;
-        self.player.coffee_left = (before - delta).max(0.0);
-        let left = self.player.coffee_left;
-        if before > 0.0 && left <= 0.0 {
-            self.sting(S_COFFEE_END, -5.0)
-        } else if COFFEE_BREATHS.into_iter().any(|at| before > at && left <= at) {
-            self.sting(S_COFFEE_BREATH, -5.0 - left)
         }
     }
 
@@ -301,7 +282,6 @@ impl Office {
         let crouch = c.crouch || is_low;
         self.player.crouching = crouch;
         self.player.running = c.run && !crouch && c.ahead > 0.0;
-        let hurried = self.player.coffee_left > 0.0 && !crouch;
         let speed = if crouch {
             tuning.crouch_speed
         } else if self.player.aiming {
@@ -310,15 +290,13 @@ impl Office {
             tuning.run_speed
         } else {
             tuning.walk_speed
-        } * if self.player.paper.is_in_hand() { READING_PACE } else { self.player.handset.pace() }
-            * if hurried { tuning.coffee_pace } else { 1.0 };
+        } * if self.player.paper.is_in_hand() { READING_PACE } else { self.player.handset.pace() };
         let ahead = forward_of(self.player.yaw);
         let mut wish = ahead.scale(c.ahead).add(v3(-ahead.z, 0.0, ahead.x).scale(c.right));
         if wish.length() > 1.0 {
             wish = wish.normalize_or_zero();
         }
-        let acceleration = tuning.acceleration * if hurried { tuning.coffee_grip } else { 1.0 };
-        self.player.velocity = move_toward_flat(self.player.velocity, wish.scale(speed), acceleration * delta);
+        self.player.velocity = move_toward_flat(self.player.velocity, wish.scale(speed), tuning.acceleration * delta);
         let before = self.player.at;
         self.player.at =
             slide(&self.solids, before, self.player.velocity.scale(delta), tuning.radius, self.player.height, BLOCKS_BODY);
@@ -419,7 +397,7 @@ impl Office {
             Target::Step(step) => self.step_prompt(step),
             Target::Task(job) => format!("[E] {}", capital(job.verb())),
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
-            Target::Brewer(i) => self.brewer_prompt(i),
+            Target::Aid(_) => self.aid_prompt(),
             Target::Gun => "[E] Pegar a arma".to_string(),
             Target::Loose(i) if self.pack.count() == PACK_SLOTS && self.loose[i].thing != Thing::Key => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
@@ -456,6 +434,7 @@ impl Office {
                 !knows_it_locked && !has_bar
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
+            Some(Target::Aid(_)) => self.pack.count() < PACK_SLOTS,
             Some(Target::Loose(i)) => self.pack.count() < PACK_SLOTS || self.loose[i].thing == Thing::Key,
             Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
             // O papel guardado se vê no plano próximo, com a gaveta aberta.
@@ -612,9 +591,9 @@ impl Office {
                 boxes.push((Target::Clue(clue), self.clue_box(clue)))
             }
         }
-        for (i, at) in BREWERS.iter().enumerate() {
-            if self.player.at.distance(*at) < 5.0 {
-                boxes.push((Target::Brewer(i), Office::brewer_box(i)))
+        for i in (0..AID_BOXES.len()).filter(|i| !self.aid.taken[*i]) {
+            if flat_distance(self.player.at, AID_BOXES[i].at) < 5.0 {
+                boxes.push((Target::Aid(i), Office::aid_box(i)))
             }
         }
         for i in (0..STASHES.len()).filter(|i| !self.stashes[*i]) {
@@ -656,7 +635,6 @@ impl Office {
             return;
         };
         match target {
-            Target::Brewer(i) => self.hold_brewer(i, delta),
             Target::Door(i) => self.hold_lock(i, delta),
             Target::Reader => self.hold_exit(delta),
             Target::Step(step) => self.hold_step(step, delta),
@@ -694,8 +672,9 @@ impl Office {
             Target::Stash(i) => self.open_stash(i),
             Target::Cupboard(i) => self.use_cupboard(i),
             Target::Find(find) => self.take_find(find),
+            Target::Aid(i) => self.take_aid(i),
             // The work itself is in `hold_target`.
-            Target::Brewer(_) | Target::Reader | Target::Step(_) => {}
+            Target::Reader | Target::Step(_) => {}
         }
     }
 

@@ -109,7 +109,7 @@ fn medida_de_cada_tela_no_quadro_em_que_abre() {
         s.office().close_panel();
         s.office().pack.exam = None
     }
-    for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+    for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
         s.office().stow(Carried { thing });
     }
     for find in FINDS {

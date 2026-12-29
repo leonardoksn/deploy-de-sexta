@@ -41,8 +41,8 @@ pub enum Shape {
     /// O que se mexe enquanto as mãos trabalham.
     BreakerLever,
     DoorHandle,
-    CoffeeStream,
-    CoffeeLight,
+    /// A tampa de uma caixa de primeiros socorros.
+    AidLid,
     /// A planta de papel, caída no corredor.
     FallenPlan,
     /// O lampejo de um papel e o das outras coisas que se pegam.
@@ -150,8 +150,7 @@ impl Shape {
             CupboardLeaf,
             BreakerLever,
             DoorHandle,
-            CoffeeStream,
-            CoffeeLight,
+            AidLid,
             FallenPlan,
             GlintPaper,
             GlintItem,
@@ -198,8 +197,7 @@ impl Shape {
             Shape::CupboardLeaf => m.cupboard_leaf(),
             Shape::BreakerLever => m.breaker_lever(),
             Shape::DoorHandle => m.door_handle(),
-            Shape::CoffeeStream => m.coffee_stream(),
-            Shape::CoffeeLight => m.coffee_light(),
+            Shape::AidLid => m.aid_lid(),
             Shape::Litter(litter) => litter.build(&mut m),
             Shape::Prop(_) => return None,
         }
@@ -302,9 +300,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Sheet => Shape::Paper,
             LockPart::Lever => Shape::BreakerLever,
             LockPart::Handle => Shape::DoorHandle,
-            LockPart::Mug => Shape::Thing(Thing::Coffee as usize),
-            LockPart::Coffee => Shape::CoffeeStream,
-            LockPart::CoffeeLight => Shape::CoffeeLight,
+            LockPart::AidLid => Shape::AidLid,
         };
         all.push(Shown { glow, ..one(shape, at) })
     }

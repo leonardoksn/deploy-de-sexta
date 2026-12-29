@@ -66,12 +66,10 @@ Se o `hurt_gasp` tiver de sair antes de publicar, dá para fazer o grito com um 
 
 ## Ações que levam tempo (2026-12-27)
 
-Gerados por `python3 tools/audios_acoes.py <pasta audios>`: o som que toca enquanto a ação dura (`_work`, `brew`) e o do fim (`_done`). Largar a ação corta o primeiro na hora e o segundo não toca. As licenças foram lidas nas páginas do freesound em 27/12/2026. **Ninguém ouviu**: os trechos foram escolhidos por nome, forma de onda e espectro.
+Gerados por `python3 tools/audios_acoes.py <pasta audios>`: o som que toca enquanto a ação dura (`_work`) e o do fim (`_done`). Largar a ação corta o primeiro na hora e o segundo não toca. As licenças foram lidas nas páginas do freesound em 27/12/2026. **Ninguém ouviu**: os trechos foram escolhidos por nome, forma de onda e espectro.
 
 | Som | No jogo | Arquivos de origem (em `audios/`) | Origem | Licença |
 | --- | --- | --- | --- | --- |
-| `brew` | Cafeteira passando o café (dura a ação) | `ambiente/Boiler Room Machinery 496221__subtletransmissions__machinery-whine.wav`<br>`sfx/agua/Splash 421184__inspectorj__water-pouring-a.wav`<br>`sfx/portas_e_moveis/drawer close 260218__laura222__drawer.wav`<br>`sfx/madeira_vidro_metal/Button Metal Press 254713__greekirish__projector-button-push.wav`<br>calculado no script | [subtletransmissions](https://freesound.org/s/496221/)<br>[InspectorJ](https://freesound.org/s/421184/)<br>[laura222](https://freesound.org/s/260218/)<br>[greekirish](https://freesound.org/s/254713/)<br>projeto | CC BY 3.0<br>CC BY 4.0<br>CC0<br>CC0<br>do projeto |
-| `brew_done` | Cafeteira terminando: engasgo, vapor e três bipes | `sfx/madeira_vidro_metal/Button Metal Press 254713__greekirish__projector-button-push.wav`<br>calculado no script | [greekirish](https://freesound.org/s/254713/)<br>projeto | CC0<br>do projeto |
 | `card_work` | Crachá no leitor | calculado no script | projeto | do projeto |
 | `card_done` | Leitor aceitando e trinco | `sfx/portas_e_moveis/Unlocked 397314__designdean__double-door-lock.wav`<br>calculado no script | [designdean](https://freesound.org/s/397314/)<br>projeto | CC0<br>do projeto |
 | `key_work` | Chave na fechadura | `sfx/portas_e_moveis/Key Unlock 119918__ftpalad__keys-unlocking-door.wav`<br>`sfx/objetos_e_interface/Lock jiggle 421641__julius-galla__pick-a-lock-actions.wav` | [ftpalad](https://freesound.org/s/119918/)<br>[julius_galla](https://freesound.org/s/421641/) | CC0<br>CC BY 4.0 |
@@ -89,8 +87,6 @@ Gerados por `python3 tools/audios_acoes.py <pasta audios>`: o som que toca enqua
 | `search_work` | Revistando o corpo | `sfx/passos_e_movimento/Change Clothes 263039__tee-hee-tummy-tums__zipper.wav`<br>calculado no script | [Tee_Hee_Tummy_Tums](https://freesound.org/s/263039/)<br>projeto | CC0<br>do projeto |
 | `print_work` | Impressora puxando o papel (salvar) | `sfx/objetos_e_interface/Projector 60453__nemodaedalus__8mmprojector-start-run-stop-18fps.wav`<br>`sfx/madeira_vidro_metal/Button Metal Press 254713__greekirish__projector-button-push.wav`<br>calculado no script | [NemoDaedalus](https://freesound.org/s/60453/)<br>[greekirish](https://freesound.org/s/254713/)<br>projeto | CC BY 4.0<br>CC0<br>do projeto |
 | `print_done` | Folha pronta (salvar) | `sfx/objetos_e_interface/Turn page 63318__flag2__page-turn-please-turn-over-pto-paper-turn-over.wav`<br>calculado no script | [flag2](https://freesound.org/s/63318/)<br>projeto | CC BY 4.0<br>do projeto |
-| `coffee_breath` | Fôlego curto: o café está acabando | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 |
-| `coffee_end` | Suspiro: o café acabou | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 |
 
 Os sons do incêndio e do extintor (`fire`, `fire_gasp`, `alarm_beat`, `cough_*`, `spray_loop`) foram apagados com eles. O `reader_alarm` saiu das versões em Rust e Bevy.
 
@@ -134,7 +130,8 @@ Todos gerados pelos scripts do repositório.
 | `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
 | `racks_fall` | Os racks param: rollback confirmado, e a fenda do monstro que apaga no final | é o avesso do `network_back` |
 | `cloak_falls` | O manto vazio cai no chão, no final com rollback | nenhum pano pesado no material |
-| `gulp` | Gole de café | não há gole |
+| `gauze` | Curativo: o pacote que se rasga, a faixa que dá voltas e a ponta que se aperta | feito para o curativo |
+| `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |
 | `claw_up`, `claw_down`, `claw_back` | Garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida depois do erro | feitos para o golpe |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 

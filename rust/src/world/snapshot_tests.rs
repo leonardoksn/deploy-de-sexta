@@ -24,7 +24,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         rollback_confirmed,
         // Never saved: o último tranco é dado de novo.
         undoing: _,
-        brewers,
+        aid,
         pickups,
         loose,
         pack,
@@ -154,8 +154,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
     saved!(all, quarters);
-    let Brewers { progress, rest_left, .. } = brewers;
-    saved!(all, progress, rest_left);
+    // A tampa se abre de novo pelo que já foi levado.
+    let AidBoxes { taken: aid_taken, lid: _ } = aid;
+    saved!(all, aid_taken);
     let taken: Vec<bool> = pickups.iter().map(|Pickup { taken, spot: _ }| *taken).collect();
     saved!(all, taken);
     let loose: Vec<_> = loose
@@ -170,7 +171,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         cursor: _,
         shown: _,
         raise: _,
-        drinking: _,
+        wrapping: _,
         told: _,
         told_left: _,
         // O inventário aberto e o item diante dos olhos são do momento; o que se carrega conta como já virado.
@@ -195,7 +196,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         pitch,
         crouching,
         crouch_latched,
-        coffee_left,
         battery,
         tuning: _,
         velocity: _,
@@ -218,7 +218,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         still_time: _,
     } = player;
     let Battery { charge, is_on, tuning: _ } = battery;
-    saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, coffee_left, charge, is_on);
+    saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, charge, is_on);
     let Villain { active, .. } = villain;
     saved!(all, active);
     let Mission { case_open, villain_fell: _, won: _ } = mission;
@@ -257,8 +257,7 @@ fn busy_night() -> Office {
     o.finish_cupboard(5);
     o.finish_cupboard(5);
     o.life.hurt(2);
-    o.brewers.progress = [0.5, 0.25];
-    o.brewers.rest_left = [0.0, 90.0];
+    o.aid = AidBoxes::restored([false, true]);
     o.pickups[0].taken = true;
     o.loose.remove(0);
     o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true });
@@ -268,7 +267,7 @@ fn busy_night() -> Office {
     o.breakers[2] = Breaker { dark_left: 4.0, rest_left: 30.0, is_powered: true };
     o.player.at = v3(11.5, 0.0, -28.3);
     (o.player.yaw, o.player.pitch) = (1.25, -0.2);
-    (o.player.crouching, o.player.crouch_latched, o.player.coffee_left) = (true, true, 6.0);
+    (o.player.crouching, o.player.crouch_latched) = (true, true);
     (o.player.battery.charge, o.player.battery.is_on) = (33.0, true);
     o.puzzles.read_clue(Clue::Tag);
     o.puzzles.want(Job::Power);
@@ -365,7 +364,7 @@ fn snapshot_after_the_gun_there_is_no_saving() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=3", "version=2", 1);
+    let old = text.replacen("version=4", "version=3", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

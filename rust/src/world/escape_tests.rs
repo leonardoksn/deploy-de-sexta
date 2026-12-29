@@ -34,8 +34,6 @@ struct Balance {
     manager: ManagerTuning,
     player: PlayerTuning,
     strike: StrikeTuning,
-    /// Has just drunk a coffee.
-    coffee: bool,
 }
 
 /// One chase: where the player and the villain are when it begins.
@@ -306,7 +304,6 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     // One blow from the end: what is measured is being struck, as before there was any life.
     o.life.hurt(StrikeTuning::default().damage);
     o.player.tuning = balance.player;
-    o.player.coffee_left = if balance.coffee { balance.player.coffee_seconds } else { 0.0 };
     // Walking, with his back to him or not: the way the player looks is not what matters.
     o.player.yaw = yaw_of(m.player.sub(m.villain));
     o.summon(m.villain, yaw_of(m.player.sub(m.villain)));
@@ -399,7 +396,6 @@ fn new_balance() -> Balance {
         manager: ManagerTuning::default(),
         player: PlayerTuning::default(),
         strike: StrikeTuning::default(),
-        coffee: false,
     }
 }
 
@@ -473,18 +469,6 @@ fn escape_backing_off_from_the_raised_claw_works_more_often_than_not() {
     // Quem reage sempre em 0,3 s escapa mais, mas ficar ali aparando golpes ainda acaba mal.
     let sharp = told("agora", new_balance(), Conduct::BacksOff);
     assert!(sharp.avoided() > avoided && sharp.escapes() < 0.1, "{}", sharp.avoided());
-}
-
-/// A coffee is worth keeping for when he shows up.
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_with_a_coffee_is_easier() {
-    let balance = Balance { coffee: true, ..new_balance() };
-    let with = told("com café", balance, Conduct::Flees).escapes();
-    let without = flees_today().escapes();
-    assert!(with > without + 0.1, "{without} -> {with}");
-    // Nor is it a way out by itself.
-    assert!(with < 0.85, "{with}");
 }
 
 /// Why he got faster: at the speed he had, running without end got away almost every time.

@@ -58,9 +58,9 @@ O modelo vem em metros, com os pés na origem e olhando para -Z. As animações 
 | De quem | Nomes |
 | --- | --- |
 | os dois | `parado`, `andando` |
-| Vilão | `correndo`, `agarrando`, `estreito`, `golpe`; ainda faltam no arquivo `erguendo`, `golpeando`, `estocando`, `presa`, `levantando`, `abaixando`, `ferido`, `ajoelhando` e `caindo` |
+| Vilão | `encarando`, `estreito`, `correndo`, `estreito_correndo`, `erguendo`, `golpeando`, `presa`, `erguendo_porta`, `golpeando_porta`, `derrota`, `agarrando`, `abaixando`, `ferido`, `ajoelhando`, `levantando`, `arrastando`, `caindo` |
 
-A que faltar vira a mais parecida ou `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `correndo`, uma volta da animação são dois passos.
+A que faltar vira `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `correndo`, uma volta da animação são dois passos.
 
 ## Câmera
 

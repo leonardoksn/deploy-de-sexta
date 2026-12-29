@@ -37,7 +37,7 @@ pub struct Robot {
     /// How good it is with the gun.
     pub hands: Fighter,
     pub seed: usize,
-    /// Hurt and with no coffee within reach: it goes on as it is.
+    /// Hurt and with no bandage within reach: it goes on as it is.
     pub no_cure: bool,
     /// Não sabe onde estão os papéis: segue o lampejo à vista e a marca do mapa.
     pub lost: bool,
@@ -277,17 +277,17 @@ impl Robot {
         }
     }
 
-    /// Hurt, coffee comes before the mission: the one in the bag, the nearest one left around or a machine.
+    /// Ferido, o curativo vem antes da missão: o da mochila, o solto mais perto ou o de uma caixa da parede.
     pub fn cure(&mut self, o: &mut Office) {
         let before = o.life.quarters;
-        if let Some(slot) = (0..PACK_SLOTS).find(|i| o.pack.slots[*i].is_some_and(|c| c.thing == Thing::Coffee)) {
+        if let Some(slot) = (0..PACK_SLOTS).find(|i| o.pack.slots[*i].is_some_and(|c| c.thing == Thing::Bandage)) {
             if o.pack.hand != Some(slot) {
                 self.keys.slot_pressed = Some(slot);
                 self.step(o);
                 self.keys.slot_pressed = None;
             }
             for _ in 0..60 {
-                if !o.running || o.held() == Some(Thing::Coffee) && o.pack.raise > 0.7 {
+                if !o.running || o.held() == Some(Thing::Bandage) && o.pack.raise > 0.7 {
                     break;
                 }
                 self.step(o)
@@ -295,7 +295,7 @@ impl Robot {
             self.keys.fire_pressed = true;
             self.step(o);
             self.keys.fire_pressed = false;
-            for _ in 0..((DRINK_SECONDS + 0.3) / STEP_SECONDS) as usize {
+            for _ in 0..((WRAP_SECONDS + 0.3) / STEP_SECONDS) as usize {
                 if !o.running || self.is_chased(o) {
                     break;
                 }
@@ -305,49 +305,21 @@ impl Robot {
             return;
         }
         let here = o.player.at;
-        let cup = o
-            .loose
-            .iter()
-            .filter(|l| l.thing == Thing::Coffee && !o.is_shut_away(l.at) && self.stand_by(o, l.at).is_some())
-            .map(|l| l.at)
-            .min_by(|a, b| flat_distance(*a, here).total_cmp(&flat_distance(*b, here)));
-        if let Some(cup) = cup {
-            let Some(stand) = self.stand_by(o, cup) else {
-                self.no_cure = true;
-                return;
-            };
-            let had = o.loose.len();
-            if self.travel(o, stand, 0.35) {
-                self.use_it(o, cup);
-                self.no_cure = o.running && o.loose.len() == had
-            }
-            return;
-        }
-        let Some(i) = (0..BREWERS.len())
-            .filter(|i| o.brewers.is_ready(*i) && self.stand_by(o, BREWERS[*i]).is_some())
-            .min_by(|a, b| flat_distance(BREWERS[*a], here).total_cmp(&flat_distance(BREWERS[*b], here)))
-        else {
+        let loose = o.loose.iter().filter(|l| l.thing == Thing::Bandage && !o.is_shut_away(l.at)).map(|l| l.at);
+        let boxes = (0..AID_BOXES.len()).filter(|i| !o.aid.taken[*i]).map(|i| AID_BOXES[i].at);
+        let nearest = loose
+            .chain(boxes)
+            .filter_map(|at| Some((at, self.stand_by(o, at)?)))
+            .min_by(|(a, _), (b, _)| flat_distance(*a, here).total_cmp(&flat_distance(*b, here)));
+        let Some((at, stand)) = nearest else {
             self.no_cure = true;
             return;
         };
-        let Some(stand) = self.stand_by(o, BREWERS[i]) else {
-            self.no_cure = true;
-            return;
-        };
-        if !self.travel(o, stand, 0.35) {
-            return;
+        let had = o.pack.count();
+        if self.travel(o, stand, 0.35) {
+            self.use_it(o, at);
+            self.no_cure = o.running && o.pack.count() == had
         }
-        let aim = BREWERS[i].add(v3(0.0, 0.2, 0.0));
-        for _ in 0..((o.life.tuning.brew_seconds + 2.0) / STEP_SECONDS) as usize {
-            if !o.running || !o.brewers.is_ready(i) || self.is_chased(o) {
-                break;
-            }
-            self.look(o, aim);
-            self.keys.use_held = true;
-            self.step(o)
-        }
-        self.release();
-        if o.running && self.is_chased(o) { self.escape_chase(o) } else { self.no_cure = o.running && o.brewers.is_ready(i) }
     }
 
     /// Somewhere to stand within reach of what is on a counter or on a desk.

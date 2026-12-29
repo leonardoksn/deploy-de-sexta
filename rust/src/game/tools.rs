@@ -322,6 +322,62 @@ impl Shots<'_> {
         self.all_saved &= self.session().screen == Screen::Caught;
     }
 
+    /// O golpe jogado de verdade, uma foto a cada décimo de segundo: um acerto, um que mata, um erro, um no vão de uma porta
+    /// e um tiro que o derruba. Em sequência se vê se o corpo pula de uma pose para a outra.
+    fn strikes(&mut self) {
+        const EVERY: usize = 6;
+        let way = self.office().doors[4].spot.at;
+        let hall = (v3(7.5, 0.0, -20.0), v3(7.5, 0.0, -14.0));
+        for (name, (player, him), shots) in [
+            ("acerta", hall, 24),
+            ("erra", hall, 20),
+            ("porta", (way.add(v3(0.0, 0.0, 1.1)), way.add(v3(0.0, 0.0, -3.0))), 18),
+            ("cai", hall, 24),
+            ("mata", hall, 38),
+        ] {
+            self.pose(player, him.add(v3(0.0, 1.5, 0.0)), true);
+            if name == "porta" && !self.office().doors[4].is_open {
+                self.office().doors[4].locked = false;
+                self.office().use_door(4);
+                self.wait(40)
+            }
+            self.session().hud = Hud::default();
+            let o = self.office();
+            o.life.heal(4);
+            if name == "mata" {
+                o.life.hurt(2);
+            }
+            o.arrived = true;
+            o.summon(him, yaw_of(player.sub(him)));
+            o.villain.brain.start_chase(Reason::Sight);
+            if name == "cai" {
+                o.villain.pose.at = him;
+                for i in 0..shots {
+                    self.office().villain.pose.stance = if i < 10 { Stance::Hurt } else { Stance::Fallen };
+                    self.office().villain.pose.stride = ((i as f32 - 10.0) / 10.0).clamp(0.0, 1.0);
+                    self.save(&format!("seq-{name}-{i:02}"))
+                }
+                continue;
+            }
+            for _ in 0..900 {
+                if self.office().villain.strike.is_warning() {
+                    break;
+                }
+                self.session().play(TICK, Controls::default());
+            }
+            for i in 0..shots {
+                self.save(&format!("seq-{name}-{i:02}"));
+                for _ in 0..EVERY {
+                    // Recua até sair do alcance.
+                    let back = if name == "erra" && i < 9 { -1.0 } else { 0.0 };
+                    self.session().play(TICK, Controls { ahead: back, ..Default::default() });
+                }
+            }
+            self.session().screen = Screen::Playing;
+            self.session().locked_left = 0.0;
+        }
+    }
+
     /// The villain in everything he does, three metres away, from the front and from the side.
     fn poses(&mut self) {
         let at = v3(7.5, 0.0, -26.6);
@@ -339,6 +395,8 @@ impl Shots<'_> {
             ("estoca", Stance::Thrust, 0.0),
             ("erra", Stance::Missed, 0.0),
             ("levanta", Stance::Rise, 0.0),
+            ("arrasta", Stance::Crawl, 0.4),
+            ("derrota", Stance::Defeat, 0.0),
         ] {
             for (side, yaw) in [("frente", 0.0), ("lado", 100.0)] {
                 self.pose(v3(7.5, 0.0, -29.3), at.add(v3(0.0, 1.0, 0.0)), true);
@@ -1413,14 +1471,14 @@ impl Shots<'_> {
             self.office().hold_only(thing);
             self.save(&format!("85-na-mao-{thing:?}").to_lowercase());
         }
-        self.office().hold_only(Thing::Coffee);
-        for (i, drinking) in [1.15, 0.8, 0.4].into_iter().enumerate() {
-            self.office().pack.drinking = drinking;
-            self.save(&format!("86-bebe-{i}"));
+        self.office().hold_only(Thing::Bandage);
+        for (i, wrapping) in [2.4, 1.5, 0.6].into_iter().enumerate() {
+            self.office().pack.wrapping = wrapping;
+            self.save(&format!("86-enfaixa-{i}"));
         }
         let pack = &mut self.office().pack;
         *pack = Pack { is_open: true, cursor: 1, ..Pack::default() };
-        for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+        for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
             self.office().stow(Carried { thing });
         }
         self.save("87-mochila");
@@ -1634,7 +1692,7 @@ impl Shots<'_> {
         let o = self.office();
         o.without_villain();
         o.open_chest();
-        for (slot, thing) in [(0, Thing::Crowbar), (1, Thing::Coffee)] {
+        for (slot, thing) in [(0, Thing::Crowbar), (1, Thing::Bandage)] {
             o.pack.slots[slot] = Some(Carried { thing });
         }
         for (slot, thing) in [(0, Thing::Fuse), (1, Thing::Key), (2, Thing::Stapler)] {
@@ -1685,6 +1743,8 @@ impl Shots<'_> {
             ("m-parede-clara", v3(8.6, 0.0, -18.0), v3(6.6, 0.0, -21.6), 205.0, 1.4, true, None, calm, STILL),
             ("m-parede-escura", v3(6.4, 0.0, -18.0), v3(8.4, 0.0, -21.6), 155.0, 1.4, true, None, calm, STILL),
             ("m-escala", v3(-1.8, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 1.5, true, None, calm, STILL),
+            ("m-lado", v3(-1.6, 0.0, -37.4), v3(-4.8, 0.0, -36.7), 222.0, 1.1, true, None, calm, STILL),
+            ("m-porta-perto", way.add(v3(0.5, 0.0, 3.4)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.4, true, Some(wide), calm, 0.4),
             ("m-andando-1", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, calm, 0.1),
             ("m-andando-2", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.0), 172.0, 1.4, true, None, calm, 0.6),
             ("m-andando-3", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -21.6), 172.0, 1.4, true, None, calm, 1.1),
@@ -1771,13 +1831,10 @@ impl Shots<'_> {
         o.without_villain();
         o.assisted = true;
         o.stow(Carried { thing: Thing::Crowbar });
-        o.stow(Carried { thing: Thing::Coffee });
-        o.player.coffee_left = 9.0;
+        o.stow(Carried { thing: Thing::Bandage });
         self.wait(10);
         self.session().hud = Hud::default();
         self.save("y-trocou-de-item");
-        self.wait(300);
-        self.save("y-depois-com-cafe");
     }
 
     /// As ações que levam tempo, na terceira pessoa: cada uma em três momentos e uma largada no meio.
@@ -1791,9 +1848,7 @@ impl Shots<'_> {
         let nothing: Setup = |_| {};
         let o = self.office();
         let (pantry, west) = (-o.doors[D_PANTRY].inside, o.doors[D_FIRE_WEST].inside);
-        let places: [(&str, Target, Vec3, Setup); 13] = [
-            ("cafe", Target::Brewer(0), brewer_place(0).transform_point3(v3(0.0, 0.0, 1.0)), nothing),
-            ("cafe-copa", Target::Brewer(1), brewer_place(1).transform_point3(v3(0.0, 0.0, 1.0)), nothing),
+        let places: [(&str, Target, Vec3, Setup); 11] = [
             ("cracha", Target::Door(D_FIRE_SOUTH), door(o, D_FIRE_SOUTH, 1.0), |o| {
                 o.pockets.take(Find::Card);
                 (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true)
@@ -1959,23 +2014,51 @@ impl Shots<'_> {
         eprintln!("z-arm-sem-aviso-pegar: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
     }
 
+    /// As caixas de primeiros socorros, fechada e já esvaziada, e um curativo solto.
+    fn first_aid(&mut self) {
+        for (i, stand) in AID_BOXES.into_iter().enumerate() {
+            for (name, taken) in [("fechada", false), ("aberta", true)] {
+                let at = stand.point(v3(0.25, 0.0, 0.95));
+                self.pose(v3(at.x, 0.0, at.z), stand.at, true);
+                let o = self.office();
+                o.without_villain();
+                // Pelos olhos: de trás, o corpo a tapa.
+                o.assisted = false;
+                o.aid = AidBoxes::restored([taken; 2]);
+                self.session().hud = Hud::default();
+                self.save(&format!("s-caixa-{i}-{name}"));
+            }
+        }
+        let loose = self.office().loose.iter().find(|l| l.thing == Thing::Bandage).expect("há um").at;
+        let at = self.office().grid.nearest_point(v3(loose.x, 0.0, loose.z + 1.0));
+        self.pose(at, loose, true);
+        self.office().without_villain();
+        self.office().assisted = false;
+        self.session().hud = Hud::default();
+        self.save("s-curativo-solto");
+    }
+
     fn gestures(&mut self) {
         let (at, look) = (v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5));
-        for (name, torch, raise, drinking, hurt) in [
+        for (name, torch, raise, wrapping, hurt) in [
             ("g-lanterna", true, 0.0, 0.0, false),
             ("g-ler-meio", false, 0.5, 0.0, false),
             ("g-ler", false, 1.0, 0.0, false),
-            ("g-cafe-1", false, 0.0, 1.1, false),
-            ("g-cafe-2", false, 0.0, 0.7, false),
+            ("g-curativo-1", false, 0.0, 2.6, true),
+            ("g-curativo-2", false, 0.0, 1.9, true),
+            ("g-curativo-3", false, 0.0, 1.2, true),
+            ("g-curativo-lanterna", true, 0.0, 1.5, true),
             ("g-ferido", false, 0.0, 0.0, true),
             ("g-ferido-lanterna", true, 0.0, 0.0, true),
         ] {
             self.pose(at, look, torch);
             self.session().hud = Hud::default();
             self.office().player.handset = if raise > 0.0 { Handset::held(raise) } else { Handset::default() };
-            if drinking > 0.0 {
-                self.office().hold_only(Thing::Coffee);
-                self.office().pack.drinking = drinking;
+            if wrapping > 0.0 {
+                self.office().hold_only(Thing::Bandage);
+                self.office().pack.wrapping = wrapping;
+                // De lado para a câmera: o gesto é na frente do corpo.
+                self.office().player.yaw += PI * 0.55;
             }
             if hurt {
                 let life = &mut self.office().life;
@@ -2331,6 +2414,7 @@ impl Game {
         shots.menus();
         shots.far_away();
         shots.gestures();
+        shots.first_aid();
         shots.reaches();
         shots.rooms();
         shots.havens();
@@ -2341,6 +2425,7 @@ impl Game {
         shots.acts();
         shots.signals();
         shots.cupboards();
+        shots.strikes();
         shots.standing();
         shots.all_saved
     }
@@ -2379,7 +2464,7 @@ impl Game {
         }
         if name == "mochila" {
             o.pack.is_open = true;
-            for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+            for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
                 o.stow(Carried { thing });
             }
         }

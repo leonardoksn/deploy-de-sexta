@@ -5,9 +5,9 @@
 
 use crate::prelude::*;
 
-pub const SAVE_VERSION: u32 = 3;
+pub const SAVE_VERSION: u32 = 4;
 /// The first one of this floor and of this story.
-pub const OLDEST_VERSION: u32 = 3;
+pub const OLDEST_VERSION: u32 = 4;
 
 fn version_of(text: &str) -> Option<u32> {
     text.lines().next()?.strip_prefix("version=")?.parse().ok()
@@ -98,7 +98,7 @@ impl<T: Stored> Stored for Vec<T> {
 const THINGS: [(&str, Thing); 6] = [
     ("mug", Thing::Mug),
     ("stapler", Thing::Stapler),
-    ("coffee", Thing::Coffee),
+    ("bandage", Thing::Bandage),
     ("fuse", Thing::Fuse),
     ("key", Thing::Key),
     ("crowbar", Thing::Crowbar),
@@ -243,7 +243,6 @@ saved_fields! {
     player: [f32; 4] = [START_AT.x, START_AT.z, 0.0, 0.0],
     crouching: bool = false,
     crouch_latched: bool = false,
-    coffee_left: f32 = 0.0,
     battery_charge: f32 = PlayerTuning::default().battery_seconds,
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
@@ -277,8 +276,8 @@ saved_fields! {
     hand: Option<usize> = None,
     chest: [Option<Carried>; CHEST_SLOTS] = [None; CHEST_SLOTS],
     breakers: Vec<SavedBreaker> = Vec::new(),
-    brewer_progress: [f32; 2] = [0.0; 2],
-    brewer_rest: [f32; 2] = [0.0; 2],
+    /// As caixas de primeiros socorros já esvaziadas.
+    aid_taken: [bool; 2] = [false; 2],
     visited: Vec<bool> = Vec::new(),
     searched: Vec<bool> = Vec::new(),
     intro_sent: usize = 0,

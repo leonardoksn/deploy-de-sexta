@@ -7,7 +7,8 @@ pub const PACK_SLOTS: usize = 4;
 /// Seconds to bring a thing up to the hand, and to put it down.
 const RAISE_SECONDS: f32 = 0.3;
 const LOWER_SECONDS: f32 = 0.2;
-pub const DRINK_SECONDS: f32 = 1.4;
+/// Parado, com as duas mãos, para enfaixar o ferimento.
+pub const WRAP_SECONDS: f32 = 3.0;
 /// How long the screen tells what is in the hand, after it changes.
 pub const TOLD_SECONDS: f32 = 3.5;
 
@@ -32,8 +33,8 @@ pub struct Pack {
     /// What the hand shows, and how far up, while it changes from one to the other.
     pub shown: Option<Thing>,
     pub raise: f32,
-    /// Seconds of coffee still to drink.
-    pub drinking: f32,
+    /// Segundos que faltam para acabar de enfaixar. Largado, volta a zero, e o curativo continua na mão.
+    pub wrapping: f32,
     /// What the hand and the bag had when that was last told on the screen, and for how much longer it is.
     pub told: (Option<usize>, [Option<Thing>; PACK_SLOTS]),
     pub told_left: f32,
@@ -67,7 +68,7 @@ impl Office {
         let carried = self.pack.slots[slot].take()?;
         if self.pack.hand == Some(slot) {
             self.pack.hand = None;
-            self.pack.drinking = 0.0
+            self.let_go_of_bandage()
         }
         Some(carried)
     }
@@ -107,7 +108,7 @@ impl Office {
 
     /// The slot goes to the hand; the one that is already there goes back to the bag.
     pub fn choose_slot(&mut self, slot: usize) {
-        self.pack.drinking = 0.0;
+        self.let_go_of_bandage();
         self.pack.hand = if self.pack.hand == Some(slot) || self.pack.slots[slot].is_none() { None } else { Some(slot) };
         self.put_phone_away();
         self.sting(S_PICKUP, -12.0)
@@ -126,12 +127,15 @@ impl Office {
     }
 
     /// What the click does with the thing in the hand, once.
-    fn use_held(&mut self) {
+    fn use_held(&mut self, stands: bool) {
         match self.held() {
             Some(Thing::Mug | Thing::Stapler) => self.throw_carried(),
-            Some(Thing::Coffee) if self.pack.drinking <= 0.0 => {
-                self.pack.drinking = DRINK_SECONDS;
-                self.sting(S_GULP, -4.0)
+            Some(Thing::Bandage) if self.pack.wrapping <= 0.0 && stands => {
+                if self.life.is_hurt() {
+                    self.pack.wrapping = WRAP_SECONDS
+                } else {
+                    self.notice("Nenhum ferimento para enfaixar.")
+                }
             }
             _ => {}
         }
@@ -164,10 +168,10 @@ impl Office {
             && !self.player.paper.is_in_hand()
             && !self.showdown.holds_gun();
         if is_free && c.fire_pressed {
-            self.use_held()
+            self.use_held(c.ahead == 0.0 && c.right == 0.0)
         }
-        if self.pack.drinking > 0.0 {
-            self.tick_drinking(delta)
+        if self.pack.wrapping > 0.0 {
+            c = self.tick_wrapping(delta, is_free, c)
         }
         let wanted = if is_free { self.held() } else { None };
         let pack = &mut self.pack;
@@ -194,16 +198,33 @@ impl Office {
         self.pack.told_left > 0.0 && self.doing().is_none()
     }
 
-    fn tick_drinking(&mut self, delta: f32) {
-        self.pack.drinking -= delta;
-        if self.pack.drinking > 0.0 {
-            return;
+    /// Um passo do curativo. Andar, `E` ou qualquer coisa que tire as mãos dele o larga.
+    fn tick_wrapping(&mut self, delta: f32, is_free: bool, mut c: Controls) -> Controls {
+        let is_still = c.ahead == 0.0 && c.right == 0.0 && !c.use_pressed && !self.player.aiming;
+        // O toque que larga não faz mais nada.
+        c.use_pressed = false;
+        if !is_free || !is_still || self.held() != Some(Thing::Bandage) {
+            self.let_go_of_bandage();
+            return c;
         }
-        self.pack.drinking = 0.0;
-        // Sem caneca de sobra: a máquina de café daria arremessos sem fim.
-        self.spend_held();
-        self.player.coffee_left = self.player.tuning.coffee_seconds;
-        self.life.heal(self.life.tuning.coffee_heal)
+        self.pack.wrapping -= delta;
+        self.player.velocity = Vec3::ZERO;
+        if self.pack.wrapping > 0.0 {
+            self.cues.push(Cue::Keep { id: S_GAUZE, at: self.player.at.add(v3(0.0, 1.1, 0.0)), db: 0.0 })
+        } else {
+            // Gasto antes de largar: some da mão.
+            self.spend_held();
+            self.life.heal(self.life.tuning.bandage_heal)
+        }
+        Controls { crouch: c.crouch, turn: c.turn, tilt: c.tilt, ..Controls::default() }
+    }
+
+    /// Larga o curativo no meio: o som para, e nada se perde.
+    pub fn let_go_of_bandage(&mut self) {
+        if self.pack.wrapping != 0.0 {
+            self.pack.wrapping = 0.0;
+            self.cues.push(Cue::Stop(S_GAUZE))
+        }
     }
 
     // --- The keys
@@ -239,10 +260,10 @@ impl Plan {
         for (thing, x, y, z) in [
             (Thing::Fuse, 9.4, 0.87, -9.4),
             (Thing::Fuse, 0.5, 0.77, -50.6),
-            (Thing::Coffee, -10.0, 0.77, -50.8),
-            (Thing::Coffee, 0.9, 0.77, -52.2),
-            (Thing::Coffee, -9.25, 0.77, -18.75),
-            (Thing::Coffee, -8.5, 0.77, -74.9),
+            (Thing::Bandage, -10.0, 0.77, -50.8),
+            (Thing::Bandage, 0.9, 0.77, -52.2),
+            (Thing::Bandage, -9.25, 0.77, -18.75),
+            (Thing::Bandage, -8.5, 0.77, -74.9),
             (Thing::Key, -1.6, 0.77, -13.9),
             (Thing::Key, -6.6, 0.77, -12.4),
             (Thing::Key, 3.2, 0.77, -17.4),
@@ -253,7 +274,7 @@ impl Plan {
     }
 }
 
-const CHINA_BLUE: Look = Look { tint: v3(0.35, 0.5, 0.85), glow: WHITE, energy: 0.03, ..PAINT };
+const GAUZE: Look = Look { tint: v3(0.84, 0.8, 0.68), glow: WHITE, energy: 0.03, ..stuff(T_WEAVE, WHITE, 6.0) };
 
 impl Mesh {
     /// Resting where it stands, around the origin.
@@ -261,11 +282,16 @@ impl Mesh {
         match thing {
             Thing::Mug => self.mug(HERE),
             Thing::Stapler => self.stapler(HERE),
-            Thing::Coffee => {
-                self.turned(HERE, &[(0.042, 0.0), (0.05, 0.012), (0.052, 0.12), (0.045, 0.12), (0.043, 0.1)], 12, CHINA_BLUE);
-                self.turned(HERE, &[(0.045, 0.106), (0.001, 0.107)], 12, stuff(T_PLAIN, v3(0.42, 0.2, 0.08), 1.0));
-                let handle = [(0.048, 0.1, 0.0), (0.085, 0.095, 0.0), (0.09, 0.05, 0.0), (0.048, 0.03, 0.0)];
-                self.wire(HERE, &handle, 0.008, 6, CHINA_BLUE)
+            Thing::Bandage => {
+                // O pacote da gaze, com a tarja, e o rolo da faixa deitado em cima, com a ponta solta.
+                let wrap = Look { tint: v3(0.72, 0.76, 0.7), glow: WHITE, energy: 0.03, ..PAINT };
+                self.box_of(HERE, v3(0.13, 0.018, 0.1), v3(0.0, 0.009, 0.0), wrap);
+                self.box_of(HERE, v3(0.131, 0.019, 0.02), v3(0.0, 0.009, 0.03), stuff(T_PLAIN, v3(0.16, 0.3, 0.24), 1.0));
+                let lying = placed(v3(0.042, 0.05, -0.008), v3(0.0, 0.0, 90.0));
+                self.turned(lying, &[(0.001, 0.0), (0.01, 0.0), (0.032, 0.001), (0.032, 0.083), (0.01, 0.084), (0.001, 0.084)], 12, GAUZE);
+                let core = Look { tint: v3(0.35, 0.32, 0.26), ..PAINT };
+                self.turned(lying, &[(0.001, -0.001), (0.009, -0.001), (0.009, 0.085), (0.001, 0.085)], 8, core);
+                self.block(HERE, v3(0.08, 0.003, 0.05), v3(0.0, 0.022, 0.034), WHITE, GAUZE, v3(12.0, 0.0, 0.0))
             }
             Thing::Fuse => {
                 let glass = Look { tint: v3(0.95, 0.85, 0.6), glow: WHITE, energy: 0.12, ..PAINT };

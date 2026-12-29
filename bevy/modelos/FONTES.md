@@ -9,17 +9,17 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   (Nano Banana 2, no mesmo serviço). O dono do projeto mostrou uma ilustração de outra pessoa para dizer o tipo de corpo
   que queria; ela não foi enviada a serviço nenhum nem está no repositório, e a criatura é outra. Nenhuma foto, nenhuma
   pessoa real e nenhum personagem de outro jogo. `gerador/reduzir.py` leva o modelo de 11.824 triângulos a 2.050 e textura
-  de 256 px e 48 cores (`origem/demonio-tripo.glb`). O manto (320 triângulos, outra textura de 256 px e 48 cores) e a
-  fenda acesa são feitos por código. O original, os pedidos e as imagens estão em `artifacts/monstro/demonio/`.
+  de 256 px e 48 cores (`origem/demonio-tripo.glb`). O manto (384 triângulos, outra textura de 256 px e 48 cores), as
+  tiras da cintura, as garras dos pés e a fenda acesa são feitos por código. O original, os pedidos e as imagens estão em `artifacts/monstro/demonio/`.
 - **Jogador:** mesmo serviço, cerca de 1.000 triângulos e textura de 256 px e 48 cores, a partir de imagens de
   referência feitas de fotos do próprio autor do projeto (`origem/jogador-tripo.glb`). **As fotos não estão no
   repositório.**
 
 ## Esqueleto e movimentos
 
-- Vilão: o esqueleto humano mais sete ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
-  Mixamo com os braços abertos; `estreito` (o andar de manto fechado, nas portas), `agarrando` (o braço erguido) e `golpe`
-  (que o jogo ainda não usa) saem de `gerador/demonio.py`. Ainda não cai nem se fere: sem o clip, o jogo usa `parado`.
+- Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
+  Mixamo com os braços abertos; todas as outras (o aviso, o golpe, a queda, o rastejar...) são poses chave escritas em
+  `gerador/demonio.py`, sem captura de movimento. A lista e os tempos estão em `artifacts/monstro/animacoes/relato.md`.
 - `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
   passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).

@@ -1,78 +1,78 @@
-# O golpe no lugar do agarrão (fase 1)
+# O golpe, com o corpo novo e o curativo
 
-Branch `leonardoksn/golpe`, a partir de `5fd4c89`. Nada foi publicado, e nada desta fase deve sair antes do modelo novo do monstro.
+Branch `leonardoksn/golpe`, já com o `leonardoksn/monstro` dentro. Nada foi publicado. A fase anterior (o golpe no lugar do agarrão) está no histórico deste arquivo, em `06e442c`.
+
+`./test.sh --tudo` passou: 79 + 593 testes e clippy limpo. Nenhum limite de teste foi baixado. **Vi quadros parados e sequências de fotos; ninguém jogou nem ouviu os sons novos.**
 
 ## O que mudou
 
-- **Golpe** (`rust/src/world/strike.rs`, números em `StrikeTuning`): ergue a lâmina, acompanha, trava a direção e golpeia. Acerto tira metade da vida, empurra e tira o controle por 0,4 s; erro deixa a ponta presa. Porta fechada no meio protege, mesmo fechada durante o aviso. Agachar ou apagar a luz não protege. No esconderijo, só golpeia se viu entrar ou se abriu para revistar.
-- **Tiro:** um acerto durante o aviso cancela o golpe (`cancel_warning`, chamado em `hit_villain`). É o gancho para a fase 2.
-- **Derrota:** o segundo golpe derruba o jogador; a noite acaba 0,9 s depois, com os olhos no chão.
-- **Sentidos:** parado há 0,5 s, com a luz apagada e fora de perseguição, só é achado a 1,0 m. Mãos ocupadas, painel aberto e celular na mão contam como movimento (decisão minha: a tela e os gestos entregam).
-- **Mudo:** saíram as falas, as mensagens, a convocação, as 31 gravações e os 3 resmungos dele. A chegada é só o elevador. Antes de revistar um esconderijo a lâmina raspa, no lugar da fala que avisava. O costume de trancar portas está desligado em `HE_LOCKS_DOORS`.
-- **Rollback:** com `Office::rollback_confirmed`, ele trava de tempos em tempos, até com a lâmina no alto (o golpe atrasa, não se perde). Medido: a perseguição cai de 3,9 para 3,5 m/s em média.
-- **Posturas:** `Raise`, `Strike`, `Stuck` e `Rise`, com os nomes de animação `erguendo`, `golpeando`, `presa` e `levantando`. As outras já existiam: `Walk` (parado e andar), `Chase`, `Hurt`, `Fallen`. Enquanto o arquivo não tem essas animações, tocam as de hoje com o corpo inclinado; quando tiver, elas entram sozinhas.
-- **Sons novos:** `blade_up`, `blade_down` e `blade_free`, feitos por `rust/sounds/generate.py`. **Ninguém os ouviu ainda.**
-- **Salvamento:** versão 3; os antigos são recusados.
+- **Garra e passo:** saíram a lâmina e os sons de metal. A garra chega a 1,23 m do meio dele, e um passo de 0,69 m na direção travada leva o corpo até o jogador.
+- **Porta:** no vão, o mesmo aviso termina numa estocada, com a versão de porta do modelo. Porta fechada continua protegendo.
+- **Corpo novo:** todas as posturas do golpe estão ligadas às animações (`posturas.md`). Entraram `Crawl` (arrastando) e `Defeat` (derrota); `Crawl` e `Rise` só serão usadas na fase 2.
+- **Depois de um acerto ele não volta mais.** A regra já anda o passo; o desenho desconta o avanço da animação, e a garra chega no instante em que a regra acerta.
+- **Derrota:** a noite acaba 2,9 s depois do golpe que mata, em vez de 0,9 s. O jogador fica sem controle nesse tempo.
+- **Luz do celular do monstro:** saiu das regras.
+- **Curativo no lugar do café:** devolve metade da vida em 3 s parado, com as mãos ocupadas, e pode ser largado sem se perder. São seis: quatro soltos, um na caixa da recepção e um na da cozinha. A cafeteira virou cenário.
+- **Salvamento:** versão 4; os antigos são recusados.
 
-## O que foi medido
+## As medidas
 
-186 encontros por conduta e 48 noites ou lutas por linha. As saídas completas estão em `medidas/`. As noites inteiras e o confronto foram medidos antes de o café cair para 12%; a suíte completa rodou depois e passou.
+186 encontros por conduta; 48 noites ou lutas por linha. "Antes" é a fase anterior, com lâmina e café. Saída completa em `medidas/depois-tudo.txt`.
 
-| Medida | Alvo | Antes (agarrão) | Agora |
+| Conduta | Alvo | Antes | Agora |
 | --- | --- | --- | --- |
-| Foge de quem o viu | 50 a 70% | 56% | **66%** |
-| Só corre | 55 a 75% | 56% | **66%** |
+| Foge de quem o viu | 50 a 70% | 66% | **61%** |
+| Só corre | 55 a 75% | 66% | **61%** |
 | Corre em linha reta | menos de 20% | 1% | **1%** |
 | Fica parado | sempre atingido | 0% escapa | **0% escapa** |
-| Recua ao ver o aviso, reação de 0,2 a 0,4 s | metade a dois terços | não havia | **68%** dos golpes |
-| O mesmo, reação sempre de 0,3 s | | não havia | 87% dos golpes |
-| Bate as portas | 50 a 75% (teste) | 67% | 73% |
-| Com café | até 85% (teste) | 73% | 77% |
-| Confronto, atira e corre | 70% ou mais (teste) | 96% | 100% |
-| Confronto, mãos ruins | 35 a 75% (teste) | 69% | 69% |
-| Noite inteira, cauteloso | | 43/48 | 45/48 |
-| Noite inteira, cauteloso em terceira pessoa | | 40/48 | 42/48 |
-| Noite inteira, correndo com a luz acesa | pego em metade ou mais (teste) | 13/48 | 13/48 |
+| Recua ao ver o aviso, reação de 0,2 a 0,4 s | metade a dois terços | 68% dos golpes | **70%** |
+| O mesmo, reação sempre de 0,3 s | | 87% | 91% |
+| Bate as portas | 50 a 75% (teste) | 73% | 70% |
 
-Nenhum limite de teste foi baixado.
+| Noite inteira | Antes | Agora | Em terceira pessoa, antes | Agora |
+| --- | --- | --- | --- | --- |
+| Cauteloso, sabe o caminho | 45 | **45** | 42 | **39** |
+| Cauteloso, perdido | 40 | **38** | 40 | **41** |
+| Correndo com a luz acesa | 13 | 18 | 1 | 4 |
 
-- **A esquiva depende muito da reação.** Reagindo sempre em 0,3 s, o robô evita 87%, acima do alvo; variando entre 0,2 e 0,4 s, 68%, um ponto acima de dois terços. Por isso a medida cobrada pelo teste é a segunda. Precisa de gente jogando para confirmar.
-- **Esconder-se em plena fuga quase não conta:** "foge" e "só corre" deram o mesmo resultado, porque o robô nunca acha tempo de entrar num armário. Antes já era quase assim (81 e 82 pegos).
+- **O cauteloso não caiu o bastante para pôr mais curativos:** ficou entre 3 noites a menos e 1 a mais em 48. Mantive seis.
+- **Recuar está no limite:** 70%, acima dos dois terços pedidos e na borda do teste. Se quiser mais aperto, o número a mexer é o passo.
+- **Confronto:** quem atira e corre vence 100%; mãos ruins, 69% (o teste aceita de 35 a 75%).
 
-## O que ficou diferente da proposta
+## O passo tem três tamanhos
 
-Com os números da proposta, fugir ficou fácil demais: 89%. Era o risco previsto. Ajustei na ordem pedida, e ela sozinha não bastou.
+Com 0,69 m para todos, bater portas ia a 76% e mãos ruins venciam 94%, acima dos limites.
 
-| Número | Proposta | Agora | Por quê |
-| --- | --- | --- | --- |
-| Avanço no começo do aviso | nenhum | 0,3 s, só atrás de quem corre | 89% → 77%. Avançar também contra quem está parado zerava a esquiva |
-| Ponta presa | 1,2 s | 0,9 s | pesa pouco |
-| Perseguição | 3,8 m/s | 4,2 m/s | traz a fuga e as portas batidas para o alvo |
-| Começo do aviso | 1,8 m | 1,8 m, ou antes se o jogador corre na direção dele (0,5 s de antecedência) | **fora da ordem pedida**: sem isso, passar correndo ao lado dele era seguro, e correr com a luz acesa vencia 35 de 48 noites |
-| Avanço no confronto | não dizia | o aviso inteiro, 0,6 s | **fora da ordem pedida**: sem isso, mãos ruins venciam 98% |
-| Café | 18% mais rápido | 12% | é número do jogador, acertado por este mesmo teste; com 18%, fugir com café ia a 91% |
+| Quando | Passo | Por quê |
+| --- | --- | --- |
+| Jogador parado ou andando | 0,69 m | dá para recuar |
+| Atrás de quem corre | 0,95 m | ele não freia |
+| Confronto | 1,5 m | com 1,2 m, mãos ruins venciam 88% |
 
-## Território do `partida`
+Um móvel que impeça o passo protege em parte: ele dá a volta em vez de golpear.
 
-O `partida` ainda não tinha commits. Mexi no mínimo, mas 37 arquivos mudaram nos dois lados. Os que pedem atenção na junção:
+## A luz e o escuro
 
-- **`rollback_confirmed`:** ele criou o mesmo campo, com o mesmo nome, em `Office` e no salvamento. Fica um só. A versão 3 do salvamento também é igual nos dois.
-- **`robot.rs`:** `dodge` entra em `Robot::tick`; e o robô tenta outro lado quando a folha de uma porta cobre o crachá no corpo (ficava preso em 13 de 240 noites; uma pessoa não fica).
-- **`tuning.rs`:** `StrikeTuning` é novo; `LifeTuning` e `ManagerTuning` perderam os campos do agarrão e da voz.
-- **`script.rs`, `speech.rs`, `roteiro.json`, `sabotagem.rs`:** saíram as falas dele e o anúncio dos estágios.
-- **`session.rs`:** os motivos da derrota dizem "Ele", sem o nome.
-- **`showdown.rs`:** saíram as falas dele e entrou o cancelamento do aviso.
-- **`sounds.rs`:** os sons 33 a 35 são da lâmina, e `S_VOICE` e `S_SAID` andaram; os dele, no fim da lista, não colidem.
+- **Tirar o celular escureceu a chegada dele:** dos 87 esconderijos, os iluminados com ele na frente caíram de 71 para 14. Não muda quem ele acha: isso só depende da energia do setor.
+- **Nenhum teste nem robô supõe que ele seja invisível no escuro.** O robô o percebe pelo som, pela distância e pela linha livre, não pela fenda. Uma pessoa, que vê a fenda a 9 m, terá um aviso que o robô não tem.
 
-## Pendências
+## O que ficou estranho nas fotos
 
-- **Com o `partida`:** o título "Você foi alinhado.", a mensagem da Diretoria que cita o monstro, e o nome dele no texto da arma, no objetivo do confronto e na mensagem da Portaria.
-- **Com o modelo novo:** as animações das posturas; e tirar `agarrao_*` e `gerador/agarrao.py` de `bevy/modelos/`, que não toquei. O celular aceso na mão dele também continua nas regras.
-- **Fase 2:** não se refazer depois de derrubado com o rollback feito. `Stance::Rise` está pronta e ainda não é usada.
-- **Ouvir os três sons da lâmina** e jogar uma perseguição de verdade.
+- **Tela da derrota:** de muito perto, o rosto dele sai do quadro (`11-captura.png`).
+- **Derrota em terceira pessoa:** a cena fica pequena e escura; ele se curva a uns 2 m de quem caiu, e não por cima.
+- **Peito estourado:** no golpe, com a lanterna acesa, o peito e os chifres viram uma mancha branca.
+- **Depois de acertar,** ele fica 1,6 s imóvel, de pé.
+- **Erro com a garra presa:** a regra dá 0,55 s à animação de 1 s; só aparece o segundo puxão.
+- **Enfaixar** ainda soma dois gestos antigos, sem o rolo na mão.
+- **De caído a rastejando** não foi visto em sequência, porque nenhuma regra pede isso ainda.
 
-## Verificação
+## Para a junção com o `partida`
 
-- Testes rápidos e `clippy`: passam.
-- `./test.sh --tudo`, uma vez no fim: 668 testes, nenhuma falha, clippy limpo. Depois dela só mudou a trava do rollback (de 0,6 para 0,4 s); refiz os testes rápidos, as fugas e o clippy.
-- Fotos em `fotos/`, olhadas uma a uma: aviso, golpe, empurrão, ferido, queda, captura e as três posturas novas de frente e de lado.
+- **Salvamento:** versão 4, com `aid_taken`; saíram `coffee_left` e os campos da cafeteira.
+- **Sons:** os números de `sounds.rs` andaram, porque saíram três e entraram dois.
+- **`brewer.rs` virou `aid.rs`.** `Thing::Coffee` virou `Thing::Bandage`.
+- **`robot.rs`:** `cure` procura curativos; e o robô sai do esconderijo em que entrou ao tentar pegar o crachá (uma noite em 72 travava nisso).
+- **Testes de captura:** três esperam 2,9 s a mais, pela cena da derrota.
+- **Do `monstro` mudei** `personagens.rs` (o avanço do golpe) e tirei o bloco do celular de `luzes.rs`. Não toquei em `bevy/modelos/`.
+
+Apagados, com o café: `brew`, `brew_done`, `coffee_breath` e `coffee_end` em `assets/sounds_novos/`, e `gulp` em `rust/sounds/`. Estão no histórico do git.

@@ -146,7 +146,7 @@ fn layers_backpack_chest_panels_and_papers() {
     let mut s = Stage::new();
     s.busy();
     s.session.office.pack.is_open = true;
-    for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+    for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
         s.session.office.stow(Carried { thing });
     }
     for find in FINDS {

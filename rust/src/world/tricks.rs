@@ -11,8 +11,8 @@ pub enum Thing {
     Stapler,
     /// Brings the light of a sector back.
     Fuse,
-    /// Devolve vida e apressa. O copo não sobra para arremessar.
-    Coffee,
+    /// Gaze e faixa: devolve metade da vida.
+    Bandage,
     /// Of the rooms that are locked.
     Key,
     /// Força o que está emperrado.
@@ -20,7 +20,7 @@ pub enum Thing {
 }
 
 pub const THINGS: [Thing; 6] =
-    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Coffee, Thing::Key, Thing::Crowbar];
+    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar];
 
 impl Thing {
     pub fn name(self) -> &'static str {
@@ -28,7 +28,7 @@ impl Thing {
             Thing::Mug => "caneca",
             Thing::Stapler => "grampeador",
             Thing::Fuse => "fusível",
-            Thing::Coffee => "café",
+            Thing::Bandage => "curativo",
             Thing::Key => "chave",
             Thing::Crowbar => "pé de cabra",
         }

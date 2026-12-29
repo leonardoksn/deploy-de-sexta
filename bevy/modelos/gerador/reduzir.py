@@ -151,10 +151,27 @@ if DEMON:
     # as pontas dos membros escurecem, e o alto dos ombros ganha a borda
     lit *= (.62 + .38 * smooth(.10, .62, height))[:, None]
     up = np.clip(normal[:, 2], 0, 1) * smooth(.70, .80, height)
-    lit += (np.array([.53, .50, .55], np.float32) - lit) * (up * .75)[:, None]
+    lit += (np.array([.56, .53, .58], np.float32) - lit) * (up * .75)[:, None]
     lit[height > .845] *= 1.10
+    # O peito é o que fica mais perto da lanterna, e virava branco: mais escuro e sujo, sem tocar nos ombros.
+    chest = smooth(.54, .60, height) * smooth(.835, .78, height) * smooth(.17, .11, side) * (1 - np.clip(up * 1.6, 0, 1))
+    lit *= (1 - .36 * chest)[:, None]
+    u, w = at[:, 1] / tall, height
+    stain = np.sin(u * 61 + 2.1 * np.sin(w * 37)) * np.sin(w * 49 + 1.7 * np.sin(u * 43)) + .55 * np.sin(u * 190 + 3 * np.sin(w * 17))
+    stain = np.clip(stain * 1.3 - .15, 0, 1) * smooth(.12, .30, height) * (height < .845)
+    lit += (np.array([.085, .050, .058], np.float32) - lit) * (stain * (.30 + .25 * chest))[:, None]
+    # O que escorre da fenda: do pescoço ao umbigo, em fios de comprimentos diferentes.
+    run = (np.sin(u * 330) + .6 * np.sin(u * 771 + 1)) > .35
+    ends = .66 + .07 * np.sin(u * 217) + 1.1 * side
+    wet = run * (normal[:, 0] > 0) * (side < .075) * smooth(ends - .02, ends + .02, height) * (height < .85)
+    lit += (np.array([.085, .022, .030], np.float32) - lit) * (wet * .62)[:, None]
+    # A mão que se ergue some contra o teto: mais clara, e osso nas garras.
+    hand = smooth(.165, .20, side) * smooth(.615, .585, height) * (height > .30)
+    lit = np.clip(lit * (1 + .40 * hand)[:, None], 0, .62)
+    claw = smooth(.440, .405, height) * (side > .165) * (height > .30)
+    lit += (np.array([.60, .56, .47], np.float32) - lit) * (claw * .85)[:, None]
     bone = np.clip(colour * 1.30 + np.array([.03, .015, .0], np.float32), 0, .78)
-    colour = np.where(horn[:, None], bone, np.where(cloth[:, None], colour * .8, lit)).astype(np.float32)
+    colour = np.where(horn[:, None], bone, np.where(cloth[:, None], colour * .10 + np.array([.010, .007, .010], np.float32), lit)).astype(np.float32)
     # o fundo queimado da fenda; a luz dela é uma peça à parte, no demonio.py
     along = (height - .908) / .043
     half = .0085 * np.clip(1 - along ** 2, 0, 1)

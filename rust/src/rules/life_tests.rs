@@ -21,11 +21,11 @@ fn life_survives_one_blow_and_not_two() {
 }
 
 #[test]
-fn life_with_a_coffee_between_two_blows_goes_on() {
+fn life_with_a_bandage_between_two_blows_goes_on() {
     let mut l = life();
     let t = l.tuning;
     l.hurt(StrikeTuning::default().damage);
-    l.heal(t.coffee_heal);
+    l.heal(t.bandage_heal);
     assert!(l.is_full());
     assert!(l.hurt(StrikeTuning::default().damage))
 }

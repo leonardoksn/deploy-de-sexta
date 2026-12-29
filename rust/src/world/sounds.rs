@@ -66,7 +66,8 @@ pub const S_SHOT: usize = 47;
 pub const S_SHOT_HIT: usize = 48;
 pub const S_BODY_FALL: usize = 49;
 pub const S_VICTORY: usize = 50;
-pub const S_GULP: usize = 51;
+/// A gaze que se rasga e a faixa que dá voltas, enquanto se enfaixa.
+pub const S_GAUZE: usize = 51;
 /// A fechadura que cedeu à chave.
 pub const S_LOCK_DONE: usize = 52;
 
@@ -79,43 +80,41 @@ pub const S_SAFE: usize = 56;
 /// The hiss of the phone while he is near.
 pub const S_STATIC: usize = 59;
 
-/// O que as mãos fazem, em `acts.rs`: enquanto dura e no fim. Feitos por `tools/audios_acoes.py`.
-pub const S_BREW: usize = 60;
-pub const S_BREW_DONE: usize = 61;
-pub const S_CARD_WORK: usize = 62;
-pub const S_CARD_DONE: usize = 63;
-pub const S_KEY_WORK: usize = 64;
-pub const S_BAR_WORK: usize = 65;
-pub const S_BAR_DONE: usize = 66;
-pub const S_LEVER_WORK: usize = 67;
-pub const S_LEVER_DONE: usize = 68;
-pub const S_FUSE_WORK: usize = 69;
-pub const S_FUSE_DONE: usize = 70;
-pub const S_DRAWER_WORK: usize = 71;
-pub const S_DRAWER_DONE: usize = 72;
-pub const S_PRY_WORK: usize = 73;
-pub const S_PRY_DONE: usize = 74;
-pub const S_SEARCH_WORK: usize = 75;
-pub const S_PRINT_WORK: usize = 76;
-pub const S_PRINT_DONE: usize = 77;
+/// A tampa de uma caixa de primeiros socorros.
+pub const S_AID_OPEN: usize = 60;
 
-/// O que diz o que o HUD não conta mais: o café acabando. Do mesmo script.
-pub const S_COFFEE_BREATH: usize = 78;
-pub const S_COFFEE_END: usize = 79;
+/// O que as mãos fazem, em `acts.rs`: enquanto dura e no fim. Feitos por `tools/audios_acoes.py`.
+pub const S_CARD_WORK: usize = 61;
+pub const S_CARD_DONE: usize = 62;
+pub const S_KEY_WORK: usize = 63;
+pub const S_BAR_WORK: usize = 64;
+pub const S_BAR_DONE: usize = 65;
+pub const S_LEVER_WORK: usize = 66;
+pub const S_LEVER_DONE: usize = 67;
+pub const S_FUSE_WORK: usize = 68;
+pub const S_FUSE_DONE: usize = 69;
+pub const S_DRAWER_WORK: usize = 70;
+pub const S_DRAWER_DONE: usize = 71;
+pub const S_PRY_WORK: usize = 72;
+pub const S_PRY_DONE: usize = 73;
+pub const S_SEARCH_WORK: usize = 74;
+pub const S_PRINT_WORK: usize = 75;
+pub const S_PRINT_DONE: usize = 76;
+
 
 /// As peças dos painéis em close, e o que se ouve ao acertar e ao errar.
-pub const S_PANEL_KEY: usize = 80;
-pub const S_PANEL_LEVER: usize = 81;
-pub const S_PANEL_PLUG: usize = 82;
-pub const S_PANEL_UNPLUG: usize = 83;
-pub const S_PANEL_RIGHT: usize = 84;
-pub const S_PANEL_WRONG: usize = 85;
+pub const S_PANEL_KEY: usize = 77;
+pub const S_PANEL_LEVER: usize = 78;
+pub const S_PANEL_PLUG: usize = 79;
+pub const S_PANEL_UNPLUG: usize = 80;
+pub const S_PANEL_RIGHT: usize = 81;
+pub const S_PANEL_WRONG: usize = 82;
 
 /// As gavetas de aço e as portas de madeira do cenário. Feitos por `rust/sounds/generate.py`.
-pub const S_DRAWER_OPEN: usize = 86;
-pub const S_DRAWER_SHUT: usize = 87;
-pub const S_CUPBOARD_OPEN: usize = 88;
-pub const S_CUPBOARD_SHUT: usize = 89;
+pub const S_DRAWER_OPEN: usize = 83;
+pub const S_DRAWER_SHUT: usize = 84;
+pub const S_CUPBOARD_OPEN: usize = 85;
+pub const S_CUPBOARD_SHUT: usize = 86;
 
 /// At the instant the player is hurt.
 pub const S_HURT_GASP: usize = 53;
@@ -123,11 +122,11 @@ pub const S_HURT_GASP: usize = 53;
 pub const HURT_BREATHS: [usize; 3] = [S_HURT_BREATH, 54, 55];
 
 /// A rede e a energia que voltam, e o zumbido dos racks que cai com o rollback.
-pub const S_NETWORK_BACK: usize = 90;
-pub const S_POWER_BACK: usize = 91;
-pub const S_RACKS_FALL: usize = 92;
+pub const S_NETWORK_BACK: usize = 87;
+pub const S_POWER_BACK: usize = 88;
+pub const S_RACKS_FALL: usize = 89;
 /// O manto vazio que chega ao chão.
-pub const S_CLOAK_FALLS: usize = 93;
+pub const S_CLOAK_FALLS: usize = 90;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -145,7 +144,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 94] = [
+pub const SOUNDS: [SoundSpec; 91] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -197,7 +196,7 @@ pub const SOUNDS: [SoundSpec; 94] = [
     spec("gun_hit", 9.0, 40.0),
     spec("body_fall", 9.0, 40.0),
     spec("victory", 0.0, 0.0),
-    spec("gulp", 0.0, 0.0),
+    spec("gauze", 3.0, 12.0),
     spec("lock_done", 4.0, 16.0),
     spec("hurt_gasp", 0.0, 0.0),
     spec("hurt_breath_2", 0.0, 0.0),
@@ -208,8 +207,7 @@ pub const SOUNDS: [SoundSpec; 94] = [
     // Until a line is said, the file of a murmur holds its place.
     spec("murmur_1a", 0.0, 0.0),
     spec("phone_static", 0.0, 0.0),
-    spec("brew", 6.0, 26.0),
-    spec("brew_done", 7.0, 30.0),
+    spec("aid_open", 4.0, 14.0),
     spec("card_work", 3.0, 10.0),
     spec("card_done", 4.0, 16.0),
     spec("key_work", 3.0, 10.0),
@@ -226,8 +224,6 @@ pub const SOUNDS: [SoundSpec; 94] = [
     spec("search_work", 3.0, 10.0),
     spec("print_work", 4.0, 14.0),
     spec("print_done", 4.0, 14.0),
-    spec("coffee_breath", 0.0, 0.0),
-    spec("coffee_end", 0.0, 0.0),
     spec("panel_key", 3.0, 12.0),
     spec("panel_lever", 4.0, 18.0),
     spec("panel_plug", 3.0, 12.0),
@@ -308,8 +304,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "hurt_breath_2",
             "hurt_breath_3",
             "phone_static",
-            "brew",
-            "brew_done",
             "card_work",
             "card_done",
             "key_work",
@@ -326,10 +320,7 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "pry_done",
             "search_work",
             "print_work",
-            "print_done",
-            "coffee_breath",
-            "coffee_end",
-        ]
+            "print_done",        ]
         "../../../assets/sounds/": [
             "elevator",
             "heartbeat",
@@ -347,7 +338,8 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "murmur_1a",
             "murmur_1b",
             "murmur_1c",
-            "gulp",
+            "gauze",
+            "aid_open",
             "panel_key",
             "panel_lever",
             "panel_plug",

@@ -25,11 +25,9 @@ SQUEAK = PORTAS + "Faucet Turn 165107__abolla__squeaky-iron-door.wav"
 BREAKER = METAL + "Switch Statium Lights 131599__modulationstation__kill-switch-large-breaker-switch.wav"
 BUTTON = METAL + "Button Metal Press 254713__greekirish__projector-button-push.wav"
 ZIP = PASSOS + "Change Clothes 263039__tee-hee-tummy-tums__zipper.wav"
-POUR = "sfx/agua/Splash 421184__inspectorj__water-pouring-a.wav"
 TAPE = OBJETOS + "Vhs insert 320845__mrauralization__vhs-cassette-insert.wav"
 MOTOR = OBJETOS + "Projector 60453__nemodaedalus__8mmprojector-start-run-stop-18fps.wav"
 PAGE = OBJETOS + "Turn page 63318__flag2__page-turn-please-turn-over-pto-paper-turn-over.wav"
-BOILER = "ambiente/Boiler Room Machinery 496221__subtletransmissions__machinery-whine.wav"
 
 rng = np.random.default_rng(7)
 source = Path()
@@ -88,24 +86,6 @@ def mix(seconds: float, *layers: tuple[float, np.ndarray]) -> np.ndarray:
     n = RATE // 100
     out[-n:] *= np.linspace(1, 0, n)
     return out
-
-
-def brew() -> np.ndarray:
-    # A caneca no balcão, o botão, a resistência que esquenta e, de 1,9 s a 6,9 s, o café que cai.
-    whine = shape(cut(BOILER, 6, 7, 0.22, "highpass=f=90,lowpass=f=1500"), (0, 0), (0.5, 0.7), (4, 1), (6.9, 0.8), (7, 0))
-    pour = np.concatenate([cut(POUR, a, 1.0, 0.3, "lowpass=f=2600", 0.3) for a in (0.0, 0.1, 0.05, 0.2, 0.0, 0.1)])
-    drips = [(6.75 + 0.36 * i, bubbles(0.12, 30, 500, 900, 0.3)) for i in range(3)]
-    return mix(8.6, (0.72, cut(SHUT, 0.5, 0.2, 0.35, "highpass=f=900")), (1.35, cut(BUTTON, 0, 0.17, 0.6)), (1.45, whine),
-               (1.9, shape(pour, (0, 0), (0.6, 0.8), (4.6, 0.8), (5.1, 0))),
-               (1.8, shape(bubbles(6.6, 26, 160, 420, 0.4), (0, 0.3), (3, 1), (6.6, 1))),
-               (1.5, shape(hiss(7, 1500, 6000, 0.1), (0, 0), (3, 0.7), (7, 1))), *drips)
-
-
-def brew_done() -> np.ndarray:
-    # O último engasgo da cafeteira, o vapor que sai e os três bipes.
-    steam = shape(hiss(1.5, 1800, 8000, 0.75), (0, 0), (0.06, 1), (0.4, 0.55), (1.5, 0))
-    return mix(2.6, (0, bubbles(0.75, 70, 130, 380, 0.8)), (0.2, steam),
-               *[(1.25 + 0.3 * i, beep(1960, 0.16, 0.32)) for i in range(3)], (2.2, cut(BUTTON, 0, 0.17, 0.5)))
 
 
 def card_work() -> np.ndarray:
@@ -187,22 +167,13 @@ def print_done() -> np.ndarray:
     return mix(0.95, (0, cut(PAGE, 0, 0.6, 0.9)), (0.55, beep(1318, 0.12, 0.2)), (0.7, beep(1760, 0.16, 0.2)))
 
 
-def coffee_breath() -> np.ndarray:
-    return mix(0.95, (0, base.voice(source / base.RESPIRA, 6.65, 8.3, 0.92, 1.8, 4500, 0.05, 0.3)))
-
-
-def coffee_end() -> np.ndarray:
-    return mix(2.4, (0, base.voice(source / base.RESPIRA, 10.7, 13.1, 0.86, 1.02, 3600, 0.05, 0.8)))
-
-
 # O som antigo que dá o nível a cada um, e quantos dB a mais ou a menos.
 MADE = {
-    brew: ("lamp_hum", 9), brew_done: ("door_close", 0), card_work: ("lamp_hum", 5), card_done: ("key", 1),
+    card_work: ("lamp_hum", 5), card_done: ("key", 1),
     key_work: ("key", -2), lock_done: ("key", 3), bar_work: ("locker", -4), bar_done: ("locker", 2),
     lever_work: ("locker", -6), lever_done: ("switch_off", 3), fuse_work: ("locker", -6), fuse_done: ("switch_off", 1),
     drawer_work: ("locker", -4), drawer_done: ("locker", 0), pry_work: ("locker", -1), pry_done: ("locker", 3),
     search_work: ("pickup", -3), print_work: ("pickup", -1), print_done: ("pickup", 1),
-    coffee_breath: ("breath", 2), coffee_end: ("breath", 3),
 }
 
 

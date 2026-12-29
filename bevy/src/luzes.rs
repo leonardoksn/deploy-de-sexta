@@ -260,8 +260,7 @@ pub fn light_up(
 ) {
     let lamps = &mut *lamps;
     lamps.lights.clear();
-    let o = now.office();
-    o.lights(&mut lamps.lights);
+    now.office().lights(&mut lamps.lights);
     let casting = chosen(&mut lamps.lights, vec(now.camera.eye), vec(now.camera.ahead()), grade.casters());
     let mut hung = 0;
     let mut round = 0;

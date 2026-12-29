@@ -82,7 +82,7 @@ fn sounds_all_the_files_are_there_and_the_loops_are_known() {
 
 #[test]
 fn sounds_the_second_players_point_to_the_right_files() {
-    assert!(SOUNDS.len() == S_CLOAK_FALLS + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_COFFEE_END + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
+    assert!(SOUNDS.len() == S_CLOAK_FALLS + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_PRINT_DONE + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
     assert!(SOUNDS[S_SERVER_EAST].file == "server_hum" && SOUNDS[S_VENDING].file == "lamp_hum");
     assert!(SOUNDS[S_DENIED_NEAR].file == "reader_denied" && SOUNDS[S_LAMP_HUM_3].file == "lamp_hum");
     assert!(SOUNDS[S_MUG].file == "mug_break" && SOUNDS[S_STAPLER].file == "stapler_drop");

@@ -63,7 +63,7 @@ impl Office {
             Target::Item(i) => vec![self.pickups[i].spot.at],
             Target::Loose(i) => vec![self.loose[i].at],
             Target::Task(job) => out(job.stand(), 0.0, if matches!(job, Job::Mail | Job::Version) { 0.36 } else { 0.27 }),
-            Target::Brewer(i) => vec![BREWERS[i]],
+            Target::Aid(i) => out(AID_BOXES[i], 0.0, 0.25),
             // A sheet on a table is taken from any side; one on a wall, from the side it faces.
             Target::Clue(clue) => {
                 let p = self.clue_place(clue);
