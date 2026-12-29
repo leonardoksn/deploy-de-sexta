@@ -74,9 +74,6 @@ pub const S_LOCK_DONE: usize = 52;
 /// One mouth for the recorded lines: the recording changes with the line.
 pub const S_SAID: usize = 58;
 
-/// The music of the safe rooms.
-pub const S_SAFE: usize = 56;
-
 /// The hiss of the phone while he is near.
 pub const S_STATIC: usize = 59;
 
@@ -201,8 +198,8 @@ pub const SOUNDS: [SoundSpec; 91] = [
     spec("hurt_gasp", 0.0, 0.0),
     spec("hurt_breath_2", 0.0, 0.0),
     spec("hurt_breath_3", 0.0, 0.0),
-    spec("save_room", 0.0, 0.0),
-    // O lugar da voz que o monstro tinha.
+    // Os lugares da música que as salas de salvar tinham e da voz que o monstro tinha.
+    spec("murmur_1a", 0.0, 0.0),
     spec("murmur_1a", 0.0, 0.0),
     // Until a line is said, the file of a murmur holds its place.
     spec("murmur_1a", 0.0, 0.0),
@@ -270,7 +267,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
     sounds! {
         "../../../assets/sounds_novos/": [
             "ambient",
-            "save_room",
             "chase_loop",
             "door_close",
             "door_held",

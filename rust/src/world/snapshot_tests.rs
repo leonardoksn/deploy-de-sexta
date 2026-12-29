@@ -28,13 +28,13 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         pickups,
         loose,
         pack,
-        chest,
         breakers,
         player,
         villain,
         mission,
         visited,
         searched,
+        discovered,
         // Never saved: counts again.
         lingered: _,
         sabotage,
@@ -70,7 +70,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         solids: _,
         lamps: _,
         hideouts: _,
-        haven: _,
         tension: _,
         // Never saved: the fight is still to come.
         showdown: _,
@@ -115,7 +114,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         #[cfg(not(test))]
         fixed_lights: _,
     } = o;
-    saved!(all, seed, elapsed, arrival_time, announced, arrived, intro_sent, visited, searched);
+    saved!(all, seed, elapsed, arrival_time, announced, arrived, intro_sent, visited, searched, discovered);
     saved!(all, pending_noise.map(|p| [p.x, p.y, p.z]));
     let (marks, doors_seen, last_throw) = memory.saved();
     saved!(all, marks, doors_seen, last_throw);
@@ -183,8 +182,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         unturned: _,
     } = pack;
     saved!(all, carried(slots), hand);
-    let Chest { slots, is_open: _, on_chest: _, cursor: _, held_ahead: _ } = chest;
-    saved!(all, carried(slots));
     let breakers: Vec<_> = breakers
         .iter()
         .map(|Breaker { dark_left, rest_left, is_powered }| (*dark_left, *rest_left, *is_powered))
@@ -241,6 +238,7 @@ fn busy_night() -> Office {
     o.pending_noise = Some(v3(1.0, 0.0, -2.0));
     o.visited[3] = true;
     o.searched[Z_HR] = true;
+    o.discovered[Job::Mail.index()] = true;
     o.summon(v3(7.5, 0.0, -55.0), 0.0);
     o.pending_noise = Some(v3(1.0, 0.0, -2.0));
     o.set_door(1, true);
@@ -251,6 +249,7 @@ fn busy_night() -> Office {
     o.doors[D_HR].crossed = true;
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
+    o.pockets.take(Find::Bag);
     o.stashes = [true, false, true];
     // Uma gaveta aberta, e uma que já foi aberta e fechada.
     o.finish_cupboard(3);
@@ -261,9 +260,8 @@ fn busy_night() -> Office {
     o.pickups[0].taken = true;
     o.loose.remove(0);
     o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true });
-    o.pack.slots = [None, Some(Carried { thing: Thing::Crowbar }), None, None];
+    o.pack.slots = [None, Some(Carried { thing: Thing::Crowbar }), None, None, Some(Carried { thing: Thing::Bandage }), None];
     o.pack.hand = Some(1);
-    o.chest.slots[5] = Some(Carried { thing: Thing::Key });
     o.breakers[2] = Breaker { dark_left: 4.0, rest_left: 30.0, is_powered: true };
     o.player.at = v3(11.5, 0.0, -28.3);
     (o.player.yaw, o.player.pitch) = (1.25, -0.2);
@@ -325,10 +323,10 @@ fn snapshot_a_noise_waits_for_whoever_has_not_arrived() {
 fn snapshot_villain_comes_back_patrolling_far_and_unable_to_grab_at_once() {
     let mut o = new_office(6);
     o.player.at = v3(11.5, 0.0, -28.3);
-    o.summon(door_front(0), 0.0);
+    o.summon(v3(8.2, 0.0, -29.0), 0.0);
     let loaded = through_the_file(&o);
     assert!(loaded.villain.active && loaded.villain.brain.mood == Mood::Patrol);
-    assert!(flat_distance(loaded.villain.at, loaded.player.at) >= 15.0 && !is_off_limits(loaded.villain.at));
+    assert!(flat_distance(loaded.villain.at, loaded.player.at) >= 15.0);
     assert!(loaded.director.phase == Phase::Relief && loaded.grace >= 5.0 && loaded.running);
     // Far enough, he stays where he was.
     o.summon(v3(7.5, 0.0, -65.0), 0.0);
@@ -364,7 +362,7 @@ fn snapshot_after_the_gun_there_is_no_saving() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=4", "version=3", 1);
+    let old = text.replacen("version=5", "version=4", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

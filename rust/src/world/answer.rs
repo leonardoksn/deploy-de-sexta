@@ -21,8 +21,6 @@ const READS_FROM: f32 = 2.6;
 
 /// Os minutos do relógio do celular em que a noite começa.
 pub const NIGHT_BEGINS: usize = 21 * 60 + 47;
-/// A última linha da tela velha: a hora em que a tarefa foi levada para as máquinas novas.
-pub const LAST_LINE_AT: &str = "17:12";
 
 impl Office {
     /// A rede voltou: o que estava preso chega, os racks aceleram e ele começa a se formar.
@@ -89,17 +87,9 @@ impl Office {
     /// O que a tela velha mostra: parada desde a tarde e, com o rollback, de novo uma linha por segundo.
     pub fn old_screen(&self) -> Vec<String> {
         const ROWS: usize = 7;
-        let Some(since) = self.rollback.running_for(self.elapsed).filter(|_| self.rollback_confirmed) else {
-            let stamp = |i: usize| format!("17:11:{:02}  sem resposta", 60 - ROWS + 1 + i);
-            let mut rows: Vec<String> = (0..ROWS - 1).map(stamp).collect();
-            rows.push(format!("{LAST_LINE_AT}:00  sem resposta"));
-            return rows;
-        };
-        let now = NIGHT_BEGINS * 60 + self.elapsed as usize;
-        let stamp = |second: usize| {
-            format!("{:02}:{:02}:{:02}  sem resposta", second / 3600 % 24, second / 60 % 60, second % 60)
-        };
-        let new = (since as usize + 1).min(ROWS);
-        (0..new).map(|i| stamp(now + 1 + i - new)).collect()
+        match self.rollback.running_for(self.elapsed).filter(|_| self.rollback_confirmed) {
+            Some(since) => calling_rows(self.elapsed as usize, (since as usize + 1).min(ROWS)),
+            None => stopped_rows(ROWS),
+        }
     }
 }

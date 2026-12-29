@@ -100,8 +100,7 @@ impl Office {
             }
             _ if !self.assisted => None,
             Target::Door(i) if self.is_locked_to_player(i) => {
-                let act = if bolt_of(i) == Bolt::Badge { Act::Card } else { Act::Key };
-                self.pockets.opens(bolt_of(i)).then_some(act)
+                self.pockets.opens(bolt_of(i)).then_some(Act::Key)
             }
             Target::Door(i) => (self.doors[i].locked && bolt_of(i) == Bolt::Bar).then_some(Act::Bar),
             Target::Breaker(i) if self.takes_fuse(i) => Some(Act::Fuse),

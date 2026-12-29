@@ -17,9 +17,12 @@ const FOLD_SECONDS: f32 = 0.3;
 pub const NO_PLAN: &str = "Falta um mapa. Deve haver uma planta do andar por aí.";
 pub const PLAN_FOUND: &str = "Mapa do andar. [M] abre e guarda.";
 
+/// De tão perto, e à vista, um painel passa a ter o círculo dele na planta.
+const DISCOVERED_FROM: f32 = 3.0;
+
 /// Quanto se fica numa sala até ela contar como revistada.
 const SEARCH_SECONDS: f32 = 4.0;
-/// As que se riscam. Os corredores são caminho; as salas seguras e a recepção servem até o fim.
+/// As que se riscam. Os corredores são caminho; as salas de salvar e a recepção servem até o fim.
 pub const SEARCHED_ROOMS: [usize; 15] = [
     Z_START_DESKS,
     Z_SOUTH_DESKS,
@@ -149,7 +152,7 @@ pub enum Note {
     Job { job: Job, done: bool, next: bool },
     /// Um objeto de que ele já ouviu falar e ainda não achou.
     Wanted(Clue),
-    /// Impressora que salva e baú, pelo número da sala.
+    /// Impressora que salva, pelo número da sala.
     Save(usize),
     /// O estojo aberto, com a arma ainda dentro.
     Gun,
@@ -162,7 +165,7 @@ pub fn printed_walls() -> Vec<MapWall> {
     let mut all = Vec::new();
     for (vertical, line, from, to, kind) in WALLS {
         let at = |along: f32| if vertical { v3(line, 0.0, along) } else { v3(along, 0.0, line) };
-        let is_glass = matches!(kind, Kind::Glass | Kind::Blind | Kind::Frosted | Kind::Partition);
+        let is_glass = matches!(kind, Kind::Blind | Kind::Frosted | Kind::Partition);
         let mut cursor = from;
         let holes = gaps_in(vertical, line, from, to).into_iter().map(|g| (g.from, g.to));
         for (start, end) in holes.chain([(to, to)]) {
@@ -200,11 +203,11 @@ pub fn map_labels(zone: usize) -> Vec<String> {
 impl Office {
     /// Se a folha está à vista: nas mãos, e sem janela por cima.
     pub fn shows_plan(&self) -> bool {
-        self.player.paper.is_in_hand() && self.panel.is_none() && !self.pack.is_open && !self.chest.is_open
+        self.player.paper.is_in_hand() && self.panel.is_none() && !self.pack.is_open
     }
 
-    /// Tudo o que ele já sabe. Vale desde antes de achar a planta: ao pegá-la, ele anota o que lembra. As
-    /// sabotagens ele conhece desde o começo da noite. O lápis vem primeiro, para a tinta ficar por cima.
+    /// Tudo o que ele já sabe. Vale desde antes de achar a planta: ao pegá-la, ele anota o que lembra. Um
+    /// painel só entra depois de descoberto. O lápis vem primeiro, para a tinta ficar por cima.
     pub fn plan_notes(&self) -> Vec<Note> {
         let flagged = |flags: &[bool]| flags.iter().enumerate().filter(|(_, on)| **on).map(|(i, _)| i).collect::<Vec<_>>();
         // O corredor principal atravessa as três alas: sombreado inteiro, diria que ele já foi até o fim.
@@ -224,10 +227,11 @@ impl Office {
             }
         }
         let next = self.sabotage.next();
-        all.extend(JOBS_ON_THE_FLOOR.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
+        let known = JOBS_ON_THE_FLOOR.into_iter().filter(|job| self.discovered[job.index()] || self.sabotage.is_done(*job));
+        all.extend(known.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
         let is_open = |clue: &Clue| clue.job().is_some_and(|job| !self.sabotage.is_done(job));
         all.extend(self.marks().into_iter().map(|(clue, _)| clue).filter(is_open).map(Note::Wanted));
-        all.extend((0..HAVEN_ZONES.len()).filter(|i| self.visited[HAVEN_ZONES[*i]]).map(Note::Save));
+        all.extend((0..SAVE_ZONES.len()).filter(|i| self.visited[SAVE_ZONES[*i]]).map(Note::Save));
         if self.mission.case_open && self.showdown.stage == Stage::Peace {
             all.push(Note::Gun)
         }
@@ -246,6 +250,7 @@ impl Office {
                 door.crossed = true
             }
         }
+        self.discover_panels();
         let zone = zone_of(at);
         let is_same = zone.is_some() && zone == zone_of(was);
         self.lingered = if is_same && !self.is_hunted() { self.lingered + delta } else { 0.0 };
@@ -258,6 +263,20 @@ impl Office {
             self.searched[zone] = true;
             if self.showdown.stage == Stage::Peace {
                 self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
+            }
+        }
+    }
+
+    /// Os painéis que se veem de perto. No escuro, só com a lanterna: o que não se enxerga não se descobre.
+    fn discover_panels(&mut self) {
+        for job in JOBS_ON_THE_FLOOR {
+            if self.discovered[job.index()] || flat_distance(self.player.at, job.stand().at) > DISCOVERED_FROM {
+                continue;
+            }
+            let face = job.stand().point(v3(0.0, 1.3, 0.35));
+            let is_seen = in_cone(self.player.at, forward_of(self.player.yaw), face, 75.0) && self.is_lit(face);
+            if is_seen && line_clear(&self.solids, self.eye(), face, BLOCKS_SIGHT) {
+                self.discovered[job.index()] = true
             }
         }
     }
@@ -291,7 +310,7 @@ impl Office {
 
     /// Com a folha aberta o andar não espera: anda-se devagar e sem correr. O que precisa das mãos a guarda.
     pub fn tick_plan(&mut self, delta: f32, mut c: Controls) -> Controls {
-        let is_taken = self.pack.is_open || self.chest.is_open || self.panel.is_some();
+        let is_taken = self.pack.is_open || self.panel.is_some();
         let busy = is_taken || self.player.passage.is_some() || self.helpless_left > 0.0;
         if c.plan_pressed && !busy {
             if !self.pockets.has(Find::Plan) {

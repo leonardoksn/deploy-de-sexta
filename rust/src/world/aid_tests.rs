@@ -85,12 +85,12 @@ fn aid_each_box_gives_one_bandage_and_stays_open_and_empty() {
 #[test]
 fn aid_with_the_bag_full_the_bandage_stays_in_the_box() {
     let mut o = before_box(0, true);
-    for _ in 0..PACK_SLOTS {
+    for _ in 0..BARE_SLOTS {
         o.stow(Carried { thing: Thing::Fuse });
     }
     assert!(o.prompt().contains("Mochila cheia"));
     o.take_aid(0);
-    assert!(!o.aid.taken[0] && o.pack.count() == PACK_SLOTS)
+    assert!(!o.aid.taken[0] && o.pack.count() == BARE_SLOTS)
 }
 
 #[test]

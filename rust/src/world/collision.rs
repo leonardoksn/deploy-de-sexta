@@ -2,17 +2,14 @@
 
 use crate::prelude::*;
 
-/// Same layers as the Godot version. Glass stops bodies and sound, not sight; cover (monitors and
-/// leaves above the desks) stops only sight. A shut door of glass is like the panes, except that
-/// whoever walks by themselves opens it, as any other door.
+/// Same layers as the Godot version. Cover (monitors and leaves above the desks)
+/// stops only sight.
 pub const ON_WORLD: u32 = 1;
 pub const ON_DOORS: u32 = 8;
-pub const ON_GLASS_DOORS: u32 = 16;
-pub const ON_GLASS: u32 = 32;
 pub const ON_COVER: u32 = 64;
-pub const BLOCKS_SIGHT: u32 = 73;
-pub const BLOCKS_BODY: u32 = 57;
-pub const BLOCKS_WALKER: u32 = 33;
+pub const BLOCKS_SIGHT: u32 = ON_WORLD | ON_DOORS | ON_COVER;
+pub const BLOCKS_BODY: u32 = ON_WORLD | ON_DOORS;
+pub const BLOCKS_WALKER: u32 = ON_WORLD;
 
 #[derive(Clone, Copy)]
 pub struct Solid {

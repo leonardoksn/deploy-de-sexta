@@ -47,7 +47,6 @@ pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
     for s in solids {
         let area = Area { x: s.lo.x, z: s.lo.z, width: s.hi.x - s.lo.x, depth: s.hi.z - s.lo.z };
         let color = match s.hi.y {
-            _ if s.layer == ON_GLASS => [40, 170, 205],
             y if y > 2.5 => [70, 84, 120],
             y if y > 1.6 => [120, 110, 95],
             y if y > 0.9 => [165, 155, 185],
@@ -59,11 +58,10 @@ pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
         let (width, depth) = if d.yaw == 90.0 { (0.3, DOOR_WIDTH) } else { (DOOR_WIDTH, 0.3) };
         sheet.paint(Area { x: d.at.x - width * 0.5, z: d.at.z - depth * 0.5, width, depth }, [150, 84, 32])
     }
-    // As trancas, por cima das portas: amarelo crachá, roxo eletrônica, vermelho chave, laranja barrada.
+    // As trancas, por cima das portas: roxo eletrônica, vermelho chave, laranja barrada.
     for (i, d) in plan.doors.iter().enumerate() {
         let color = match bolt_of(i) {
             Bolt::Free => continue,
-            Bolt::Badge => [250, 210, 0],
             Bolt::Electronic => [170, 40, 230],
             Bolt::Key(_) => [225, 30, 30],
             Bolt::Bar => [255, 130, 0],

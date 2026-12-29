@@ -250,10 +250,11 @@ impl Session {
         let read = self.office.puzzles.read;
         // Nem perde a planta, nem o que anotou nela.
         let (has_plan, visited, searched) = (self.office.pockets.has(Find::Plan), self.office.visited, self.office.searched);
+        let discovered = self.office.discovered;
         let marks: Vec<(bool, bool)> = self.office.doors.iter().map(|door| (door.tried, door.crossed)).collect();
         self.office = Office::resume(&self.plan, self.seed, point, self.with_villain);
         self.office.puzzles.read = read;
-        (self.office.visited, self.office.searched) = (visited, searched);
+        (self.office.visited, self.office.searched, self.office.discovered) = (visited, searched, discovered);
         self.office.pockets.finds[Find::Plan as usize] |= has_plan;
         for (door, (tried, crossed)) in self.office.doors.iter_mut().zip(marks) {
             (door.tried, door.crossed) = (tried && door.locked, crossed)
@@ -374,9 +375,8 @@ impl Session {
             } else if input.escape && self.office.pack.is_open && self.office.pack.exam.is_some() {
                 // Do exame volta-se ao inventário.
                 self.office.pack.exam = None
-            } else if input.escape && (self.office.pack.is_open || self.office.chest.is_open) {
-                self.office.pack.is_open = false;
-                self.office.chest.is_open = false
+            } else if input.escape && self.office.pack.is_open {
+                self.office.pack.is_open = false
             } else if input.escape && self.office.phone_takes_pointer() {
                 self.office.back_on_phone()
             } else if input.escape || !input.focused {

@@ -172,9 +172,9 @@ impl Shots<'_> {
             shots.session().hud = Hud::default();
             shots.save(name)
         };
-        // A do crachá e a do depósito dividem um canto: de longe, só a outra estaria ao alcance.
+        // A do corredor principal e a do depósito dividem um canto: de longe, só a outra estaria ao alcance.
         for (name, i, far) in
-            [("t-deposito", D_STORAGE, 1.0), ("t-cracha", D_FIRE_SOUTH, 1.0), ("t-eletronica", D_FIRE_NORTH, 1.0)]
+            [("t-deposito", D_STORAGE, 1.0), ("t-corredor", D_FIRE_SOUTH, 1.0), ("t-eletronica", D_FIRE_NORTH, 1.0)]
         {
             self.pose(START_AT, START_AT, true);
             let outside = self.office().doors[i].inside;
@@ -246,7 +246,7 @@ impl Shots<'_> {
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.
     fn glass_doors(&mut self) {
         self.session().start_attempt();
-        let i = self.office().doors.iter().position(|d| d.spot.is_glass).unwrap();
+        let i = self.office().doors.iter().position(|d| d.spot.has_blinds).unwrap();
         for (name, open) in [("15-porta-de-vidro", false), ("15-porta-de-vidro-aberta", true)] {
             let spot = self.office().doors[i].spot;
             let side = |x: f32, z: f32| placed_yaw(spot.at, spot.yaw).transform_point3(v3(x, 0.0, z));
@@ -711,6 +711,17 @@ impl Shots<'_> {
         shot("04-cracha", clock.at, clock.at.add(forward_of(clock.yaw)).add(v3(0.0, 1.3, 0.0)), true, None, badge);
         let hall = v3(7.5, 0.0, -22.0);
         shot("05-persegue", v3(7.2, 0.0, -16.0), head(hall), true, Some((hall, Stance::Chase, 0.3)), badge);
+        // Depois do rollback: antes, durante e depois de ele falhar.
+        for (i, left) in [0.9_f32, -0.2, 2.0].into_iter().enumerate() {
+            let fails: Set = &mut |o| {
+                badge(o);
+                o.rollback_confirmed = true;
+                let t = o.villain.strike.tuning;
+                o.villain.strike.stall_clock = t.stall_every - t.stall_seconds - left
+            };
+            let near = v3(7.4, 0.0, -19.4);
+            shot(&format!("05-falha-{i}"), v3(7.2, 0.0, -16.0), head(near), true, Some((near, Stance::Chase, 0.3)), fails)
+        }
         let stand = EXIT.point(v3(0.2, 0.0, 0.8));
         for tugs in 0..TUGS {
             let set: Set = &mut |o| {
@@ -753,7 +764,7 @@ impl Shots<'_> {
             }
             self.session().play(TICK, Controls::default());
             let time = self.office().undoing.map_or(0.0, |undoing| undoing.time);
-            let moments = [0.6, 1.4, 1.9, 2.7, 3.4, 4.2];
+            let moments = [0.6, 1.2, 2.1, 3.2, 4.2, 5.4];
             if last < moments.len() && time >= moments[last] {
                 self.session().hud = Hud::default();
                 self.game.renderer.settle(&mut self.game.session.office);
@@ -775,6 +786,7 @@ impl Shots<'_> {
             }
             o.pockets.take(Find::Card);
             o.rollback_confirmed = rolled_back;
+            o.rollback.since = if rolled_back { 760.0 } else { 0.0 };
             o.exit.lock = Lock::Open;
             self.wait(60);
             self.office().player.at = EXIT.point(v3(0.0, 0.0, -1.1));
@@ -856,7 +868,7 @@ impl Shots<'_> {
         self.office().close_panel();
         self.pass_cues();
         self.each_wing("81-mapa-ato-1");
-        // Ato 2: passou pela porta do crachá.
+        // Ato 2: passou pela porta do corredor principal.
         self.office().finish_job(Job::Mail);
         for door in [D_STORAGE, D_FIRE_SOUTH] {
             self.office().unlock_door(door)
@@ -1623,13 +1635,11 @@ impl Shots<'_> {
         self.session().take_cues();
     }
 
-    /// The printer and the chest of each safe room, the screen of the chest and the title with "Continuar".
-    fn havens(&mut self) {
+    /// The two printers that save, the shoulder bag and the title with "Continuar".
+    fn saving(&mut self) {
         let shots = [
             ("95-salvar-deposito", v3(11.0, 0.0, -28.2), SAVE_SPOTS[0]),
             ("95-salvar-despensa", v3(13.6, 0.0, -73.4), SAVE_SPOTS[1]),
-            ("96-bau-deposito", v3(13.6, 0.0, -29.1), CHESTS[0]),
-            ("96-bau-despensa", v3(12.4, 0.0, -72.4), CHESTS[1]),
         ];
         for (name, from, stand) in shots {
             for (suffix, torch) in [("", true), ("-sem-lanterna", false)] {
@@ -1666,18 +1676,21 @@ impl Shots<'_> {
             self.session().hud = Hud::default();
             self.save(name);
         }
-        self.pose(v3(13.7, 0.0, -28.0), CHESTS[0].point(v3(0.0, 0.5, 0.3)), true);
-        self.session().hud = Hud::default();
+        for (name, torch) in [("97-bolsa", true), ("97-bolsa-sem-lanterna", false)] {
+            self.pose(BAG_AT.add(v3(-1.3, -BAG_AT.y, -1.4)), BAG_AT, torch);
+            self.office().without_villain();
+            self.session().hud = Hud::default();
+            self.save(name);
+        }
+        // Com a bolsa: seis vagas.
         let o = self.office();
-        o.without_villain();
-        o.open_chest();
-        for (slot, thing) in [(0, Thing::Crowbar), (1, Thing::Bandage)] {
-            o.pack.slots[slot] = Some(Carried { thing });
+        o.take_find(Find::Bag);
+        for thing in [Thing::Crowbar, Thing::Bandage, Thing::Fuse, Thing::Stapler, Thing::Mug] {
+            o.stow(Carried { thing });
         }
-        for (slot, thing) in [(0, Thing::Fuse), (1, Thing::Key), (2, Thing::Stapler)] {
-            o.chest.slots[slot] = Some(Carried { thing });
-        }
-        self.save("97-bau-aberto");
+        o.pack.is_open = true;
+        self.save("97-bolsa-seis-vagas");
+        self.office().pack = Pack::default();
         self.session().saved = Some(Snapshot::default());
         self.session().show_title();
         self.save("98-titulo-continuar");
@@ -1753,7 +1766,7 @@ impl Shots<'_> {
     /// Os gestos do corpo, e quem se esconde atrás e embaixo dos móveis. Depois de tudo, pelo mesmo motivo.
     /// Cada sala fechada: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
     fn rooms(&mut self) {
-        let is_closed = |i: usize| ZONES[i].is_room && !has_glass(i);
+        let is_closed = |i: usize| ZONES[i].is_room;
         for zone in (0..ZONES.len()).filter(|i| is_closed(*i)) {
             let a = ZONES[zone].area;
             let name = format!("sala-{zone:02}-{}", ZONES[zone].name.to_lowercase().replace(' ', "-"));
@@ -1766,10 +1779,10 @@ impl Shots<'_> {
                 self.session().hud = Hud::default();
                 self.save(&format!("{name}-em-pe-{n}"));
             }
-            // Nas salas seguras, também junto da impressora e do baú.
-            if let Some(i) = HAVEN_ZONES.iter().position(|haven| *haven == zone) {
+            // Onde se salva, também junto da impressora.
+            if let Some(i) = SAVE_ZONES.iter().position(|room| *room == zone) {
                 self.pose(spot(0.5, 0.5), spot(0.5, 0.0), true);
-                let beside = SAVE_SPOTS[i].at.lerp(CHESTS[i].at, 0.5);
+                let beside = SAVE_SPOTS[i].point(v3(0.0, 0.0, 1.2));
                 let at = self.office().grid.nearest_point(beside);
                 self.office().player.at = at;
                 self.wait(30);
@@ -2184,7 +2197,7 @@ impl Shots<'_> {
         // A porta: andando, correndo, de cada lado, fechando atrás de si e trancada.
         let o = self.office();
         let free = (0..o.doors.len())
-            .find(|i| !o.doors[*i].locked && !o.doors[*i].spot.is_glass && bolt_of(*i) == Bolt::Free && ROOM_DOORS.contains(i))
+            .find(|i| !o.doors[*i].locked && !o.doors[*i].spot.has_blinds && bolt_of(*i) == Bolt::Free && ROOM_DOORS.contains(i))
             .unwrap_or(0);
         // O nome, a porta, o lado, correndo, fechando, trancada, de lanterna.
         let doors: [(&str, usize, f32, bool, bool, bool, bool); 8] = [
@@ -2206,7 +2219,7 @@ impl Shots<'_> {
             let side = if locked { -o.doors[i].inside } else { side };
             (o.doors[i].locked, o.doors[i].is_open, o.doors[i].angle) =
                 (locked, shut, if shut { spot.open_degrees } else { 0.0 });
-            o.solids[o.doors[i].solid].layer = if shut { 0 } else { spot.shut_layer() };
+            o.solids[o.doors[i].solid].layer = if shut { 0 } else { ON_DOORS };
             // Fechando, ele acabou de passar: está do lado para onde a folha abre, de costas para o vão.
             let leaf = -spot.open_degrees.signum();
             let (z, x) = if shut { (0.5 * leaf, -0.2) } else { (if run { 1.5 } else { 1.05 } * side, 0.15) };
@@ -2392,7 +2405,7 @@ impl Game {
         shots.first_aid();
         shots.reaches();
         shots.rooms();
-        shots.havens();
+        shots.saving();
         shots.locks();
         shots.finishing();
         shots.sweep();

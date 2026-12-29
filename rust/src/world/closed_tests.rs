@@ -26,7 +26,7 @@ fn closed_a_fire_door_found_open_is_checked_once_and_shut_and_his_round_goes_on(
 #[test]
 fn closed_the_first_fire_door_and_the_storage_door_do_not_cross_when_open() {
     let mut o = quiet_office(3);
-    let storage = HAVEN_DOORS[0];
+    let storage = D_STORAGE;
     let fire = FIRE_DOORS;
     assert!(o.doors[fire].spot.at.z == -30.5);
     o.set_door(storage, true);
@@ -182,7 +182,7 @@ fn closed_no_fire_door_is_walked_around_without_opening_another() {
     let reach = |open: &[usize], from: Vec3, to: Vec3| {
         let mut solids = o.solids.clone();
         for (i, door) in o.doors.iter().enumerate() {
-            solids[door.solid].layer = if open.contains(&i) { 0 } else { door.spot.shut_layer() };
+            solids[door.solid].layer = if open.contains(&i) { 0 } else { ON_DOORS };
         }
         flooded(&solids, from).contains(&cell_of(to))
     };
@@ -235,7 +235,7 @@ fn closed_every_work_room_has_two_ways_out() {
     let o = quiet_office(3);
     let mut solids = o.solids.clone();
     for door in &o.doors {
-        solids[door.solid].layer = door.spot.shut_layer();
+        solids[door.solid].layer = ON_DOORS;
     }
     let rooms = [(-3.0, -25.5), (-3.0, -15.0), (-22.0, -24.0), (-22.0, -10.0)];
     for (x, z) in rooms {

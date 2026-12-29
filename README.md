@@ -13,7 +13,7 @@ Sexta, 21:47. Você volta ao escritório para desfazer um deploy, e a porta da e
 
 As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações. Desfazer o deploy é possível, e ninguém obriga: a noite acaba de outro jeito.
 
-O que está no andar vê, ouve, revista esconderijos e golpeia: a garra erguida é o único aviso. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
+O que está no andar vê, ouve, revista esconderijos e golpeia: a garra erguida é o único aviso. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila (seis, com a bolsa que ficou na despensa). Nenhuma sala é segura: no depósito e na despensa há uma impressora que salva a partida, e só com ele longe.
 
 As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 
@@ -39,7 +39,7 @@ Use fones de ouvido.
 | F | lanterna |
 | Tab | celular |
 | M | planta de papel do andar, depois de achá-la |
-| B, 1 a 4 | mochila; pôr um item na mão |
+| B, 1 a 6 | mochila; pôr um item na mão |
 | V, X | trocar entre primeira e terceira pessoa; recentrar a câmera |
 | F12 | gravar um print com o estado da partida |
 | Esc | pausa e opções |

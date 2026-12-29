@@ -123,9 +123,6 @@ fn medida_de_cada_tela_no_quadro_em_que_abre() {
         s.tell(&format!("exame {item:?}"))
     }
     s.office().pack = Pack::default();
-    s.office().chest.is_open = true;
-    s.tell("baú");
-    s.office().chest.is_open = false;
     s.settle();
     for job in JOBS {
         s.office().panel = Some(Panel::Job(job));

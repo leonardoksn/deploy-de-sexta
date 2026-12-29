@@ -60,7 +60,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | M | abrir e guardar a planta de papel do andar, depois de achá-la caída na recepção, diante de onde a noite começa; `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
 | B | abrir e fechar a mochila (o inventário); o jogo continua. Setas ou mouse escolhem, E ou Enter examina, Espaço põe na mão, R larga |
 | Setas, V, Z e X, examinando um item | girar em degraus de 5 graus (ou arrastando o mouse de qualquer ponto da tela), virar ao contrário, aproximar e afastar (ou a roda do mouse); E ou Esc guarda. Nada disso aparece escrito: na tela só há o item, a legenda dele no pé e um `Esc` pequeno no canto, que também se clica |
-| 1 a 4 | pôr na mão o que está naquele espaço, ou guardar |
+| 1 a 6 | pôr na mão o que está naquele espaço, ou guardar (5 e 6 só com a bolsa) |
 | Esc | sai do painel aberto; pausa; fecha as opções |
 | WASD ou setas, com um painel aberto | escolher no painel; `E` age. O jogo continua |
 | Setas, WASD ou mouse | escolher nos menus e mover as barras das opções |
@@ -69,14 +69,14 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 | Jeito | O que faz | Limite |
 | --- | --- | --- |
-| Arremessar | São só seis coisas no andar, duas por ato. O vilão vai ver o que caiu. A caneca se ouve a 15 m e quebra; o grampeador, a 11 m, e dá para pegar de novo | ele recolhe o grampeador que foi investigar, no chão ou num móvel; se acertar nele, ele sabe de onde veio |
+| Arremessar | São só duas coisas no andar. O vilão vai ver o que caiu. A caneca se ouve a 15 m e quebra; o grampeador, a 11 m, e dá para pegar de novo | ele recolhe o grampeador que foi investigar, no chão ou num móvel; se acertar nele, ele sabe de onde veio |
 | Bater a porta | Segura o vilão por 3 s, se ele estiver do outro lado | a mesma porta só segura de novo depois de 30 s; quando ela abre, ele procura você como se tivesse acabado de perdê-lo de vista; faz barulho a 8 m |
 | Disjuntor | São 8, um por setor. Apaga as luzes por 25 s, e ele enxerga metade da distância | não vale com a lanterna acesa; descansa 45 s, ou 20 s se o setor tiver fusível; faz barulho a 6 m |
 | Embaixo das mesas | Qualquer mesa serve, agachado | a frente é aberta: a até 2,6 m, de frente e olhando para lá, ele vê você e vai tirá-lo dali |
 
 ## O andar
 
-O mapa do jogador é uma planta de papel (`src/world/paper_map.rs` e `src/gfx/paper.rs`). As paredes saem de `WALLS` e `DOORS`: mudou o andar, mudou a planta. Ela começa só com o impresso; o jogador anota à mão o que descobre: X na porta que tentou e continua trancada, seta dupla na que atravessou, sombreado a lápis na sala em que entrou, dois riscos na que revistou e não tem mais nada, visto no objetivo feito, `?` onde procurar um papel pedido. Os objetivos vêm circulados desde o começo, e o próximo passo leva marca-texto. O que ele descobriu antes de achá-la já aparece anotado. As letras vêm de `assets/fonts/papel/`, geradas por `tools/generate_paper_letters.py`.
+O mapa do jogador é uma planta de papel (`src/world/paper_map.rs` e `src/gfx/paper.rs`). As paredes saem de `WALLS` e `DOORS`: mudou o andar, mudou a planta. Ela começa só com o impresso; o jogador anota à mão o que descobre: X na porta que tentou e continua trancada, seta dupla na que atravessou, sombreado a lápis na sala em que entrou, dois riscos na que revistou e não tem mais nada, visto no objetivo feito, `?` onde procurar um papel pedido. Os objetivos não vêm marcados: cada um é circulado quando você dá com ele, de perto e com luz, ou lê um papel que diz onde fica; o próximo passo, se já descoberto, leva marca-texto. O que ele descobriu antes de achá-la já aparece anotado. As letras vêm de `assets/fonts/papel/`, geradas por `tools/generate_paper_letters.py`.
 
 A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte para cima: três atos separados por portas corta-fogo (desenho v5). Ao sul, as mesas, o RH, a TI, o jurídico, o depósito e o banheiro; no centro, a recepção, os servidores e o auditório; ao norte, cinco salas de vidro, a copa, a cozinha e a despensa. Testes comparam o andar construído com o desenho e conferem que se chega a pé a todos os lugares. Nenhuma mesa nem setor tem nome escrito no cenário. O mapa do celular mostra só as áreas já visitadas, com os nomes, onde você está e para onde olha, e rola quando o andar não cabe nele.
 
@@ -86,7 +86,7 @@ A noite começa às 21:47, junto da porta da escada, que bateu e não abre por d
 
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e o notebook acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
-3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que abre o corta-fogo do corredor principal e serve no leitor da saída.
+3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída e no rollback.
 4. **Saída**: encostar o crachá e forçar a porta segurando `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Soltar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
@@ -108,7 +108,7 @@ Só a confirmação vale (`Office::rollback_confirmed`), e o ponto de controle a
 ### Os finais
 
 - **Só fugir:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
-- **Rollback e fuga:** no último tranco o monstro surge a um metro, ergue a garra e se desfaz: a fenda apaga, o corpo some e o manto cai vazio (4,4 s sem controle e sem dano, em `src/world/undoing.rs`). Na sala vazia, a tela velha volta a andar, uma linha por segundo.
+- **Rollback e fuga:** no último tranco o monstro surge a um metro, ergue a garra e se desfaz: a fenda pisca e apaga, o corpo some, o manto fica de pé vazio e cai (5,8 s sem controle e sem dano, em `src/world/undoing.rs`). Corte para a sala vazia: a tela velha, parada nas 17:12, volta a andar da hora do rollback em diante, uma linha por segundo.
 - **Derrota:** a lanterna no chão, e o que entra no facho. Volta-se ao último salvamento da partida ou, sem nenhum, ao último ponto de controle.
 
 Nenhuma tela chama um final de ruim nem conta que existe outro.
@@ -121,7 +121,7 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | --- | --- |
 | da recepção para o sul | a barra, do lado da recepção |
 | do centro para o norte | a rede de volta |
-| corta-fogo do corredor principal | o crachá: atalho do RH para a escada |
+| corta-fogo do corredor principal | a barra, do lado do RH: atalho do sul para a escada |
 | do noroeste | a barra, do lado do norte: atalho de volta |
 | escada (saída) | energia, crachá e os três trancos |
 
@@ -153,14 +153,14 @@ O monstro não agarra: ergue a garra, avisa, dá um passo à frente e golpeia. S
 | Acerto | tira metade da vida, empurra e deixa sem controle por 0,4 s. Ele fica parado por 2 s e só avisa de novo 3,5 s depois |
 | Erro | a garra crava no piso, e ele leva 0,9 s para soltá-la e se pôr de pé |
 | No vão de uma porta | o braço erguido não cabe: com o mesmo aviso, a garra recua à altura do peito e sai numa estocada. Vale quando ele está no vão ou quando há um vão entre ele e o jogador |
-| O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), um móvel que impeça o passo dele (ele dá a volta), a sala segura e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
+| O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), um móvel que impeça o passo dele (ele dá a volta) e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
 | No esconderijo | só golpeia se viu o jogador entrar ou se abriu para revistar; o jogador é tirado de lá, e o esconderijo não quebra |
 
 Parado há 0,5 s e com a luz apagada, fora de uma perseguição, o jogador só é achado a 1 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
 O monstro é mudo: não fala nem manda mensagem. Ouvem-se os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
 
-Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Se a garra estiver no alto, o golpe só atrasa.
+Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Dá para ver: a fenda pisca, apaga com o corpo, e por esse instante o manto fica de pé sem ninguém dentro. Se a garra estiver no alto, o golpe só atrasa.
 
 As regras estão em `src/world/strike.rs` e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 
@@ -171,7 +171,7 @@ O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respi
 | O quê | Como é |
 | --- | --- |
 | Golpe | tira metade: dois matam. O segundo derruba o jogador em 0,9 s; o monstro solta a garra e se curva por cima, e a noite acaba 2,9 s depois do golpe. Nesse tempo nenhuma tecla vale |
-| Curativo | gaze e faixa: cada um devolve metade da vida. São seis na noite, e nenhum volta: quatro soltos no andar e um em cada caixa de primeiros socorros |
+| Curativo | gaze e faixa: cada um devolve metade da vida. São quatro na noite, e nenhum volta: dois soltos no andar e um em cada caixa de primeiros socorros |
 | Enfaixar | 3 s parado, com as duas mãos ocupadas. Andar, apertar `E` ou levar um golpe larga; o curativo não se perde, e recomeça do zero. Sem ferimento, ele não se gasta. Conta como movimento para quem procura o jogador no escuro |
 | Caixas de primeiros socorros | uma na parede leste da recepção e uma na cozinha, ao lado da porta. `E` abre e leva o curativo; com a mochila cheia, ele fica lá |
 
@@ -179,23 +179,23 @@ Os números ficam em `LifeTuning` (`src/rules/tuning.rs`). As medições de ante
 
 ## A mochila
 
-São quatro espaços. Lanterna, celular e o que é da missão ficam nos bolsos. Só funciona o que está na mão.
+São quatro espaços, e seis com a bolsa de ombro, que está em cima de um caixote na despensa. Lanterna, celular e o que é da missão ficam nos bolsos. Só funciona o que está na mão.
 
 | Coisa | Para que serve | Limite |
 | --- | --- | --- |
 | Fusível | no disjuntor, religa as luzes do setor: você enxerga sem lanterna, e o vilão enxerga você melhor | uma vez |
-| Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; quatro no andar e dois nas caixas |
+| Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; dois no andar e dois nas caixas |
 | Chave | abre a sala 1; vai direto para o bolso | não se gasta |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
 | Caneca e grampeador | arremessar | ver abaixo |
 
-A mochila aberta é o inventário inteiro: os quatro espaços, o que há de examinável nos bolsos (chaves e crachás) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
+A mochila aberta é o inventário inteiro: os espaços, o que há de examinável nos bolsos (chaves e crachás) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
 
-O que é largado fica no chão, ao alcance, e o vilão não recolhe. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
+O que é largado fica no chão, ao alcance, e o vilão não recolhe. Quase tudo o que serve está à vista, em cima de um móvel; dos móveis, só 16 abrem, e um ou outro está vazio. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
 
-## Salas seguras e salvamento
+## Salvamento
 
-O depósito (sul) e a despensa (fundo), trancados à chave até ela ser achada, são salas seguras: o vilão não entra, não vê nem ouve quem está dentro e desiste na porta, onde espera 4 segundos antes de ir embora. Em cada uma há uma impressora matricial, que salva a partida com `E`, e um baú de 8 lugares, o mesmo nas duas (`W`/`S` escolhe, `A`/`D` troca de lado, `E` passa a coisa, `B` fecha).
+O depósito (sul) e a despensa (norte), trancados à chave até ela ser achada, têm cada um uma impressora matricial, que salva a partida com `E`. Não são salas seguras: o vilão entra e procura ali como em qualquer outra. A impressora recusa enquanto ele persegue, procura ou revista; em patrulha ou indo ver um barulho, ela salva. As regras estão em `src/world/salvar.rs`.
 
 O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento de uma versão antiga é recusado com um aviso no título. O título ganha **Continuar**, e ficar sem vida volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Um campo novo no estado da partida precisa ser classificado em `src/world/snapshot_tests.rs` (salvo ou não) para o teste compilar.
 
@@ -203,9 +203,9 @@ O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento de uma ve
 
 As falas vêm de `docs/roteiro.json`, por personagem e momento. As mensagens chegam no celular. Nem tudo o que está no arquivo é dito: `SPOKEN` (`src/world/script.rs`) escolhem as falas do jogo, e cada uma sai no máximo uma vez por partida. Só o jogador fala. As da Portaria aparecem na hora, mesmo com alguém falando; as outras esperam, e somem se o assunto já passou. As legendas trazem o nome de quem fala. As vozes são murmúrios gerados.
 
-## Portas de vidro
+## Persianas
 
-As salas com parede de vidro têm porta de vidro. Fechada, ela é como a parede ao lado: o vilão enxerga você através dela, e você a ele. Continua segurando corpos, tiros e parte do som, e bater a porta ainda o atrasa, mas não esconde. As outras portas são de madeira e tapam a visão.
+As salas com parede de vidro têm a persiana fechada, na parede e na porta: ninguém vê através delas, nem você nem o vilão. Valem como parede e porta comuns, para a vista, os corpos e os tiros.
 
 ## Os avisos
 

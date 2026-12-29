@@ -59,9 +59,9 @@ mod paper_map_tests;
 mod phone_pages;
 #[cfg(test)]
 mod phone_pages_tests;
-mod haven;
+mod salvar;
 #[cfg(test)]
-mod haven_tests;
+mod salvar_tests;
 mod hiding;
 #[cfg(test)]
 mod hiding_tests;
@@ -173,7 +173,7 @@ pub use handset::*;
 pub use paper_map::*;
 pub use papers::*;
 pub use phone_pages::*;
-pub use haven::*;
+pub use salvar::*;
 pub use hiding::*;
 // Só o desenho do Bevy usa.
 #[allow(unused_imports)]

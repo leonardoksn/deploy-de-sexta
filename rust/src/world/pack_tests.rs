@@ -41,19 +41,19 @@ fn give(o: &mut Office, thing: Thing) -> Option<usize> {
 fn pack_takes_four_things_and_the_fifth_stays_on_the_floor() {
     let mut o = quiet_office(3);
     let spare = LooseSpot { thing: Thing::Bandage, at: START_AT, yaw: 0.0, thrown: false };
-    o.loose = vec![spare; PACK_SLOTS + 1];
+    o.loose = vec![spare; BARE_SLOTS + 1];
     let left = o.loose.len();
-    for i in 0..PACK_SLOTS {
+    for i in 0..BARE_SLOTS {
         o.pick_up(0);
         assert!(o.pack.count() == i + 1 && o.pack.hand == Some(0));
     }
     o.pick_up(0);
-    assert!(o.pack.count() == PACK_SLOTS && o.loose.len() == left - PACK_SLOTS);
+    assert!(o.pack.count() == BARE_SLOTS && o.loose.len() == left - BARE_SLOTS);
     // The numbers choose what is in the hand, and the same one again empties it.
     o.tick(STEP, Controls { slot_pressed: Some(2), ..NOTHING });
     assert!(o.pack.hand == Some(2));
     o.tick(STEP, Controls { slot_pressed: Some(2), ..NOTHING });
-    assert!(o.held().is_none() && o.pack.count() == PACK_SLOTS);
+    assert!(o.held().is_none() && o.pack.count() == BARE_SLOTS);
 }
 
 #[test]

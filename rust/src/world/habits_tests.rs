@@ -94,10 +94,6 @@ pub fn walk_away_from(o: &Office, goal: Vec3, shortest: f32, longest: f32) -> Ve
     for ring in 1..40 {
         for k in 0..16 {
             let p = o.grid.nearest_point(goal.add(turn_y(v3(0.0, 0.0, ring as f32 * 0.5), k as f32 * TAU / 16.0)));
-            // Never a place where he cannot be.
-            if is_off_limits(p) {
-                continue;
-            }
             let way = forward_way(o, p, goal);
             let arrives = way.len() > 1 && flat_distance(*way.last().unwrap(), goal) < 0.3;
             if arrives && (shortest..longest).contains(&length_of(&way)) {

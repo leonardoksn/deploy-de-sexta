@@ -79,15 +79,8 @@ pub struct DoorSpot {
     pub yaw: f32,
     pub open_degrees: f32,
     pub starts_open: bool,
-    /// As the wall around it: his eyes and the player's go through, and nothing else.
-    pub is_glass: bool,
-}
-
-impl DoorSpot {
-    /// Where its leaf is solid while it is shut.
-    pub fn shut_layer(&self) -> u32 {
-        if self.is_glass { ON_GLASS_DOORS } else { ON_DOORS }
-    }
+    /// De metal e vidro, com a persiana fechada, como a parede em volta: esconde como as de madeira.
+    pub has_blinds: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -134,7 +127,7 @@ pub struct Plan {
     pub lamps: Vec<LampSpot>,
     pub doors: Vec<DoorSpot>,
     /// Of `DOORS`, the ones in a wall of glass.
-    pub glass_doors: Vec<usize>,
+    pub blind_doors: Vec<usize>,
     pub places: Vec<HidingPlace>,
     pub items: Vec<ItemSpot>,
     /// Os armários e as gavetas que abrem: veja `cupboards.rs`.
@@ -160,7 +153,7 @@ pub struct Area {
 }
 
 /// Where the Manager walks when nothing calls him.
-pub const PATROL: [(f32, f32); 59] = [
+pub const PATROL: [(f32, f32); 61] = [
     (7.5, -10.0),
     (7.5, -17.0),
     (7.5, -24.0),
@@ -220,6 +213,9 @@ pub const PATROL: [(f32, f32); 59] = [
     (1.5, -79.0),
     (6.0, -72.0),
     (6.0, -78.0),
+    // O depósito e a despensa, depois de destrancados.
+    (12.5, -28.3),
+    (12.5, -73.2),
 ];
 
 pub fn patrol_points() -> Vec<Vec3> {
@@ -242,7 +238,7 @@ impl Plan {
             lights: Vec::new(),
             lamps: Vec::new(),
             doors: Vec::new(),
-            glass_doors: Vec::new(),
+            blind_doors: Vec::new(),
             places: Vec::new(),
             items: Vec::new(),
             cupboards: Vec::new(),
@@ -258,7 +254,7 @@ impl Plan {
         p.furniture();
         p.clutter();
         p.fixtures();
-        p.havens();
+        p.save_printers();
         p.breakers();
         p.locks();
         p.readers();
@@ -413,13 +409,8 @@ impl Plan {
             let y = (w.bottom + w.top) * 0.5;
             let center = if w.vertical { v3(w.line, y, along) } else { v3(along, y, w.line) };
             let size = if w.vertical { v3(WALL, height, length) } else { v3(length, height, WALL) };
-            if look.finish == Finish::Glass {
-                self.glass(center, length, height, w.vertical, layers);
-                self.solids.push(Solid::centered(center, size, ON_GLASS))
-            } else {
-                self.leaves.push(Leaf { vertical: w.vertical, center, length, height, look, layers });
-                self.solid(center, size)
-            }
+            self.leaves.push(Leaf { vertical: w.vertical, center, length, height, look, layers });
+            self.solid(center, size)
         }
     }
 
@@ -453,14 +444,6 @@ impl Plan {
                 }
             }
         }
-    }
-
-    /// A pane with dark metal profiles.
-    pub fn glass(&mut self, center: Vec3, length: f32, height: f32, vertical: bool, layers: u32) {
-        let place = placed_yaw(center, if vertical { 90.0 } else { 0.0 });
-        let pane = self.chunk(layers | L_OPEN, center, Reach::Glass);
-        self.chunks[pane].mesh.box_of(place, v3(length, height, 0.02), Vec3::ZERO, GLASS);
-        self.glass_frame(center, length, height, vertical, layers, 0.07)
     }
 
     /// The dark metal around and across a pane, `deep` enough to show on both faces of what it holds.

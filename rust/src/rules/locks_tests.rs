@@ -3,11 +3,11 @@ use crate::prelude::*;
 #[test]
 fn lock_each_bolt_takes_its_own_thing() {
     let mut p = Pockets::default();
-    for bolt in [Bolt::Badge, Bolt::Electronic, Bolt::Key(Key::Storage), Bolt::Key(Key::Pantry), Bolt::Key(Key::Offices), Bolt::Bar] {
+    for bolt in [Bolt::Electronic, Bolt::Key(Key::Storage), Bolt::Key(Key::Pantry), Bolt::Key(Key::Offices), Bolt::Bar] {
         assert!(!p.opens(bolt), "{bolt:?} abre sem nada");
     }
     p.take(Find::Card);
-    assert!(p.opens(Bolt::Badge) && !p.opens(Bolt::Electronic) && !p.opens(Bolt::Key(Key::Storage)));
+    assert!(!p.opens(Bolt::Electronic) && !p.opens(Bolt::Key(Key::Storage)));
     for (find, key) in [(Find::StorageKey, Key::Storage), (Find::PantryKey, Key::Pantry), (Find::OfficeKey, Key::Offices)] {
         assert!(!p.opens(Bolt::Key(key)) && !p.has(find));
         p.take(find);

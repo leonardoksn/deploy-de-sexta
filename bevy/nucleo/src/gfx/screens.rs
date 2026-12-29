@@ -39,9 +39,6 @@ impl Screens {
             if o.pack.is_open && s.screen == Screen::Playing {
                 ui.draw_pack(o, &s.hud)
             }
-            if o.chest.is_open && s.screen == Screen::Playing {
-                ui.draw_chest(o, &s.hud)
-            }
             ui.draw_hud(&s.hud, o, s.screen == Screen::Paused);
             // Atingido, a imagem fica vermelha, e volta ao normal com o controle.
             if s.screen == Screen::Playing && o.helpless_left > 0.0 {
@@ -145,7 +142,7 @@ impl Screens {
         }
     }
 
-    /// A sala dos servidores, sem ninguém: a tela velha anda, uma linha por segundo.
+    /// A sala dos servidores, sem ninguém: a tela velha, parada desde a tarde, volta a andar, uma linha por segundo.
     fn draw_old_screen(&self, s: &Session) {
         let ui = &self.ui;
         let glass = (58.0, 10.0, 204.0, 164.0);
@@ -154,8 +151,9 @@ impl Screens {
             ui.fill(glass.0 - grown, glass.1 - grown.min(8.0), glass.2 + grown * 2.0, glass.3 + grown * 2.0, green)
         }
         ui.fill(glass.0, glass.1, glass.2, glass.3, ink(0.012, 0.03, 0.018, 1.0));
-        for (i, text) in log_in_the_dark(s.office.elapsed, s.shown_for).into_iter().enumerate() {
-            ui.text(&text, glass.0 + 14.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, ink(0.5, 0.9, 0.6, 1.0));
+        for (i, (text, is_back)) in log_in_the_dark(s.office.rollback.since, s.shown_for).into_iter().enumerate() {
+            let color = if is_back { ink(0.5, 0.9, 0.6, 1.0) } else { ink(0.2, 0.36, 0.25, 1.0) };
+            ui.text(&text, glass.0 + 14.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, color);
         }
         // As linhas da imagem do tubo.
         for i in 0..(glass.3 / 3.0) as usize {
@@ -245,6 +243,6 @@ const FALLS: f32 = 0.7;
 
 const KEYS: &str = "WASD anda   Shift corre   Ctrl/C agacha
 E usa   F lanterna   Q bate a porta   Esc pausa
-Tab celular   M mapa   B mochila   1 a 4 na mão
+Tab celular   M mapa   B mochila   1 a 6 na mão
 Espaço usa a mão e atira   G mira   R arremessa
 Agachado + E: embaixo das mesas";

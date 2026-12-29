@@ -4,9 +4,6 @@ mod battery;
 mod brain;
 #[cfg(test)]
 mod brain_tests;
-mod chest;
-#[cfg(test)]
-mod chest_tests;
 mod detection;
 mod director;
 #[cfg(test)]
@@ -43,7 +40,6 @@ mod tuning;
 
 pub use battery::*;
 pub use brain::*;
-pub use chest::*;
 pub use detection::*;
 pub use director::*;
 pub use endings::*;

@@ -596,8 +596,8 @@ impl Mesh {
         }
     }
 
-    /// The profiles of a door of glass and what opens it; the pane is apart, for the light goes through it.
-    pub fn glass_door_leaf(&mut self, at: Transform) {
+    /// Os perfis de uma porta de vidro, o que a abre e a persiana fechada, que tapa a vista dos dois lados.
+    pub fn blind_door_leaf(&mut self, at: Transform) {
         let (w, h) = (DOOR_WIDTH - 0.03, DOOR_HEIGHT - 0.02);
         let middle = at_point(at, DOOR_WIDTH * 0.5, h * 0.5, 0.0);
         for side in [-1.0, 1.0] {
@@ -612,15 +612,22 @@ impl Mesh {
         for y in [0.25, 1.95] {
             self.hinge(at_point(at, 0.012, y, 0.026), 0.1, 0.009)
         }
+        self.box_of(middle, v3(w - 0.1, h - 0.2, 0.006), v3(0.0, 0.045, 0.0), BLINDS);
+        for turn in [0.0, 180.0] {
+            let face = at.mul(placed(v3(DOOR_WIDTH * 0.5, 0.0, 0.0), v3(0.0, turn, 0.0)));
+            self.shut_blinds(face.mul(placed_yaw(v3(0.0, 0.0, 0.012), 0.0)), w - 0.12, 0.17, h - 0.08)
+        }
     }
 
-    pub fn glass_door_pane(&mut self, at: Transform) {
-        self.box_of(
-            at,
-            v3(DOOR_WIDTH - 0.15, DOOR_HEIGHT - 0.25, 0.012),
-            v3(DOOR_WIDTH * 0.5, DOOR_HEIGHT * 0.5 + 0.035, 0.0),
-            GLASS,
-        )
+    /// Uma persiana fechada, de `low` a `high`: a face das lâminas fica em z positivo.
+    pub fn shut_blinds(&mut self, at: Transform, width: f32, low: f32, high: f32) {
+        const PITCH: f32 = 0.15;
+        let count = ((high - low) / PITCH) as usize;
+        for i in 0..count {
+            let y = low + (high - low) * (i as f32 + 0.5) / count as f32;
+            let slat = at.mul(placed(v3(0.0, y, 0.0), v3(-8.0, 0.0, 0.0)));
+            self.box_of(slat, v3(width, PITCH - 0.03, 0.004), Vec3::ZERO, SLAT)
+        }
     }
 
     /// Around the hole, on both sides of the wall. Origin in the middle of the doorway. 1 is of metal, for

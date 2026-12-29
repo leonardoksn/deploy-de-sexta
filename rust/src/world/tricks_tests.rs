@@ -451,11 +451,11 @@ fn thrown_the_stapler_does_not_stay_on_top_of_what_is_waiting_to_be_picked_up() 
     }
 }
 
-/// On the save printer or on the chest, E was for them.
+/// On the save printer, E was for it.
 #[test]
-fn thrown_the_stapler_does_not_stay_on_the_printer_or_the_chest() {
+fn thrown_the_stapler_does_not_stay_on_the_save_printer() {
     let mut o = quiet_office(3);
-    let tops = SAVE_SPOTS.map(|s| s.point(v3(0.0, 0.98, 0.3))).into_iter().chain(CHESTS.map(|s| s.point(v3(0.0, 0.64, 0.27))));
+    let tops = SAVE_SPOTS.map(|s| s.point(v3(0.0, 0.98, 0.3)));
     for at in tops {
         o.loose.clear();
         o.flight = Some(Flight { thing: Thing::Stapler, at, velocity: v3(0.0, -0.5, 0.0), from: at, has_landed: true });

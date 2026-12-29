@@ -186,8 +186,7 @@ impl Office {
     }
 
     pub fn would_hear(&self, at: Vec3, radius: f32) -> bool {
-        // What sounds inside a safe room stays there.
-        if !self.villain.active || radius <= 0.0 || haven_at(at).is_some() {
+        if !self.villain.active || radius <= 0.0 {
             return false;
         }
         let muffled = !line_clear(&self.solids, self.villain.eye(), at.add(Vec3::Y), BLOCKS_BODY);
@@ -196,7 +195,6 @@ impl Office {
 
     pub fn tick_player(&mut self, delta: f32, c: Controls) {
         self.player.battery.tick(delta);
-        let c = self.tick_chest(c);
         let c = self.tick_panel(delta, c);
         let c = self.tick_pack(delta, c);
         let c = self.tick_plan(delta, c);
@@ -359,7 +357,7 @@ impl Office {
         if let Some(work) = self.work_prompt() {
             return work;
         }
-        if self.player.passage.is_some() || self.pack.is_open || self.chest.is_open || self.panel.is_some() {
+        if self.player.passage.is_some() || self.pack.is_open || self.panel.is_some() {
             return String::new();
         }
         // Com o celular diante dos olhos, o `E` é da tela dele.
@@ -375,7 +373,6 @@ impl Office {
         match target {
             Target::SaveSpot(_) if self.can_save() => "[E] Salvar a partida".to_string(),
             Target::SaveSpot(_) => "Impressora".to_string(),
-            Target::Chest(_) => "[E] Abrir o baú".to_string(),
             Target::Door(i) => self.door_prompt(i),
             Target::Stash(i) => self.stash_prompt(i),
             Target::Cupboard(i) => self.cupboard_prompt(i),
@@ -399,7 +396,7 @@ impl Office {
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Aid(_) => self.aid_prompt(),
             Target::Gun => "[E] Pegar a arma".to_string(),
-            Target::Loose(i) if self.pack.count() == PACK_SLOTS && self.loose[i].thing != Thing::Key => format!("Mochila cheia: {}", self.loose[i].thing.name()),
+            Target::Loose(i) if self.is_pack_full() && self.loose[i].thing != Thing::Key => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
             Target::Breaker(i) => {
@@ -422,7 +419,7 @@ impl Office {
 
     /// Se o que `E` faz agora é só abrir, fechar ou pegar.
     pub fn is_prompt_plain(&self) -> bool {
-        let busy = self.player.passage.is_some() || self.pack.is_open || self.chest.is_open || self.panel.is_some();
+        let busy = self.player.passage.is_some() || self.pack.is_open || self.panel.is_some();
         if busy || self.work_prompt().is_some() || self.player.spot.is_some() {
             return false;
         }
@@ -434,8 +431,8 @@ impl Office {
                 !knows_it_locked && !has_bar
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
-            Some(Target::Aid(_)) => self.pack.count() < PACK_SLOTS,
-            Some(Target::Loose(i)) => self.pack.count() < PACK_SLOTS || self.loose[i].thing == Thing::Key,
+            Some(Target::Aid(_)) => !self.is_pack_full(),
+            Some(Target::Loose(i)) => !self.is_pack_full() || self.loose[i].thing == Thing::Key,
             Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
             _ => false,
         }
@@ -614,12 +611,9 @@ impl Office {
         if self.is_gun_offered() {
             boxes.push((Target::Gun, GUN_CASE.case(v3(0.6, 0.8, 0.3), v3(0.0, 1.35, 0.12))))
         }
-        for i in 0..HAVEN_ZONES.len() {
+        for i in 0..SAVE_ZONES.len() {
             if self.player.at.distance(SAVE_SPOTS[i].at) < 5.0 {
                 boxes.push((Target::SaveSpot(i), printer_box(i)))
-            }
-            if self.player.at.distance(CHESTS[i].at) < 5.0 {
-                boxes.push((Target::Chest(i), chest_box(i)))
             }
         }
         boxes
@@ -666,7 +660,6 @@ impl Office {
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),
             Target::SaveSpot(_) => self.use_save_spot(),
-            Target::Chest(_) => self.open_chest(),
             Target::Stash(i) => self.open_stash(i),
             Target::Cupboard(i) => self.use_cupboard(i),
             Target::Find(find) => self.take_find(find),

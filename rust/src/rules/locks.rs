@@ -13,8 +13,6 @@ pub enum Key {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Bolt {
     Free,
-    /// A do corredor principal.
-    Badge,
     /// Só solta com a rede de volta.
     Electronic,
     Key(Key),
@@ -31,9 +29,11 @@ pub enum Find {
     OfficeKey,
     /// A planta de papel do andar.
     Plan,
+    /// A bolsa de ombro: cabe mais na mochila.
+    Bag,
 }
 
-pub const FINDS: [Find; 5] = [Find::Card, Find::StorageKey, Find::PantryKey, Find::OfficeKey, Find::Plan];
+pub const FINDS: [Find; 6] = [Find::Card, Find::StorageKey, Find::PantryKey, Find::OfficeKey, Find::Plan, Find::Bag];
 /// Os primeiros de `FINDS`, que abrem portas. São salvos juntos: a lista não pode crescer sem perder os
 /// salvamentos de antes, e o que vier depois deles tem o próprio campo.
 pub const DOOR_FINDS: usize = 4;
@@ -46,6 +46,7 @@ impl Find {
             Find::PantryKey => "chave da despensa",
             Find::OfficeKey => "chave",
             Find::Plan => "mapa",
+            Find::Bag => "bolsa de ombro",
         }
     }
 }
@@ -68,7 +69,6 @@ impl Pockets {
     pub fn opens(&self, bolt: Bolt) -> bool {
         match bolt {
             Bolt::Free => true,
-            Bolt::Badge => self.has(Find::Card),
             Bolt::Key(Key::Storage) => self.has(Find::StorageKey),
             Bolt::Key(Key::Pantry) => self.has(Find::PantryKey),
             Bolt::Key(Key::Offices) => self.has(Find::OfficeKey),

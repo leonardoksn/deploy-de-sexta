@@ -219,10 +219,6 @@ impl Office {
 
     /// From here on he always knows where the player is, also inside a hiding place.
     fn keep_after_player(&mut self) {
-        // Not into a safe room.
-        if self.is_safe() {
-            return;
-        }
         let brain = &mut self.villain.brain;
         if brain.mood != Mood::Chase {
             brain.start_chase(Reason::Showdown)
@@ -268,11 +264,6 @@ impl Office {
         if !self.showdown.is_on() || self.showdown.cooldown > 0.0 {
             return;
         }
-        // Or he would be shot at the door with no way to answer.
-        if self.is_safe() {
-            self.notice("Daqui de dentro não.");
-            return;
-        }
         if self.showdown.rounds == 0 {
             self.sting(S_SWITCH, -8.0);
             return;
@@ -314,8 +305,7 @@ impl Office {
         self.villain.velocity = Vec3::ZERO;
         // In short stretches: `slide` wants them shorter than his radius.
         for _ in 0..2 {
-            let after = slide(&self.solids, self.villain.at, away.scale(t.knockback * 0.5), 0.28, 2.0, BLOCKS_WALKER);
-            self.villain.at = kept_out(self.villain.at, after);
+            self.villain.at = slide(&self.solids, self.villain.at, away.scale(t.knockback * 0.5), 0.28, 2.0, BLOCKS_WALKER)
         }
         self.villain.path_target = None;
         if kneels {

@@ -149,11 +149,12 @@ fn night_he_raises_the_claw_and_only_the_cloak_is_left() {
     assert!((0.8..1.2).contains(&flat_distance(him.at, stood)) && him.at.x > EXIT_AT.x, "{him:?}");
     let mut seen = Vec::new();
     let ahead = Controls { ahead: 1.0, ..Controls::default() };
-    for _ in 0..(4.0 / STEP) as usize {
+    for _ in 0..(5.4 / STEP) as usize {
         o.tick(STEP, ahead);
         let now = o.undoing.unwrap();
         let state = (now.raises_claw(), now.has_slit(), now.has_body(), now.fallen() == 0.0);
-        if seen.last() != Some(&state) {
+        // Antes de apagar, a fenda falha: só conta quando apaga de vez.
+        if !seen.contains(&state) {
             seen.push(state)
         }
     }
@@ -162,8 +163,8 @@ fn night_he_raises_the_claw_and_only_the_cloak_is_left() {
     assert_eq!(seen[4], (true, false, false, false));
     assert!(flat_distance(o.player.at, stood) < 0.4 && o.life.quarters == life && o.running);
     let to_him = him.at.sub(o.player.at).normalize_or_zero();
-    assert!(forward_of(o.player.yaw).dot(to_him) > 0.95, "olha para ele");
-    stay(&mut o, 1.0);
+    assert!(forward_of(o.player.yaw).dot(to_him) > 0.88, "olha para ele, um pouco de lado");
+    stay(&mut o, 1.2);
     let before = o.player.at;
     for _ in 0..30 {
         o.tick(STEP, ahead)

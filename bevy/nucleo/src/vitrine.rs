@@ -9,9 +9,7 @@ use crate::prelude::*;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Shape {
     Door,
-    GlassDoor,
-    /// O vidro dela, que a luz atravessa.
-    GlassPane,
+    BlindDoor,
     Exit,
     ElevatorLeaf,
     LockerFront,
@@ -45,6 +43,8 @@ pub enum Shape {
     AidLid,
     /// A planta de papel, caída no corredor.
     FallenPlan,
+    /// A bolsa de ombro, na despensa.
+    ShoulderBag,
     /// O lampejo de um papel e o das outras coisas que se pegam.
     GlintPaper,
     GlintItem,
@@ -125,8 +125,7 @@ impl Shape {
         use Shape::*;
         let mut all = vec![
             Door,
-            GlassDoor,
-            GlassPane,
+            BlindDoor,
             Exit,
             ElevatorLeaf,
             LockerFront,
@@ -152,6 +151,7 @@ impl Shape {
             DoorHandle,
             AidLid,
             FallenPlan,
+            ShoulderBag,
             GlintPaper,
             GlintItem,
         ];
@@ -167,8 +167,7 @@ impl Shape {
         let mut m = Mesh { detail: RICH, ..Mesh::default() };
         match self {
             Shape::Door => m.door_leaf(here),
-            Shape::GlassDoor => m.glass_door_leaf(here),
-            Shape::GlassPane => m.glass_door_pane(here),
+            Shape::BlindDoor => m.blind_door_leaf(here),
             Shape::Exit => m.exit_leaf(here),
             Shape::ElevatorLeaf => m.elevator_leaf(here),
             Shape::LockerFront => m.locker_front(here),
@@ -191,6 +190,7 @@ impl Shape {
             Shape::Paperwork(i) => m.clue_object(here, CLUES[i]),
             Shape::LockBar => m.lock_bar(),
             Shape::FallenPlan => m.fallen_plan(),
+            Shape::ShoulderBag => m.shoulder_bag(),
             Shape::Drawer => m.drawer_front(),
             Shape::StashDoor => m.stash_door(),
             Shape::SmallDrawer => m.small_drawer(),
@@ -246,6 +246,9 @@ pub struct Foe {
     pub wounds: usize,
     /// O que ainda há dele, enquanto se desfaz no fim.
     pub undoing: Option<Undoing>,
+    /// A fenda acesa e o corpo dentro do manto: depois do rollback os dois falham.
+    pub has_slit: bool,
+    pub has_body: bool,
 }
 
 impl Foe {
@@ -269,9 +272,12 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     if let Some(undoing) = o.undoing {
         let stance = if undoing.raises_claw() { Stance::Raise } else { Stance::Walk };
         let pose = Pose { at: undoing.at, yaw: undoing.yaw, stance, ..Pose::default() };
-        return vec![Foe { id: 0, pose, wounds: 0, undoing: Some(undoing) }];
+        let (has_slit, has_body) = (undoing.has_slit(), undoing.has_body());
+        return vec![Foe { id: 0, pose, wounds: 0, undoing: Some(undoing), has_slit, has_body }];
     }
-    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits, undoing: None };
+    let strike = &o.villain.strike;
+    let (has_slit, has_body) = (strike.has_slit(), !strike.is_stalled());
+    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
     o.arrived.then_some(villain).into_iter().collect()
 }
 
@@ -301,6 +307,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Lever => Shape::BreakerLever,
             LockPart::Handle => Shape::DoorHandle,
             LockPart::AidLid => Shape::AidLid,
+            LockPart::Bag => Shape::ShoulderBag,
         };
         all.push(Shown { glow, ..one(shape, at) })
     }
@@ -317,11 +324,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
 fn openings(o: &Office, all: &mut Vec<Shown>) {
     let leaf = |at, yaw, angle| hinged(at, yaw, DOOR_WIDTH * -0.5, 0.0, angle);
     for d in &o.doors {
-        if d.spot.is_glass {
-            all.extend([Shape::GlassDoor, Shape::GlassPane].map(|shape| one(shape, d.leaf())))
-        } else {
-            all.push(one(Shape::Door, d.leaf()))
-        }
+        all.push(one(if d.spot.has_blinds { Shape::BlindDoor } else { Shape::Door }, d.leaf()))
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // O elevador não abre: as folhas ficam no lugar.

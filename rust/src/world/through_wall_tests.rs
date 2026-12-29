@@ -49,7 +49,7 @@ fn office(doors_open: bool) -> Office {
     }
     // Also the ones the night began open: theirs would be no layer at all.
     let shut: Vec<(usize, Vec3, f32, u32)> =
-        o.doors.iter().map(|d| (d.solid, d.spot.at, d.spot.yaw, d.spot.shut_layer())).collect();
+        o.doors.iter().map(|d| (d.solid, d.spot.at, d.spot.yaw, ON_DOORS)).collect();
     for (solid, at, yaw, layer) in shut {
         o.solids[solid] = Solid::turned(at, radians(yaw), v3(0.0, DOOR_HEIGHT * 0.5, 0.0), v3(DOOR_WIDTH, DOOR_HEIGHT, 0.05), layer);
     }

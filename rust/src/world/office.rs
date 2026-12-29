@@ -127,9 +127,8 @@ pub enum Target {
     /// Uma caixa de primeiros socorros.
     Aid(usize),
     Gun,
-    /// The printer of a safe room.
+    /// A printer that saves.
     SaveSpot(usize),
-    Chest(usize),
     /// Uma gaveta ou um armário fechado.
     Stash(usize),
     /// O que vai para os bolsos.
@@ -144,11 +143,8 @@ pub struct Office {
     pub seed: usize,
     pub solids: Vec<Solid>,
     pub grid: NavGrid,
-    /// `grid` with the safe rooms closed.
+    /// `grid` sem o que está atrás de chave ou de barra.
     pub his_grid: NavGrid,
-    /// The safe room the player was in at the last step.
-    pub haven: Option<usize>,
-    pub chest: Chest,
     pub doors: Vec<Door>,
     pub lamps: Vec<Lamp>,
     pub fixed_lights: Vec<Light>,
@@ -221,6 +217,8 @@ pub struct Office {
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
     pub searched: [bool; ZONES.len()],
+    /// Os painéis que quem joga já sabe onde ficam: só estes a planta circula.
+    pub discovered: [bool; JOBS.len()],
     /// Há quanto tempo ele está na mesma zona, em paz.
     pub lingered: f32,
     pub sabotage: Sabotage,
@@ -271,7 +269,7 @@ impl Office {
                 radians(spot.yaw),
                 v3(0.0, DOOR_HEIGHT * 0.5, 0.0),
                 v3(DOOR_WIDTH - 0.02, DOOR_HEIGHT - 0.02, 0.05),
-                spot.shut_layer(),
+                ON_DOORS,
             );
             if spot.starts_open {
                 leaf.layer = 0;
@@ -342,11 +340,9 @@ impl Office {
             crouch_toggle: false,
             working: None,
             acting: Acting::default(),
-            his_grid: his_navigation(&grid),
+            his_grid: grid.clone(),
             grid,
             seed,
-            haven: None,
-            chest: Chest::default(),
             loose: plan.loose.clone(),
             papers: plan.papers.clone(),
             pack: Pack::default(),
@@ -381,6 +377,7 @@ impl Office {
             mission: Mission::default(),
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
+            discovered: [false; JOBS.len()],
             lingered: 0.0,
             sabotage: Sabotage::default(),
             puzzles: Puzzles::new(seed),
@@ -454,7 +451,6 @@ impl Office {
         if let Some(zone) = zone_of(self.player.at) {
             self.visited[zone] = true;
         }
-        self.tick_haven();
         self.tick_his_locks();
         self.tick_messages();
         self.tick_arrival();
@@ -622,7 +618,7 @@ impl Office {
     pub fn set_door(&mut self, i: usize, open: bool) {
         self.doors[i].is_open = open;
         self.doors[i].angle = if open { self.doors[i].spot.open_degrees } else { 0.0 };
-        self.solids[self.doors[i].solid].layer = if open { 0 } else { self.doors[i].spot.shut_layer() };
+        self.solids[self.doors[i].solid].layer = if open { 0 } else { ON_DOORS };
     }
 
     /// The villain needs no key.
@@ -640,9 +636,9 @@ impl Office {
         }
     }
 
-    /// As que ele não abre nunca: trancadas à chave ou barradas, e as das salas seguras.
+    /// As que ele não abre nunca: trancadas à chave ou barradas.
     pub fn is_shut_to_him(&self, i: usize) -> bool {
-        HAVEN_DOORS.contains(&i) || self.doors[i].locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar)
+        self.doors[i].locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar)
     }
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
@@ -656,7 +652,7 @@ impl Office {
         self.doors[i].is_open = false;
         self.doors[i].speed = 96.0 / 0.12;
         // Solid at once: he must not slip through while the leaf still moves.
-        self.solids[self.doors[i].solid].layer = self.doors[i].spot.shut_layer();
+        self.solids[self.doors[i].solid].layer = ON_DOORS;
         self.sound(S_HELD, self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0)), 3.0);
         true
     }
@@ -675,7 +671,7 @@ impl Office {
                     self.solids[solid].layer = 0;
                 }
             } else if self.solids[solid].layer == 0 && self.is_doorway_clear(i) {
-                self.solids[solid].layer = self.doors[i].spot.shut_layer();
+                self.solids[solid].layer = ON_DOORS;
             }
             if self.doors[i].is_open && self.doors[i].close_left > 0.0 {
                 self.doors[i].close_left -= delta;
@@ -737,9 +733,6 @@ impl Office {
             if self.is_in_server_room() {
                 nearness *= self.tuning.server_tension_factor;
             }
-            if self.is_safe() {
-                nearness = 0.0;
-            }
             self.consult_director(delta, nearness)
         }
         let wanted = if chasing { nearness.max(self.tuning.chase_tension) } else { nearness };
@@ -761,8 +754,7 @@ impl Office {
 
     /// O que o diretor pede da ronda.
     pub fn his_pull(&self) -> Pull {
-        // Whoever is in a safe room is not waited for at the door.
-        if self.is_safe() { Pull::Away } else { self.director.pull() }
+        self.director.pull()
     }
 
     /// A região do andar de que a ronda se aproxima, ou se afasta no descanso.

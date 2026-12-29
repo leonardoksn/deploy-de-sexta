@@ -72,7 +72,6 @@ impl Office {
             }
             Target::Gun => out(GUN_CASE, 0.0, 0.29),
             Target::SaveSpot(i) => out(SAVE_SPOTS[i], 0.0, 0.82),
-            Target::Chest(i) => out(CHESTS[i], 0.0, 0.64),
             Target::Reader => out(EXIT, 0.2, 0.29),
             Target::Breaker(i) => out(SECTORS[i].breaker, 0.0, 0.25),
             Target::Step(Stretch::Prepare) => out(NOTEBOOK, 0.0, 0.36),

@@ -318,6 +318,24 @@ fn strike_after_the_rollback_he_stalls_and_a_raised_claw_waits() {
     assert!((took - t.warning_seconds - t.stall_seconds).abs() < 0.06, "{took}")
 }
 
+/// E a falha se vê: a fenda pisca, o corpo some por inteiro enquanto ele está travado e volta.
+#[test]
+fn strike_after_the_rollback_the_failing_shows() {
+    let mut o = faced(5);
+    assert!(o.villain.strike.has_slit());
+    o.rollback_confirmed = true;
+    let t = o.villain.strike.tuning;
+    let (mut gone, mut dark) = (0.0, 0.0);
+    for _ in 0..(t.stall_every / STEP) as usize {
+        o.tick_stall(STEP);
+        let strike = &o.villain.strike;
+        assert!(!(strike.is_stalled() && strike.has_slit()));
+        gone += if strike.is_stalled() { STEP } else { 0.0 };
+        dark += if strike.has_slit() { 0.0 } else { STEP };
+    }
+    assert!((gone - t.stall_seconds).abs() < 0.05 && dark > gone + 0.1, "{gone} {dark}")
+}
+
 /// Travando, ele persegue em média a uns 3,5 m/s em vez de 3,9.
 #[test]
 fn strike_after_the_rollback_the_chase_is_slower() {

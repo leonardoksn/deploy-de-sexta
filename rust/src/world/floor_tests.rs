@@ -31,8 +31,12 @@ fn senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player
 }
 
 #[test]
-fn glass_he_sees_through_it_does_not_catch_through_it_and_walks_around_by_the_door() {
+fn blinds_he_does_not_catch_through_them_and_walks_around_by_the_door() {
     let mut o = face_off(v3(9.38, 0.0, -42.5), v3(8.45, 0.0, -42.5), -PI * 0.5);
+    o.check_sight(STEP);
+    assert!(!o.sense().can_see_player);
+    // Já atrás de quem joga quando a persiana fica entre os dois.
+    o.villain.brain.start_chase(Reason::Sight);
     assert!(o.villain.at.distance(o.player.at) < StrikeTuning::default().reach(o.player.tuning.radius));
     assert!(wait_for(&mut o, 3.0, |x| x.villain.brain.mood == Mood::Chase));
     stay(&mut o, 0.7);
@@ -40,38 +44,38 @@ fn glass_he_sees_through_it_does_not_catch_through_it_and_walks_around_by_the_do
     assert!(wait_for(&mut o, 12.0, |x| !x.running) && o.villain.at.x > 9.2);
 }
 
-/// A shut door of glass is as the pane beside it; one of wood hides.
+/// Fechada, a porta de persiana esconde como a de madeira, dos dois lados.
 #[test]
-fn glass_doors_he_sees_through_them_shut_and_nothing_else_goes_through() {
+fn shut_doors_hide_with_blinds_or_of_wood() {
     let o = quiet_office(3);
-    let glass: Vec<usize> = (0..o.doors.len()).filter(|i| o.doors[*i].spot.is_glass).collect();
-    assert!(glass == [0, 6, 7], "{glass:?}");
+    let blinds: Vec<usize> = (0..o.doors.len()).filter(|i| o.doors[*i].spot.has_blinds).collect();
+    assert!(blinds == [0, 2, 6, 7], "{blinds:?}");
     for i in 0..o.doors.len() {
         let mut o = quiet_office(3);
         o.set_door(i, false);
         let spot = o.doors[i].spot;
         let [a, b] = [-0.5, 0.5].map(|z| placed_yaw(spot.at, spot.yaw).transform_point3(v3(0.0, 1.5, z)));
-        assert!(line_clear(&o.solids, a, b, BLOCKS_SIGHT) == spot.is_glass, "{i}");
+        assert!(!line_clear(&o.solids, a, b, BLOCKS_SIGHT), "{i}");
         assert!(!line_clear(&o.solids, a, b, BLOCKS_BODY) && line_clear(&o.solids, a, b, BLOCKS_WALKER), "{i}");
-        // Played: standing on the other side, he finds the player only through glass.
+        // Played: standing on the other side, he does not find the player.
         if [6, 2].contains(&i) {
             let side = |z: f32| placed_yaw(spot.at, spot.yaw).transform_point3(v3(0.0, 0.0, z));
             put(&mut o, side(1.2));
             o.summon(side(-1.4), yaw_of(side(1.2).sub(side(-1.4))));
             o.check_sight(STEP);
-            assert!(o.sense().can_see_player == spot.is_glass, "{i}");
+            assert!(!o.sense().can_see_player, "{i}");
         }
     }
 }
 
 #[test]
-fn glass_with_his_back_turned_it_protects_who_is_right_behind_it() {
-    for glass in [true, false] {
-        let yaw = if glass { PI * 0.5 } else { -PI * 0.5 };
-        let mut o = face_off(v3(if glass { 9.4 } else { 7.45 }, 0.0, -42.5), v3(8.4, 0.0, -42.5), yaw);
+fn blinds_with_his_back_turned_they_protect_who_is_right_behind_it() {
+    for blinds in [true, false] {
+        let yaw = if blinds { PI * 0.5 } else { -PI * 0.5 };
+        let mut o = face_off(v3(if blinds { 9.4 } else { 7.45 }, 0.0, -42.5), v3(8.4, 0.0, -42.5), yaw);
         o.check_sight(STEP);
         let senses = o.sense();
-        assert!(senses.can_see_player != glass && senses.too_close != glass);
+        assert!(senses.can_see_player != blinds && senses.too_close != blinds);
     }
 }
 
@@ -245,8 +249,8 @@ pub fn check_visits(obstacles: &[Vec3]) {
     for i in 0..obstacles.len() {
         let side = v3(0.3, 0.0, if i % 2 == 0 { 0.9 } else { -0.9 });
         let middle = v3(obstacles[i].x, 0.0, obstacles[i].z);
-        // Behind a wall, or in a safe room, whose noises he does not hear: another side.
-        let is_heard = |at: &Vec3| !is_off_limits(*at) && flat_distance(*at, o.end_of_walk(*at)) <= 0.8;
+        // Behind a wall: another side.
+        let is_heard = |at: &Vec3| flat_distance(*at, o.end_of_walk(*at)) <= 0.8;
         let sides = [side, side.scale(-1.0), v3(0.9, 0.0, 0.0), v3(-0.9, 0.0, 0.0)].map(|side| middle.add(side));
         let at = sides.into_iter().find(is_heard).unwrap_or(sides[1]);
         let near = o.end_of_walk(at);

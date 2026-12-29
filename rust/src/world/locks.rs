@@ -12,20 +12,20 @@ const LEFT_BEHIND: f32 = 2.0;
 /// Quanto se ouve um armário ser forçado.
 const PRY_NOISE: f32 = 9.0;
 
-/// As corta-fogo, por suas posições em `DOORS`, uma para cada ato: a do crachá, a da rede e a da barra.
+/// As corta-fogo, por suas posições em `DOORS`, a do corredor principal, a da rede e a do oeste.
 pub const D_FIRE_SOUTH: usize = FIRE_DOORS;
 pub const D_FIRE_NORTH: usize = FIRE_DOORS + 1;
 pub const D_FIRE_WEST: usize = FIRE_DOORS + 2;
 
 /// As barradas, e um ponto do lado que abre: dos dois lados viram atalho.
-pub const BARS: [(usize, f32, f32); 2] = [(D_RECEPTION, -13.5, -32.0), (D_FIRE_WEST, -14.0, -70.0)];
+pub const BARS: [(usize, f32, f32); 3] =
+    [(D_RECEPTION, -13.5, -32.0), (D_FIRE_SOUTH, 7.5, -29.0), (D_FIRE_WEST, -14.0, -70.0)];
 
 pub fn bolt_of(door: usize) -> Bolt {
     match door {
         D_STORAGE => Bolt::Key(Key::Storage),
         D_PANTRY => Bolt::Key(Key::Pantry),
         D_ROOM_1 => Bolt::Key(Key::Offices),
-        D_FIRE_SOUTH => Bolt::Badge,
         D_FIRE_NORTH => Bolt::Electronic,
         _ if BARS.iter().any(|bar| bar.0 == door) => Bolt::Bar,
         _ => Bolt::Free,
@@ -148,8 +148,7 @@ impl Office {
             return false;
         }
         self.unlock_door(i);
-        let click = if bolt_of(i) == Bolt::Badge { S_CARD_DONE } else { S_LOCK_DONE };
-        self.sound(click, at.add(Vec3::Y), 2.0);
+        self.sound(S_LOCK_DONE, at.add(Vec3::Y), 2.0);
         true
     }
 
@@ -167,8 +166,6 @@ impl Office {
             let bolt = bolt_of(i);
             return match bolt {
                 _ if d.his_lock => "[E] Segure: destrancar com o crachá".to_string(),
-                Bolt::Badge if self.pockets.opens(bolt) => "[E] Passar o crachá".to_string(),
-                Bolt::Badge => "Trancada: só com crachá".to_string(),
                 Bolt::Electronic => "Trancada: fechadura sem rede".to_string(),
                 Bolt::Bar => "Barrada pelo outro lado".to_string(),
                 _ if self.pockets.opens(bolt) => "[E] Destrancar porta".to_string(),
@@ -218,18 +215,17 @@ impl Office {
         }
     }
 
-    /// O caminho dele: as salas seguras, e o que está atrás de chave ou de barra.
+    /// O caminho dele: o andar, menos o que está atrás de chave ou de barra.
     pub fn refresh_his_way(&mut self) {
-        let mut grid = his_navigation(&self.grid);
+        let mut grid = self.grid.clone();
         for (i, door) in self.doors.iter().enumerate() {
             if door.locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar) {
                 close_doorway(&mut grid, &door.spot)
             }
         }
         self.his_grid = grid;
-        let mut off = off_limits();
-        off.extend(self.doors[D_ROOM_1].locked.then(|| ZONES[Z_ROOM_1].area));
-        self.villain.brain.planner.off_limits = off;
+        let shut = KEY_ROOMS.iter().filter(|(door, _)| self.doors[*door].locked);
+        self.villain.brain.planner.off_limits = shut.map(|(_, room)| ZONES[*room].area).collect();
         self.villain.path_target = None
     }
 
@@ -336,6 +332,7 @@ impl Office {
             // A solta, que já era uma coisa do andar.
             Find::OfficeKey => None,
             Find::Plan => Some(PLAN_AT),
+            Find::Bag => Some(BAG_AT),
         }
     }
 
@@ -352,6 +349,9 @@ impl Office {
                 self.chat(Speaker::Player, PLAYER_READS_THE_PLAN, 0)
             }
             return;
+        }
+        if find == Find::Bag {
+            return self.notice("Bolsa no ombro. Cabem mais duas coisas.");
         }
         self.notice(&format!("{}: no bolso.", capital(find.name())))
     }
@@ -401,10 +401,12 @@ pub enum LockPart {
     Handle,
     /// A tampa de uma caixa de primeiros socorros.
     AidLid,
+    /// A bolsa de ombro da despensa.
+    Bag,
 }
 
-/// Os leitores de crachá, objetos sem luz: só as corta-fogo eletrônicas têm, um de cada lado.
-pub const READER_DOORS: [usize; 2] = [D_FIRE_SOUTH, D_FIRE_NORTH];
+/// Os leitores de crachá, objetos sem luz: só a corta-fogo eletrônica tem, um de cada lado.
+pub const READER_DOORS: [usize; 1] = [D_FIRE_NORTH];
 /// O lugar do leitor ao longo da parede, no modelo dele. As costas já vêm na face da parede.
 pub const READER_X: f32 = 0.9;
 
@@ -457,10 +459,13 @@ impl Office {
                 all.push((LockPart::Key, placed_yaw(at, 35.0), 1.8))
             }
         }
+        if let Some(at) = self.find_at(Find::Bag) {
+            all.push((LockPart::Bag, placed_yaw(at, -35.0), 1.6))
+        }
         if let Some(at) = self.find_at(Find::Plan) {
             all.push((LockPart::Plan, placed_yaw(at, PLAN_TURN), 2.2))
         }
-        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.spot.is_glass) {
+        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.spot.has_blinds) {
             let axis = v3(DOOR_WIDTH * 0.5 + HANDLE_X, DOOR_HEIGHT * 0.5 - 0.01, 0.0);
             all.push((LockPart::Handle, door.leaf().mul(placed(axis, v3(0.0, 0.0, self.handle_turn(i)))), 1.0))
         }

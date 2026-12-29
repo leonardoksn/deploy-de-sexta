@@ -45,7 +45,7 @@ impl Office {
 
     pub fn aid_prompt(&self) -> String {
         let name = Thing::Bandage.name();
-        if self.pack.count() == PACK_SLOTS { format!("Mochila cheia: {name}") } else { format!("[E] Pegar {name}") }
+        if self.is_pack_full() { format!("Mochila cheia: {name}") } else { format!("[E] Pegar {name}") }
     }
 
     pub fn aid_box(i: usize) -> Solid {

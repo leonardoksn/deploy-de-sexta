@@ -5,9 +5,9 @@
 
 use crate::prelude::*;
 
-pub const SAVE_VERSION: u32 = 4;
+pub const SAVE_VERSION: u32 = 5;
 /// The first one of this floor and of this story.
-pub const OLDEST_VERSION: u32 = 4;
+pub const OLDEST_VERSION: u32 = 5;
 
 fn version_of(text: &str) -> Option<u32> {
     text.lines().next()?.strip_prefix("version=")?.parse().ok()
@@ -263,6 +263,8 @@ saved_fields! {
     finds: [bool; DOOR_FINDS] = [false; DOOR_FINDS],
     /// A planta de papel, e as portas que ela mostra com um X.
     plan: bool = false,
+    /// A bolsa de ombro.
+    bag: bool = false,
     doors_tried: Vec<bool> = Vec::new(),
     /// As que ela mostra com a seta.
     doors_crossed: Vec<bool> = Vec::new(),
@@ -274,12 +276,13 @@ saved_fields! {
     loose: Vec<SavedLoose> = Vec::new(),
     pack: [Option<Carried>; PACK_SLOTS] = [None; PACK_SLOTS],
     hand: Option<usize> = None,
-    chest: [Option<Carried>; CHEST_SLOTS] = [None; CHEST_SLOTS],
     breakers: Vec<SavedBreaker> = Vec::new(),
     /// As caixas de primeiros socorros já esvaziadas.
     aid_taken: [bool; 2] = [false; 2],
     visited: Vec<bool> = Vec::new(),
     searched: Vec<bool> = Vec::new(),
+    /// Os painéis já descobertos, pela ordem de `JOBS`.
+    discovered: [bool; JOBS.len()] = [false; JOBS.len()],
     intro_sent: usize = 0,
     announced: bool = false,
     arrived: bool = false,

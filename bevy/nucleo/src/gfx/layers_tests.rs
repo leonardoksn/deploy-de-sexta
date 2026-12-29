@@ -142,7 +142,7 @@ fn layers_the_hud_alone_and_in_the_fight() {
 }
 
 #[test]
-fn layers_backpack_chest_panels_and_papers() {
+fn layers_backpack_panels_and_papers() {
     let mut s = Stage::new();
     s.busy();
     s.session.office.pack.is_open = true;
@@ -158,9 +158,6 @@ fn layers_backpack_chest_panels_and_papers() {
     s.session.hud = Hud::default();
     s.check("mochila com os bolsos cheios");
     s.session.office.pack.is_open = false;
-    s.session.office.chest.is_open = true;
-    s.check("baú");
-    s.session.office.chest.is_open = false;
     // O papel recém-pego e os itens do inventário se examinam na mesma tela, de frente e de costas.
     for clue in CLUES {
         s.session.office.read_clue(clue);

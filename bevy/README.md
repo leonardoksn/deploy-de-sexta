@@ -69,7 +69,7 @@ corredor principal, SALA 1 e SALA 3) um plano encenado toma o lugar dela. Com o 
 vista ou perseguindo, ela volta a seguir. Nas salas fechadas e nos esconderijos a câmera fica parada e só
 gira. `X` recentra atrás do personagem e `V` troca para a primeira pessoa. Os planos estão em `src/planos.rs`.
 
-Cruzar a porta aberta de uma sala de paredes opacas (depósito, RH, banheiro, servidores, despensa, SALA 2 e SALA 5) corta a cena; onde há parede de vidro não há corte, porque já se vê o que está dentro. No corte, escurece, soa a porta e a imagem volta do outro lado, com a câmera do mesmo lado de quem joga. O jogo para durante o corte e o gerente leva 1,2 s para poder pegar alguém. As regras estão em `src/porta.rs`.
+Cruzar a porta aberta de uma sala fechada corta a cena; as de parede de vidro também, porque a persiana está descida. No corte, escurece, soa a porta e a imagem volta do outro lado, com a câmera do mesmo lado de quem joga. O jogo para durante o corte e o gerente leva 1,2 s para poder pegar alguém. As regras estão em `src/porta.rs`.
 
 ## Print
 

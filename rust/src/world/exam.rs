@@ -84,7 +84,7 @@ pub const PAPER_SIDE: f32 = 18.0;
 /// Onde fica uma vaga.
 pub fn cell_area(row: Tier, i: usize) -> Area {
     match row {
-        Tier::Pack => area(8.0 + 38.0 * i as f32, 20.0, 36.0, 36.0),
+        Tier::Pack => area(8.0 + 32.0 * i as f32, 22.0, 30.0, 30.0),
         Tier::Pockets => area(8.0 + 30.0 * i as f32, 72.0, 28.0, 28.0),
         Tier::Papers => area(8.0 + 19.2 * (i % PAPER_COLUMNS) as f32, 116.0 + 24.0 * (i / PAPER_COLUMNS) as f32, PAPER_SIDE, PAPER_SIDE),
     }
@@ -256,6 +256,7 @@ impl Kept {
                 "A segunda via do meu crachá. A foto saiu toda preta.",
                 "No verso, as regras de uso em letra miúda.",
             ),
+            Kept::Pocket(Find::Bag) => ("Uma bolsa de lona, de alça comprida.", "Atrás, um bolso vazio."),
             Kept::Pocket(Find::Plan) => ("A planta do andar, dobrada em quatro.", "O verso em branco."),
             Kept::Paper(Clue::Email) => {
                 ("Um e-mail do TI para o RH, com uma resposta à caneta no pé.", "Verso em branco. Só a marca de uma caneca.")
@@ -298,9 +299,9 @@ impl Kept {
 }
 
 impl Office {
-    /// O que está nos bolsos e se pode examinar. A planta tem a tela dela.
+    /// O que está nos bolsos e se pode examinar. A planta tem a tela dela, e a bolsa se vê nas vagas.
     pub fn pocket_items(&self) -> Vec<Kept> {
-        let finds = FINDS.into_iter().filter(|find| *find != Find::Plan && self.pockets.has(*find)).map(Kept::Pocket);
+        let finds = FINDS.into_iter().filter(|find| !matches!(find, Find::Plan | Find::Bag) && self.pockets.has(*find)).map(Kept::Pocket);
         finds.collect()
     }
 
@@ -312,7 +313,7 @@ impl Office {
     /// O que há numa fileira. Uma vaga vazia da mochila também se escolhe.
     pub fn row_items(&self, row: Tier) -> Vec<Option<Kept>> {
         match row {
-            Tier::Pack => self.pack.slots.iter().map(|slot| slot.map(|carried| Kept::Carried(carried.thing))).collect(),
+            Tier::Pack => self.pack.slots[..self.pack_slots()].iter().map(|slot| slot.map(|carried| Kept::Carried(carried.thing))).collect(),
             Tier::Pockets => self.pocket_items().into_iter().map(Some).collect(),
             Tier::Papers => self.paper_items().into_iter().map(Some).collect(),
         }
@@ -463,7 +464,7 @@ impl Office {
     fn choose_cell(&mut self, row: Tier, i: usize) {
         self.pack.row = row;
         match row {
-            Tier::Pack => self.pack.cursor = i.min(PACK_SLOTS - 1),
+            Tier::Pack => self.pack.cursor = i.min(self.pack_slots() - 1),
             _ => self.pack.column = i,
         }
     }

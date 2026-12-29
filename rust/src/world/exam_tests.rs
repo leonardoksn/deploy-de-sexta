@@ -50,7 +50,7 @@ fn click(o: &mut Office, at: (f32, f32)) {
 fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
     let mut o = quiet_office(3);
     o.tick(STEP, OPEN);
-    assert!(o.paper_items().is_empty() && o.row_items(Tier::Pack).len() == PACK_SLOTS);
+    assert!(o.paper_items().is_empty() && o.row_items(Tier::Pack).len() == BARE_SLOTS);
     o.tick(STEP, OPEN);
     // Lido no andar, ele já vem na tela de exame; `E` guarda.
     o.read_clue(Clue::Email);
@@ -260,7 +260,7 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     assert_eq!(o.chosen_cell().0, Tier::Pack);
     // Para os lados, passa de uma fileira à outra pelas pontas.
     let mut seen = Vec::new();
-    for _ in 0..PACK_SLOTS + 1 + CLUES.len() {
+    for _ in 0..BARE_SLOTS + 1 + CLUES.len() {
         seen.push(o.chosen_cell());
         o.tick(STEP, Controls { step: 1, ..NOTHING })
     }
@@ -269,7 +269,7 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     // Todo papel cabe nas vagas desenhadas, e nenhuma vaga cai em cima de outra nem da ficha.
     let all: Vec<Area> = [Tier::Pack, Tier::Pockets, Tier::Papers]
         .into_iter()
-        .flat_map(|row| (0..if row == Tier::Papers { CLUES.len() } else { 5 }).map(move |i| cell_area(row, i)))
+        .flat_map(|row| (0..if row == Tier::Papers { CLUES.len() } else { PACK_SLOTS }).map(move |i| cell_area(row, i)))
         .collect();
     for (i, a) in all.iter().enumerate() {
         assert!(a.x >= 0.0 && a.x + a.width <= CARD.x && a.z + a.depth <= 168.0, "{a:?}");
@@ -481,11 +481,11 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
     let fits = |a: Area| a.x >= 2.0 && a.z >= 2.0 && a.x + a.width <= 318.0 && a.z + a.depth <= 238.0;
     let full = || {
         let mut o = quiet_office(3);
-        for thing in [Thing::Mug, Thing::Stapler, Thing::Crowbar, Thing::Key] {
-            o.stow(Carried { thing });
-        }
         for find in FINDS {
             o.pockets.take(find)
+        }
+        for thing in [Thing::Mug, Thing::Stapler, Thing::Crowbar, Thing::Key, Thing::Fuse, Thing::Bandage] {
+            o.stow(Carried { thing });
         }
         for clue in CLUES {
             o.puzzles.read_clue(clue)

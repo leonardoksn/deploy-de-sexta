@@ -126,9 +126,9 @@ fn map_the_desks_the_doors_and_the_marks_are_where_they_were_drawn() {
     }
 }
 
-/// Glass stops a body and lets the eyes through; the other walls stop both.
+/// As paredes de vidro têm a persiana fechada: seguram o corpo e a vista, como as outras.
 #[test]
-fn map_what_was_drawn_as_glass_is_glass_and_the_closed_rooms_are_walled() {
+fn map_what_was_drawn_as_glass_has_the_blinds_shut_and_the_closed_rooms_are_walled() {
     let p = empty_plan();
     // How many of the places along a wall let a line go through it.
     let through = |d: &Drawn, mask: u32| {
@@ -146,16 +146,10 @@ fn map_what_was_drawn_as_glass_is_glass_and_the_closed_rooms_are_walled() {
     };
     let all = approved();
     for d in all.iter().filter(|d| d.kind == "vidro") {
-        // The blinds of the RH are shut: it stops a body and the eyes, as a wall.
-        if d.area.x == ZONES[Z_HR].area.x && d.area.z == ZONES[Z_HR].area.z {
-            assert!(through(d, ON_WORLD) <= 5);
-            continue;
-        }
-        // Only the door is missing from the glass.
-        assert!(through(d, ON_GLASS) <= 5, "{} {}", d.area.x, d.area.z);
-        assert!(through(d, ON_WORLD) > 10, "{} {}", d.area.x, d.area.z);
+        // Only the door is missing from it.
+        assert!(through(d, ON_WORLD) <= 5, "{} {}", d.area.x, d.area.z);
     }
-    // Each meeting room is glass to one side: looked through away from the middle, clear of the doors.
+    // Each meeting room is shut on the side of its glass: looked through away from the middle, clear of the doors.
     for z in &ZONES[GLASS_ROOMS] {
         let a = z.area;
         let middle = v3(a.x + a.width * 0.5, 2.3, a.z + a.depth * 0.5);
@@ -164,9 +158,7 @@ fn map_what_was_drawn_as_glass_is_glass_and_the_closed_rooms_are_walled() {
             "SALA 4" => (middle.add(v3(-2.6, 0.0, 0.0)), v3(0.0, 0.0, a.depth * 0.5 + 0.4)),
             _ => (middle.add(v3(-2.6, 0.0, 0.0)), v3(0.0, 0.0, -(a.depth * 0.5 + 0.4))),
         };
-        let (stops, passes) = if FROSTED_ROOMS.contains(&z.name) { (ON_WORLD, ON_GLASS) } else { (ON_GLASS, ON_WORLD) };
-        assert!(!line_clear(&p.solids, middle, middle.add(out), stops), "{}", z.name);
-        assert!(line_clear(&p.solids, middle, middle.add(out), passes), "{}", z.name);
+        assert!(!line_clear(&p.solids, middle, middle.add(out), ON_WORLD), "{}", z.name);
     }
 }
 
@@ -274,7 +266,7 @@ fn map_no_sector_desk_or_equipment_is_named_on_the_scenery() {
 fn map_the_fire_doors_cut_the_long_corridors() {
     let o = Office::new(empty_plan(), 1);
     for (i, door) in o.doors.iter().enumerate().take(ROOM_DOORS.start).skip(FIRE_DOORS) {
-        assert!(!door.is_open && !door.spot.is_glass, "porta {i}");
+        assert!(!door.is_open && !door.spot.has_blinds, "porta {i}");
         let near = |z: f32, x: f32| door.spot.at.add(v3(x, 1.5, z));
         for x in [-1.3_f32, 0.0, 1.3] {
             assert!(!line_clear(&o.solids, near(-2.0, x), near(2.0, x), BLOCKS_SIGHT), "porta {i}");
@@ -331,29 +323,24 @@ fn map_the_work_areas_do_not_let_the_eye_run() {
     assert!(mean < 11.5, "{mean}");
 }
 
-/// The rooms behind frosted glass, in turns, so that from a corridor no whole row of rooms shows.
-const FROSTED_ROOMS: [&str; 2] = ["SALA 2", "SALA 5"];
-
+/// Nem ele nem quem joga vê para dentro de uma sala fechada, de nenhum lado: só pela porta aberta.
 #[test]
-fn map_no_eye_gets_into_a_frosted_room_and_the_others_still_show() {
+fn map_no_eye_gets_into_a_closed_room() {
     let p = empty_plan();
-    for (i, z) in ZONES.iter().enumerate().skip(Z_ROOM_1).take(GLASS_ROOMS.len()) {
+    for z in ZONES.iter().filter(|z| z.is_room) {
         let a = z.area;
         let middle = v3(a.x + a.width * 0.5, 1.58, a.z + a.depth * 0.5);
         // From just outside of each side, between the posts and clear of the doors.
-        let mut shows = 0;
         for (side, half) in [(Vec3::X, a.width * 0.5), (Vec3::Z, a.depth * 0.5)] {
             for way in [1.0_f32, -1.0] {
                 let along = if side == Vec3::X { Vec3::Z } else { Vec3::X };
-                let from = middle.add(side.scale(way * (half + 0.4))).add(along.scale(2.6));
-                let to = middle.add(side.scale(way * (half - 0.6))).add(along.scale(2.6));
-                shows += usize::from(line_clear(&p.solids, from, to, BLOCKS_SIGHT));
+                let beside = along.scale((if side == Vec3::X { a.depth } else { a.width } * 0.5 - 0.6).min(2.6));
+                let from = middle.add(side.scale(way * (half + 0.4))).add(beside);
+                let to = middle.add(side.scale(way * (half - 0.6))).add(beside);
+                let door = p.doors.iter().any(|d| flat_distance(d.at, from.lerp(to, 0.4)) < DOOR_WIDTH);
+                assert!(door || !line_clear(&p.solids, from, to, BLOCKS_SIGHT), "{} por {from:?}", z.name);
             }
         }
-        let frosted = FROSTED_ROOMS.contains(&z.name);
-        assert!(shows > 0 || frosted, "{}", z.name);
-        assert!(shows == 0 || !frosted, "{}", z.name);
-        assert!(has_glass(i) != frosted, "{}", z.name);
     }
 }
 

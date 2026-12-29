@@ -53,6 +53,9 @@ pub struct Strike {
     pub stall_clock: f32,
 }
 
+/// Quanto antes de cada tranco a fenda começa a falhar.
+const SLIT_FAILS: f32 = 0.5;
+
 impl Strike {
     pub fn is_warning(&self) -> bool {
         self.blow == Some(Blow::Warning)
@@ -78,6 +81,12 @@ impl Strike {
         self.stall_clock >= self.tuning.stall_every - self.tuning.stall_seconds
     }
 
+    /// Nos instantes antes de travar, a fenda falha; travado, ela apaga e o corpo some de dentro do manto.
+    pub fn has_slit(&self) -> bool {
+        let left = self.tuning.stall_every - self.tuning.stall_seconds - self.stall_clock;
+        left > SLIT_FAILS || left > 0.0 && blinks(self.stall_clock)
+    }
+
     fn stance(&self) -> Stance {
         match self.blow {
             Some(Blow::Warning) if self.is_thrust => Stance::Draw,
@@ -99,12 +108,17 @@ impl Office {
         if !self.rollback_confirmed {
             return false;
         }
+        let was = self.villain.strike.is_stalled();
         let strike = &mut self.villain.strike;
         strike.stall_clock += delta;
         if strike.stall_clock >= strike.tuning.stall_every {
             strike.stall_clock -= strike.tuning.stall_every
         }
-        strike.is_stalled()
+        let is_stalled = strike.is_stalled();
+        if is_stalled && !was {
+            self.sound(S_CRACKLE, self.villain.at.add(v3(0.0, 1.8, 0.0)), 0.0)
+        }
+        is_stalled
     }
 
     /// Um passo do golpe em curso. False se não há nenhum.
@@ -170,7 +184,7 @@ impl Office {
         }
         let before = self.villain.at;
         let step = forward_of(self.villain.yaw).scale((self.villain.tuning.chase_speed * delta).min(gap));
-        self.villain.at = kept_out(before, slide(&self.solids, before, step, BODY.0, BODY.1, BLOCKS_WALKER))
+        self.villain.at = slide(&self.solids, before, step, BODY.0, BODY.1, BLOCKS_WALKER)
     }
 
     /// O passo do golpe: para a frente, na direção travada, até a garra chegar a quem joga ou o passo acabar.
@@ -192,7 +206,7 @@ impl Office {
     fn walked(&self, from: Vec3, way: Vec3, long: f32) -> Vec3 {
         let pieces = (long / PIECE).ceil().max(1.0);
         (0..pieces as usize).fold(from, |at, _| {
-            kept_out(at, slide(&self.solids, at, way.scale(long / pieces), BODY.0, BODY.1, BLOCKS_WALKER))
+            slide(&self.solids, at, way.scale(long / pieces), BODY.0, BODY.1, BLOCKS_WALKER)
         })
     }
 
@@ -248,7 +262,7 @@ impl Office {
     /// Se ele começa a erguer a garra agora.
     pub fn may_warn(&self) -> bool {
         let strike = &self.villain.strike;
-        if strike.blow.is_some() || strike.rest_left > 0.0 || self.grace > 0.0 || self.is_safe() {
+        if strike.blow.is_some() || strike.rest_left > 0.0 || self.grace > 0.0 {
             return false;
         }
         let brain = &self.villain.brain;
@@ -307,7 +321,7 @@ impl Office {
 
     /// Se a garra que desce agora pega quem joga.
     pub fn claw_hits(&self) -> bool {
-        if self.grace > 0.0 || self.is_safe() {
+        if self.grace > 0.0 {
             return false;
         }
         if self.player.spot.is_some() {
@@ -351,7 +365,6 @@ impl Office {
         self.player.handset = Handset::default();
         self.player.paper = PaperMap::default();
         self.pack.is_open = false;
-        self.chest.is_open = false;
         self.close_panel();
         self.drop_act()
     }

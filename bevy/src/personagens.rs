@@ -294,7 +294,8 @@ struct Cue {
     /// Quanto do caminho para baixo da mesa já foi feito, de 0 a 1.
     under: f32,
     /// O monstro que se desfaz, no fim.
-    undoing: Option<jogo::Undoing>,
+    has_slit: bool,
+    has_body: bool,
 }
 
 /// Põe `node` a tocar e para todas as outras menos `kept`, que ainda está cedendo o lugar. As `AnimationTransitions` do
@@ -339,7 +340,17 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             Some(_) => (clip, None),
             None => blow_clip(o, foe.pose.stance).map_or((clip, None), |(clip, second)| (clip, Some(second))),
         };
-        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held, under: 0.0, undoing: foe.undoing }
+        Cue {
+            role: Role::Manager,
+            id: foe.id,
+            root,
+            clip,
+            stride: foe.pose.stride,
+            held,
+            under: 0.0,
+            has_slit: foe.has_slit,
+            has_body: foe.has_body,
+        }
     });
     foes.collect()
 }
@@ -366,7 +377,17 @@ fn player_cue(o: &jogo::Office) -> Cue {
     // O jogo olha para -Z com o giro zero, e os arquivos também.
     let ahead = jogo::forward_of(figure.yaw);
     let root = Transform::from_translation(at).looking_to(Vec3::new(ahead.x, 0.0, ahead.z), Vec3::Y);
-    Cue { role: Role::Player, id: 0, root, clip, stride: o.fallen_part(), held: None, under: figure.under, undoing: None }
+    Cue {
+        role: Role::Player,
+        id: 0,
+        root,
+        clip,
+        stride: o.fallen_part(),
+        held: None,
+        under: figure.under,
+        has_slit: true,
+        has_body: true,
+    }
 }
 
 /// De agachado até encolhido embaixo de uma mesa: fica no ponto que as regras pedem.
@@ -558,10 +579,7 @@ pub fn direct(
             }
             continue;
         }
-        for (parts, is_there) in [
-            (&actor.flesh, cue.undoing.is_none_or(|undoing| undoing.has_body())),
-            (&actor.slit, cue.undoing.is_none_or(|undoing| undoing.has_slit())),
-        ] {
+        for (parts, is_there) in [(&actor.flesh, cue.has_body), (&actor.slit, cue.has_slit)] {
             for part in parts {
                 commands.entity(*part).insert(if is_there { Visibility::Inherited } else { Visibility::Hidden });
             }

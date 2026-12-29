@@ -17,7 +17,7 @@ pub struct Behind {
     /// Quanto o ponto está à frente da face; negativo quando está dentro da parede.
     pub gap: f32,
     /// Janela ou vidro: nada se prende ali sem um pilarete.
-    pub sees_through: bool,
+    pub needs_pier: bool,
 }
 
 /// A parede mais próxima atrás de `at`, para quem olha para `out`.
@@ -38,13 +38,12 @@ pub fn wall_behind(at: Vec3, out: Vec3) -> Option<Behind> {
         let is_outside = zone_of(beyond).is_none();
         // Sem nada do outro lado, a folha da parede fica toda para fora: ver `Plan::raise`.
         let thick = match kind {
-            Kind::Glass => 0.01,
             _ if is_outside => 0.0,
             _ => WALL,
         };
         let gap = gap_to_line - thick;
         if gap.abs() <= REACH && best.is_none_or(|b| gap.abs() < b.gap.abs()) {
-            best = Some(Behind { gap, sees_through: kind == Kind::Glass || (kind == Kind::Window && is_outside) })
+            best = Some(Behind { gap, needs_pier: kind == Kind::Blind || (kind == Kind::Window && is_outside) })
         }
     }
     best
@@ -59,7 +58,7 @@ impl Stand {
     pub fn on_wall(self) -> Stand {
         let out = self.out();
         match wall_behind(self.at, out) {
-            Some(b) => Stand { at: self.at.sub(out.scale(b.gap - if b.sees_through { PIER } else { 0.0 })), ..self },
+            Some(b) => Stand { at: self.at.sub(out.scale(b.gap - if b.needs_pier { PIER } else { 0.0 })), ..self },
             None => self,
         }
     }
@@ -91,7 +90,7 @@ impl Plan {
     /// Do chão ao forro, só onde a parede é de vidro: sem ele o que se pendura parece solto na noite.
     fn pier(&mut self, stand: Stand, width: f32, layers: u32) {
         let out = stand.out();
-        if !wall_behind(stand.at, out).is_some_and(|b| b.sees_through) {
+        if !wall_behind(stand.at, out).is_some_and(|b| b.needs_pier) {
             return;
         }
         let Some(zone) = zone_of(stand.at.add(out.scale(0.4))) else { return };
@@ -171,7 +170,7 @@ impl Plan {
     pub fn in_the_way(&self, door: usize) -> Vec<Footprint> {
         let near = |p: Vec3| flat_distance(p, self.doors[door].at) < 12.0;
         let is_at_height = |s: &&Solid| s.lo.y < DOOR_HEIGHT - 0.03 && s.hi.y > 0.05;
-        let walls = self.solids.iter().filter(|s| s.layer & (ON_WORLD | ON_GLASS) != 0);
+        let walls = self.solids.iter().filter(|s| s.layer & (ON_WORLD) != 0);
         let solid = walls.chain(&self.hung).filter(is_at_height).map(Footprint::of_solid);
         let frames = self.doors.iter().enumerate().filter(|(i, _)| *i != door).map(|(_, d)| d.frame_print());
         solid.chain(frames).filter(|f| near(f.middle)).collect()
@@ -203,7 +202,7 @@ impl Plan {
         let all = self.loose.iter_mut().map(|l| &mut l.at).chain(self.items.iter_mut().map(|i| &mut i.at));
         for at in all {
             *at =
-                if at.y < 0.3 { slide(solids, *at, Vec3::ZERO, 0.12, 0.3, ON_WORLD | ON_GLASS) } else { onto_a_top(solids, *at) }
+                if at.y < 0.3 { slide(solids, *at, Vec3::ZERO, 0.12, 0.3, ON_WORLD) } else { onto_a_top(solids, *at) }
         }
     }
 }

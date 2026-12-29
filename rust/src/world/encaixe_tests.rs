@@ -203,7 +203,7 @@ fn loose_things_rest_on_something_and_out_of_the_walls() {
         if !gap.is_some_and(|g| g.abs() < 0.03) {
             wrong.push(format!("{name} em {at:?}: {gap:?}"))
         }
-        let inside = |s: &&Solid| s.layer & (ON_WORLD | ON_GLASS) != 0 && s.contains(at.add(v3(0.0, 0.1, 0.0)));
+        let inside = |s: &&Solid| s.layer & (ON_WORLD) != 0 && s.contains(at.add(v3(0.0, 0.1, 0.0)));
         if let Some(s) = plan.solids.iter().find(inside) {
             wrong.push(format!("{name} dentro de {:?} a {:?}", s.lo, s.hi))
         }
@@ -274,7 +274,7 @@ fn no_open_door_goes_through_anything() {
                 if let Some(t) = first_hit(&around, from, to) {
                     wrong.push(format!("porta {i} em {:?} bate a {y} m, em {:?}", door.at, from.lerp(to, t)))
                 }
-                for s in plan.solids.iter().filter(|s| s.layer & (ON_WORLD | ON_GLASS) != 0) {
+                for s in plan.solids.iter().filter(|s| s.layer & (ON_WORLD) != 0) {
                     if (0..=20).any(|k| s.contains(from.lerp(to, k as f32 / 20.0))) {
                         wrong.push(format!("porta {i} entra em {:?} a {:?}", s.lo, s.hi))
                     }

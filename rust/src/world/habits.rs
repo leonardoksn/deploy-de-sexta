@@ -48,9 +48,6 @@ impl Office {
         let Some(spot) = self.player.spot.or_else(|| self.player.passage.map(|way| way.place)) else {
             return;
         };
-        if haven_at(self.hideouts[spot].place.entrance).is_some() {
-            return;
-        }
         let brain = &self.villain.brain;
         if brain.hiding_place_known || brain.found_in_hiding || self.villain.sees_player {
             let gap = flat_distance(self.villain.at, self.hideouts[spot].place.entrance);
@@ -96,10 +93,6 @@ impl Office {
         let mood = self.villain.brain.mood;
         let free = mood == Mood::Patrol && !self.villain.brain.is_suspicious() && self.chore.is_none();
         for i in 0..self.doors.len() {
-            // Behind the door of a safe room there is nothing for him.
-            if HAVEN_DOORS.contains(&i) {
-                continue;
-            }
             let Some(side) = self.sees_door(i) else {
                 continue;
             };

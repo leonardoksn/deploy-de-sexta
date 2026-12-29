@@ -183,14 +183,43 @@ fn paper_a_door_gets_its_cross_when_tried_and_loses_it_when_unlocked() {
     }
 }
 
-/// Os objetivos já estão circulados quando ele a pega, e o destaque anda na ordem dos atos.
+/// Em branco quando ele a pega: cada painel só é circulado depois de visto de perto, ou de lido o papel dele.
 #[test]
-fn paper_every_job_is_ringed_from_the_start_and_the_next_one_stands_out() {
+fn paper_a_job_is_ringed_only_after_it_is_discovered() {
+    let rings = |o: &Office| -> Vec<Job> {
+        o.plan_notes().into_iter().filter_map(|note| if let Note::Job { job, .. } = note { Some(job) } else { None }).collect()
+    };
+    for job in JOBS_ON_THE_FLOOR {
+        // Visto.
+        let mut o = with_plan();
+        stay(&mut o, 0.2);
+        assert!(rings(&o).is_empty(), "{job:?}");
+        let (stand, face) = (job.stand(), job.stand().point(v3(0.0, 1.2, 0.1)));
+        o.player.at = o.grid.nearest_point(stand.point(v3(0.0, 0.0, 1.0)));
+        o.player.yaw = yaw_of(o.player.at.sub(face));
+        stay(&mut o, 0.1);
+        assert!(rings(&o).is_empty(), "{job:?} de costas");
+        o.player.yaw = yaw_of(face.sub(o.player.at));
+        stay(&mut o, 0.1);
+        assert_eq!(rings(&o), [job]);
+        // Fica de uma noite para a outra.
+        assert_eq!(rings(&Office::restore(empty_plan(), &o.snapshot(), false)), [job]);
+        // Lido.
+        let mut o = with_plan();
+        o.read_clue(CLUES.into_iter().find(|clue| clue.job() == Some(job)).expect("uma pista"));
+        assert_eq!(rings(&o), [job]);
+    }
+}
+
+/// Dos que ele conhece, o destaque anda na ordem dos atos.
+#[test]
+fn paper_of_the_known_jobs_the_next_one_stands_out() {
     let mut o = with_plan();
     let jobs = |o: &Office| -> Vec<(Job, bool, bool)> {
         let notes = o.plan_notes().into_iter();
         notes.filter_map(|note| if let Note::Job { job, done, next } = note { Some((job, done, next)) } else { None }).collect()
     };
+    o.discovered = [true; JOBS.len()];
     assert_eq!(jobs(&o).len(), JOBS_ON_THE_FLOOR.len());
     for job in JOBS_IN_ORDER {
         let next: Vec<Job> = jobs(&o).into_iter().filter(|(.., next)| *next).map(|(job, ..)| job).collect();

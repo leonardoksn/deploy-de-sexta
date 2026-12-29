@@ -65,7 +65,6 @@ pub fn state_report(s: &Session, fps: f32) -> String {
     line("vida", format!("{} de {} quartos", o.life.quarters, o.life.tuning.full));
     line("na mão", o.pack.hand.and_then(|i| o.pack.slots[i]).map_or("nada".to_string(), |c| c.thing.name().to_string()));
     line("mochila", things(&o.pack.slots));
-    line("baú", things(&o.chest.slots));
     let done: Vec<String> = JOBS
         .iter()
         .filter(|job| o.sabotage.is_done(**job))

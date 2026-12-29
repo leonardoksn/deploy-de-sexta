@@ -16,7 +16,7 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
 /// Com ela o robô costuma vencer em uns oito minutos. O tempo real muda um pouco a cada vez, e a noite também.
-pub const SEED: usize = 20;
+pub const SEED: usize = 18;
 /// Quanto o título e a tela do fim ficam à vista.
 const TITLE_SECONDS: f32 = 2.0;
 const ENDING_SECONDS: f32 = 6.0;

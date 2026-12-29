@@ -32,17 +32,17 @@ fn lock_the_night_starts_with_each_bolt_shut() {
 }
 
 #[test]
-fn lock_the_mail_prints_a_card_that_opens_the_first_fire_door() {
+fn lock_the_mail_prints_the_card_and_no_door_asks_for_it() {
     let mut o = locked_office(3);
-    press_door(&mut o, D_FIRE_SOUTH, 1.0);
-    assert!(o.doors[D_FIRE_SOUTH].locked && !o.doors[D_FIRE_SOUTH].is_open);
     assert!(o.find_at(Find::Card).is_none());
     o.finish_job(Job::Mail);
     assert!(o.find_at(Find::Card).is_some());
     o.take_find(Find::Card);
     assert!(o.find_at(Find::Card).is_none() && o.pack.count() == 0);
-    press_door(&mut o, D_FIRE_SOUTH, 1.0);
-    assert!(!o.doors[D_FIRE_SOUTH].locked && o.doors[D_FIRE_SOUTH].is_open);
+    // A do corredor principal continua barrada para quem vem da escada.
+    let north = -o.doors[D_FIRE_SOUTH].inside;
+    press_door(&mut o, D_FIRE_SOUTH, north);
+    assert!(o.doors[D_FIRE_SOUTH].locked && !o.doors[D_FIRE_SOUTH].is_open);
 }
 
 #[test]
@@ -188,17 +188,20 @@ fn path_len(path: &[Vec3], from: Vec3) -> f32 {
 }
 
 #[test]
-fn lock_he_goes_around_keys_and_bars_and_has_the_master_card() {
+fn lock_he_goes_around_keys_and_bars() {
     let o = locked_office(3);
     let (south, north) = (v3(7.5, 0.0, -24.0), v3(7.5, 0.0, -36.0));
-    let path = o.his_grid.path(south, north);
-    assert!(flat_distance(path[0], north) < 0.5, "ele passa pelas portas de crachá");
+    let gets_there = |o: &Office| o.his_grid.path(south, north).first().is_some_and(|end| flat_distance(*end, north) < 0.5);
+    assert!(!gets_there(&o), "ele passou pelas barras");
+    let mut free = locked_office(3);
+    free.unlock_door(D_FIRE_SOUTH);
+    assert!(gets_there(&free), "sem a barra, o corredor é dele");
     let locked = v3(-13.5, 0.0, -55.0);
     let path = o.his_grid.path(south, locked);
     assert!(path.is_empty() || flat_distance(path[0], locked) > 1.0, "a sala 1 trancada");
-    // A recepção barrada: pela porta corta-fogo, mais longe.
+    // A recepção barrada: pela porta corta-fogo aberta, mais longe.
     let (desks, desk) = (v3(-13.5, 0.0, -29.3), v3(-13.5, 0.0, -31.8));
-    assert!(path_len(&o.his_grid.path(desks, desk), desks) > 20.0);
+    assert!(path_len(&free.his_grid.path(desks, desk), desks) > 20.0);
     assert!(!o.villain.brain.planner.off_limits.iter().all(|a| !a.holds(locked)), "nem patrulha lá");
 }
 
@@ -341,6 +344,7 @@ fn every_order(o: &Office) {
         Act::Take(Find::PantryKey) => pantry_key_at(o.puzzles.solutions.pantry),
         Act::Take(Find::OfficeKey) => office_key,
         Act::Take(Find::Plan) => PLAN_AT,
+        Act::Take(Find::Bag) => o.grid.nearest_point(BAG_AT),
         Act::Crowbar => crowbar,
         Act::Read(clue) => o.clue_place(clue).front,
         Act::Job(job) => job.stand().point(v3(0.0, 0.0, 0.7)),

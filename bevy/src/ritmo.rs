@@ -83,7 +83,6 @@ fn open_now(o: &jogo::Office) -> String {
         (o.shows_plan(), format!("planta {:?}", p.paper.wing)),
         (o.panel.is_some(), "painel".to_string()),
         (o.pack.is_open, "inventário".to_string()),
-        (o.chest.is_open, "baú".to_string()),
         (o.shows_phone(), "celular".to_string()),
         (p.spot.is_some() || p.passage.is_some(), "esconderijo".to_string()),
         (o.cupboard_shot().is_some(), "armário ou gaveta".to_string()),

@@ -158,7 +158,7 @@ pub struct Still {
     pub look: Option<jogo::Vec3>,
     /// Quantos metros do olho o plano precisa deixar ver: a névoa não pode fechar antes.
     pub reach: f32,
-    /// Nas salas seguras, a impressora e o baú: o giro não os deixa sair do quadro.
+    /// Onde se salva, a impressora e o que se procura ali: o giro não os deixa sair do quadro.
     pub keep: Option<[jogo::Vec3; 2]>,
     /// A porta que o plano mostra, para quem ilumina.
     pub door: Option<jogo::Vec3>,
@@ -245,6 +245,11 @@ fn perimeter(a: jogo::Area, height: f32, inset: f32) -> impl Iterator<Item = jog
         let (x, z) = (x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
         [jogo::v3(x, height, z0), jogo::v3(x, height, z1), jogo::v3(x0, height, z), jogo::v3(x1, height, z)]
     })
+}
+
+/// Onde se salva: a impressora e o que se procura na sala.
+fn kept_in(i: usize) -> [jogo::Vec3; 2] {
+    [on_top(jogo::printer_box(i)), jogo::SOUGHT_AT[i].add(jogo::Vec3::Y.scale(0.3))]
 }
 
 fn on_top(b: jogo::Solid) -> jogo::Vec3 {
@@ -364,17 +369,17 @@ fn room_views(o: &jogo::Office, zone: usize) -> Vec<(jogo::Area, Still)> {
     let room = jogo::ZONES[zone].area;
     let corners = [jogo::v3(room.x, 0.0, room.z), jogo::v3(room.x + room.width, 0.0, room.z + room.depth)];
     let leaves = doors_of(o, zone).into_iter().flat_map(|door| door.leaf);
-    let kept = jogo::HAVEN_ZONES.iter().position(|haven| *haven == zone);
-    let kept = kept.into_iter().flat_map(|i| [jogo::printer_box(i), jogo::chest_box(i)].map(on_top));
+    let kept = jogo::SAVE_ZONES.iter().position(|room| *room == zone);
+    let kept = kept.into_iter().flat_map(kept_in);
     room_views_among(o, zone, &near(o, corners.into_iter().chain(leaves).chain(kept)))
 }
 
 fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Vec<(jogo::Area, Still)> {
     let room = jogo::ZONES[zone].area;
     let doors = doors_of(o, zone);
-    let safe = jogo::HAVEN_ZONES.iter().position(|haven| *haven == zone);
+    let safe = jogo::SAVE_ZONES.iter().position(|room| *room == zone);
     // O ponto logo acima de cada uma: o meio delas fica dentro da própria caixa.
-    let kept = safe.map(|i| [jogo::printer_box(i), jogo::chest_box(i)].map(on_top));
+    let kept = safe.map(kept_in);
     let view = |area: jogo::Area| {
         // Só o plano do canto onde elas ficam tem de guardar as duas.
         let keep = kept.filter(|things| things.iter().any(|at| holds(area, *at, 1.0)));
@@ -424,7 +429,7 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
                 - 260.0 * crowded(solids, eye, jogo::Vec3 { y: 1.0, ..middle })
                 + held
         };
-        // Para caber impressora e baú, só do fundo do canto.
+        // Para caber a impressora e o que se procura ali, só do fundo do canto.
         let tight = if keep.is_some() { WALL_ROOM } else { INSET };
         let best = [tight, INSET, 1.5]
             .into_iter()
@@ -754,10 +759,10 @@ mod tests {
     }
 
     #[test]
-    fn in_a_safe_room_the_printer_and_the_chest_stay_in_the_frame_with_player() {
+    fn where_one_saves_the_printer_and_what_is_sought_stay_in_the_frame_with_player() {
         let o = floor();
-        for (i, zone) in jogo::HAVEN_ZONES.into_iter().enumerate() {
-            let things = [jogo::printer_box(i), jogo::chest_box(i)].map(on_top);
+        for (i, zone) in jogo::SAVE_ZONES.into_iter().enumerate() {
+            let things = kept_in(i);
             let (area, still) = room_views(&o, zone).into_iter().find(|(_, still)| still.keep.is_some()).expect("um plano");
             let flat = |at: jogo::Vec3| jogo::yaw_of(jogo::v3(at.x - still.eye.x, 0.0, at.z - still.eye.z));
             for thing in things {
@@ -776,7 +781,7 @@ mod tests {
                     let inside = |to: jogo::Vec3| jogo::angle_difference(way, flat(to)).abs() <= still.half + 0.01;
                     assert!(
                         things.iter().all(|thing| inside(*thing)),
-                        "sala {zone}: impressora ou baú fora com o jogador em {at:?}"
+                        "sala {zone}: impressora ou coisa procurada fora com o jogador em {at:?}"
                     );
                     (kept, all) = (kept + usize::from(inside(at)), all + 1);
                     z += 0.5
@@ -870,7 +875,7 @@ mod tests {
             let mut o = new();
             for i in 0..o.doors.len() {
                 let door = o.doors[i].solid;
-                o.solids[door].layer = if open { 0 } else { o.doors[i].spot.shut_layer() }
+                o.solids[door].layer = if open { 0 } else { jogo::ON_DOORS }
             }
             o
         };

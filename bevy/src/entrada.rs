@@ -10,7 +10,8 @@ use nucleo::prelude::{Controls, Input, PlayerTuning, Screen};
 #[derive(Resource, Default)]
 pub struct Entered(pub Input);
 
-const SLOTS: [KeyCode; jogo::PACK_SLOTS] = [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4];
+const SLOTS: [KeyCode; jogo::PACK_SLOTS] =
+    [KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4, KeyCode::Digit5, KeyCode::Digit6];
 
 /// Os números de cima das letras e os do teclado à direita.
 pub const DIGITS: [[KeyCode; 2]; 10] = [
@@ -195,7 +196,7 @@ mod tests {
         for (slot, key) in SLOTS.into_iter().enumerate() {
             assert_eq!(with(&[key], &[]).slot_pressed, Some(slot))
         }
-        assert_eq!(with(&[KeyCode::Digit5], &[]).slot_pressed, None)
+        assert_eq!(with(&[KeyCode::Digit7], &[]).slot_pressed, None)
     }
 
     #[test]

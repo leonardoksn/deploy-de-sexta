@@ -56,6 +56,7 @@ impl Office {
         if self.sabotage.is_done(job) {
             return;
         }
+        self.discovered[job.index()] = true;
         if let Some(lack) = self.lacks(job) {
             self.sound(S_SWITCH, job.stand().point(v3(0.0, 1.2, 0.2)), -6.0);
             self.player_lacks(lack);
@@ -76,6 +77,10 @@ impl Office {
     pub fn read_clue(&mut self, clue: Clue) {
         if !self.puzzles.has_read(clue) {
             self.puzzles.read_clue(clue);
+            // O papel que fala de um painel também o põe no mapa.
+            if let Some(job) = clue.job() {
+                self.discovered[job.index()] = true
+            }
             self.pack.unturned[clue as usize] = clue_back_from(clue) != usize::MAX;
             self.chat(Speaker::Player, PLAYER_READS, clue as usize)
         }

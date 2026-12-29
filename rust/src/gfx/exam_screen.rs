@@ -161,6 +161,13 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
         }
         Kept::Carried(Thing::Key) | Kept::Pocket(Find::OfficeKey | Find::PantryKey) => key(false),
         Kept::Pocket(Find::StorageKey) => key(true),
+        Kept::Pocket(Find::Bag) => {
+            let mut mesh = Mesh::default();
+            mesh.shoulder_bag();
+            let mut model = Model::of_mesh(&mesh, base_of(Thing::Mug));
+            model.settle();
+            model
+        }
         Kept::Carried(thing) => {
             let mut mesh = Mesh::default();
             mesh.thing_of(thing);

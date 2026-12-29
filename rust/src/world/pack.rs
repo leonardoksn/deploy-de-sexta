@@ -1,9 +1,11 @@
-//! The backpack: four things at most, one of them in the hand. What each one does only works from the
+//! The backpack: four things at most, six with the shoulder bag, one of them in the hand. What each one does only works from the
 //! hand, and nothing in it is needed to get out of the building.
 
 use crate::prelude::*;
 
-pub const PACK_SLOTS: usize = 4;
+/// Todas as vagas, e as que há sem a bolsa de ombro.
+pub const PACK_SLOTS: usize = 6;
+pub const BARE_SLOTS: usize = 4;
 /// Seconds to bring a thing up to the hand, and to put it down.
 const RAISE_SECONDS: f32 = 0.3;
 const LOWER_SECONDS: f32 = 0.2;
@@ -11,6 +13,9 @@ const LOWER_SECONDS: f32 = 0.2;
 pub const WRAP_SECONDS: f32 = 3.0;
 /// How long the screen tells what is in the hand, after it changes.
 pub const TOLD_SECONDS: f32 = 3.5;
+
+/// As salas à chave: a porta e a sala de cada uma.
+pub const KEY_ROOMS: [(usize, usize); 3] = [(D_ROOM_1, Z_ROOM_1), (D_STORAGE, Z_STORAGE), (D_PANTRY, Z_PANTRY)];
 
 /// The room that asks for the key: room 1. Nothing of the mission
 /// is in it. By their places in `DOORS` and in `ZONES`.
@@ -59,6 +64,15 @@ impl Pack {
 }
 
 impl Office {
+    /// Quantas vagas a mochila tem: mais, com a bolsa de ombro.
+    pub fn pack_slots(&self) -> usize {
+        if self.pockets.has(Find::Bag) { PACK_SLOTS } else { BARE_SLOTS }
+    }
+
+    pub fn is_pack_full(&self) -> bool {
+        self.pack.count() >= self.pack_slots()
+    }
+
     /// What is in the hand.
     pub fn held(&self) -> Option<Thing> {
         Some(self.pack.slots[self.pack.hand?]?.thing)
@@ -86,7 +100,7 @@ impl Office {
 
     /// Puts it in the first free slot, and in the hand if it is empty. None when it does not fit.
     pub fn stow(&mut self, carried: Carried) -> Option<usize> {
-        let slot = self.pack.slots.iter().position(Option::is_none)?;
+        let slot = self.pack.slots[..self.pack_slots()].iter().position(Option::is_none)?;
         self.pack.slots[slot] = Some(carried);
         self.pack.hand = self.pack.hand.or(Some(slot));
         Some(slot)
@@ -160,7 +174,7 @@ impl Office {
             self.browse_pack(delta, c);
             c = Controls { crouch: c.crouch, ..Controls::default() }
         } else if let Some(slot) = c.slot_pressed {
-            self.choose_slot(slot.min(PACK_SLOTS - 1))
+            self.choose_slot(slot.min(self.pack_slots() - 1))
         }
         let is_free = self.player.spot.is_none()
             && self.player.passage.is_none()
@@ -230,9 +244,8 @@ impl Office {
     // --- The keys
     /// Whether the point is in a room that the player cannot get into.
     pub fn is_shut_away(&self, at: Vec3) -> bool {
-        const ROOMS: [(usize, usize); 3] = [(D_ROOM_1, Z_ROOM_1), (D_STORAGE, Z_STORAGE), (D_PANTRY, Z_PANTRY)];
         let zone = zone_of(at);
-        ROOMS.iter().any(|(door, room)| {
+        KEY_ROOMS.iter().any(|(door, room)| {
             zone == Some(*room) && self.doors[*door].locked && !self.doors[*door].is_open && !self.pockets.opens(bolt_of(*door))
         })
     }
@@ -265,7 +278,7 @@ impl Plan {
             (Thing::Key, -6.6, 0.77, -12.4),
             (Thing::Key, 3.2, 0.77, -17.4),
             // Em cima de um caixote do depósito.
-            (Thing::Crowbar, 15.4, 0.6, -28.2),
+            (Thing::Crowbar, CROWBAR_AT.x, CROWBAR_AT.y, CROWBAR_AT.z),
         ] {
             self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false })
         }

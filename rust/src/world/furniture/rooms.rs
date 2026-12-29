@@ -227,7 +227,7 @@ impl Plan {
         }
         self.cabinet(v3(-24.4, 0.0, -8.0), 180.0, Some(Holds::Nothing), L_LEGAL);
         self.cabinet(v3(-20.0, 0.0, -8.0), 180.0, None, L_LEGAL);
-        self.low_cupboard(v3(-15.27, 0.0, -13.5), -90.0, Holds::Sheets, L_LEGAL);
+        self.low_cupboard(v3(-15.36, 0.0, -13.5), -90.0, Holds::Sheets, L_LEGAL);
         self.plant(-15.6, -16.3, 1.3, L_LEGAL)
     }
 
@@ -241,18 +241,7 @@ impl Plan {
         }
     }
 
-    /// Glass to the corridor, with the blinds shut.
     pub(super) fn hr_props(&mut self) {
-        // The slats, on both faces.
-        for x in [8.88_f32, 9.12] {
-            for i in 0..11 {
-                let y = 0.12 + 0.2 * i as f32;
-                for (from, to) in [(-25.9_f32, -21.2), (-19.8, -15.1)] {
-                    let layers = if x < 9.0 { L_OPEN } else { L_HR };
-                    self.case(v3(0.02, 0.14, to - from), v3(x, y, (from + to) * 0.5), BLINDS, layers)
-                }
-            }
-        }
         self.office_desk(v3(12.4, 0.0, -23.2), 180.0, L_HR);
         self.office_desk(v3(12.4, 0.0, -18.4), 0.0, L_HR);
         for z in [-24.6_f32, HR_FILE.at.z, -23.2, -22.5] {

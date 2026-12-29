@@ -74,7 +74,7 @@ fn sounds_a_file_is_read_as_it_is_and_a_broken_one_refused() {
 fn sounds_all_the_files_are_there_and_the_loops_are_known() {
     for spec in SOUNDS {
         let clip = Clip::parse(sound_file(spec.file).unwrap()).unwrap();
-        let should = ["ambient", "chase_loop", "save_room", "phone_static"].contains(&spec.file) || spec.file.ends_with("_hum");
+        let should = ["ambient", "chase_loop", "phone_static"].contains(&spec.file) || spec.file.ends_with("_hum");
         assert!(clip.loops == should && clip.len() > 100, "{}", spec.file);
     }
     assert!(sound_file("nenhum").is_none());

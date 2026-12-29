@@ -698,7 +698,7 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
             }
             Note::Save(_) | Note::Exit { .. } => {
                 let (home, text, what, next) = match *note {
-                    Note::Save(i) => (HAVEN_ZONES[i], "salvar", i, false),
+                    Note::Save(i) => (SAVE_ZONES[i], "salvar", i, false),
                     Note::Exit { next } => (Z_STAIRS, "saída", 9, next),
                     _ => continue,
                 };

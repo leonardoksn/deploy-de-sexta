@@ -181,11 +181,10 @@ impl Office {
     /// furniture, on top of a tall one or in the thickness of a wall.
     pub fn within_reach(&self, at: Vec3) -> Vec3 {
         let (row, column) = (self.grid.row_of(at.z), self.grid.column_of(at.x));
-        // Beside a closed desk, E would always be for it; on the printer or the chest of a safe room too.
+        // Beside a closed desk, E would always be for it; on a save printer too.
         let taken = |p: Vec3| {
             let closed = (0..self.closed_hideouts).map(|i| self.closed_hideout_box(i));
-            let havens = (0..HAVEN_ZONES.len()).flat_map(|i| [printer_box(i), chest_box(i)]);
-            closed.chain(havens).any(|b| p.x > b.lo.x && p.x < b.hi.x && p.z > b.lo.z && p.z < b.hi.z)
+            closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).any(|b| p.x > b.lo.x && p.x < b.hi.x && p.z > b.lo.z && p.z < b.hi.z)
         };
         // And on top of something still waiting to be picked up, for that.
         let is_on_pickup = self.pickups.iter().any(|p| {

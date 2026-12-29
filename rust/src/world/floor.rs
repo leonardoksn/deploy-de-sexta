@@ -278,7 +278,7 @@ pub const DOORS: [(f32, f32, bool, f32, bool); 23] = [
     (6.0, -64.0, true, -1.0, false),
     (-16.0, -62.5, true, -1.0, false),
     (9.0, -72.0, true, 1.0, false),
-    // The fire doors, one for each act: the badge, the network and the bar. See `FIRE_DOORS`.
+    // The fire doors, one for each act: the bar from the south, the network and the bar from the north. See `FIRE_DOORS`.
     (7.5, -30.5, false, 1.0, false),
     (7.5, -47.5, false, 1.0, false),
     (-14.0, -68.5, false, 1.0, false),
@@ -305,8 +305,7 @@ pub enum Kind {
     Wall,
     /// Towards the night outside.
     Window,
-    Glass,
-    /// Glass with the blinds shut: it hides as a wall does.
+    /// Vidro com a persiana fechada: tapa a vista como uma parede, dos dois lados.
     Blind,
     /// Frosted glass: it hides as a wall does, and the room behind it is gone into through the dark.
     Frosted,
@@ -327,7 +326,7 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
     (true, 16.0, -77.0, -70.0, Kind::Wall),
     (false, -68.5, -30.0, -16.0, Kind::Wall),
     (false, -68.5, -16.0, -12.0, Kind::Fire),
-    (false, -68.5, -12.0, -3.0, Kind::Glass),
+    (false, -68.5, -12.0, -3.0, Kind::Blind),
     (false, -68.5, -3.0, 6.0, Kind::Frosted),
     (false, -68.5, 6.0, 9.0, Kind::Wall),
     (true, -30.0, -68.5, -56.5, Kind::Window),
@@ -337,13 +336,13 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
     (true, -3.0, -68.5, -59.5, Kind::Frosted),
     (true, 6.0, -68.5, -59.5, Kind::Frosted),
     (false, -59.5, -12.0, -3.0, Kind::Frosted),
-    (false, -59.5, -3.0, 6.0, Kind::Glass),
+    (false, -59.5, -3.0, 6.0, Kind::Blind),
     (true, -15.0, -56.5, -30.5, Kind::Wall),
-    (false, -56.5, -15.0, -4.5, Kind::Glass),
+    (false, -56.5, -15.0, -4.5, Kind::Blind),
     (false, -56.5, -4.5, 6.0, Kind::Frosted),
     (true, -4.5, -56.5, -47.5, Kind::Frosted),
     (true, 6.0, -56.5, -47.5, Kind::Frosted),
-    (false, -47.5, -15.0, -12.0, Kind::Glass),
+    (false, -47.5, -15.0, -12.0, Kind::Blind),
     (false, -47.5, -12.0, -2.5, Kind::Wall),
     (false, -47.5, -2.5, 6.0, Kind::Frosted),
     (false, -47.5, 6.0, 9.0, Kind::Fire),
@@ -358,7 +357,7 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
     (false, -33.5, -19.0, -15.0, Kind::Wall),
     (true, -19.0, -40.5, -33.5, Kind::Wall),
     (true, 6.0, -43.0, -36.0, Kind::Wall),
-    (true, 9.0, -47.5, -33.5, Kind::Glass),
+    (true, 9.0, -47.5, -33.5, Kind::Blind),
     (false, -47.5, 9.0, 24.0, Kind::Wall),
     (true, 24.0, -47.5, -33.5, Kind::Window),
     (false, -33.5, 9.0, 24.0, Kind::Wall),
@@ -369,7 +368,7 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
     (false, -30.5, -30.0, -15.0, Kind::Wall),
     (true, -30.0, -30.5, -7.5, Kind::Wall),
     (true, -15.0, -30.5, -27.5, Kind::Partition),
-    (true, -15.0, -27.5, -7.5, Kind::Glass),
+    (true, -15.0, -27.5, -7.5, Kind::Blind),
     (true, -12.0, -30.5, -7.5, Kind::Partition),
     (true, 6.0, -30.5, -7.5, Kind::Partition),
     (false, -20.5, -12.0, 6.0, Kind::Partition),
@@ -383,17 +382,6 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
     (true, 9.0, -13.0, -7.5, Kind::Wall),
     (false, -7.5, -30.0, 16.0, Kind::Wall),
 ];
-
-/// Whether some side of the place is a wall of glass: from outside one already sees what is in it. The
-/// shut blinds of the RH do not count.
-pub fn has_glass(zone: usize) -> bool {
-    let a = ZONES[zone].area;
-    WALLS.iter().any(|&(vertical, line, from, to, kind)| {
-        let (sides, low, high) =
-            if vertical { ([a.x, a.x + a.width], a.z, a.z + a.depth) } else { ([a.z, a.z + a.depth], a.x, a.x + a.width) };
-        matches!(kind, Kind::Glass) && sides.iter().any(|side| (side - line).abs() < 0.01) && to.min(high) - from.max(low) > 0.1
-    })
-}
 
 /// The line cut where the zones beside it change.
 pub(crate) fn cuts(vertical: bool, line: f32, from: f32, to: f32) -> Vec<f32> {
@@ -431,6 +419,8 @@ pub(crate) fn gaps_in(vertical: bool, line: f32, from: f32, to: f32) -> Vec<Gap>
     all
 }
 
+/// Do meio da parede às lâminas: rente à face, dentro da grossura dos montantes.
+const SLATS_OFF: f32 = WALL + 0.01;
 pub const ELEVATOR_WIDTH: f32 = 1.4;
 
 impl Plan {
@@ -453,14 +443,14 @@ impl Plan {
         for (x, z, vertical, to, starts_open) in DOORS {
             let place = placed_yaw(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 });
             let layers = [0.6, -0.6].map(|off| zone_of(place.transform_point3(v3(0.0, 0.0, off))).map_or(L_OPEN, layers_of));
-            let is_glass = self.glass_doors.contains(&self.doors.len());
-            self.thing("batente", u64::from(is_glass), place, layers[0] | layers[1], Mesh::door_frame);
+            let has_blinds = self.blind_doors.contains(&self.doors.len());
+            self.thing("batente", u64::from(has_blinds), place, layers[0] | layers[1], Mesh::door_frame);
             self.doors.push(DoorSpot {
                 at: v3(x, 0.0, z),
                 yaw: if vertical { 90.0 } else { 0.0 },
                 open_degrees: -96.0 * to,
                 starts_open,
-                is_glass,
+                has_blinds,
             })
         }
     }
@@ -494,10 +484,8 @@ impl Plan {
             let beside = |off: f32| zone_of(if vertical { v3(line + off, 0.0, middle) } else { v3(middle, 0.0, line + off) });
             let sides = [beside(-0.2), beside(0.2)];
             let lit = sides.iter().flatten().fold(0, |all, z| all | layers_of(*z));
-            if kind == Kind::Glass {
-                self.glass_doors.extend(inside.iter().filter_map(|gap| gap.door));
-                self.pierced(vertical, line, from, to, &inside, GLASS, lit);
-                continue;
+            if kind == Kind::Blind {
+                self.blind_doors.extend(inside.iter().filter_map(|gap| gap.door))
             }
             // The middle of the wall: what culls what is behind it.
             let mut middle_line = line;
@@ -520,10 +508,13 @@ impl Plan {
                 self.pierced(vertical, line + off, from, to, &inside, look, layers_of(zone))
             }
             self.hide(vertical, middle_line, from, to, inside.clone());
-            if kind == Kind::Frosted {
+            if matches!(kind, Kind::Frosted | Kind::Blind) {
                 let mut cursor = from;
                 for (start, end) in inside.iter().map(|g| (g.from, g.to)).chain([(to, to)]) {
                     self.profiles(vertical, line, cursor, start, lit);
+                    if kind == Kind::Blind {
+                        self.slats(vertical, line, (cursor, start), sides)
+                    }
                     cursor = end;
                 }
             }
@@ -539,7 +530,25 @@ impl Plan {
         }
     }
 
-    /// The profiles of a run of frosted glass, in the pieces in which its wall was built.
+    /// As lâminas fechadas nas duas faces de um trecho de vidro, uma por cima da outra, na luz de cada lado.
+    fn slats(&mut self, vertical: bool, line: f32, (from, to): (f32, f32), sides: [Option<usize>; 2]) {
+        let pieces = ((to - from) / CHUNK).ceil().max(1.0);
+        let length = (to - from) / pieces;
+        for (zone, side) in sides.into_iter().zip([-1.0_f32, 1.0]) {
+            let Some(zone) = zone else { continue };
+            for i in 0..pieces as usize {
+                let along = from + length * (i as f32 + 0.5);
+                let off = line + side * SLATS_OFF;
+                let center = if vertical { v3(off, 0.0, along) } else { v3(along, 0.0, off) };
+                let chunk = self.chunk(layers_of(zone), center, Reach::Always);
+                // De costas para a parede, para as duas faces caírem para o mesmo lado de quem olha.
+                let out = if vertical { 90.0 } else { 0.0 } + if side < 0.0 { 180.0 } else { 0.0 };
+                self.chunks[chunk].mesh.shut_blinds(placed_yaw(center, out), length - 0.02, 0.36, HEIGHT - 0.07)
+            }
+        }
+    }
+
+    /// The profiles of a run of glass, in the pieces in which its wall was built.
     fn profiles(&mut self, vertical: bool, line: f32, from: f32, to: f32, layers: u32) {
         let pieces = ((to - from) / CHUNK).ceil().max(1.0);
         let length = (to - from) / pieces;

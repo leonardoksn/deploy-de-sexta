@@ -153,7 +153,6 @@ impl Office {
             && !self.shows_plan()
             && self.panel.is_none()
             && !self.pack.is_open
-            && !self.chest.is_open
     }
 
     /// Se o mouse é do aparelho, e não de quem olha em volta.
@@ -183,10 +182,9 @@ impl Office {
         }
     }
 
-    /// How loud the phone hisses, from 0 to 1: in the pocket or in the hand, through any wall. Silent in a safe room.
+    /// How loud the phone hisses, from 0 to 1: in the pocket or in the hand, through any wall.
     pub fn static_level(&self) -> f32 {
-        // Na sala segura não chia: ali ele não entra.
-        if !self.villain.active || self.showdown.has_fallen() || self.is_safe() {
+        if !self.villain.active || self.showdown.has_fallen() {
             return 0.0;
         }
         static_level(StageTuning::default(), self.villain.at.distance(self.player.at))

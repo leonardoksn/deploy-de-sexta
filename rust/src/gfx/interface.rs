@@ -226,7 +226,7 @@ impl Interface {
     }
 
     /// Everything that is told while playing, in layers: see `docs/superpowers/specs/2026-12-27-celular-novo-design.md`.
-    /// The pause covers it all, so none of it is drawn then; a panel, the backpack and the chest have their own
+    /// The pause covers it all, so none of it is drawn then; a panel and the backpack have their own
     /// places for what cannot wait; and with the phone in the hand everything keeps to the left of it.
     pub fn draw_hud(&self, h: &Hud, o: &Office, paused: bool) {
         self.exam.borrow_mut().prepare(&o.puzzles.solutions);
@@ -236,13 +236,7 @@ impl Interface {
             return;
         }
         // Over the open backpack there is only what does not wait; the messages are in `draw_pack`.
-        if o.pack.is_open || o.chest.is_open {
-            self.in_middle(|| {
-                // O inventário e o exame de um item têm o lugar deles para o aviso.
-                if h.notice_left > 0.0 && o.chest.is_open {
-                    self.text(&h.notice, 160.0, NOTICE_TOP, PROMPT_WIDTH, Anchor::Middle, 1.0, notice_ink(h));
-                }
-            });
+        if o.pack.is_open {
             return;
         }
         // O papel recém-pego se examina na mesma tela dos itens do inventário, e ela é tudo o que há para ver.

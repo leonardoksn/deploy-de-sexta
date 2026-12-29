@@ -8,7 +8,7 @@ pub fn wall() -> Vec<Solid> {
 fn rays_respect_the_box_the_layer_and_the_height() {
     let solids = wall();
     assert!(!line_clear(&solids, v3(0.0, 1.0, -2.0), v3(0.0, 1.0, 2.0), ON_WORLD));
-    assert!(line_clear(&solids, v3(0.0, 1.0, -2.0), v3(0.0, 1.0, 2.0), ON_GLASS));
+    assert!(line_clear(&solids, v3(0.0, 1.0, -2.0), v3(0.0, 1.0, 2.0), ON_DOORS));
     assert!(line_clear(&solids, v3(0.0, 2.5, -2.0), v3(0.0, 2.5, 2.0), ON_WORLD));
     assert!(line_clear(&solids, v3(0.0, 1.0, -2.0), v3(0.0, 1.0, -0.5), ON_WORLD));
     assert!(line_clear(&solids, v3(3.0, 1.0, -2.0), v3(3.0, 1.0, 2.0), ON_WORLD));

@@ -546,14 +546,12 @@ impl Default for StageTuning {
     }
 }
 
-/// The safe rooms.
-pub struct HavenTuning {
-    /// How long he stands at the door before leaving.
-    pub linger_seconds: f32,
+/// Voltar de uma noite salva.
+pub struct ReloadTuning {
     /// Closer than this to the player, he does not come back from a save where he was.
-    pub load_distance: f32,
+    pub distance: f32,
     /// Seconds after loading in which he cannot strike.
-    pub load_grace: f32,
+    pub grace: f32,
 }
 
-pub const HAVEN: HavenTuning = HavenTuning { linger_seconds: 4.0, load_distance: 15.0, load_grace: 5.0 };
+pub const RELOAD: ReloadTuning = ReloadTuning { distance: 15.0, grace: 5.0 };

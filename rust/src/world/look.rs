@@ -83,20 +83,13 @@ pub const FROSTED: Look =
 /// The display of a coffee machine.
 pub const COFFEE_DISPLAY: Look =
     Look { glow: Vec3 { x: 1.0, y: 0.62, z: 0.25 }, energy: 1.0, ..stuff(T_PLAIN, v3(0.3, 0.2, 0.1), 1.0) };
-/// Shut blinds behind the glass.
-pub const BLINDS: Look = stuff(T_METAL, v3(0.82, 0.82, 0.76), 1.2);
+/// O escuro entre as lâminas de uma persiana fechada, e as lâminas.
+pub const BLINDS: Look = stuff(T_METAL, v3(0.2, 0.2, 0.18), 1.2);
+pub const SLAT: Look = stuff(T_PLASTIC, v3(0.62, 0.61, 0.53), 1.0);
 pub const PANELLING: Look = walls(T_PANELLING, WHITE);
 /// The tiles are square: these repeat.
 pub const TILE_WALL: Look = Look { scale: Vec2 { x: 0.37, y: 0.37 }, ..walls(T_TILE_WALL, WHITE) };
 pub const NIGHT_WINDOW: Look = Look { tile: T_NIGHT_WINDOW, scale: Vec2 { x: 0.5, y: 1.0 / HEIGHT }, glow: WHITE, energy: 0.9, ..PAINT };
-pub const GLASS: Look = Look {
-    tile: T_GLASS,
-    tint: Vec3 { x: 0.62, y: 0.74, z: 0.7 },
-    scale: Vec2 { x: 0.4, y: 1.0 / HEIGHT },
-    offset: TOP,
-    finish: Finish::Glass,
-    ..PAINT
-};
 
 // What the furniture is made of.
 pub const WOOD: Look = stuff(T_WOOD, v3(1.15, 1.1, 1.05), 0.7);

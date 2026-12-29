@@ -114,7 +114,6 @@ impl Villain {
             MANAGER_ENTRY,
         );
         brain.entrances = entrances;
-        brain.planner.off_limits = off_limits();
         Villain {
             brain,
             tuning: ManagerTuning::default(),
@@ -306,9 +305,6 @@ impl Office {
         }
         let under_desk = self.player.spot.is_some_and(|i| self.is_seen_under_desk(i));
         seen = seen || under_desk;
-        // In a safe room nobody is there for him.
-        let safe = self.is_safe();
-        seen = seen && !safe;
         let blocked = self.villain.stuck_time >= tuning.stuck_seconds;
         if blocked {
             self.villain.stuck_time = 0.0;
@@ -316,7 +312,7 @@ impl Office {
         }
         let target = self.villain.brain.target;
         let path_done = self.villain.path.is_empty() && self.villain.path_target == Some(target);
-        let heard = self.villain.noise.filter(|at| haven_at(*at).is_none());
+        let heard = self.villain.noise;
         self.villain.noise = None;
         self.villain.sees_player = seen;
         self.villain.arrived = flat_distance(self.villain.at, target) <= tuning.arrive_distance || path_done;
@@ -326,7 +322,7 @@ impl Office {
             player_distance: distance,
             sight_range: sight_range(tuning, how),
             at_slammed_door: self.is_at_slammed_door(),
-            too_close: !safe && self.player.spot.is_none() && reachable && is_too_close(tuning, eye, self.player.at, how),
+            too_close: self.player.spot.is_none() && reachable && is_too_close(tuning, eye, self.player.at, how),
             flashlight_gave_away: seen && !under_desk && distance > sight_range(tuning, Exposure { flashlight_on: false, ..how }),
             region_center: self.villain.region_center,
             own_position: Some(self.villain.at),
@@ -442,8 +438,7 @@ impl Office {
         let speed = speed_for(tuning, self.villain.brain.mood) + self.showdown.rush();
         self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(speed), tuning.acceleration * delta);
         let before = self.villain.at;
-        let after = slide(&self.solids, before, self.villain.velocity.scale(delta), 0.28, 2.0, BLOCKS_WALKER);
-        self.villain.at = kept_out(before, after);
+        self.villain.at = slide(&self.solids, before, self.villain.velocity.scale(delta), 0.28, 2.0, BLOCKS_WALKER);
         self.turn_villain(delta, direction);
         self.villain_steps(flat_distance(before, self.villain.at));
         if direction == Vec3::ZERO || self.villain.at.distance(self.villain.stuck_origin) > tuning.stuck_distance {

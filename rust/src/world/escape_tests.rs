@@ -261,8 +261,6 @@ struct Score {
     /// Seconds until the capture.
     caught_after: f32,
     where_caught: std::collections::BTreeMap<&'static str, usize>,
-    /// Got away by getting into a safe room.
-    sheltered: usize,
     /// Quantas vezes ele ergueu a garra, em quantos encontros, e em quantos o primeiro golpe acertou.
     warnings: usize,
     warned: usize,
@@ -283,12 +281,11 @@ impl Score {
 struct End {
     end: Option<Reason>,
     after: f32,
-    safe: bool,
     /// Quantas vezes ele ergueu a garra.
     warnings: usize,
 }
 
-/// How it ended, after how long, and whether in a safe room.
+/// How it ended, after how long.
 fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) -> End {
     let mut o = Office::new(plan, seed);
     o.without_villain();
@@ -332,7 +329,7 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
         }
     }
     let end = caught_by(&o);
-    End { end, after: if end.is_some() { o.elapsed } else { lost }, safe: o.is_safe(), warnings }
+    End { end, after: if end.is_some() { o.elapsed } else { lost }, warnings }
 }
 
 /// Every meeting, shared by some cores of the machine.
@@ -355,11 +352,10 @@ fn measure(balance: Balance, what: Conduct) -> Score {
         halves.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
     let mut s = Score { chases: ends.len(), ..Default::default() };
-    for (m, End { end, after, safe, warnings }) in ends {
+    for (m, End { end, after, warnings }) in ends {
         s.warnings += warnings;
         s.warned += usize::from(warnings > 0);
         s.hit_at_first += usize::from(warnings == 1 && end.is_some());
-        s.sheltered += usize::from(end.is_none() && safe);
         if let Some(reason) = end {
             s.caught += 1;
             s.caught_after += after;
@@ -486,6 +482,6 @@ fn escape_standing_still_or_walking_straight_is_always_caught() {
     for what in [Conduct::Stands, Conduct::WalksStraight] {
         let s = told("agora", new_balance(), what);
         // Who happens to walk into a safe room is left alone there.
-        assert!(s.caught + s.sheltered == s.chases && s.sheltered <= 4, "{} {}", s.caught, s.sheltered);
+        assert_eq!(s.caught, s.chases);
     }
 }

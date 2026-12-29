@@ -58,6 +58,7 @@ impl Office {
             doors_his: self.doors.iter().map(|d| d.his_lock).collect(),
             finds: std::array::from_fn(|i| self.pockets.finds[i]),
             plan: self.pockets.has(Find::Plan),
+            bag: self.pockets.has(Find::Bag),
             doors_tried: self.doors.iter().map(|d| d.tried).collect(),
             doors_crossed: self.doors.iter().map(|d| d.crossed).collect(),
             stashes: self.stashes,
@@ -67,7 +68,6 @@ impl Office {
             loose,
             pack: self.pack.slots,
             hand: self.pack.hand,
-            chest: self.chest.slots,
             breakers: self
                 .breakers
                 .iter()
@@ -76,6 +76,7 @@ impl Office {
             aid_taken: self.aid.taken,
             visited: self.visited.to_vec(),
             searched: self.searched.to_vec(),
+            discovered: self.discovered,
             intro_sent: self.intro_sent,
             announced: self.announced,
             arrived: self.arrived,
@@ -123,7 +124,7 @@ impl Office {
             door.crossed = s.doors_crossed.get(i).copied().unwrap_or(false);
             door.is_open = s.doors_open.get(i).copied().unwrap_or(door.is_open);
             door.angle = if door.is_open { door.spot.open_degrees } else { 0.0 };
-            o.solids[door.solid].layer = if door.is_open { 0 } else { door.spot.shut_layer() };
+            o.solids[door.solid].layer = if door.is_open { 0 } else { ON_DOORS };
         }
         o.stashes = s.stashes;
         for (i, shut) in o.shuts.iter_mut().enumerate() {
@@ -133,6 +134,7 @@ impl Office {
         }
         flags(&mut o.pockets.finds, &s.finds);
         o.pockets.finds[Find::Plan as usize] = s.plan;
+        o.pockets.finds[Find::Bag as usize] = s.bag;
         o.refresh_his_way();
         for (pickup, taken) in o.pickups.iter_mut().zip(&s.pickups_taken) {
             pickup.taken = *taken
@@ -144,18 +146,17 @@ impl Office {
             .collect();
         o.pack.slots = s.pack;
         o.pack.hand = s.hand.filter(|slot| s.pack.get(*slot).is_some_and(Option::is_some));
-        o.chest.slots = s.chest;
         for (breaker, saved) in o.breakers.iter_mut().zip(&s.breakers) {
             (breaker.dark_left, breaker.rest_left, breaker.is_powered) = (saved.dark_left, saved.rest_left, saved.is_powered)
         }
         o.aid = AidBoxes::restored(s.aid_taken);
         flags(&mut o.visited, &s.visited);
         flags(&mut o.searched, &s.searched);
+        o.discovered = s.discovered;
         (o.intro_sent, o.announced, o.arrived, o.arrival_time) = (s.intro_sent, s.announced, s.arrived, s.arrival_time);
         o.memory = Memory::restore(&s.marks, &s.doors_seen, s.last_throw);
         o.pending_noise = s.pending_noise.map(|at| v3(at[0], at[1], at[2]));
         // What has happened is not told again.
-        o.haven = haven_at(o.player.at);
         o.begin();
         if with_villain && s.arrived && s.villain_active {
             o.bring_him_back(v3(s.villain[0], 0.0, s.villain[1]), s.villain[2])
@@ -167,14 +168,15 @@ impl Office {
     fn bring_him_back(&mut self, was: Vec3, yaw: f32) {
         let from = self.player.at;
         let gap = |p: &Vec3| flat_distance(*p, from);
-        let at = if gap(&was) >= HAVEN.load_distance && !is_off_limits(was) {
+        let at = if gap(&was) >= RELOAD.distance {
             was
         } else {
-            let allowed = patrol_points().into_iter().filter(|p| !is_off_limits(*p));
+            let shut = self.villain.brain.planner.off_limits.clone();
+            let allowed = patrol_points().into_iter().filter(|p| !shut.iter().any(|room| room.holds(*p)));
             allowed.max_by(|a, b| gap(a).total_cmp(&gap(b))).unwrap_or(MANAGER_ENTRY)
         };
         self.director.begin_relief();
         self.summon(at, yaw);
-        self.grace = HAVEN.load_grace;
+        self.grace = RELOAD.grace;
     }
 }

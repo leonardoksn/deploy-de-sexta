@@ -4,20 +4,25 @@
 use crate::prelude::*;
 
 /// A que distância ele aparece.
-const GAP: f32 = 1.0;
+const GAP: f32 = 1.15;
+/// Quanto quem joga fica virado para o lado dele: em cheio, as costas de quem joga tapariam o manto que cai.
+const ASIDE: f32 = 0.27;
 /// Com que pressa quem joga se vira para ele, e quanto ergue os olhos: ele é mais alto.
 const TURN: f32 = 7.0;
 const PITCH: f32 = 0.24;
+/// Com o corpo sumido, a luz desce para o manto vazio.
+const PITCH_EMPTY: f32 = 0.0;
 /// E quanto baixa os olhos, com o manto que cai.
-const PITCH_DOWN: f32 = -0.62;
+const PITCH_DOWN: f32 = -0.72;
 /// Os segundos de cada parte: a garra sobe, a fenda apaga, o corpo some, o manto começa a cair e chega ao chão, e quem
 /// joga pode descer.
 const CLAW_UP: f32 = 0.7;
-const SLIT_OUT: f32 = 1.7;
-const BODY_GONE: f32 = 2.1;
-const CLOAK_FALLS: f32 = 3.1;
-const CLOAK_DOWN: f32 = 3.6;
-const OVER: f32 = 4.4;
+const SLIT_FAILS: f32 = 1.3;
+const SLIT_OUT: f32 = 1.9;
+const BODY_GONE: f32 = 2.4;
+const CLOAK_FALLS: f32 = 3.8;
+const CLOAK_DOWN: f32 = 4.6;
+const OVER: f32 = 5.8;
 
 /// Dura até quem joga sair, e não vai para o salvamento: o último tranco também não vai.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -27,9 +32,14 @@ pub struct Undoing {
     pub time: f32,
 }
 
+/// A fenda falhando, antes de apagar: acesa em pedaços desiguais.
+pub fn blinks(time: f32) -> bool {
+    (time * 23.0).sin() + (time * 9.0).sin() > 0.0
+}
+
 impl Undoing {
     pub fn has_slit(&self) -> bool {
-        self.time < SLIT_OUT
+        self.time < SLIT_FAILS || self.time < SLIT_OUT && blinks(self.time)
     }
 
     pub fn has_body(&self) -> bool {
@@ -90,9 +100,13 @@ impl Office {
             return false;
         }
         let turn = 1.0 - (-TURN * delta).exp();
-        let to_him = yaw_of(now.at.sub(self.player.at));
+        let to_him = yaw_of(now.at.sub(self.player.at)) + ASIDE;
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
-        let pitch = if now.time < CLOAK_FALLS { PITCH } else { PITCH_DOWN };
+        let pitch = match now.time {
+            t if t < BODY_GONE => PITCH,
+            t if t < CLOAK_FALLS => PITCH_EMPTY,
+            _ => PITCH_DOWN,
+        };
         self.player.pitch += (pitch - self.player.pitch) * turn;
         true
     }
