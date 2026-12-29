@@ -691,19 +691,10 @@ def pant(seed: int, depth: float) -> list[float]:
     return out
 
 
-def dodge() -> list[float]:
-    """A esquiva: a sola que canta no piso, a roupa e o pé que firma."""
-    rng, out = random.Random(214), [0.0] * int(RATE * 0.42)
-    rasp(out, rng, 0.0, 0.1, 0.6, 1500, 2100, 90)
-    cloth(out, rng, 0.02, 0.24, 3.2, 700, 2600, 0)
-    thud(out, rng, 0.24, 0.8, (95, 170), 36, 0.6)
-    return out
-
-
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
-BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, flinch, reform, dodge)
+BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, flinch, reform)
 AID = (gauze, aid_open)
 ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 

@@ -26,7 +26,6 @@ pub struct Controls {
     pub fire_pressed: bool,
     pub slam_pressed: bool,
     /// O passo rápido para o lado, com uma direção.
-    pub dodge_pressed: bool,
     /// Takes the phone out, or puts it away.
     pub phone_pressed: bool,
     /// With the button kept down.
@@ -64,7 +63,6 @@ impl Default for Controls {
             throw_pressed: false,
             fire_pressed: false,
             slam_pressed: false,
-            dodge_pressed: false,
             phone_pressed: false,
             pack_pressed: false,
             slot_pressed: None,
@@ -93,7 +91,6 @@ pub struct Player {
     pub aiming: bool,
     pub running: bool,
     pub breath: Breath,
-    pub dodge: Dodge,
     pub battery: Battery,
     /// Standing in the one bright room.
     pub lit: bool,
@@ -135,7 +132,6 @@ impl Player {
             aiming: false,
             running: false,
             breath: Breath::default(),
-            dodge: Dodge::default(),
             lit: false,
             dark: false,
             spot: None,
@@ -251,18 +247,11 @@ impl Office {
             if c.slam_pressed {
                 self.slam_door()
             }
-            if c.dodge_pressed {
-                self.start_dodge(c)
-            }
-            if !self.tick_dodge(delta) {
-                self.move_player(delta, c)
-            }
+            self.move_player(delta, c)
         }
         // Escondido ou de passagem para o esconderijo também se recupera.
         let runs = self.player.running && self.player.velocity.length() > self.player.tuning.walk_speed;
-        if !self.player.dodge.is_on() {
-            self.player.breath.tick(self.player.tuning.breath, runs, delta)
-        }
+        self.player.breath.tick(self.player.tuning.breath, runs, delta);
         self.player.flicker_left -= delta;
         if self.player.flicker_left <= 0.0 {
             self.player.flicker_left = self.rng.range_f32(0.04, 0.14);
@@ -306,7 +295,11 @@ impl Office {
         } else {
             tuning.walk_speed
         } * if self.player.paper.is_in_hand() { READING_PACE } else { self.player.handset.pace() };
-        let wish = self.wish_of(c);
+        let ahead = forward_of(self.player.yaw);
+        let mut wish = ahead.scale(c.ahead).add(v3(-ahead.z, 0.0, ahead.x).scale(c.right));
+        if wish.length() > 1.0 {
+            wish = wish.normalize_or_zero();
+        }
         self.player.velocity = move_toward_flat(self.player.velocity, wish.scale(speed), tuning.acceleration * delta);
         let before = self.player.at;
         self.player.at =

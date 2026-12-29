@@ -1,4 +1,4 @@
-//! A investida, a varredura e o estilhaço; e o que quem joga tem contra eles: a esquiva, o arremesso e o fôlego.
+//! A investida, a varredura e o estilhaço; e o que quem joga tem contra eles: o arremesso e o fôlego.
 
 use crate::prelude::*;
 
@@ -33,12 +33,6 @@ fn go(o: &mut Office, seconds: f32, c: Controls) {
     for _ in 0..(seconds / STEP).round() as usize {
         o.tick(STEP, c)
     }
-}
-
-/// Um toque na esquiva, para um dos lados.
-fn dodge_aside(o: &mut Office) {
-    let side = Controls { right: 1.0, dodge_pressed: true, ..Default::default() };
-    o.tick(STEP, side)
 }
 
 const QUARTERS: fn(&Office) -> u8 = |o| o.life.tuning.full - o.life.quarters;
@@ -229,83 +223,6 @@ fn blows_from_afar_are_never_back_to_back() {
     o.villain.strike.slow_for = 1.0;
     warned(&mut o, BlowKind::Shard);
     assert!(o.villain.strike.charge_rest >= o.villain.strike.tuning.between_seconds - STEP)
-}
-
-// --- A esquiva
-#[test]
-fn dodge_makes_every_blow_in_progress_miss() {
-    for (gap, kind) in [(1.5, BlowKind::Claw), (1.2, BlowKind::Sweep), (5.0, BlowKind::Charge), (6.0, BlowKind::Shard)] {
-        let mut o = met(gap, kind);
-        if kind == BlowKind::Sweep {
-            o.villain.yaw += PI
-        }
-        o.warn(kind);
-        let warning = o.villain.strike.tuning.warning_of(kind);
-        stay(&mut o, warning - 0.12);
-        let at = o.player.at;
-        dodge_aside(&mut o);
-        stay(&mut o, if kind == BlowKind::Shard { 1.3 } else { 0.5 });
-        assert!(o.life.is_full(), "{kind:?}");
-        assert!(flat_distance(at, o.player.at) > 1.0, "{kind:?}");
-        assert!((0.6..1.0).contains(&o.player.breath.left))
-    }
-}
-
-#[test]
-fn dodge_saves_from_the_charge_and_from_the_strip_already_on_their_way() {
-    let mut o = met(6.5, BlowKind::Charge);
-    o.warn(BlowKind::Charge);
-    assert!(wait_for(&mut o, 1.0, |o| o.villain.strike.blow == Some(Blow::Rush)));
-    dodge_aside(&mut o);
-    stay(&mut o, 1.0);
-    assert!(o.life.is_full());
-    let mut o = met(10.0, BlowKind::Shard);
-    o.warn(BlowKind::Shard);
-    assert!(wait_for(&mut o, 1.2, |o| o.shard.is_some()));
-    dodge_aside(&mut o);
-    stay(&mut o, 1.0);
-    assert!(o.life.is_full())
-}
-
-#[test]
-fn dodge_costs_a_third_of_the_breath_and_nothing_when_it_does_not_happen() {
-    let mut o = quiet_office(5);
-    o.player.at = v3(7.4, 0.0, -20.0);
-    dodge_aside(&mut o);
-    assert!((o.player.breath.left - 0.667).abs() < 0.01 && o.player.dodge.is_on());
-    // De novo antes da hora.
-    dodge_aside(&mut o);
-    assert!(o.player.breath.left > 0.6);
-    let cases: [(&str, Controls); 2] = [
-        ("sem direção", Controls { dodge_pressed: true, ..Default::default() }),
-        ("agachado", Controls { dodge_pressed: true, crouch: true, right: 1.0, ..Default::default() }),
-    ];
-    for (name, c) in cases {
-        let mut o = quiet_office(5);
-        o.player.at = v3(7.4, 0.0, -20.0);
-        go(&mut o, 0.5, Controls { crouch: c.crouch, ..Default::default() });
-        o.tick(STEP, c);
-        assert!(o.player.breath.left == 1.0 && !o.player.dodge.is_on(), "{name}")
-    }
-    // Contra a parede não há passo.
-    let mut o = quiet_office(5);
-    o.player.yaw = 0.0;
-    o.player.at = v3(7.4, 0.0, -20.0);
-    go(&mut o, 2.0, Controls { right: 1.0, ..Default::default() });
-    dodge_aside(&mut o);
-    assert!(o.player.breath.left == 1.0 && !o.player.dodge.is_on())
-}
-
-#[test]
-fn dodge_needs_breath() {
-    let mut o = met(1.5, BlowKind::Claw);
-    o.player.breath.left = 0.2;
-    o.warn(BlowKind::Claw);
-    stay(&mut o, 0.45);
-    dodge_aside(&mut o);
-    assert!(!o.player.dodge.is_on());
-    stay(&mut o, 0.3);
-    assert!(!o.life.is_full())
 }
 
 // --- O arremesso no meio do aviso

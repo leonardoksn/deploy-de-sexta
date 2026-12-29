@@ -430,16 +430,15 @@ impl Shots<'_> {
                 if name == "cortado" && i == 4 {
                     self.office().flinch()
                 }
-                for tick in 0..6 {
-                    // Depois da esquiva, os olhos voltam para ele.
-                    if matches!((name, i), ("parede", 9..) | ("cravada", 11..)) {
+                for _ in 0..6 {
+                    // Depois de sair da frente, os olhos voltam para ele.
+                    if matches!((name, i), ("parede", 13..) | ("cravada", 14..)) {
                         let o = self.office();
                         o.player.yaw = yaw_of(o.villain.at.sub(o.player.at))
                     }
-                    // Quem escapa se esquiva para o lado logo antes do fim do aviso.
-                    let dodges = matches!((name, i), ("parede", 7) | ("cravada", 9)) && tick == 0;
-                    let right = f32::from(dodges);
-                    self.session().play(TICK, Controls { right, dodge_pressed: dodges, ..Default::default() });
+                    // Quem escapa anda para o lado antes do fim do aviso.
+                    let leaves = matches!((name, i), ("parede", 6..=12) | ("cravada", 8..=13));
+                    self.session().play(TICK, Controls { right: f32::from(leaves), ..Default::default() });
                 }
             }
             self.session().screen = Screen::Playing;
@@ -457,7 +456,7 @@ impl Shots<'_> {
             self.pose(at, look, true);
             self.office().without_villain();
             self.session().hud = Hud::default();
-            self.office().shard = Some(Shard { at: tip, velocity: Vec3::ZERO, way, dodged: true, time: 0.0 });
+            self.office().shard = Some(Shard { at: tip, velocity: Vec3::ZERO, way, time: 0.0 });
             self.save(&format!("12-tira-{name}"))
         }
     }

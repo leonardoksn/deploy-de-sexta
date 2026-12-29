@@ -57,8 +57,6 @@ pub struct Strike {
     pub tuning: StrikeTuning,
     pub kind: BlowKind,
     pub blow: Option<Blow>,
-    /// Quem joga se esquivou deste: ele já não acompanha, e erra.
-    pub dodged: bool,
     /// Quanto a investida já correu.
     run: f32,
     /// Para onde a tira vai, desde que ele travou a mira.
@@ -199,11 +197,10 @@ impl Office {
         match (blow, self.villain.strike.kind) {
             (Blow::Rush, _) => self.rush_on(delta),
             // O corpo vira junto com o braço.
-            (Blow::Landed | Blow::Missed, BlowKind::Sweep) if time < t.swing_seconds && !self.villain.strike.dodged => self.face_the_struck(delta),
+            (Blow::Landed | Blow::Missed, BlowKind::Sweep) if time < t.swing_seconds => self.face_the_struck(delta),
             _ => {}
         }
-        // Quem se esquivou deixou-o olhando para onde estava.
-        if blow == Blow::Warning && !self.villain.strike.dodged {
+        if blow == Blow::Warning {
             let kind = self.villain.strike.kind;
             if kind == BlowKind::Claw {
                 self.mind_the_doorway()
@@ -447,7 +444,7 @@ impl Office {
         // Depressa assim, o corpo não pode andar aos pulos.
         self.villain.glide_clock = 1.0;
         let touches = flat_distance(self.villain.at, self.player.at) <= t.touch && self.player.spot.is_none() && self.is_way_clear();
-        if touches && !self.villain.strike.dodged && self.grace <= 0.0 {
+        if touches && self.grace <= 0.0 {
             self.connect(self.villain.strike.tuning.damage)
         } else if done < step * 0.5 || self.villain.strike.run >= t.farthest {
             self.villain.strike.begin(Blow::Dazed);
@@ -506,7 +503,7 @@ impl Office {
         let strike = &mut self.villain.strike;
         strike.begin(Blow::Warning);
         strike.kind = kind;
-        (strike.is_thrust, strike.dodged) = (false, false);
+        strike.is_thrust = false;
         (strike.planted, strike.aimed) = (None, None);
         strike.run = 0.0;
         // Um golpe de longe nunca vem logo atrás do outro.
@@ -579,7 +576,7 @@ impl Office {
                 return;
             }
         };
-        if self.villain.strike.dodged || !hits {
+        if !hits {
             self.villain.strike.begin(Blow::Missed);
             self.sound(sound, point, 4.0);
             return;
@@ -613,7 +610,6 @@ impl Office {
         self.villain.brain.reason = reason;
         self.player.battery.is_on = lit;
         self.player.velocity = Vec3::ZERO;
-        self.player.dodge = Dodge::default();
         self.player.handset = Handset::default();
         self.player.paper = PaperMap::default();
         self.pack.is_open = false;

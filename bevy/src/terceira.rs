@@ -466,9 +466,8 @@ pub fn steer(
         (c.turn, c.ahead, c.right) = (-push.x * AIM_TURN * time.delta_secs(), push.y, 0.0);
         return;
     }
-    // Com alvo, o corpo não vira: anda-se de lado e de costas sem deixar de encarar. A esquiva também sai na hora para o
-    // lado apertado, sem esperar o corpo virar.
-    if o.player.aiming || c.dodge_pressed {
+    // Com alvo, o corpo não vira: anda-se de lado e de costas sem deixar de encarar.
+    if o.player.aiming {
         let front = jogo::forward_of(o.player.yaw);
         (c.ahead, c.right) = (way.x * front.x + way.z * front.z, way.z * front.x - way.x * front.z);
         return;
@@ -503,30 +502,6 @@ mod tests {
         app.update();
         let c = app.world().resource::<Entered>().0.controls;
         (c.turn, c.tilt)
-    }
-
-    /// De lado para a câmera, a esquiva sai para o lado apertado na tela, e o corpo não vira antes.
-    #[test]
-    fn in_third_person_the_dodge_goes_where_the_screen_says() {
-        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
-        for yaw in [0.0_f32, 1.0, 2.5, -2.0] {
-            let mut now = Match::new(jogo::Session::new(&plan, 3));
-            now.session.office.player.yaw = yaw;
-            let mut entered = Entered::default();
-            (entered.0.controls.right, entered.0.controls.dodge_pressed) = (1.0, true);
-            let mut app = App::new();
-            app.insert_resource(Chase { mode: Mode::Behind, active: true, ahead: Vec3::NEG_Z, ..Chase::default() })
-                .insert_resource(now)
-                .insert_resource(entered)
-                .insert_resource(Time::<Real>::default())
-                .add_systems(Update, steer);
-            app.update();
-            let c = app.world().resource::<Entered>().0.controls;
-            let front = jogo::forward_of(yaw);
-            let way = front.scale(c.ahead).add(jogo::v3(-front.z, 0.0, front.x).scale(c.right));
-            // A câmera olha para o norte: a direita da tela é o leste.
-            assert!(c.turn == 0.0 && (way.x - 1.0).abs() < 1e-3 && way.z.abs() < 1e-3, "{yaw}: {way:?}")
-        }
     }
 
     #[test]

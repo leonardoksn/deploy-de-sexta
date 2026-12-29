@@ -22,7 +22,6 @@ mod collision;
 #[cfg(test)]
 mod collision_tests;
 mod cupboards;
-mod dodge;
 #[cfg(test)]
 mod cupboards_tests;
 mod villain;
@@ -171,7 +170,6 @@ pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
 pub use cupboards::*;
-pub use dodge::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;

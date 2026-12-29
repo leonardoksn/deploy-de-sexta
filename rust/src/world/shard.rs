@@ -9,8 +9,6 @@ pub struct Shard {
     pub velocity: Vec3,
     /// Para onde aponta, também depois de parar.
     pub way: Vec3,
-    /// Quem joga se esquivou dela: passa reto.
-    pub dodged: bool,
     /// Há quanto tempo voa.
     pub time: f32,
 }
@@ -93,7 +91,7 @@ impl Office {
         let from = self.his_hand();
         let to = self.villain.strike.aimed.unwrap_or(self.player_chest());
         let velocity = to.sub(from).normalize_or_zero().scale(self.villain.strike.tuning.shard.speed);
-        self.shard = Some(Shard { at: from, velocity, way: to.sub(from).normalize_or_zero(), dodged: self.villain.strike.dodged, time: 0.0 });
+        self.shard = Some(Shard { at: from, velocity, way: to.sub(from).normalize_or_zero(), time: 0.0 });
         self.sound(S_SHARD, from, 2.0)
     }
 
@@ -103,7 +101,7 @@ impl Office {
         let to = shard.at.add(shard.velocity.scale(delta));
         let stop = self.solids.iter().filter(|s| s.layer & STOPS != 0).filter_map(|s| s.hit(shard.at, to)).reduce(f32::min);
         let end = shard.at.lerp(to, stop.unwrap_or(1.0));
-        if !shard.dodged && self.grace <= 0.0 && self.shard_touches(shard.at, end) {
+        if self.grace <= 0.0 && self.shard_touches(shard.at, end) {
             self.shard = None;
             self.sound(S_SHARD_HIT, end, 2.0);
             self.hurt_player(self.villain.strike.tuning.shard.damage);
@@ -126,19 +124,5 @@ impl Office {
         let near = closest_on_segment(v3(p.at.x, from.y, p.at.z), from, to);
         let feet = step_at(p.at);
         flat_distance(near, p.at) <= self.villain.strike.tuning.shard.touch && (feet..feet + p.height + OVER_HEAD).contains(&near.y)
-    }
-
-    /// A esquiva no meio de um golpe, de uma investida ou com a tira no ar: erram.
-    pub fn miss_the_dodger(&mut self) {
-        let strike = &mut self.villain.strike;
-        if matches!(strike.blow, Some(Blow::Warning | Blow::Rush)) && !strike.dodged {
-            strike.dodged = true;
-            if strike.kind == BlowKind::Shard && strike.aimed.is_none() {
-                self.take_aim()
-            }
-        }
-        if let Some(shard) = &mut self.shard {
-            shard.dodged = true
-        }
     }
 }

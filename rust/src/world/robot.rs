@@ -94,19 +94,14 @@ pub fn order_for(_seed: usize) -> Vec<Job> {
 }
 
 /// Quanto quem está atento demora para reagir à garra que sobe.
-pub const DODGE_DELAY: f32 = 0.3;
+pub const WARNED_DELAY: f32 = 0.3;
 /// Por quanto tempo ele ainda pode estar abrindo o que há em volta, e a folga de quem calcula a distância no olho.
 const SEARCH_LASTS: f32 = 40.0;
 const SEARCH_MARGIN: f32 = 1.5;
 /// Radianos por segundo de um giro às pressas.
-const DODGE_TURN: f32 = 7.0;
+const HURRIED_TURN: f32 = 7.0;
 
-/// Os controles de quem viu ou ouviu o aviso e se esquiva: enquanto há fôlego, a tecla; o resto é sair da frente.
-pub fn dodge(o: &Office, delay: f32) -> Option<Controls> {
-    back_off(o, delay).map(|c| Controls { dodge_pressed: !o.villain.strike.dodged, ..c })
-}
-
-/// Só sair da frente, sem a tecla e sem esperar o corpo virar: para onde der mais distância dele, ou, do que vem em linha
+/// Os controles de quem viu ou ouviu o aviso e sai da frente, sem esperar o corpo virar: para onde der mais distância dele, ou, do que vem em linha
 /// reta, para o lado.
 pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
     let strike = &o.villain.strike;
@@ -128,7 +123,7 @@ pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
     };
     let best = ways.max_by(|a, b| far(a).total_cmp(&far(b)))?;
     let forward = forward_of(p.yaw);
-    let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-DODGE_TURN * STEP_SECONDS, DODGE_TURN * STEP_SECONDS);
+    let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS);
     Some(Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() })
 }
 
@@ -151,7 +146,7 @@ impl Robot {
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
         // Diante da garra erguida, sair da frente vem antes de tudo.
-        let c = match dodge(o, DODGE_DELAY) {
+        let c = match back_off(o, WARNED_DELAY) {
             Some(way) => {
                 o.close_panel();
                 way
@@ -996,7 +991,7 @@ impl Robot {
             }
             let way = place.entrance.sub(o.player.at);
             let turn = angle_difference(o.player.yaw, yaw_of(way));
-            self.keys.turn = turn.clamp(-DODGE_TURN * STEP_SECONDS, DODGE_TURN * STEP_SECONDS);
+            self.keys.turn = turn.clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS);
             self.keys.ahead = if turn.abs() < 0.4 { 0.6 } else { 0.0 };
             self.step(o)
         }

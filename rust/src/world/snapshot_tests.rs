@@ -204,7 +204,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         running: _,
         // Nunca salvos: voltam em segundos.
         breath: _,
-        dodge: _,
         lit: _,
         dark: _,
         spot: _,

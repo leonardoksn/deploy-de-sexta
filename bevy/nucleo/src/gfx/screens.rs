@@ -235,7 +235,7 @@ impl Screens {
 /// Segundos do golpe até só restar o chão.
 const FALLS: f32 = 0.7;
 
-const KEYS: &str = "WASD anda   Shift corre   Alt esquiva   Ctrl/C agacha
+const KEYS: &str = "WASD anda   Shift corre   Ctrl/C agacha
 E usa   F lanterna   Q bate a porta   Esc pausa
 Tab celular   M mapa   B mochila   1 a 6 na mão
 Espaço usa a mão e atira   G mira   R arremessa

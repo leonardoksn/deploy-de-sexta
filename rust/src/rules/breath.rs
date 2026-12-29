@@ -28,20 +28,6 @@ impl Breath {
     /// Um passo do tempo, correndo ou não.
     pub fn tick(&mut self, t: BreathTuning, runs: bool, delta: f32) {
         self.left += if runs { -delta / t.run_seconds } else { delta / t.recovery_seconds };
-        self.settle(t)
-    }
-
-    /// Um esforço de uma vez só. False, e nada gasto, se não há ar para ele.
-    pub fn spend(&mut self, t: BreathTuning, part: f32) -> bool {
-        if self.is_spent || self.left < part {
-            return false;
-        }
-        self.left -= part;
-        self.settle(t);
-        true
-    }
-
-    fn settle(&mut self, t: BreathTuning) {
         self.left = self.left.clamp(0.0, 1.0);
         if self.left <= 0.0 {
             self.is_spent = true
@@ -117,14 +103,6 @@ mod tests {
         let at = |left: f32| Breath { left, ..Breath::default() }.pace(t);
         assert!(at(1.0) == 1.0 && at(0.5) == 1.0);
         assert!(at(0.1) < at(0.2) && at(0.0) == t.tired_pace)
-    }
-
-    #[test]
-    fn three_efforts_and_no_more() {
-        let t = BreathTuning::default();
-        let mut b = Breath::default();
-        assert!((0..3).all(|_| b.spend(t, t.dodge_part)));
-        assert!(!b.spend(t, t.dodge_part))
     }
 
     #[test]

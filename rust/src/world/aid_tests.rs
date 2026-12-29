@@ -19,7 +19,6 @@ const NOTHING: Controls = Controls {
     throw_pressed: false,
     fire_pressed: false,
     slam_pressed: false,
-    dodge_pressed: false,
     phone_pressed: false,
     pack_pressed: false,
     slot_pressed: None,

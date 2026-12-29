@@ -27,8 +27,6 @@ enum Conduct {
     BacksOff,
     /// O mesmo, com a demora de gente: de 0,2 a 0,4 s, outra a cada golpe.
     BacksOffLikePeople,
-    /// A mesma demora de gente, com a tecla da esquiva enquanto há fôlego.
-    Dodges,
 }
 
 #[derive(Clone, Copy)]
@@ -112,9 +110,6 @@ impl Runaway {
         if matches!(self.plan, Conduct::BacksOff | Conduct::BacksOffLikePeople) {
             return back_off(o, self.delay).unwrap_or_default();
         }
-        if self.plan == Conduct::Dodges {
-            return dodge(o, self.delay).unwrap_or_default();
-        }
         if self.plan == Conduct::Stands || time < REACTION {
             return Controls::default();
         }
@@ -129,12 +124,6 @@ impl Runaway {
         }
         if o.player.spot.is_some() {
             return Controls::default();
-        }
-        // Diante do aviso, a esquiva, se ainda há fôlego para ela; sem ele, continua correndo.
-        if o.player.breath.left > o.player.tuning.breath.dodge_part
-            && let Some(aside) = dodge(o, self.delay)
-        {
-            return aside;
         }
         let chased = o.villain.brain.mood == Mood::Chase;
         self.unseen = if o.villain.sees_player { 0.0 } else { self.unseen + STEP };
@@ -257,7 +246,7 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.villain.strike.tuning = balance.strike;
     o.villain.brain.retune(balance.manager, DirectorTuning::default());
     o.villain.brain.start_chase(Reason::Sight);
-    let mut r = Runaway { plan: what, delay: DODGE_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
+    let mut r = Runaway { plan: what, delay: WARNED_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
     let (mut warnings, mut was, mut hits) = (0, false, 0);
     let mut pace = Rng::seeded(seed as u64 + 7000);
@@ -270,7 +259,7 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
         let warns = o.villain.strike.is_warning();
         if warns && !was {
             warnings += 1;
-            if matches!(what, Conduct::BacksOffLikePeople | Conduct::Dodges) {
+            if what == Conduct::BacksOffLikePeople {
                 r.delay = pace.range_f32(0.2, 0.4)
             }
         }
@@ -418,15 +407,6 @@ fn escape_backing_off_from_the_raised_claw_works_more_often_than_not() {
     // Quem reage sempre em 0,3 s escapa mais, mas ficar ali aparando golpes ainda acaba mal.
     let sharp = told("agora", new_balance(), Conduct::BacksOff);
     assert!(sharp.avoided() > avoided && sharp.escapes() < 0.1, "{}", sharp.avoided());
-}
-
-/// A esquiva faz errar mais golpes do que sair da frente, mas quem fica ali se esquivando acaba pior do que quem foge.
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_dodging_avoids_more_blows_than_backing_off() {
-    let s = told("agora", new_balance(), Conduct::Dodges);
-    let without = told("agora", new_balance(), Conduct::BacksOffLikePeople);
-    assert!(s.avoided() > without.avoided() && s.escapes() < flees_today().escapes(), "{} {}", s.avoided(), s.escapes())
 }
 
 /// Why he got faster: at the speed he had, running without end got away almost every time.

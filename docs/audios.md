@@ -139,7 +139,7 @@ Todos gerados pelos scripts do repositório.
 | `sweep_up`, `sweep` | Varredura: o tronco que torce e o braço que passa | idem |
 | `shard_up`, `shard`, `shard_hit` | Estilhaço: o pano que rasga, a tira no ar e ela cravando | idem |
 | `flinch`, `reform` | O golpe cortado por um arremesso; ele se refazendo por perto | idem |
-| `pant_1` a `pant_3`, `dodge` | A falta de fôlego e o passo da esquiva | idem |
+| `pant_1` a `pant_3` | A falta de fôlego | idem |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 
 `typing` e `rollback_done`, em `assets/sounds/`, não tocam mais; ficam como referência de volume.

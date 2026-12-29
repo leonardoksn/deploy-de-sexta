@@ -159,12 +159,6 @@ impl Default for ManagerTuning {
 #[derive(Clone, Copy)]
 pub struct PlayerTuning {
     pub breath: BreathTuning,
-    /// A esquiva: até onde vai, em quanto tempo, o mínimo de lugar para valer, até poder dar outra e o quanto se ouve.
-    pub dodge_distance: f32,
-    pub dodge_seconds: f32,
-    pub dodge_least: f32,
-    pub dodge_rest: f32,
-    pub dodge_noise: f32,
     pub walk_speed: f32,
     pub run_speed: f32,
     pub crouch_speed: f32,
@@ -198,11 +192,6 @@ impl Default for PlayerTuning {
     fn default() -> PlayerTuning {
         PlayerTuning {
             breath: BreathTuning::default(),
-            dodge_distance: 1.6,
-            dodge_seconds: 0.28,
-            dodge_least: 0.5,
-            dodge_rest: 0.4,
-            dodge_noise: 4.0,
             walk_speed: 2.3,
             run_speed: 4.6,
             crouch_speed: 1.15,
@@ -281,8 +270,6 @@ pub struct BreathTuning {
     /// Segundos entre uma arfada e outra, com quase todo o ar e sem nenhum.
     pub slow_pant: f32,
     pub fast_pant: f32,
-    /// O que uma esquiva gasta.
-    pub dodge_part: f32,
 }
 
 impl Default for BreathTuning {
@@ -297,8 +284,6 @@ impl Default for BreathTuning {
             calm_above: 0.9,
             slow_pant: 1.9,
             fast_pant: 0.75,
-            // Um terço, com a folga que a soma de três pede.
-            dodge_part: 0.333,
         }
     }
 }

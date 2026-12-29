@@ -46,7 +46,6 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | --- | --- |
 | WASD e mouse | andar e olhar |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
-| Alt, dos dois lados, com WASD | esquivar: um passo rápido para o lado apertado, que gasta um terço do fôlego |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
@@ -79,7 +78,6 @@ O que se faz diante de um golpe:
 
 | Defesa | O que faz | Limite |
 | --- | --- | --- |
-| Esquivar | um passo de 1,6 m para qualquer lado; o golpe em curso erra, também o que ainda está no ar | um terço do fôlego; só de pé e com lugar para o passo; ouve-se a 4 m |
 | Arremessar nele | acertado durante o aviso, ele perde o golpe | gasta o que foi arremessado, inclusive o grampeador |
 | Sair da frente | a investida e a tira vêm em linha reta: um móvel, uma quina ou uma porta seguram | |
 
@@ -191,7 +189,7 @@ Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição ca
 
 Se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem depois do rollback. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
 
-As regras do golpe estão em `src/world/strike.rs`, `shard.rs` e `dodge.rs`, e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
+As regras do golpe estão em `src/world/strike.rs` e `shard.rs`, e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 
 ## A vida
 
