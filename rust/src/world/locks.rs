@@ -3,8 +3,8 @@
 
 use crate::prelude::*;
 
-/// Do estágio 1 em diante o vilão tranca as portas corta-fogo por onde passa.
-pub const HE_LOCKS_DOORS: bool = true;
+/// Se o vilão tranca as portas corta-fogo por onde passa. Fora desta fase: ele não tem mãos para isso.
+pub const HE_LOCKS_DOORS: bool = false;
 /// Quanto se segura `E` para o crachá destrancar o que ele trancou.
 pub const UNLOCK_SECONDS: f32 = 2.5;
 /// Tão longe ele já passou, e a porta que fechou pode ser trancada.
@@ -118,18 +118,7 @@ impl Office {
         self.refresh_his_way()
     }
 
-    /// O alarme de incêndio: tudo destrava, e a porta da recepção, que é automática, abre.
-    pub fn release_all(&mut self) {
-        for door in &mut self.doors {
-            door.release()
-        }
-        if !self.doors[D_RECEPTION].is_open {
-            self.swing_door(D_RECEPTION, true)
-        }
-        self.refresh_his_way()
-    }
-
-    /// A rede caiu: as fechaduras eletrônicas soltam.
+    /// A rede voltou: as fechaduras eletrônicas respondem e soltam.
     pub fn drop_the_network_locks(&mut self) {
         for i in 0..self.doors.len() {
             if bolt_of(i) == Bolt::Electronic {
@@ -178,9 +167,9 @@ impl Office {
             let bolt = bolt_of(i);
             return match bolt {
                 _ if d.his_lock => "[E] Segure: destrancar com o crachá".to_string(),
-                Bolt::Badge if self.pockets.opens(bolt) => "[E] Passar o crachá provisório".to_string(),
+                Bolt::Badge if self.pockets.opens(bolt) => "[E] Passar o crachá".to_string(),
                 Bolt::Badge => "Trancada: só com crachá".to_string(),
-                Bolt::Electronic => "Trancada: fechadura eletrônica".to_string(),
+                Bolt::Electronic => "Trancada: fechadura sem rede".to_string(),
                 Bolt::Bar => "Barrada pelo outro lado".to_string(),
                 _ if self.pockets.opens(bolt) => "[E] Destrancar porta".to_string(),
                 _ => "Porta trancada à chave".to_string(),
@@ -246,11 +235,42 @@ impl Office {
 
     /// O cartão do armário só aparece com ele aberto.
     pub fn is_clue_out(&self, clue: Clue) -> bool {
-        (clue != Clue::Card || self.stashes[ST_HR]) && self.clue_cupboard(clue).is_none_or(|i| self.shuts[i].out >= 1.0)
+        !clue.is_dormant()
+            && (clue != Clue::Card || self.stashes[ST_HR])
+            && self.clue_cupboard(clue).is_none_or(|i| self.shuts[i].out >= 1.0)
     }
 
-    /// As portas que quem joga não passa, saindo dali com o que tem.
-    pub fn shut_doorways(&self, from: Vec3) -> Vec<DoorSpot> {
+    /// O caminho de um robô, que conhece as portas que não abrem para ele como se já as tivesse tentado.
+    pub fn path(&self, from: Vec3, to: Vec3) -> Vec<Vec3> {
+        let mut shut = self.shut_doorways(from);
+        if shut.is_empty() {
+            return self.grid.path(from, to);
+        }
+        loop {
+            let mut grid = self.grid.clone();
+            for i in &shut {
+                close_doorway(&mut grid, &self.doors[*i].spot)
+            }
+            // A barra que se alcança pelo lado de dentro sai na mão, e com ela o que vem depois. Se o outro lado
+            // também já se alcança, fica como está: o caminho mais curto podia ser o do lado que não abre.
+            let reached = grid.reached(grid.nearest_point(from));
+            let gets_to = |at: Vec3| grid.nearest_open(at).is_some_and(|cell| reached[cell]);
+            let is_ours = |i: &usize| {
+                let Some((_, x, z)) = BARS.iter().find(|bar| bar.0 == *i) else { return false };
+                let inside = v3(*x, 0.0, *z);
+                let door = self.doors[*i].spot.at;
+                gets_to(inside) && !gets_to(v3(door.x * 2.0 - inside.x, 0.0, door.z * 2.0 - inside.z))
+            };
+            let before = shut.len();
+            shut.retain(|i| !is_ours(i));
+            if shut.len() == before {
+                return grid.path(from, to);
+            }
+        }
+    }
+
+    /// As portas trancadas que não abrem com o que se tem.
+    fn shut_doorways(&self, from: Vec3) -> Vec<usize> {
         let here = zone_of(from);
         let stops = |i: usize, door: &Door| {
             let bolt = bolt_of(i);
@@ -263,7 +283,7 @@ impl Office {
             };
             door.locked && !door.is_open && !leaves && !self.pockets.opens(bolt)
         };
-        self.doors.iter().enumerate().filter(|(i, door)| stops(*i, door)).map(|(_, door)| door.spot).collect()
+        self.doors.iter().enumerate().filter(|(i, door)| stops(*i, door)).map(|(i, _)| i).collect()
     }
 
     // --- Gavetas, armários e bolsos
@@ -285,7 +305,7 @@ impl Office {
         if STASHES[i].is_jammed {
             if self.held() != Some(Thing::Crowbar) {
                 self.sound(S_DOOR_LOCKED, at, 0.0);
-                self.notice("Emperrado. Só com alguma alavanca.");
+                self.notice("Emperrado. Falta uma alavanca.");
                 return;
             }
             self.sound(S_PRY_DONE, at, 6.0);
@@ -330,7 +350,7 @@ impl Office {
             self.player.paper.wing = Wing::Floor;
             self.notice(PLAN_FOUND);
             // Quem a pega antes de tudo ouve por onde começar.
-            if self.sabotage.next() == Some(Job::Mail) {
+            if self.sabotage.next() == Some(Job::Network) {
                 self.chat(Speaker::Player, PLAYER_READS_THE_PLAN, 0)
             }
             return;

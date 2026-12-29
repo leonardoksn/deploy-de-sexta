@@ -8,11 +8,12 @@ pub const P_LENS: usize = 1;
 pub const P_SWITCH_LAMP: usize = 2;
 pub const P_TREE_STRINGS: usize = 3;
 pub const P_RACK_STRINGS: usize = 5;
-pub const P_FLAMES: usize = 7;
-pub const P_BALLOONS: usize = 10;
+pub const P_BALLOONS: usize = 7;
 pub const TREE_AT: Vec3 = Vec3 { x: 4.6, y: 0.0, z: -32.1 };
 pub const TREE_SWAP: f32 = 0.9;
 pub const RACK_SWAP: f32 = 0.37;
+/// Enquanto a tarefa corre nas máquinas novas.
+const RACK_RACE: f32 = 0.09;
 
 /// What the camera takes in.
 #[derive(Clone, Copy)]
@@ -118,9 +119,6 @@ pub fn build_catalogue(p: &Plan, detail: u8) -> Vec<Mesh> {
             }
         })
     }
-    for moment in 0..3 {
-        add(&|m| m.flames(moment))
-    }
     for b in &p.balloons {
         add(&|m| m.balloons(HERE, b.seed))
     }
@@ -138,12 +136,11 @@ impl Office {
         all.clusters.clear();
         all.props.clear();
         self.set_screens(all);
-        self.set_flames(all);
         if all.open(TREE_AT.add(v3(0.0, 1.1, 0.0)), 1.5, 21.0) {
             let string = usize::from(!is_first_string(self.elapsed, TREE_SWAP));
             all.put(P_TREE_STRINGS + string, placed_yaw(TREE_AT, 0.0));
         }
-        let leds = P_RACK_STRINGS + usize::from(!is_first_string(self.elapsed, RACK_SWAP));
+        let leds = P_RACK_STRINGS + usize::from(!is_first_string(self.elapsed, self.rack_swap()));
         for rack in RACKS {
             let at = v3(rack.0, 0.0, rack.1);
             if all.open(at.add(Vec3::Y), 1.2, 21.0) {
@@ -195,7 +192,11 @@ impl Office {
                 light.color = Vec3::ZERO;
             }
         }
-        self.fire_lights(all)
+    }
+
+    /// De quanto em quanto as luzinhas dos racks trocam.
+    fn rack_swap(&self) -> f32 {
+        if self.racks_race() { RACK_RACE } else { RACK_SWAP }
     }
 
     fn lights_of_things(&self, all: &mut Vec<Light>) {
@@ -204,7 +205,7 @@ impl Office {
         }
         let tree: f32 = if is_first_string(self.elapsed, TREE_SWAP) { 1.3 } else { 1.066 };
         all.push(glow_at(TREE_AT.add(v3(-0.9, 1.5, 0.5)), v3(1.0, 0.62, 0.28), tree * 0.4, 6.5, L_OPEN));
-        let racks: f32 = if is_first_string(self.elapsed, RACK_SWAP) { 0.8 } else { 0.656 };
+        let racks: f32 = if is_first_string(self.elapsed, self.rack_swap()) { 0.8 } else { 0.656 };
         for rack in RACKS {
             all.push(glow_at(
                 placed_yaw(v3(rack.0, 0.0, rack.1), rack.2).transform_point3(v3(0.0, 1.2, 0.8)),
@@ -213,6 +214,12 @@ impl Office {
                 3.5,
                 L_SERVERS,
             ))
+        }
+        // A tela do servidor velho nunca apaga.
+        all.push(glow_at(OLD_SERVER.point(v3(0.0, 1.4, 0.75)), v3(0.5, 1.0, 0.62), 0.9, 2.8, L_SERVERS));
+        if self.is_reader_on() && self.exit.lock != Lock::Open {
+            let color = if self.exit.lock == Lock::Locked { v3(1.0, 0.62, 0.25) } else { v3(0.4, 1.0, 0.5) };
+            all.push(glow_at(EXIT.point(v3(0.9, 1.3, 0.45)), color, 0.8, 2.6, L_OPEN))
         }
     }
 }
@@ -238,13 +245,16 @@ pub fn rolling(lines: &[&str], count: usize, seconds: f32, elapsed: f32) -> Stri
 
 impl Office {
     /// Changes only when some text of the boards does.
-    pub fn board_state(&self) -> [usize; 4] {
+    pub fn board_state(&self) -> [usize; 6] {
         let round = |seconds: f32| (self.elapsed / seconds) as usize;
         [
             round(LOG_SECONDS),
             round(TV_SECONDS),
             usize::from(self.sabotage.is_done(Job::Screen)),
-            self.puzzles.cables.iter().flatten().count() + CABLES * usize::from(self.sabotage.is_done(Job::Network)),
+            usize::from(self.sabotage.is_done(Job::Network)),
+            usize::from(self.has_power()) * 4 + usize::from(self.sabotage.is_done(Job::Version)) + usize::from(self.is_prepared()) + usize::from(self.rollback_confirmed),
+            // A tela velha: parada, ou uma linha por segundo.
+            if self.rollback_confirmed { 1 + self.elapsed as usize } else { 0 },
         ]
     }
 
@@ -256,14 +266,13 @@ impl Office {
         let t = self.elapsed;
         let on = !self.sabotage.is_done(Job::Screen);
         let n = names();
-        let calling = format!("> avisando {}", n.manager);
         let log = rolling(
-            &["> build ok", "> tabela travada", "> rollback: segunda", "> tentando de novo", &calling],
+            &["> tabela travada", "> sem conexão", "> tentando de novo", "> sem conexão"],
             2,
             LOG_SECONDS,
             t,
         );
-        let tv = rolling(&[&n.access, "  sem rede", &n.deploy_system, "  0%", &n.meetings, "  47 novas"], 4, TV_SECONDS, t);
+        let tv = rolling(&[&n.access, "  sem rede", &n.deploy_system, "  sem rede"], 4, TV_SECONDS, t);
         vec![
             Board {
                 how: Lettering {
@@ -311,16 +320,34 @@ impl Office {
                     limit: 0.0,
                     layers: 2,
                 },
-                text: format!("{}\nROLLBACK\n{}", names().deploy_system, self.rollback_status()),
+                text: match self.has_power() {
+                    true => format!("{}\nROLLBACK\n{}", names().deploy_system, self.rollback_status()),
+                    false => String::new(),
+                },
+            },
+            Board {
+                how: Lettering {
+                    at: OLD_SERVER.point(v3(-0.235, 1.525, 0.4)),
+                    yaw: OLD_SERVER.yaw,
+                    pixel: 0.0034,
+                    color: v3(0.6, 1.0, 0.7),
+                    centered: false,
+                    limit: 0.0,
+                    layers: L_SERVERS,
+                },
+                text: self.old_screen().join("\n"),
             },
         ]
     }
 
     pub fn rollback_status(&self) -> String {
-        if self.sabotage.is_done(Job::Network) {
-            return "concluído".to_string();
+        match () {
+            () if !self.sabotage.is_done(Job::Network) => "sem rede",
+            () if self.rollback_confirmed => "concluído",
+            () if self.is_prepared() => "confirmar no\nserv. antigo",
+            () if self.is_preparing() => "preparando",
+            () => "versão?",
         }
-        let plugged = self.puzzles.cables.iter().flatten().count();
-        if plugged == 0 { "pronto".to_string() } else { format!("{plugged}/{CABLES}") }
+        .to_string()
     }
 }

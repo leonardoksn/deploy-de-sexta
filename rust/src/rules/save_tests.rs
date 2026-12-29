@@ -18,7 +18,12 @@ fn filled() -> Snapshot {
         marks: vec![SavedMark { spot: 3, armed: true, seen: 12.5 }],
         doors_seen: vec![None, Some(false), None, Some(true)],
         last_throw: Some(9.0),
-        lesson: Some(2),
+        jobs_done: [true, true, false, false, true],
+        rollback: [20.0, 4.5, 0.0],
+        rollback_confirmed: true,
+        exit_accepted: true,
+        tugs: 2,
+        version: 4,
         ..Snapshot::default()
     }
 }
@@ -40,13 +45,13 @@ fn save_a_field_that_is_not_in_the_file_takes_its_default_and_an_unknown_one_is_
 #[test]
 fn save_a_damaged_cut_or_newer_file_is_not_a_saved_game() {
     let good = filled().format();
-    assert!(good.starts_with("version=2\n") && good.ends_with("end\n"));
+    assert!(good.starts_with("version=3\n") && good.ends_with("end\n"));
     for bad in [
         String::new(),
         "lixo".to_string(),
         good[..good.len() / 2].to_string(),
-        good.replace("version=2", "version=3"),
-        good.replace("version=2", "version=1"),
+        good.replace("version=3", "version=4"),
+        good.replace("version=3", "version=2"),
         good.replace("life=2", "life=muita"),
         good.replace("play_time=123.456", "play_time=NaN"),
         good.replace("coffee", "cafezinho"),

@@ -3,8 +3,12 @@
 
 use crate::prelude::*;
 
-/// The few lamps of the ceiling that still work are on their emergency power: a pool under each one.
+/// Sem a energia do andar, só as lâmpadas de emergência: uma poça de luz debaixo de cada uma.
 const LAMP_GAIN: f32 = 0.3;
+/// Com o quadro geral ligado, todas as que não queimaram.
+const POWER_GAIN: f32 = 1.7;
+/// Entre duas lâmpadas de emergência, pelo menos isto.
+const EMERGENCY_APART: f32 = 19.0;
 /// Every lamp of a sector with a new fuse.
 const FUSED_GAIN: f32 = 1.1;
 /// The lights that never go out by themselves: vending machine, screens, exit.
@@ -29,12 +33,34 @@ impl Light {
 }
 
 impl Office {
+    /// Das que funcionam, umas poucas têm bateria: bem espalhadas, na ordem em que o teto foi feito.
+    pub(crate) fn choose_emergency_lamps(&mut self) {
+        let mut chosen: Vec<Vec3> = Vec::new();
+        for lamp in self.lamps.iter_mut().filter(|lamp| lamp.spot.condition != Condition::Dead) {
+            if chosen.iter().all(|at| flat_distance(*at, lamp.spot.at) >= EMERGENCY_APART) {
+                chosen.push(lamp.spot.at);
+                (lamp.emergency, lamp.level) = (true, 1.0)
+            }
+        }
+    }
+
+    /// As que nem a energia acende. Das que estavam apagadas, só uma em cada três queimou de vez.
+    pub(crate) fn is_burnt(&self, lamp: usize) -> bool {
+        self.lamps[lamp].spot.condition == Condition::Dead && (lamp.is_multiple_of(3) || !self.has_power())
+    }
+
     /// The lights that are on at this moment.
     pub fn lights(&self, lights: &mut Vec<Light>) {
         lights.extend(self.fixed_lights.iter().filter(|l| !self.is_light_out(l)));
         self.scenery_lights(lights);
         for lamp in self.lamps.iter().filter(|lamp| lamp.level >= 0.01) {
-            let gain = if self.is_powered_at(lamp.spot.at) { FUSED_GAIN } else { lamp.spot.energy * LAMP_GAIN };
+            let gain = if self.is_powered_at(lamp.spot.at) {
+                FUSED_GAIN
+            } else if self.has_power() {
+                lamp.spot.energy * POWER_GAIN
+            } else {
+                lamp.spot.energy * LAMP_GAIN
+            };
             lights.push(Light {
                 at: lamp.spot.at.sub(v3(0.0, 0.45, 0.0)),
                 color: to_linear(v3(0.78, 0.92, 0.9)).scale(lamp.level * gain),
@@ -56,15 +82,6 @@ impl Office {
         }
         if let Some(light) = self.cupboard_light() {
             lights.push(light)
-        }
-        if self.elevator.ratio > 0.0 {
-            lights.push(Light {
-                at: ELEVATOR.point(v3(0.0, 2.1, -0.9)),
-                color: to_linear(v3(1.0, 0.86, 0.62)).scale(2.2),
-                reach: 6.0,
-                layers: L_CABIN | L_OPEN | L_MOVING,
-                decay: 1.0,
-            });
         }
         if self.is_gun_offered() {
             lights.push(Light {
@@ -125,7 +142,8 @@ impl Office {
             return true;
         }
         let shines = match target {
-            Target::Task(_) | Target::Brewer(_) | Target::SaveSpot(_) | Target::Chest(_) => true,
+            Target::Task(_) | Target::Step(_) | Target::Brewer(_) | Target::SaveSpot(_) | Target::Chest(_) => true,
+            Target::Reader => self.is_reader_on() || flat_distance(self.player.at, EXIT_AT) <= BY_HAND * 2.0,
             // A porta se acha pelo tato: quem está diante dela abre no escuro.
             Target::Door(_) => true,
             // O armário e a gaveta também; o que há dentro pede luz.

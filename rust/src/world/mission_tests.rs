@@ -174,43 +174,45 @@ pub fn subtitles(o: &Office) -> String {
     said.collect()
 }
 
-/// The three that open the case.
+/// O que a saída exige, sem o crachá na mão: rede, energia e o ponto.
 pub fn sabotage_three(o: &mut Office) {
-    for job in [Job::Power, Job::Network, Job::Mail] {
+    for job in JOBS_IN_ORDER {
         o.finish_job(job)
     }
 }
 
-/// The case open, him down, the badge taken and out of the door.
-pub fn leave_now(o: &mut Office) {
+/// Com tudo religado e o crachá no bolso, encosta no leitor e dá os trancos, até a porta abrir.
+pub fn force_the_exit(o: &mut Office) {
     sabotage_three(o);
-    if !o.showdown.has_fallen() {
-        fell_him(o)
-    }
-    o.take_badge();
+    o.pockets.take(Find::Card);
     let at = Errand::Reader.stand(o);
     put(o, at);
-    let aim = Errand::Reader.aim(o);
-    use_at(o, aim);
-    stay(o, o.tuning.exit_unlock_seconds + 0.1);
+    o.use_reader();
+    for _ in 0..((o.tuning.tug_seconds * f32::from(TUGS) / STEP) as usize + 6) {
+        o.hold_exit(STEP)
+    }
+    assert!(o.exit.lock == Lock::Open);
+}
+
+/// E sai por ela.
+pub fn leave_now(o: &mut Office) {
+    force_the_exit(o);
     put(o, EXIT.point(v3(0.0, 0.0, -1.1)));
     stay(o, 0.1)
 }
 
+/// A noite toda com as teclas, na ordem das portas, sem ele.
 #[test]
-fn mission_three_sabotages_the_shooting_and_the_way_out() {
+fn mission_the_network_the_power_the_badge_and_the_stairs() {
     let mut o = quiet_office(3);
-    for job in [Job::Power, Job::Network, Job::Mail] {
+    for (goal, job) in [(Goal::Network, Job::Network), (Goal::Power, Job::Power), (Goal::Badge, Job::Mail)] {
+        assert_eq!(o.goal(), goal);
         read_for(&mut o, job);
         assert!(do_it(&mut o, Errand::Task(job), 240.0), "{job:?}");
     }
-    assert!(do_it(&mut o, Errand::Gun, 120.0));
-    // Out of the elevator, where it ends.
-    o.villain.at = v3(7.4, 0.0, -36.0);
-    o.villain.pose.at = o.villain.at;
-    fell_him(&mut o);
-    for e in [Errand::Badge, Errand::Reader, Errand::Leave] {
+    assert_eq!(o.goal(), Goal::Badge, "impresso, mas ainda na bandeja");
+    for e in [Errand::Take(Find::Card), Errand::Reader, Errand::Force, Errand::Leave] {
         assert!(do_it(&mut o, e, 120.0), "{e:?}");
     }
-    assert!(has_won(&o));
+    assert!(has_won(&o) && o.goal() == Goal::Done && o.ending() == Ending::Fled);
 }

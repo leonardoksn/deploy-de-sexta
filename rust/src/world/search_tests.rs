@@ -25,7 +25,7 @@ fn away_from(o: &mut Office, thing: Vec3, gap: f32) {
 #[test]
 fn search_an_unread_paper_flashes_briefly_up_to_twelve_metres() {
     let mut o = quiet_office(1);
-    for clue in CLUES {
+    for clue in CLUES.into_iter().filter(|clue| !clue.is_dormant()) {
         let at = o.clue_place(clue).at;
         for gap in [3.0, 8.0, 11.5] {
             away_from(&mut o, at, gap);
@@ -95,16 +95,17 @@ fn search_no_paper_hides_from_whoever_stands_near_it() {
     }
 }
 
+/// De costas para a porta que bateu, a planta do andar no chão.
 #[test]
-fn search_the_first_paper_is_in_front_of_whoever_starts_the_night() {
-    let o = quiet_office(5);
-    let place = o.clue_place(Clue::Email);
-    let to = place.at.sub(START_AT);
+fn search_the_plan_is_in_front_of_whoever_starts_the_night() {
+    let o = Office::new(empty_plan(), 5);
+    let to = PLAN_AT.sub(START_AT);
     let ahead = forward_of(o.player.yaw);
     let flat = v3(to.x, 0.0, to.z);
     assert!(flat.length() < 3.5, "{}", flat.length());
     assert!(flat.normalize_or_zero().dot(ahead) > 0.95, "fora da vista");
-    assert!(line_clear(&o.solids, o.eye(), o.glint_of(place), ON_WORLD | ON_COVER));
+    assert!(EXIT_AT.sub(START_AT).normalize_or_zero().dot(ahead) < 0.0, "a porta da escada fica atrás");
+    assert!(line_clear(&o.solids, o.eye(), PLAN_AT.add(v3(0.0, 0.2, 0.0)), ON_WORLD | ON_COVER));
 }
 
 #[test]
@@ -124,6 +125,7 @@ fn search_the_night_begins_by_telling_about_the_papers_once() {
 fn search_a_panel_without_the_clue_tells_what_it_asks_for_and_never_where() {
     let mut o = quiet_office(2);
     for job in JOBS {
+        super::puzzles_tests::turn_on(&mut o, job);
         o.open_panel(job);
         assert!(o.briefing, "{job:?}");
         let (title, said) = o.briefing_text(job);
@@ -179,7 +181,7 @@ fn search_the_map_marks_only_what_one_already_heard_of() {
     o.read_clue(Clue::Minutes);
     assert_eq!(of(&o), [Clue::Legend]);
     // Os do dia a dia não são marcados nunca, e quem os lê não ganha marca.
-    for clue in [Clue::Menu, Clue::Notice, Clue::Napkin] {
+    for clue in [Clue::Menu, Clue::Record, Clue::Napkin] {
         o.read_clue(clue)
     }
     assert_eq!(of(&o), [Clue::Legend]);
@@ -201,6 +203,7 @@ fn search_the_head_turns_to_an_unread_paper_from_six_metres() {
     let place = o.clue_place(Clue::Email);
     // De pé ao sul dele, olhando para o norte.
     o.player.at = v3(place.at.x, 0.0, place.at.z + 2.0);
+    o.player.yaw = 0.0;
     assert!(matches!(o.interest(None), Some((Interest::Thing(Target::Clue(Clue::Email)), _))), "{:?}", o.interest(None));
     const { assert!(INTEREST_PAPER >= 6.0 && INTEREST_PAPER <= GLINT_REACH) }
 }

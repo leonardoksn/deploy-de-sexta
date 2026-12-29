@@ -250,9 +250,9 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     for clue in CLUES {
         o.puzzles.read_clue(clue)
     }
-    o.mission.has_badge = true;
+    o.pockets.take(Find::Card);
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
-    assert_eq!(o.chosen_item(), Some(Kept::Badge));
+    assert_eq!(o.chosen_item(), Some(Kept::Pocket(Find::Card)));
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
     assert_eq!(o.chosen_cell(), (Tier::Papers, 0));
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
@@ -488,7 +488,6 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
         for find in FINDS {
             o.pockets.take(find)
         }
-        o.mission.has_badge = true;
         for clue in CLUES {
             o.puzzles.read_clue(clue)
         }

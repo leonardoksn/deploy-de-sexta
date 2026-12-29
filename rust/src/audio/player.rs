@@ -271,9 +271,6 @@ impl Audio {
         // In the pocket or in the hand; only the player hears it.
         let hiss = if o.running { o.static_level() } else { 0.0 };
         self.sustain(mixer, S_STATIC, hiss > 0.0, gain_of(STATIC_DB) * hiss, Origin::Head);
-        let burning = o.fire.as_ref().filter(|_| o.running);
-        let flames = burning.and_then(|fire| fire.nearest_flames(ear.at));
-        self.sustain(mixer, S_FIRE, flames.is_some(), gain_of(1.0), Origin::Point(flames.unwrap_or(ear.at)));
         // Every lamp hums; more than the three nearest would not be heard.
         for (id, lamp) in [S_LAMP_HUM, S_LAMP_HUM_2, S_LAMP_HUM_3].into_iter().zip(nearest_lamps(o, ear.at)) {
             if let Some(at) = lamp {

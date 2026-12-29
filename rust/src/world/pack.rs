@@ -8,16 +8,12 @@ pub const PACK_SLOTS: usize = 4;
 const RAISE_SECONDS: f32 = 0.3;
 const LOWER_SECONDS: f32 = 0.2;
 pub const DRINK_SECONDS: f32 = 1.4;
-/// How long the extinguisher sprays, and how long a piece of the floor takes of it.
+/// How long the extinguisher sprays.
 pub const SPRAY_SECONDS: f32 = 6.0;
-pub const SOAK_SECONDS: f32 = 1.4;
-/// What was put out catches fire again.
-pub const QUENCHED_SECONDS: f32 = 12.0;
 /// How long the screen tells what is in the hand, after it changes.
 pub const TOLD_SECONDS: f32 = 3.5;
 /// With less than this in the extinguisher, the jet fails.
 pub const LAST_OF_TANK: f32 = 0.25;
-const SPRAY_REACH: f32 = 4.5;
 /// How many small clouds there may be in the air.
 const PUFFS: usize = 28;
 
@@ -280,44 +276,15 @@ impl Office {
             } else {
                 self.eye().add(gaze.scale(0.6)).add(right.scale(0.14)).sub(v3(0.0, 0.14, 0.0))
             };
-            // At the foot of the flames, when there are any.
-            let way = self.burning_ahead().map_or(gaze, |(_, foot)| foot.add(v3(0.0, 0.4, 0.0)).sub(at).normalize_or_zero());
-            let velocity = way.scale(6.5).add(stray);
+            let velocity = gaze.scale(6.5).add(stray);
             self.pack.foam.push(Puff { at, velocity, age: 0.0 })
         }
-        self.soak_fire(delta)
     }
 
     /// O jato para e a válvula estala.
     fn hush_spray(&mut self) {
         self.cues.push(Cue::Stop(S_SPRAY));
         self.sting(S_SWITCH, -8.0)
-    }
-
-    /// The nearest burning piece of the floor in front, and where to aim: where it begins, but never at the player's own feet.
-    fn burning_ahead(&self) -> Option<(usize, Vec3)> {
-        let (from, ahead) = (self.player.at, forward_of(self.player.yaw));
-        let is_clear = |at: Vec3| line_clear(&self.solids, from.add(Vec3::Y), at.add(Vec3::Y), BLOCKS_WALKER);
-        let fire = self.fire.as_ref()?;
-        let steps = (SPRAY_REACH / 0.4) as usize;
-        let mut points = (0..=steps).map(|i| from.add(ahead.scale(i as f32 * 0.4)));
-        let (i, at) =
-            points.find_map(|at| fire.piece_at(at).filter(|i| fire.strength(*i) > 0.0 && is_clear(at)).map(|i| (i, at)))?;
-        Some((i, from.add(ahead.scale(flat_distance(from, at).max(2.6)))))
-    }
-
-    fn soak_fire(&mut self, delta: f32) {
-        let Some((i, _)) = self.burning_ahead() else { return };
-        let Some(fire) = &mut self.fire else { return };
-        fire.pieces[i].soaked += delta / SOAK_SECONDS;
-        if fire.pieces[i].soaked < 1.0 {
-            return;
-        }
-        fire.pieces[i].soaked = 0.0;
-        fire.pieces[i].starts = fire.age + KINDLING + QUENCHED_SECONDS;
-        if fire.blocked == Some(i) {
-            fire.blocked = None
-        }
     }
 
     // --- The keys

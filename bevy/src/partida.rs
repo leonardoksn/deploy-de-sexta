@@ -39,10 +39,6 @@ impl Match {
     pub fn time(&self) -> f32 {
         self.session.office.elapsed
     }
-
-    pub fn smoke(&self) -> f32 {
-        self.office().fire.as_ref().map_or(0.0, jogo::Fire::smoke)
-    }
 }
 
 /// Onde ficam as preferências. `None` nas fotos e medições, que não dependem de quem as faz.

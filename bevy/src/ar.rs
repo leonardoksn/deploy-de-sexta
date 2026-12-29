@@ -1,9 +1,9 @@
-//! O ar: a poeira que se vê perto dos olhos, a fumaça e as brasas onde queima.
+//! O ar: a poeira que se vê perto dos olhos e a espuma do extintor.
 //!
 //! Nada disto é simulado: o programa da placa põe cada partícula pelo número dela e pela hora, e por isso uma
 //! partida gravada tem sempre o mesmo ar.
 
-use crate::camera::{COLD, SMOKY};
+use crate::camera::COLD;
 use crate::materiais::vec;
 use crate::partida::Match;
 use bevy::asset::{RenderAssetUsages, embedded_asset};
@@ -17,16 +17,11 @@ use bevy::shader::ShaderRef;
 use nucleo::prelude as jogo;
 
 const LIGHTS: usize = 8;
-const FIRES: usize = 6;
 const MOTES: u32 = 700;
-const PUFFS: u32 = 220;
-const EMBERS: u32 = 160;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Component)]
 pub enum Kind {
     Dust,
-    Smoke,
-    Embers,
     /// A espuma do extintor. Esta tem lugar próprio, dado pelas regras.
     Foam,
 }
@@ -37,14 +32,11 @@ pub struct AirState {
     light_at: [Vec4; LIGHTS],
     /// Cor e queda.
     light_color: [Vec4; LIGHTS],
-    /// Lugar e força.
-    fires: [Vec4; FIRES],
     torch_at: Vec4,
     /// Para onde aponta, e o cosseno da borda.
     torch_axis: Vec4,
     fog: Vec4,
     lights: u32,
-    burning: u32,
     kind: u32,
     time: f32,
 }
@@ -68,11 +60,7 @@ impl Material for Air {
     }
 
     fn alpha_mode(&self) -> AlphaMode {
-        if self.state.kind == Kind::Smoke as u32 || self.state.kind == Kind::Foam as u32 {
-            AlphaMode::Blend
-        } else {
-            AlphaMode::Add
-        }
+        if self.state.kind == Kind::Foam as u32 { AlphaMode::Blend } else { AlphaMode::Add }
     }
 
     fn enable_prepass() -> bool {
@@ -114,7 +102,7 @@ fn raise(
     mut airs: ResMut<Assets<Air>>,
 ) {
     let clouds = images.add(cloud_picture());
-    for (kind, count) in [(Kind::Dust, MOTES), (Kind::Smoke, PUFFS), (Kind::Embers, EMBERS), (Kind::Foam, 1)] {
+    for (kind, count) in [(Kind::Dust, MOTES), (Kind::Foam, 1)] {
         let state = AirState { kind: kind as u32, ..default() };
         commands.spawn((
             kind,
@@ -141,23 +129,17 @@ pub fn blow(
     lights.retain(|l| l.color.x.max(l.color.y).max(l.color.z) > 0.0 && vec(l.at).distance(eye) < l.reach + 12.0);
     lights.sort_by(|a, b| vec(a.at).distance(eye).total_cmp(&vec(b.at).distance(eye)));
     lights.truncate(LIGHTS);
-    let fires = now.office().fire.as_ref().map_or(Vec::new(), |fire| fire.places(camera.eye, FIRES));
-    let smoke = now.smoke();
     let mut state = AirState {
         torch_at: eye.extend(camera.torch),
         torch_axis: vec(camera.ahead()).extend(crate::luzes::half_angle(camera).cos()),
-        fog: COLD.mix(&SMOKY, smoke).to_vec4().truncate().extend(0.105 + 0.08 * smoke),
+        fog: COLD.to_vec4().truncate().extend(0.105),
         lights: lights.len() as u32,
-        burning: fires.len() as u32,
         time: now.time(),
         ..default()
     };
     for (i, l) in lights.iter().enumerate() {
         state.light_at[i] = vec(l.at).extend(l.reach);
         state.light_color[i] = vec(l.color).extend(l.decay)
-    }
-    for (place, fire) in state.fires.iter_mut().zip(&fires) {
-        *place = Vec4::from_array(*fire)
     }
     // As mais distantes primeiro: elas se misturam por cima umas das outras.
     let mut foam: Vec<Vec4> = now.office().pack.foam.iter().map(|p| vec(p.at).extend(0.07 + 0.42 * p.age)).collect();
@@ -166,7 +148,6 @@ pub fn blow(
     for (kind, air, mesh, mut seen) in &mut kinds {
         let is_seen = match kind {
             Kind::Dust => true,
-            Kind::Smoke | Kind::Embers => !fires.is_empty(),
             Kind::Foam => !foam.is_empty(),
         };
         if *kind == Kind::Foam && is_seen {
@@ -180,7 +161,7 @@ pub fn blow(
     }
 }
 
-/// Nuvens que se repetem nos três sentidos, para a poeira e a fumaça não serem lisas.
+/// Nuvens que se repetem nos três sentidos, para a espuma não ser lisa.
 pub fn cloud_picture() -> Image {
     const SIDE: usize = 48;
     let noise = |p: [f32; 3], cells: usize, seed: i32| {

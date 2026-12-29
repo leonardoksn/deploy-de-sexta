@@ -22,8 +22,6 @@ struct Waiting {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum About {
     Anything,
-    /// The talk of the office, before the gun.
-    News,
     /// The system that is down.
     Outage,
 }
@@ -69,15 +67,11 @@ pub struct Speech {
     seen: usize,
     /// Until the villain's words can come again.
     rest: f32,
-    sent: usize,
     hidden_for: f32,
     was_chased: bool,
     /// He gave up the chase, and nothing was said about it yet.
     escaped: bool,
 }
-
-/// What the phone gets along the night: when, from whom and which line.
-const NEWS: [(f32, Pool, usize); 1] = [(110.0, FROM_THE_BOARD, 0)];
 
 impl Speech {
     pub fn new(seed: usize) -> Speech {
@@ -94,7 +88,6 @@ impl Speech {
             read_at: Vec::new(),
             seen: 0,
             rest: 0.0,
-            sent: 0,
             hidden_for: 0.0,
             was_chased: false,
             escaped: false,
@@ -213,8 +206,6 @@ impl Office {
     fn is_over(&self, about: About) -> bool {
         match about {
             About::Anything => false,
-            // Nobody asks for an agent once the gun is in the hand.
-            About::News => self.mission.case_open,
             About::Outage => self.sabotage.is_done(Job::Network),
         }
     }
@@ -222,12 +213,6 @@ impl Office {
     /// Hands over one message at a time, and only to whoever has the phone in the hand: in the pocket it
     /// just buzzes, once for each message that arrives. Nothing comes up on the screen by itself.
     fn tick_phone(&mut self, delta: f32) {
-        while let Some((when, pool, i)) = NEWS.get(self.speech.sent)
-            && self.elapsed >= *when
-        {
-            self.speech.sent += 1;
-            self.post(Mail::new(name_of(*pool), line_of(*pool, *i), About::News))
-        }
         let mut inbox = std::mem::take(&mut self.speech.inbox);
         inbox.retain(|mail| !self.is_over(mail.about));
         let is_busy = self.speech.busy > 0.0;
@@ -274,30 +259,9 @@ impl Office {
         self.speech.inbox = inbox
     }
 
-    /// What already arrived before a checkpoint.
-    pub fn skip_news(&mut self) {
-        self.speech.sent = NEWS.len()
-    }
-
-    pub fn forget_messages(&mut self) {
-        self.speech.inbox.clear();
-        self.speech.message_left = 0.0
-    }
-
     #[cfg(test)]
     pub fn send(&mut self, sender: &str, text: &str) {
         self.post(Mail::new(sender, text, About::Anything))
-    }
-
-    /// Before everything that waits: the call has to come before whoever it announces.
-    pub fn break_in(&mut self, mail: Mail) {
-        if self.speech.message_left > self.tuning.message_seconds * 0.5
-            && let Some(cut) = self.speech.reading.take()
-        {
-            self.speech.inbox.push_front(cut)
-        }
-        self.speech.message_left = 0.0;
-        self.speech.inbox.push_front(mail)
     }
 
     pub fn post(&mut self, mail: Mail) {
@@ -328,7 +292,7 @@ impl Office {
         let player = Speaker::Player;
         let gap = self.villain.at.distance(self.player.at);
         if chased {
-            self.chat(player, PLAYER_AFRAID, 2);
+            self.chat(player, PLAYER_AFRAID, 1);
             return;
         }
         if self.speech.hidden_for > 1.5 && gap < 12.0 {
@@ -349,12 +313,6 @@ impl Office {
 
     fn remark_on_the_place(&mut self) {
         let player = Speaker::Player;
-        if self.fire.is_some() {
-            if flat_distance(self.player.at, EXIT_AT) < 7.0 {
-                self.chat(player, PLAYER_FIGHT, 5)
-            }
-            return;
-        }
         if self.showdown.stage != Stage::Peace {
             return;
         }
@@ -363,11 +321,6 @@ impl Office {
             self.chat(player, PLAYER_IN_THE_DARK, 2)
         } else if b.is_low() && !b.is_empty() {
             self.chat(player, PLAYER_IN_THE_DARK, 1)
-        }
-        match zone_of(self.player.at) {
-            Some(Z_CANTEEN | Z_KITCHEN) => self.chat(player, PLAYER_EXPLORES, 1),
-            Some(zone) if GLASS_ROOMS.contains(&zone) => self.chat(player, PLAYER_EXPLORES, 3),
-            _ => {}
         }
     }
 }

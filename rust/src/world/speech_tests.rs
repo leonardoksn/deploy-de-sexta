@@ -6,7 +6,6 @@ use crate::prelude::*;
 pub fn every_pool() -> Vec<Pool> {
     let all = vec![
         PLAYER_START,
-        PLAYER_EXPLORES,
         PLAYER_READS_THE_PLAN,
         PLAYER_FINDS_NOTHING,
         PLAYER_READS,
@@ -16,6 +15,10 @@ pub fn every_pool() -> Vec<Pool> {
         PLAYER_HIDDEN,
         PLAYER_ESCAPED,
         PLAYER_FIGHT,
+        PLAYER_UNDERSTANDS,
+        PLAYER_LACKS,
+        PLAYER_AT_THE_EXIT,
+        PLAYER_ROLLS_BACK,
         HE_ARRIVES,
         HE_ROAMS,
         HE_SPOTS,
@@ -25,12 +28,9 @@ pub fn every_pool() -> Vec<Pool> {
         HE_CATCHES,
         HE_FIGHTS,
         HE_FALLS,
-        HE_TAKES_NOTES,
-        HE_HATES_REWORK,
-        FROM_THE_BOARD,
         FROM_THE_SYSTEM,
-        INVITE,
-        TICKET,
+        FROM_THE_DOORMAN,
+        FROM_THE_TASK,
         OBJECTIVES,
         ENDINGS,
     ];
@@ -41,7 +41,7 @@ pub fn every_pool() -> Vec<Pool> {
 fn script_every_moment_is_in_the_file_with_all_its_lines() {
     let pools = every_pool();
     assert!(pools.iter().all(|pool| !lines_of(*pool).is_empty() && !name_of(*pool).is_empty()));
-    assert!(line_of(PLAYER_START, 0).starts_with("Sexta, seis da tarde."));
+    assert!(line_of(PLAYER_START, 0).starts_with("A porta bateu."));
 }
 
 #[test]
@@ -104,7 +104,7 @@ fn phone_waits_for_whoever_is_speaking_and_never_comes_up_by_itself() {
     let mut o = quiet_office(5);
     o.intro_sent = 2;
     o.take_phone_out();
-    o.chat(Speaker::Player, PLAYER_EXPLORES, 1);
+    o.chat(Speaker::Player, PLAYER_UNDERSTANDS, 1);
     o.send("Portaria", "Teste");
     stay(&mut o, 0.5);
     assert!(messages(&o).is_empty() && !subtitles(&o).is_empty());
@@ -136,22 +136,21 @@ fn subtitles_stay_clear_of_the_prompt_and_of_the_corner() {
 }
 
 // --- What does not wait, and what does
-/// In the middle of a long line, the call comes when it should: before him, and in sight.
+/// No meio de uma fala longa, a resposta chega na hora: antes dele, e à vista.
 #[test]
 fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
     let mut o = new_office(5);
     o.take_phone_out();
     o.speech.busy = 30.0;
     assert!(wait_for(&mut o, 15.0, |o| messages(o).contains("Portaria: ")), "{}", messages(&o));
-    // Another long one when he is about to come.
-    o.arrival_time = o.elapsed + 9.0;
+    // Outra, quando a rede volta.
     stay(&mut o, 8.5);
     o.speech.busy = 30.0;
-    assert!(wait_for(&mut o, 1.0, |o| o.announced));
-    assert!(messages(&o).contains("convocou você. Agora."), "{}", messages(&o));
+    o.finish_job(Job::Network);
+    assert!(wait_for(&mut o, 1.0, |o| messages(o).contains(line_of(FROM_THE_TASK, 0))), "{}", messages(&o));
     let told = o.elapsed;
-    assert!(!o.villain.active && wait_for(&mut o, 10.0, |o| o.villain.active));
-    assert!(o.elapsed - told > 3.9);
+    assert!(!o.villain.active && wait_for(&mut o, 40.0, |o| o.villain.active));
+    assert!(o.elapsed - told > o.tuning.answer_slack - 2.0);
     // It stays up with a subtitle, which goes aside.
     let mut h = Hud::default();
     h.take(&Cue::Message { sender: "a".to_string(), text: "b".to_string(), urgent: true }, 5.0);
@@ -160,23 +159,6 @@ fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
         h.update(TICK)
     }
     assert!(h.message_left < 4.1);
-}
-
-/// The robots talk to everybody on the way: he never arrives before his own call.
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn phone_the_call_always_comes_before_him() {
-    for seed in 1..=8 {
-        let mut o = Office::new(empty_plan(), seed);
-        o.begin();
-        let mut r = Robot { seed, order: order_for(seed), ..Default::default() };
-        r.play(&mut o, 85.0);
-        // The robot never takes the phone out: the call is the buzz in the pocket.
-        let is_call = |cue: &Cue| matches!(cue, Cue::Vibrate);
-        let is_him = |cue: &Cue| matches!(cue, Cue::Line { who: Speaker::Villain, .. });
-        let (call, him) = (o.cues.iter().position(is_call), o.cues.iter().position(is_him));
-        assert!(call.is_some() && him.is_none_or(|him| call.unwrap() < him), "{seed}: {call:?} {him:?}");
-    }
 }
 
 /// Hardly begun, it comes again after the urgent one.
@@ -206,21 +188,22 @@ fn villain_asks_for_his_agent_only_once() {
     assert!((4..=5).all(|i| said.matches(line_of(HE_ROAMS, i)).count() == 1), "{said}");
 }
 
+/// Quem tem gravação é ouvido até o fim; a fala que ainda é só texto fica o tempo de ler.
 #[test]
-fn voices_every_line_of_both_is_recorded_and_the_subtitle_outlasts_it() {
-    let both = [PLAYER_START, PLAYER_EXPLORES, PLAYER_IN_THE_DARK, PLAYER_AFRAID, PLAYER_HIDDEN, PLAYER_ESCAPED, PLAYER_FIGHT];
-    let his = every_pool().into_iter().filter(|pool| pool.0 == HE_ARRIVES.0);
-    for pool in both.into_iter().chain([Pool(0, "Itens")]).chain(his) {
-        let (who, other) = [(Speaker::Player, Speaker::Villain), (Speaker::Villain, Speaker::Player)][pool.0];
-        for line in lines_of(pool) {
+fn voices_each_recording_has_its_line_and_the_subtitle_outlasts_it() {
+    for (pool, takes) in TAKES {
+        let lines = lines_of(*pool);
+        assert!(takes.len() <= lines.len(), "{pool:?}: gravação sem fala");
+        let who = [Speaker::Player, Speaker::Villain][pool.0];
+        for line in &lines[..takes.len()] {
             let clip = recording_of(who, line).unwrap_or_else(|| panic!("{line}"));
             let heard = clip.len() as f32 / SAMPLE_RATE as f32;
             assert!(heard > 1.0 && line_seconds(who, line) > heard, "{line}: {heard}");
-            assert!(recording_of(other, line).is_none());
+        }
+        for line in &lines[takes.len()..] {
+            assert!(recording_of(who, line).is_none() && line_seconds(who, line) >= 1.8, "{line}")
         }
     }
-    // Every file has a line of the script.
-    assert!(TAKES.iter().all(|(pool, takes)| takes.len() == lines_of(*pool).len()));
 }
 
 /// In the pocket the phone only buzzes, once for each message; they are read with it in the hand.

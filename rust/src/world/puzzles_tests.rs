@@ -13,9 +13,18 @@ pub fn read_for(o: &mut Office, job: Job) {
     }
 }
 
+/// O que cada painel precisa para acender.
+pub fn turn_on(o: &mut Office, job: Job) {
+    if matches!(job, Job::Mail | Job::Version) {
+        o.finish_job(Job::Power);
+        o.pockets.take(Find::Card)
+    }
+}
+
 /// Diante do painel aberto, sem andar até lá.
 fn at_panel(seed: usize, job: Job) -> Office {
     let mut o = new_office(seed);
+    turn_on(&mut o, job);
     let front = Errand::Task(job).stand(&o);
     put(&mut o, front);
     o.open_panel(job);
@@ -51,12 +60,12 @@ fn puzzle_every_clue_can_be_reached_and_read_before_any_panel() {
         for r in o.puzzles.solutions.rooms {
             rooms[r as usize] = true;
         }
-        for job in JOBS {
+        for job in JOBS_ON_THE_FLOOR {
             assert!(!o.sabotage.is_done(job));
             read_for(&mut o, job);
             assert!(o.puzzles.knows(job));
         }
-        for clue in CLUES.into_iter().filter(|clue| clue.job().is_none()) {
+        for clue in CLUES.into_iter().filter(|clue| clue.job().is_none() && *clue != Clue::Photo) {
             assert!(do_it(&mut o, Errand::Read(clue), 240.0), "não deu para ler {clue:?}");
             o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
         }
@@ -74,18 +83,19 @@ fn puzzle_no_piece_is_left_in_a_locked_room() {
 fn puzzle_each_panel_is_solved_on_foot_with_what_was_read() {
     for seed in [3, 8] {
         let mut o = quiet_office(seed);
-        for job in JOBS {
+        for job in JOBS_ON_THE_FLOOR {
+            turn_on(&mut o, job);
             read_for(&mut o, job);
             assert!(do_it(&mut o, Errand::Task(job), 240.0), "{seed} {job:?}");
-            assert!(o.panel.is_none());
+            assert!(o.panel.is_none() && o.sabotage.is_done(job));
         }
-        assert_eq!(o.sabotage.count(), 4);
     }
 }
 
 #[test]
 fn puzzle_without_the_papers_the_panel_is_not_solved_by_those_who_play_alone() {
     let mut o = quiet_office(3);
+    turn_on(&mut o, Job::Mail);
     assert!(!do_it(&mut o, Errand::Task(Job::Mail), 60.0));
     assert!(o.panel == Some(Panel::Job(Job::Mail)) && o.known_press().is_none());
 }
@@ -106,6 +116,8 @@ fn get_it_wrong(o: &mut Office, job: Job) {
     let mut answer = o.puzzles.solutions;
     answer.cables.swap(0, 1);
     answer.breakers.swap(0, 1);
+    // Outra hora para a mudança leva a outra linha.
+    answer.deploys = if answer.safe_version() == 1 { [u16::MAX; VERSIONS] } else { [0; VERSIONS] };
     for code in [&mut answer.terminal, &mut answer.keypad] {
         code[3] = (code[3] + 1) % 10
     }
@@ -119,7 +131,7 @@ fn get_it_wrong(o: &mut Office, job: Job) {
     panic!("{job:?} não recusou")
 }
 
-/// Em qualquer dos quatro, por mais longe que ele esteja.
+/// Em qualquer um deles, por mais longe que ele esteja.
 #[test]
 fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
     for job in JOBS {
@@ -134,7 +146,7 @@ fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
         assert!(o.villain.noise == Some(stand), "{job:?}: ele não ouviu");
         let told: Vec<_> = o.cues.iter().filter(|c| matches!(c, Cue::Mistake { job: j, .. } if *j == job)).collect();
         assert_eq!(told.len(), 1, "{job:?}");
-        assert!(!o.sabotage.is_done(job) && o.sabotage.count() == 0);
+        assert!(!o.sabotage.is_done(job));
         // E ele vem, dando a volta que for.
         let before = flat_distance(o.villain.at, stand);
         let came = (0..(40.0 / STEP) as usize).any(|_| {
@@ -146,10 +158,11 @@ fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
 }
 
 #[test]
-fn puzzle_a_mistake_before_he_arrives_hurries_him() {
+fn puzzle_a_mistake_before_he_arrives_is_where_he_goes_first() {
     let mut o = at_panel(6, Job::Power);
+    let when = o.arrival_time;
     err_once(&mut o);
-    assert!(o.pending_noise == Some(Job::Power.stand().at) && o.arrival_time < o.elapsed + o.tuning.elevator_hurry + 0.1);
+    assert!(o.pending_noise == Some(Job::Power.stand().at) && o.arrival_time == when);
 }
 
 #[test]
@@ -206,7 +219,8 @@ fn puzzle_a_new_match_forgets_the_papers_and_draws_again() {
 }
 
 /// O que se sabe só de ler: a resposta de cada painel tirada das frases, sem olhar as soluções.
-fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u8; CABLES], [u8; LEVERS]) {
+#[allow(clippy::type_complexity)]
+fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u8; CABLES], [u8; LEVERS], [u16; VERSIONS]) {
     let number = |text: &str| -> u8 {
         text.chars().filter(char::is_ascii_digit).collect::<String>().parse().expect("um número")
     };
@@ -215,12 +229,12 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u
         line.split_once(": ").expect("nome e valor").1.to_string()
     };
     // O e-mail diz de quem; o cartão, o dia; a escala, o mês.
-    let who = "Cida";
-    assert!(said(Clue::Email).iter().any(|l| l.contains(&format!("aniversário da {who}"))));
+    let who = BIRTHDAY_OF;
+    assert!(said(Clue::Email).iter().any(|l| l.contains(&format!("aniversário da {}", "recepcionista"))));
     let card = said(Clue::Card);
     // A frente é impressa; o nome e o dia estão escritos atrás.
     assert!(card[clue_back_from(Clue::Card)].starts_with(who));
-    let day = number(card.iter().find(|l| l.starts_with("Dia")).expect("o dia"));
+    let day = number(card.iter().find(|l| l.starts_with("no dia")).expect("o dia"));
     let month = after(&said(Clue::Roster), who);
     let month = MONTHS.iter().position(|m| *m == month).expect("um mês") as u8 + 1;
     let terminal = [day / 10, day % 10, month / 10, month % 10];
@@ -243,15 +257,25 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u
         let lever = legend.iter().find(|l| l.split_once(": ").expect("alavanca e sala").1 == room).expect("a alavanca");
         number(lever.split(':').next().expect("o número")) - 1
     });
-    (terminal, hour.try_into().expect("quatro números"), cables, breakers)
+    // A hora em que o ritmo mudou diz qual dos do dia levou a tarefa: serve a de antes dele.
+    let clock = |text: &str| -> u16 {
+        let (h, m) = text.split_once(':').expect("uma hora");
+        h.parse::<u16>().expect("a hora") * 60 + m.parse::<u16>().expect("os minutos")
+    };
+    let history = said(Clue::History);
+    let changed = history.iter().find_map(|l| l.strip_prefix("Hoje, a partir de ")).expect("a mudança");
+    assert_eq!(clock(&changed[..5]), RHYTHM_CHANGED);
+    let versions = said(Clue::Versions);
+    let deploys = std::array::from_fn(|i| clock(versions[1 + i].split_once(' ').expect("versão e hora").1));
+    (terminal, hour.try_into().expect("quatro números"), cables, breakers, deploys)
 }
 
 #[test]
 fn puzzle_the_objects_and_nothing_else_solve_every_panel() {
     for seed in 0..300 {
         let answer = Solutions::draw(seed);
-        let (terminal, keypad, cables, breakers) = worked_out(|clue| clue_text(clue, &answer).1);
-        let found = Solutions { terminal, keypad, cables, breakers, ..answer };
+        let (terminal, keypad, cables, breakers, deploys) = worked_out(|clue| clue_text(clue, &answer).1);
+        let found = Solutions { terminal, keypad, cables, breakers, deploys, ..answer };
         let mut p = Puzzles::new(seed);
         for job in JOBS {
             let solved = (0..200).any(|_| {

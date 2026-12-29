@@ -6,6 +6,8 @@ pub fn new_office(seed: usize) -> Office {
     let mut o = Office::new(empty_plan(), seed);
     // Light has its own tests, and the robots play without this.
     o.sees_in_the_dark = true;
+    // E a noite começa sem energia: isso é com os testes de `sabotagem`.
+    o.powered = true;
     o.begin();
     // As trancas têm os testes delas: os outros andam pelo andar todo.
     unlock_floor(&mut o);
@@ -13,7 +15,10 @@ pub fn new_office(seed: usize) -> Office {
 }
 
 pub fn unlock_floor(o: &mut Office) {
-    o.release_all();
+    (0..o.doors.len()).for_each(|i| o.unlock_door(i));
+    if !o.doors[D_RECEPTION].is_open {
+        o.swing_door(D_RECEPTION, true)
+    }
     o.stashes = [true; STASHES.len()];
 }
 

@@ -1,5 +1,4 @@
-//! Whatever the order, nobody gets stuck. Same checks as `tests/verify_orders.gd` and
-//! `verify_colleague_orders.gd`.
+//! Whatever the order, nobody gets stuck.
 
 use crate::prelude::*;
 
@@ -36,15 +35,16 @@ pub fn floor_alone(plan: &Plan) -> Office {
     o
 }
 
+/// Pelo que cada painel faz, e não por quem consegue chegar a ele: a ordem das portas está em `locks_tests`.
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
-fn orders_the_four_sabotages_in_any_order_open_the_case_and_lead_out() {
+fn orders_whatever_comes_first_the_night_ends_at_the_stairs() {
     let plan = empty_plan();
-    for order in orders_of(4) {
+    for order in orders_of(JOBS_ON_THE_FLOOR.len()) {
         let mut o = floor_alone(plan);
         for i in &order {
-            assert!(o.mission.case_open == o.sabotage.opens_case());
-            o.finish_job(JOBS[*i])
+            assert!(o.goal() != Goal::Exit);
+            o.finish_job(JOBS_ON_THE_FLOOR[*i])
         }
         leave_now(&mut o);
         assert!(has_won(&o));

@@ -184,7 +184,15 @@ pub fn reach(
     let above = |bone: Entity| parents.get(bone).ok().map(|parent| parent.parent());
 
     // O tronco: vira um pouco para a coisa e se inclina o que falta para o braço chegar.
-    let found = (|| Some((world(spine, &places)?, world(above(spine)?, &places)?, world(upper, &places)?, world(lower, &places)?, world(hand, &places)?)))();
+    let found = (|| {
+        Some((
+            world(spine, &places)?,
+            world(above(spine)?, &places)?,
+            world(upper, &places)?,
+            world(lower, &places)?,
+            world(hand, &places)?,
+        ))
+    })();
     let Some(((_, pivot), (below, _), (_, shoulder), (_, elbow), (_, wrist))) = found else { return };
     let arm = shoulder.distance(elbow) + elbow.distance(wrist);
     let is_door = matches!(fetching.reach, jogo::Fetch::Door(_));
@@ -215,7 +223,8 @@ pub fn reach(
     }
 
     // O braço, já com o tronco no lugar.
-    let found = (|| Some((world(above(upper)?, &places)?, world(upper, &places)?, world(lower, &places)?, world(hand, &places)?)))();
+    let found =
+        (|| Some((world(above(upper)?, &places)?, world(upper, &places)?, world(lower, &places)?, world(hand, &places)?)))();
     let Some(((collar, _), (upper_turn, shoulder), (lower_turn, elbow), (_, wrist))) = found else { return };
     let way = (target - shoulder).normalize_or(ahead);
     reacher.short = (shoulder.distance(target) - arm - PALM).max(0.0);
@@ -235,7 +244,12 @@ pub fn reach(
         place.rotation = place.rotation.slerp(upper_now.inverse() * lower_now, weight);
     }
     if weight >= 1.0 && std::env::var_os("DEPLOY_ALCANCE").is_some() {
-        eprintln!("alcance {:?}: braço {}, faltou {:.3} m", fetching.reach, if is_right { "direito" } else { "esquerdo" }, reacher.short)
+        eprintln!(
+            "alcance {:?}: braço {}, faltou {:.3} m",
+            fetching.reach,
+            if is_right { "direito" } else { "esquerdo" },
+            reacher.short
+        )
     }
 }
 

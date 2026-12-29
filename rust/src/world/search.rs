@@ -82,7 +82,7 @@ impl Office {
     pub fn glint_spots(&self) -> Vec<(Vec3, Option<Clue>)> {
         let mut all: Vec<(Vec3, Option<Clue>)> = CLUES
             .into_iter()
-            .filter(|clue| !self.puzzles.has_read(*clue))
+            .filter(|clue| !self.puzzles.has_read(*clue) && !clue.is_dormant())
             .map(|clue| {
                 // O que está trancado no armário pisca por fora: há algo ali dentro.
                 let at = match (self.is_clue_out(clue), self.clue_cupboard(clue)) {
@@ -101,7 +101,6 @@ impl Office {
         all.extend(self.loose.iter().filter(|l| l.thing.glints()).map(|l| (l.at.add(up), None)));
         let boxes = AMMO_BOXES.into_iter().enumerate().filter(|(i, _)| self.is_box_there(*i));
         all.extend(boxes.map(|(_, at)| (at.add(up), None)));
-        all.extend(self.badge_on_body().map(|at| (at.add(up), None)));
         // O crachá provisório e as chaves.
         all.extend(FINDS.into_iter().filter_map(|find| self.find_at(find)).map(|at| (at.add(up), None)));
         all
@@ -136,10 +135,11 @@ impl Office {
     /// O que o painel pede, a quem ainda não sabe a resposta. Onde procurar é com quem joga.
     pub fn briefing_text(&self, job: Job) -> (String, Vec<&'static str>) {
         let (title, text) = match job {
-            Job::Mail => ("PEDE 4 NÚMEROS", "Trocaram a senha. Alguém deve ter avisado o RH por escrito."),
+            Job::Mail => ("PEDE 4 NÚMEROS", "Trocaram a senha. Alguém avisou por escrito."),
             Job::Network => ("4 CABOS, 4 PORTAS", "Nada marcado aqui. Quem cuida disso é o suporte."),
             Job::Power => ("6 ALAVANCAS", "Tem uma ordem certa. O eletricista esteve no andar hoje."),
             Job::Screen => ("PEDE 4 NÚMEROS", "Senha de telão sempre está colada por perto."),
+            Job::Version => ("QUAL VERSÃO?", "A que estava no ar antes de a tarefa mudar. Aqui não aparecem as horas."),
         };
         (title.to_string(), vec![text])
     }

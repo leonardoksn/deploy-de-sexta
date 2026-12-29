@@ -24,12 +24,12 @@ type Painted = Vec<(Kept, Early<Option<Pixels>>)>;
 /// Tudo o que cabe numa vaga do inventário.
 fn every_item() -> impl Iterator<Item = Kept> {
     let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket));
-    CLUES.map(Kept::Paper).into_iter().chain(things).chain([Kept::Badge])
+    CLUES.map(Kept::Paper).into_iter().chain(things)
 }
 
 /// Uma folha pintada dos dois lados: leva vários quadros. O modelo de uma coisa cabe num só.
 fn is_sheet(item: Kept) -> bool {
-    matches!(item, Kept::Paper(_) | Kept::Badge | Kept::Pocket(Find::Card | Find::Plan))
+    matches!(item, Kept::Paper(_) | Kept::Pocket(Find::Card | Find::Plan))
 }
 
 /// O item nesta posição, na grade em que a tela o mostra.
@@ -102,55 +102,34 @@ fn key_tape(letters: &Letters) -> Leaf {
     e.leaf
 }
 
-/// As duas faces de um crachá de bolso: o provisório, ou o do gerente.
-fn pass_faces(letters: &Letters, of_boss: bool) -> (Leaf, Leaf, Vec<String>) {
+/// As duas faces do crachá que o ponto imprime: a segunda via, com o cabeçote no fim. A foto saiu queimada.
+fn pass_faces(letters: &Letters) -> (Leaf, Leaf, Vec<String>) {
     let size = (300, 460);
     let mut e = Easel::on(letters, size, 41);
-    use Face::{Hand, Type};
+    use Face::Type;
     e.slab((150.0, 240.0), (280.0, 430.0), 22.0, 0.0, tint(0xcfd2cc, 1.0));
     e.slab((150.0, 50.0), (64.0, 14.0), 7.0, 0.0, tint(0x181818, 1.0));
-    if of_boss {
-        e.fill(10.0, 78.0, 280.0, 56.0, tint(0x24396e, 1.0));
-        e.center(Type, "GRUPO KOCH", (150.0, 108.0), 260.0, 32.0, tint(0xe6e8e2, 1.0));
-        e.slab((150.0, 236.0), (136.0, 156.0), 3.0, 0.0, tint(0x6a747c, 1.0));
-        // A foto do crachá: camisa amarelada, pele cinzenta, olheiras e o fone que ele não tira.
-        e.slab((150.0, 296.0), (120.0, 40.0), 16.0, 0.0, tint(0xa89a68, 1.0));
-        e.slab((150.0, 226.0), (56.0, 88.0), 26.0, 0.0, tint(0x8d9088, 1.0));
-        e.slab((150.0, 190.0), (58.0, 20.0), 9.0, 0.0, tint(0x2a2622, 1.0));
-        for x in [138.0, 162.0] {
-            e.slab((x, 222.0), (18.0, 12.0), 6.0, 0.0, tint(0x1c1a1c, 1.0));
-        }
-        e.stroke(&[(118.0, 214.0), (126.0, 182.0), (150.0, 172.0), (174.0, 182.0), (182.0, 214.0)], 5.0, tint(0x121214, 1.0), 1.0);
-        for x in [118.0, 182.0] {
-            e.slab((x, 226.0), (14.0, 30.0), 6.0, 0.0, tint(0x121214, 1.0));
-        }
-        e.stroke(&[(118.0, 236.0), (126.0, 258.0), (142.0, 260.0)], 3.0, tint(0x121214, 1.0), 1.0);
-        e.stroke(&[(138.0, 249.0), (162.0, 249.0)], 3.0, tint(0x4a2a28, 1.0), 0.5);
-        e.low_res((82, 158), (136, 156), 6);
-        e.center(Type, &names().manager, (150.0, 344.0), 250.0, 38.0, tint(0x24211f, 1.0));
-        e.center(Type, "Gerência", (150.0, 382.0), 250.0, 26.0, tint(0x4a4640, 1.0));
-        e.fill(10.0, 412.0, 280.0, 14.0, tint(0xa81d18, 1.0))
-    } else {
-        e.fill(10.0, 78.0, 280.0, 56.0, tint(0xc8742a, 1.0));
-        e.center(Type, "VISITANTE", (150.0, 108.0), 260.0, 34.0, tint(0x24211f, 1.0));
-        e.center(Type, "V", (150.0, 246.0), 200.0, 170.0, tint(0x8a8e88, 1.0));
-        e.center(Type, "Provisório", (150.0, 356.0), 250.0, 30.0, tint(0x24211f, 1.0));
-        for i in 0..16 {
-            e.fill(62.0 + 11.0 * i as f32, 386.0, [3.0, 6.0, 2.0][i % 3], 34.0, tint(0x24211f, 1.0))
-        }
+    e.fill(10.0, 78.0, 280.0, 56.0, tint(0x24396e, 1.0));
+    e.center(Type, &names().company_long.to_uppercase(), (150.0, 108.0), 260.0, 32.0, tint(0xe6e8e2, 1.0));
+    // Só a silhueta: onde devia haver rosto, a impressora queimou.
+    e.slab((150.0, 236.0), (136.0, 156.0), 3.0, 0.0, tint(0x7a827f, 1.0));
+    e.slab((150.0, 298.0), (112.0, 36.0), 16.0, 0.0, tint(0x1b1a1c, 1.0));
+    e.slab((150.0, 232.0), (54.0, 82.0), 26.0, 0.0, tint(0x131214, 1.0));
+    for i in 0..9 {
+        let x = 90.0 + 15.0 * i as f32;
+        e.fill(x, 158.0, [2.0, 5.0, 3.0][i % 3], 156.0, tint(0xdfe2dc, 0.28))
     }
+    e.low_res((82, 158), (136, 156), 6);
+    e.center(Type, &names().player, (150.0, 344.0), 250.0, 38.0, tint(0x24211f, 1.0));
+    e.center(Type, "Desenvolvimento", (150.0, 382.0), 250.0, 26.0, tint(0x4a4640, 1.0));
+    e.center(Type, "SEGUNDA VIA", (150.0, 424.0), 250.0, 30.0, tint(0xa81d18, 1.0));
     e.age(0.9);
     let mut back = Easel::on(letters, size, 43);
     back.behind(&e.leaf, tint(0xc6c9c3, 1.0));
     back.fill(10.0, 84.0, 280.0, 44.0, tint(0x1c1a18, 1.0));
-    if of_boss {
-        back.slab((150.0, 262.0), (236.0, 150.0), 6.0, -4.0, tint(0xe0c03a, 1.0));
-        back.write(Hand, "Sextou? Só depois do deploy.", (50.0, 232.0), 204.0, 40.0, 44.0, tint(0x24211f, 1.0));
-    } else {
-        for i in 0..13 {
-            let wide = [220.0, 190.0, 232.0, 150.0][i % 4];
-            back.fill(34.0, 170.0 + 17.0 * i as f32, wide, 3.0, tint(0x4a4640, 0.7))
-        }
+    for i in 0..13 {
+        let wide = [220.0, 190.0, 232.0, 150.0][i % 4];
+        back.fill(34.0, 170.0 + 17.0 * i as f32, wide, 3.0, tint(0x4a4640, 0.7))
     }
     back.age(1.0);
     e.faults.extend(back.faults);
@@ -189,8 +168,8 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
             model.settle();
             model
         }
-        Kept::Pocket(Find::Card | Find::Plan) | Kept::Badge => {
-            let (front, back, _) = pass_faces(letters, item == Kept::Badge);
+        Kept::Pocket(Find::Card | Find::Plan) => {
+            let (front, back, _) = pass_faces(letters);
             Model::sheet(front, back)
         }
     }
@@ -341,15 +320,55 @@ fn paper_icon(e: &mut Easel, clue: Clue) {
             }
             e.fill(100.0, 64.0, 5.0, 34.0, grey)
         }
-        Clue::Notice => {
+        Clue::Record => {
             sheet(e, m, (78.0, 106.0), 1.0, 0xcdd2d0);
-            e.slab((66.0, 24.0), (78.0, 20.0), 0.0, 1.0, tint(0x6c1f20, 1.0));
-            for i in 0..3 {
-                let y = 46.0 + 20.0 * i as f32;
-                e.disc((36.0, y + 2.0), 3.5, tint(0x6c1f20, 1.0));
-                rows(e, (44.0, y), 50.0, 2, grey)
+            e.fill(34.0, 24.0, 26.0, 32.0, tint(0xe4e6e2, 1.0));
+            for x in [37.0, 57.0] {
+                e.disc((x, 28.0), 3.0, tint(0x9a7a3a, 1.0));
+                e.disc((x, 52.0), 3.0, tint(0x9a7a3a, 1.0))
             }
-            e.stroke(&[(40.0, 108.0), (52.0, 113.0), (66.0, 108.0)], 4.0, pen, 0.5)
+            e.fill(65.0, 34.0, 32.0, 10.0, dark);
+            rows(e, (36.0, 68.0), 58.0, 4, grey)
+        }
+        Clue::Inventory => {
+            sheet(e, m, (118.0, 86.0), 0.0, 0xc9cbbf);
+            e.fill(7.0, 23.0, 118.0, 14.0, tint(0x36444c, 1.0));
+            rows(e, (14.0, 45.0), 90.0, 2, grey);
+            e.fill(10.0, 66.0, 112.0, 20.0, tint(0xe0b81c, 1.0));
+            rows(e, (14.0, 69.0), 100.0, 2, dark)
+        }
+        Clue::Rite => {
+            sheet(e, m, (78.0, 106.0), -1.0, 0xdedbcf);
+            for i in 0..4 {
+                let y = 34.0 + 17.0 * i as f32;
+                e.fill(34.0, y, [28.0, 24.0, 30.0, 20.0][i], 5.0, dark);
+                e.fill(70.0, y, [26.0, 28.0, 22.0, 26.0][i], 5.0, dark);
+                e.stroke(&[(68.0, y - 6.0), (64.0, y + 10.0)], 3.0, red, 0.5)
+            }
+            e.stroke(&[(44.0, 104.0), (66.0, 101.0), (88.0, 105.0)], 5.0, red, 1.0)
+        }
+        Clue::History => {
+            sheet(e, m, (118.0, 86.0), 0.0, 0xd6d9ce);
+            for i in 0..3 {
+                e.fill(18.0, 28.0 + 26.0 * i as f32, 96.0, 13.0, tint(0xa9bfb0, 1.0))
+            }
+            for i in 0..6 {
+                for x in [11.0, 119.0] {
+                    e.fill(x, 28.0 + 14.0 * i as f32, 4.0, 5.0, dark)
+                }
+            }
+            rows(e, (22.0, 32.0), 80.0, 3, grey);
+            e.fill(22.0, 68.0, 88.0, 24.0, dark)
+        }
+        Clue::Versions => {
+            sheet(e, m, (78.0, 106.0), 0.0, 0xd8d8cc);
+            e.fill(34.0, 22.0, 46.0, 6.0, dark);
+            for i in 0..5 {
+                let y = 38.0 + 11.0 * i as f32;
+                e.fill(34.0, y, 22.0, 5.0, grey);
+                e.fill(74.0, y, 20.0, 5.0, grey)
+            }
+            e.stroke(&[(34.0, 100.0), (56.0, 97.0), (76.0, 102.0), (94.0, 98.0)], 5.0, pen, 1.0)
         }
         Clue::Napkin => {
             e.slab((70.0, 62.0), (92.0, 92.0), 3.0, 9.0, dark);
@@ -496,7 +515,7 @@ impl Interface {
                 rl::draw_texture(texture, whole, to_rect(STAGE), ink(light, light, light, 1.0))
             }
             // De lado, uma folha é só o fio dela.
-            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Badge | Kept::Pocket(Find::Card));
+            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Pocket(Find::Card));
             if is_flat && exam.yaw % 180 == 90 {
                 let tall = STAGE.depth * 0.8 * exam.scale().min(1.2) * radians(exam.pitch as f32).cos();
                 self.fill(159.0, STAGE.z + (STAGE.depth - tall) * 0.5, 1.0, tall, ink(0.7, 0.68, 0.6, 1.0))
@@ -544,7 +563,7 @@ mod tests {
         let things = THINGS.map(Kept::Carried);
         let pockets = FINDS.map(Kept::Pocket);
         let papers = CLUES.map(Kept::Paper);
-        for item in things.into_iter().chain(pockets).chain(papers).chain([Kept::Badge]) {
+        for item in things.into_iter().chain(pockets).chain(papers) {
             let model = model_of(&letters, item, &s);
             for yaw in [0.0, 180.0] {
                 assert!(covered(&model.shot((yaw, 0.0), 1.0, (160, 120))) > 150, "{item:?} a {yaw}: não se vê")
@@ -556,10 +575,8 @@ mod tests {
             paper_icon(&mut e, clue);
             assert!(covered(&bytes(&e.leaf)) > 3000, "{clue:?}: a figurinha está vazia")
         }
-        for of_boss in [false, true] {
-            let (_, _, faults) = pass_faces(&letters, of_boss);
-            assert!(faults.is_empty(), "{faults:?}")
-        }
+        let (_, _, faults) = pass_faces(&letters);
+        assert!(faults.is_empty(), "{faults:?}")
     }
 
     #[test]

@@ -423,12 +423,12 @@ impl Office {
                 let what = item_name(self.pickups[i].spot.item);
                 format!("[E] {what}")
             }
-            Target::Reader => "[E] Usar leitor".to_string(),
+            Target::Reader => self.exit_prompt(),
+            Target::Step(step) => self.step_prompt(step),
             Target::Task(job) => format!("[E] {}", capital(job.verb())),
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Brewer(i) => self.brewer_prompt(i),
-            Target::Gun => format!("[E] Pegar a arma e enfrentar {}", names().manager),
-            Target::Body => "[E] Pegar o crachá no bolso dele".to_string(),
+            Target::Gun => "[E] Pegar a arma".to_string(),
             Target::Loose(i) if self.pack.count() == PACK_SLOTS && self.loose[i].thing != Thing::Key => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
@@ -542,9 +542,8 @@ impl Office {
                 best = Some(Target::Item(i));
             }
         }
-        let reader = EXIT.case(v3(1.8, 2.0, 0.3), v3(0.2, 1.0, 0.12));
-        if self.exit.lock == Lock::Locked
-            && let Some(t) = reader.hit(from, to)
+        if self.exit.lock != Lock::Open
+            && let Some(t) = Office::exit_box().hit(from, to)
             && t < nearest
         {
             nearest = t;
@@ -597,7 +596,7 @@ impl Office {
     /// The boxes of the rescue that answer right now.
     pub fn fixtures_to_use(&self) -> Vec<(Target, Solid)> {
         let mut boxes: Vec<(Target, Solid)> = Vec::new();
-        for job in JOBS {
+        for job in JOBS_ON_THE_FLOOR {
             let stand = job.stand();
             if self.player.at.distance(stand.at) < 5.0 && !self.sabotage.is_done(job) {
                 let size = if job == Job::Mail { v3(1.2, 0.6, 0.7) } else { v3(0.9, 0.8, 0.3) };
@@ -606,8 +605,15 @@ impl Office {
                     Job::Screen => v3(0.0, 1.45, 0.1),
                     _ => v3(0.0, 1.4, 0.1),
                 };
-                boxes.push((Target::Task(job), stand.case(size, center)))
+                let whole = if job == Job::Version { notebook_box() } else { stand.case(size, center) };
+                boxes.push((Target::Task(job), whole))
             }
+        }
+        if self.is_preparing() {
+            boxes.push((Target::Step(Stretch::Prepare), Office::step_box(Stretch::Prepare)))
+        }
+        if self.player.at.distance(OLD_SERVER.at) < 5.0 {
+            boxes.push((Target::Step(Stretch::Confirm), Office::step_box(Stretch::Confirm)))
         }
         for clue in CLUES {
             if self.is_clue_out(clue) && flat_distance(self.player.at, self.clue_place(clue).at) < INTEREST_PAPER + 1.0 {
@@ -647,9 +653,6 @@ impl Office {
                 boxes.push((Target::Chest(i), chest_box(i)))
             }
         }
-        if let Some(at) = self.badge_on_body() {
-            boxes.push((Target::Body, Solid::centered(at.sub(v3(0.0, 0.1, 0.0)), v3(1.0, 0.6, 1.0), 0)))
-        }
         boxes
     }
 }
@@ -663,6 +666,8 @@ impl Office {
         match target {
             Target::Brewer(i) => self.hold_brewer(i, delta),
             Target::Door(i) => self.hold_lock(i, delta),
+            Target::Reader => self.hold_exit(delta),
+            Target::Step(step) => self.hold_step(step, delta),
             _ => {}
         }
     }
@@ -687,9 +692,9 @@ impl Office {
             Target::Item(i) => self.take(i),
             Target::Loose(i) => self.pick_up(i),
             Target::Breaker(i) => self.use_breaker(i),
-            Target::Reader => self.use_reader(),
+            Target::Reader if self.exit.lock == Lock::Locked => self.use_reader(),
+            Target::Step(Stretch::Confirm) if !self.step_at_hand(Stretch::Confirm) => self.touch_old_server(),
             Target::Gun => self.take_gun(),
-            Target::Body => self.take_badge(),
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),
             Target::SaveSpot(_) => self.use_save_spot(),
@@ -698,7 +703,7 @@ impl Office {
             Target::Cupboard(i) => self.use_cupboard(i),
             Target::Find(find) => self.take_find(find),
             // The work itself is in `hold_target`.
-            Target::Brewer(_) => {}
+            Target::Brewer(_) | Target::Reader | Target::Step(_) => {}
         }
     }
 

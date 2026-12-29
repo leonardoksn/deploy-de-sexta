@@ -155,10 +155,11 @@ pub struct Session {
     pub reason: Reason,
     /// After a capture the player has to look at him for a moment; the end also waits before its menu.
     pub locked_left: f32,
+    /// Segundos desde que a tela abriu.
+    pub shown_for: f32,
     /// Presses seen by a frame that had no step of the simulation.
     pub pending: Controls,
     pub shown_step: Goal,
-    pub shown_saved: usize,
     /// With the gun in the hand the objective is another.
     pub shown_fight: bool,
 }
@@ -189,9 +190,9 @@ impl Session {
             play_time: 0.0,
             reason: Reason::Unknown,
             locked_left: 0.0,
+            shown_for: 0.0,
             pending: Controls::default(),
-            shown_step: Goal::Sabotage,
-            shown_saved: 0,
+            shown_step: Goal::Network,
             shown_fight: false,
         }
     }
@@ -265,8 +266,7 @@ impl Session {
         self.hud = Hud::default();
         self.left_over = 0.0;
         self.pending = Controls::default();
-        self.shown_step = self.office.mission.step();
-        self.shown_saved = self.office.sabotage.count();
+        self.shown_step = self.office.goal();
         self.shown_fight = false;
         self.hud.show_objective(&self.office.objective());
         self.go(Screen::Playing)
@@ -286,6 +286,7 @@ impl Session {
     pub fn go(&mut self, next: Screen) {
         self.screen = next;
         self.in_options = false;
+        self.shown_for = 0.0;
         self.cursor = 0;
     }
 
@@ -349,8 +350,8 @@ impl Session {
             }
             Screen::Won if self.locked_left > 0.0 => Vec::new(),
             Screen::Won => vec![
-                Row { action: Action::Again, label: "Jogar de novo".to_string(), y: 176.0 },
-                Row { action: Action::Quit, label: "Sair".to_string(), y: 191.0 },
+                Row { action: Action::Again, label: "Jogar de novo".to_string(), y: 200.0 },
+                Row { action: Action::Quit, label: "Sair".to_string(), y: 215.0 },
             ],
             Screen::Playing => Vec::new(),
         }
@@ -388,6 +389,7 @@ impl Session {
             return;
         }
         self.locked_left -= delta;
+        self.shown_for += delta;
         if self.screen == Screen::Caught && input.use_key && self.locked_left <= 0.0 {
             self.try_again();
             return;
@@ -664,22 +666,20 @@ impl Session {
         if saves {
             self.keep_night()
         }
-        let step = self.office.mission.step();
-        let saved = self.office.sabotage.count();
+        let step = self.office.goal();
         let fights = self.office.showdown.is_on();
         if self.screen != Screen::Playing
             || step == Goal::Done
-            || (step == self.shown_step && fights == self.shown_fight && saved == self.shown_saved)
+            || (step == self.shown_step && fights == self.shown_fight)
         {
             return;
         }
         self.shown_step = step;
-        self.shown_saved = saved;
         self.shown_fight = fights;
         self.hud.show_objective(&self.office.objective())
     }
 
-    /// What is left of each sabotage.
+    /// O que falta em cada painel.
     pub fn jobs_text(&self) -> String {
         JOBS_IN_ORDER.map(|job| self.office.job_status(job)).join("\n")
     }
@@ -693,14 +693,13 @@ pub fn clock_text(seconds: f32) -> String {
 
 pub fn reason_text(reason: Reason) -> String {
     match reason {
-        Reason::Unknown => format!("{} encontrou você.", names().manager),
-        Reason::Sight => format!("{} viu você no campo de visão dele.", names().manager),
+        Reason::Unknown => "Ele encontrou você.".to_string(),
+        Reason::Sight => "Ele viu você.".to_string(),
         Reason::Flashlight => "A luz da lanterna entregou você de longe.".to_string(),
-        Reason::Noise => format!("{} ouviu um barulho e veio conferir.", names().manager),
+        Reason::Noise => "Ele ouviu um barulho e veio conferir.".to_string(),
         Reason::Proximity => "Você passou perto demais dele.".to_string(),
-        Reason::Hiding => format!("{} viu você entrar no esconderijo.", names().manager),
-        Reason::Showdown => format!("{} alcançou você. Atire de longe e corra para recarregar.", names().manager),
-        Reason::Fire => "O fogo fechou o caminho. Corra direto para a escada da Recepção.".to_string(),
-        Reason::Inspection => format!("{} perdeu você ali perto e revistou o esconderijo.", names().manager),
+        Reason::Hiding => "Ele viu você entrar no esconderijo.".to_string(),
+        Reason::Showdown => "Ele alcançou você. Atire de longe e corra para recarregar.".to_string(),
+        Reason::Inspection => "Ele perdeu você ali perto e revistou o esconderijo.".to_string(),
     }
 }

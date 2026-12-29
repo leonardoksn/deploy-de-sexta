@@ -648,14 +648,14 @@ impl Plan {
         self.light(LOGO.point(v3(0.0, 2.9, 1.4)), v3(0.55, 0.7, 1.0), 1.0, 5.5, L_OPEN);
         // Lit monitors; an empty text is a screen of code, and only some give light.
         let monitors: [(String, bool); 8] = [
-            ("ATRASADO\nsem dono".to_string(), true),
+            ("sem rede".to_string(), true),
             ("rolling".to_string(), true),
-            (format!("{}\nERRO 500", n.deploy_system), true),
-            (format!("{}\n9 não lidas", n.meetings), true),
-            ("vencido".to_string(), false),
+            (format!("{}\nsem conexão", n.deploy_system), true),
+            ("sem rede".to_string(), true),
+            ("sessão\nencerrada".to_string(), false),
             ("".to_string(), true),
-            (format!("{}\n47 alertas", n.access), false),
-            ("Contrato\nminuta 38".to_string(), true),
+            (format!("{}\nsem conexão", n.access), false),
+            ("sessão\nencerrada".to_string(), true),
         ];
         for (slot, (text, gives_light)) in LIT_SLOTS.into_iter().zip(monitors) {
             let place = slot_place(slot);

@@ -45,7 +45,7 @@ fn all_texts() -> String {
         o.finish_job(job);
         all += &format!("|{}|{}", o.job_status(job), board_texts(&o));
     }
-    all += &format!("|{}|{}", o.objective(), victory_summary());
+    all += &format!("|{}", o.objective());
     for pool in every_pool() {
         all += &format!("|{}|{}", name_of(pool), lines_of(pool).join("|"));
     }
@@ -62,7 +62,7 @@ fn all_texts() -> String {
 fn names_changing_them_changes_every_text() {
     const CHANGED: &str = "DEPLOY_TEST_NAMES";
     let normal = Names::parse("");
-    let people = [&normal.manager, &normal.player];
+    let people = [&normal.player];
     if std::env::var_os(CHANGED).is_none() {
         let text = all_texts();
         for name in people {
@@ -75,7 +75,7 @@ fn names_changing_them_changes_every_text() {
         assert!(run.status.success() && said.contains("1 passed"), "{said}");
         return;
     }
-    let keys = ["vilao", "jogador"];
+    let keys = ["jogador"];
     use_names(&keys.map(|key| format!("{key}=X{key}")).join("\n"));
     let text = all_texts();
     for name in people {

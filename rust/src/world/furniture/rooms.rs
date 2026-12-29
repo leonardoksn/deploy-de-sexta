@@ -157,18 +157,27 @@ impl Plan {
     }
 
     pub(super) fn server_props(&mut self) {
-        let dead: [(f32, f32, f32); 6] = [
+        let dead: [(f32, f32, f32); 5] = [
             (-11.4, -46.95, 0.0),
             (-10.65, -46.95, 0.0),
             (-9.9, -46.95, 0.0),
             (-6.75, -46.95, 0.0),
-            (-7.5, -44.4, 180.0),
             (-6.75, -44.4, 180.0),
         ];
         for (x, z, yaw) in RACKS.into_iter().chain(dead) {
             let at = v3(x, 0.0, z);
             self.thing("servidor", 0, placed_yaw(at, yaw), L_SERVERS, Mesh::rack);
             self.solid(at.add(v3(0.0, 1.0, 0.0)), v3(0.75, 2.0, 0.7))
+        }
+        // O servidor velho: mais baixo que os racks, sem luzinhas, com a única tela da sala.
+        let at = OLD_SERVER.at;
+        self.case(v3(0.72, 1.86, 0.68), at.add(v3(0.0, 0.93, 0.0)), Look { tint: v3(0.62, 0.58, 0.48), ..METAL }, L_SERVERS);
+        self.solid(at.add(v3(0.0, 0.93, 0.0)), v3(0.72, 1.86, 0.7));
+        self.panel(0.6, 0.44, OLD_SERVER.point(v3(0.0, 1.4, 0.346)), Look { tint: v3(0.1, 0.1, 0.09), ..METAL }, OLD_SERVER.yaw, L_SERVERS);
+        self.panel(0.52, 0.36, OLD_SERVER.point(v3(0.0, 1.4, 0.352)), SCREEN_BLANK, OLD_SERVER.yaw, L_SERVERS);
+        for i in 0..5 {
+            let y = 0.32 + 0.13 * i as f32;
+            self.panel(0.56, 0.02, OLD_SERVER.point(v3(0.0, y, 0.347)), Look { tint: v3(0.05, 0.05, 0.05), ..METAL }, OLD_SERVER.yaw, L_SERVERS)
         }
         self.case(v3(5.6, 0.06, 0.3), v3(-8.8, HEIGHT - 0.3, -45.7), METAL, L_SERVERS);
         self.bulk(v3(0.7, 1.1, 0.7), v3(-3.1, 0.0, -43.7), Bulk::Crate, L_SERVERS)
@@ -246,7 +255,7 @@ impl Plan {
         self.office_desk(v3(12.4, 0.0, -18.4), 0.0, L_HR);
         for (z, holds) in [
             (-24.6_f32, Holds::Batteries),
-            (NOTICE_FILE.at.z, Holds::Clue(Clue::Notice)),
+            (NOTICE_FILE.at.z, Holds::Clue(Clue::Record)),
             (-23.2, Holds::Nothing),
             (-22.5, Holds::Sheets),
         ] {

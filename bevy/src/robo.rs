@@ -11,12 +11,12 @@ use bevy::prelude::*;
 use bevy::window::PrimaryWindow;
 use bevy::winit::WinitSettings;
 use nucleo::prelude as jogo;
-use nucleo::prelude::{Controls, Input, Job, Office, Plan, Screen};
+use nucleo::prelude::{Controls, Input, Office, Plan, Screen};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
 /// Com ela o robô costuma vencer em uns oito minutos. O tempo real muda um pouco a cada vez, e a noite também.
-pub const SEED: usize = 16;
+pub const SEED: usize = 20;
 /// Quanto o título e a tela do fim ficam à vista.
 const TITLE_SECONDS: f32 = 2.0;
 const ENDING_SECONDS: f32 = 6.0;
@@ -65,9 +65,7 @@ impl Keys {
                 clock: Some(Box::new(clock)),
                 third: true,
                 seed,
-                // O telão não é preciso para vencer, mas assim ele passa pelo auditório. O quadro geral encerra as
-                // sabotagens: fica por último.
-                order: vec![Job::Mail, Job::Network, Job::Screen, Job::Power],
+                order: jogo::order_for(seed),
                 ..Default::default()
             };
             robot.play(&mut o, LONGEST_NIGHT)
@@ -214,19 +212,19 @@ mod tests {
             app.update();
             let s = &app.world().resource::<Match>().session;
             if matches!(s.screen, Screen::Won | Screen::Caught) {
-                return format!("{} com {} sabotagens", ending(s), s.office.sabotage.count());
+                return format!("{} em {:?}", ending(s), s.office.goal());
             }
             if app.should_exit().is_some() {
                 return format!("parou\n{}", jogo::state_report(s, 0.0));
             }
         }
-        "não acabou".to_string()
+        format!("não acabou\n{}", jogo::state_report(&app.world().resource::<Match>().session, 0.0))
     }
 
     #[test]
     fn the_robot_plays_a_whole_night_through_the_doors_of_the_game() {
         let end = night(SEED, |_| 1.0 / 60.0);
-        assert!(end.starts_with("venceu") && end.contains("com 4"), "{end}")
+        assert!(end.starts_with("venceu") && end.contains("Done"), "{end}")
     }
 
     #[test]

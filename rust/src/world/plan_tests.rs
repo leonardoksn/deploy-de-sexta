@@ -98,15 +98,14 @@ fn map_the_desks_the_doors_and_the_marks_are_where_they_were_drawn() {
         let at = v3(mark.area.x, 0.0, mark.area.z);
         let near = |spot: Vec3, reach: f32| assert!(flat_distance(spot, at) <= reach, "{} em {}, {}", mark.mark, at.x, at.z);
         match mark.mark.as_str() {
-            // On the chairs: the player begins in the aisle beside them.
-            "inicio" => near(START_AT, 1.6),
+            // Marcas da história antiga: a noite agora começa junto da escada, e não há mais fogo.
+            "inicio" | "fogo" => {}
             "saida" => near(EXIT_AT, 2.1),
             // Drawn in the middle of its block, and comes out of its face.
             "elevador" => near(ELEVATOR_AT, 2.1),
             // Drawn in the middle of the corridor, where there is no wall.
             "arma" => near(GUN_CASE.at, 1.5),
             "item" => assert!(JOBS.iter().any(|job| flat_distance(job.stand().at, at) <= 1.1), "painel em {}, {}", at.x, at.z),
-            "fogo" => near(FIRE_ORIGIN, 0.5),
             "esconderijo" => {
                 assert!(p.places.iter().any(|h| flat_distance(h.at, at) <= 1.3), "esconderijo em {}, {}", at.x, at.z)
             }
@@ -433,18 +432,18 @@ fn map_the_words_of_the_televisions_are_on_their_screens() {
 #[test]
 fn map_nothing_is_written_on_the_scenery_but_the_logo_and_the_screens() {
     let n = names();
-    let (deploy, meetings, access) = (&n.deploy_system, &n.meetings, &n.access);
+    let (deploy, access) = (&n.deploy_system, &n.access);
     let mut allowed = vec![
         n.company_long.clone(),
         format!("{deploy} 500"),
         "Sala 3\nMarco 1: atrasado\nMarco 2: atrasado\nMarco 3: sexta".to_string(),
-        "ATRASADO\nsem dono".to_string(),
+        "sem rede".to_string(),
+        "sem rede".to_string(),
         "rolling".to_string(),
-        format!("{deploy}\nERRO 500"),
-        format!("{meetings}\n9 não lidas"),
-        "vencido".to_string(),
-        format!("{access}\n47 alertas"),
-        "Contrato\nminuta 38".to_string(),
+        format!("{deploy}\nsem conexão"),
+        "sessão\nencerrada".to_string(),
+        "sessão\nencerrada".to_string(),
+        format!("{access}\nsem conexão"),
     ];
     // E o número de cada sala de vidro junto à porta, que as pistas dos papéis citam.
     allowed.extend((1..=GLASS_ROOMS.len()).map(|n| n.to_string()));

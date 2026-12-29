@@ -6,7 +6,7 @@ use crate::prelude::*;
 /// Quanto o painel fica vermelho depois de um erro.
 pub const ALARM_SECONDS: f32 = 0.9;
 
-/// O que está em close: um painel de sabotagem ou um objeto que se lê.
+/// O que está em close: um painel ou um objeto que se lê.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Panel {
     Job(Job),
@@ -56,6 +56,11 @@ impl Office {
         if self.sabotage.is_done(job) {
             return;
         }
+        if let Some(lack) = self.lacks(job) {
+            self.sound(S_SWITCH, job.stand().point(v3(0.0, 1.2, 0.2)), -6.0);
+            self.player_lacks(lack);
+            return;
+        }
         self.puzzles.rest_hand();
         self.puzzles.want(job);
         self.briefing = !self.puzzles.knows(job);
@@ -82,7 +87,7 @@ impl Office {
         self.sting(S_PICKUP, -6.0)
     }
 
-    /// O erro num painel se ouve no andar todo, por mais paredes que haja: ele vem ver, ou se apressa em chegar.
+    /// O erro num painel se ouve no andar todo, por mais paredes que haja: ele vem ver, ou é o primeiro lugar a que vai.
     fn call_him_to(&mut self, at: Vec3) {
         self.loud_noise(at);
         if self.villain.active {
@@ -103,8 +108,8 @@ impl Office {
         let before = self.puzzles;
         let part = if press == Press::Use { before.chosen_part(job) } else { None };
         let outcome = self.puzzles.press(job, press);
-        // No ponto, `E` é a tecla de confirmar.
-        let part = part.map(|part| if job == Job::Mail { Part::Enter } else { part });
+        // No ponto e no notebook, `E` é a tecla de confirmar.
+        let part = part.map(|part| if matches!(job, Job::Mail | Job::Version) { Part::Enter } else { part });
         self.settle_press(job, part, before, outcome)
     }
 

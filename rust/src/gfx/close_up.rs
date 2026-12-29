@@ -21,7 +21,7 @@ struct Shown {
 }
 
 /// Cada objeto se pinta uma vez só por jogo aberto: leva perto de um segundo, que não cabe em abrir um painel.
-static SHEETS: [OnceLock<Sheets>; 4] = [const { OnceLock::new() }; 4];
+static SHEETS: [OnceLock<Sheets>; JOBS.len()] = [const { OnceLock::new() }; JOBS.len()];
 
 /// As peças soltas, que todos os painéis usam.
 fn loose_parts() -> &'static (Vec<[u8; 4]>, usize) {
@@ -36,7 +36,7 @@ fn sheets(letters: &Letters, job: Job) -> &'static Sheets {
     SHEETS[job as usize].get_or_init(|| paint_object(letters, job))
 }
 
-/// Pinta os quatro por trás da tela do título. Quem abrir um antes da hora só espera o resto dele.
+/// Pinta todos por trás da tela do título. Quem abrir um antes da hora só espera o resto dele.
 pub(super) fn paint_ahead() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
@@ -237,6 +237,7 @@ impl Interface {
             Job::Screen => "Mouse, números ou setas e [Enter]",
             Job::Network => "Mouse, ou setas e [Enter]: pegar e ligar",
             Job::Power => "Mouse, ou setas e [Enter]: subir",
+            Job::Version => "Mouse, ou setas e [Enter]",
         };
         let grey = ink(0.7, 0.68, 0.6, 1.0);
         self.text(keys, 146.0, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, grey);
@@ -331,6 +332,7 @@ impl Stage<'_> {
             Job::Screen => self.digits_of_desk(p),
             Job::Power => self.levers(),
             Job::Network => self.cables(p),
+            Job::Version => self.versions(p),
         }
         if self.alarm > 0.0 {
             // O clarão vermelho por cima do objeto.
@@ -342,6 +344,34 @@ impl Stage<'_> {
         let [right, wrong] = signal_lamps(self.job);
         self.lamp(right, 2.4, 0x5dff6a, f32::from(self.solved));
         self.lamp(wrong, 2.4, 0xff3a22, if self.alarm > 0.0 && self.is_blinking(5.0) { 1.0 } else { 0.0 })
+    }
+
+    /// A lista na tela do notebook. Só os números: as horas estão no papel.
+    fn versions(&self, p: &Puzzles) {
+        let ui = self.ui;
+        let green = colored(0x9fe2b0, 1.0, 0.95);
+        let dim = colored(0x6f9a7c, 1.0, 0.9);
+        let head = format!("{} / ROLLBACK", names().deploy_system);
+        ui.text(&head, 32.0, 23.0, 0.0, Anchor::Left, 1.0, green);
+        ui.fill(30.0, 36.0, 164.0, 1.0, dim);
+        for row in 0..VERSIONS {
+            let a = row_area(row);
+            let is_chosen = row == p.version;
+            if is_chosen {
+                ui.fill(a.x, a.z, a.width, a.depth, colored(0x3f7a52, 1.0, 0.75))
+            }
+            let color = if is_chosen { colored(0xeaffef, 1.0, 1.0) } else { green };
+            ui.text(&p.solutions.version_name(row), a.x + 6.0, a.z + 2.0, 0.0, Anchor::Left, 1.0, color);
+            if row == 0 {
+                ui.text("no ar", a.x + a.width - 40.0, a.z + 2.0, 0.0, Anchor::Left, 1.0, if is_chosen { color } else { dim });
+            }
+        }
+        let is_wrong = self.alarm > 0.0;
+        let said = if is_wrong { "falhou" } else if self.solved { "certo" } else { "" };
+        let color = if is_wrong { colored(0xff5a2a, 1.0, 1.0) } else { green };
+        ui.text(said, 34.0, CONFIRM.z + 3.0, 0.0, Anchor::Left, 1.0, color);
+        ui.fill(CONFIRM.x, CONFIRM.z, CONFIRM.width, CONFIRM.depth, colored(0x24402e, 1.0, 0.9));
+        ui.text("PREPARAR", CONFIRM.x + CONFIRM.width * 0.5, CONFIRM.z + 3.0, 0.0, Anchor::Middle, 1.0, green);
     }
 
     fn sign(&self, sign: char, a: Area, color: u32) {

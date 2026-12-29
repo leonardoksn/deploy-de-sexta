@@ -38,7 +38,8 @@ pub const S_VIBRATE: usize = 24;
 pub const S_SPOTTED: usize = 25;
 pub const S_CAUGHT: usize = 26;
 pub const S_HELD: usize = 27;
-// O 28, `typing`, está sem uso desde que cada painel tem as teclas dele.
+/// As mãos no teclado, enquanto o rollback se prepara e se confirma.
+pub const S_TYPING: usize = 28;
 pub const S_ROLLBACK_DONE: usize = 29;
 pub const S_SWITCH: usize = 30;
 pub const S_MEETING_OFF: usize = 31;
@@ -123,6 +124,11 @@ pub const HURT_BREATHS: [usize; 3] = [S_HURT_BREATH, 57, 58];
 /// The breath of whoever has just stepped into the fire.
 pub const S_FIRE_GASP: usize = 59;
 
+/// A rede e a energia que voltam, e o zumbido dos racks que cai com o rollback.
+pub const S_NETWORK_BACK: usize = 97;
+pub const S_POWER_BACK: usize = 98;
+pub const S_RACKS_FALL: usize = 99;
+
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
 
@@ -143,7 +149,7 @@ pub fn murmur_of(who: Speaker, seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 97] = [
+pub const SOUNDS: [SoundSpec; 100] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -243,6 +249,9 @@ pub const SOUNDS: [SoundSpec; 97] = [
     spec("drawer_shut", 3.0, 12.0),
     spec("cupboard_open", 3.0, 12.0),
     spec("cupboard_shut", 3.0, 12.0),
+    spec("network_back", 9.0, 45.0),
+    spec("power_back", 14.0, 70.0),
+    spec("racks_fall", 12.0, 60.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -366,6 +375,9 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "drawer_shut",
             "cupboard_open",
             "cupboard_shut",
+            "network_back",
+            "power_back",
+            "racks_fall",
         ]
     }
 }

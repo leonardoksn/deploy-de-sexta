@@ -576,7 +576,9 @@ impl Office {
     /// Opens the door ahead and waits for it to get out of the way.
     pub fn is_door_in_the_way(&mut self, direction: Vec3) -> bool {
         if let Some(i) = self.villain.door {
-            let clear = self.doors[i].is_open && self.doors[i].angle == self.doors[i].spot.open_degrees;
+            // Pela que não abre para ele não se espera: o caminho dele não passa por ali.
+            let clear = self.is_shut_to_him(i)
+                || self.doors[i].is_open && self.doors[i].angle == self.doors[i].spot.open_degrees;
             if !clear {
                 // Somebody may have closed it meanwhile.
                 if !self.doors[i].is_open {
@@ -591,7 +593,7 @@ impl Office {
         let to = from.add(direction.scale(self.villain.tuning.door_reach));
         for i in 0..self.doors.len() {
             let leaf = self.solids[self.doors[i].solid];
-            if leaf.layer != 0 && leaf.hit(from, to).is_some() {
+            if leaf.layer != 0 && !self.is_shut_to_him(i) && leaf.hit(from, to).is_some() {
                 self.open_by_itself(i);
                 self.villain.door = Some(i);
                 return true;

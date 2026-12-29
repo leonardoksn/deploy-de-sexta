@@ -7,7 +7,7 @@ fn closed_a_fire_door_found_open_is_checked_once_and_shut_and_his_round_goes_on(
     for door in FIRE_DOORS..ROOM_DOORS.start {
         for side in [-1.0, 1.0] {
             let mut o = quiet_office(3);
-            o.finish_job(Job::Mail);
+            o.finish_job(Job::Network);
             let spot = o.doors[door].spot;
             let him = spot.at.add(turn_y(v3(0.0, 0.0, side * 2.5), radians(spot.yaw)));
             o.summon(him, yaw_of(spot.at.sub(him)));

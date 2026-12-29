@@ -1,5 +1,6 @@
-//! As quatro sabotagens contra o gerente: o que já foi feito, o que cada uma tira dele, a abertura do
-//! estojo e o ponto de controle. Como se faz cada uma está em `puzzles.rs`. Só regras, sem desenho.
+//! O que se religa no andar: a rede, a energia, o crachá e, para quem quiser, a versão do rollback. O que já foi
+//! feito, o que cada um traz de volta e o ponto de controle. Como se faz cada um está em `puzzles.rs`. Só regras,
+//! sem desenho.
 
 use crate::prelude::*;
 
@@ -12,16 +13,27 @@ pub enum Job {
     Network,
     /// Ponto e e-mail, no RH.
     Mail,
-    /// Os três botões do painel do telão.
+    /// Os três botões do painel do telão. Fora desta fase: volta na fase 4, com a câmera.
     Screen,
+    /// O notebook da TI: a versão para onde voltar. Opcional.
+    Version,
 }
 
-pub const JOBS: [Job; 4] = [Job::Power, Job::Network, Job::Mail, Job::Screen];
-/// Na ordem em que o andar se abre: o crachá do ponto abre o centro, a rede abre o norte e lá está o quadro
-/// geral. O telão é o que sobra.
-pub const JOBS_IN_ORDER: [Job; 4] = [Job::Mail, Job::Network, Job::Power, Job::Screen];
-/// Quantas destravam o estojo; o quadro geral tem de ser uma delas.
-pub const JOBS_TO_ARM: usize = 3;
+/// O que falta para um painel acender.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Lack {
+    Power,
+    Badge,
+}
+
+pub const JOBS: [Job; 5] = [Job::Power, Job::Network, Job::Mail, Job::Screen, Job::Version];
+/// O que a saída exige, na ordem em que o andar se abre: a rede solta a porta do norte, lá está o quadro geral, e
+/// com energia o ponto imprime o crachá.
+pub const JOBS_IN_ORDER: [Job; 3] = [Job::Network, Job::Power, Job::Mail];
+/// O que dá para fazer nesta fase.
+pub const JOBS_ON_THE_FLOOR: [Job; 4] = [Job::Network, Job::Power, Job::Mail, Job::Version];
+/// De um serviço de volta até o que ele diz.
+const REMARK_AFTER: f32 = 2.5;
 
 /// Na parede oeste da copa, no fim do andar.
 pub const POWER_BOARD: Stand = Stand { at: Vec3 { x: -29.99, y: 0.0, z: -75.0 }, yaw: 90.0 };
@@ -29,21 +41,8 @@ pub const POWER_BOARD: Stand = Stand { at: Vec3 { x: -29.99, y: 0.0, z: -75.0 },
 pub const NETWORK_RACK: Stand = Stand { at: Vec3 { x: -11.89, y: 0.0, z: -45.1 }, yaw: 90.0 };
 /// O relógio de ponto, na parede leste do RH.
 pub const MAIL_DESK: Stand = Stand { at: Vec3 { x: 15.89, y: 0.0, z: -19.6 }, yaw: -90.0 };
-/// Para onde vai a atenção dele quando a rede cai, esteja quem estiver onde estiver: a encruzilhada do norte,
-/// por onde passa quem vai ao quadro geral. No meio do andar ele deixava o último ato vazio.
-const MIDDLE: Vec3 = Vec3 { x: -3.0, y: 0.0, z: -58.0 };
-
-pub struct SabotageTuning {
-    /// Sem o telão ele anda a esta fração.
-    pub slow: f32,
-    /// Sem o ponto ele descansa tantas vezes mais.
-    pub rest: f32,
-    /// A cada sabotagem, a chance e o raio de revistar um esconderijo.
-    pub inspect_chance: f32,
-    pub inspect_radius: f32,
-}
-
-pub const SABOTAGE: SabotageTuning = SabotageTuning { slow: 0.85, rest: 2.0, inspect_chance: 0.1, inspect_radius: 1.0 };
+/// O notebook do rollback, na mesa de quem joga, na TI.
+pub const NOTEBOOK: Stand = TERMINAL;
 
 impl Job {
     pub fn index(self) -> usize {
@@ -56,6 +55,8 @@ impl Job {
             Job::Network => NETWORK_RACK,
             Job::Mail => MAIL_DESK,
             Job::Screen => PANEL,
+            // O tampo da mesa não encosta na parede.
+            Job::Version => return NOTEBOOK,
         };
         drawn.on_wall()
     }
@@ -67,6 +68,7 @@ impl Job {
             Job::Network => "abrir o painel de rede",
             Job::Mail => "usar o terminal do ponto",
             Job::Screen => "usar o teclado do telão",
+            Job::Version => "usar o notebook",
         }
     }
 
@@ -77,14 +79,15 @@ impl Job {
             Job::Network => "rede (servidores)",
             Job::Mail => "ponto (RH)",
             Job::Screen => "telão (auditório)",
+            Job::Version => "versão anterior (notebook, na TI)",
         }
     }
 }
 
-/// A partida no momento da última sabotagem, ou da abertura do estojo.
+/// A partida no momento do último serviço religado.
 #[derive(Clone)]
 pub struct Checkpoint {
-    done: [bool; 4],
+    done: [bool; JOBS.len()],
     puzzles: Puzzles,
     at: Vec3,
     yaw: f32,
@@ -96,11 +99,14 @@ pub struct Checkpoint {
     stashes: [bool; STASHES.len()],
     /// As trancas como estavam.
     locked: Vec<bool>,
+    rollback: Rollback,
+    rollback_confirmed: bool,
+    latch: (Lock, u8),
 }
 
 #[derive(Clone, Default)]
 pub struct Sabotage {
-    done: [bool; 4],
+    done: [bool; JOBS.len()],
     pub checkpoint: Option<Checkpoint>,
 }
 
@@ -109,102 +115,74 @@ impl Sabotage {
         self.done[job.index()]
     }
 
-    pub fn count(&self) -> usize {
-        self.done.iter().filter(|done| **done).count()
-    }
-
-    /// Se o que foi feito abre o estojo.
-    pub fn opens_case(&self) -> bool {
-        self.is_done(Job::Power) && self.count() >= JOBS_TO_ARM
-    }
-
-    /// A que o andar pede agora.
+    /// O que o andar pede agora.
     pub fn next(&self) -> Option<Job> {
-        JOBS_IN_ORDER.into_iter().take(JOBS_TO_ARM).find(|job| !self.is_done(*job))
-    }
-
-    /// Quantas ainda faltam para isso.
-    pub fn still_needed(&self) -> usize {
-        JOBS_TO_ARM.saturating_sub(self.count()).max(usize::from(!self.is_done(Job::Power)))
+        JOBS_IN_ORDER.into_iter().find(|job| !self.is_done(*job))
     }
 }
 
 impl Office {
-    /// Feita: o efeito, o barulho que o traz e o ponto de controle.
+    /// Se há energia no andar.
+    pub fn has_power(&self) -> bool {
+        #[cfg(test)]
+        if self.powered {
+            return true;
+        }
+        self.sabotage.is_done(Job::Power)
+    }
+
+    /// O que a noite pede agora.
+    pub fn goal(&self) -> Goal {
+        let done = |job| self.sabotage.is_done(job);
+        Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.mission.won)
+    }
+
+    /// Por que um painel não acende, se não acende. O ponto e o notebook são de tomada; o notebook ainda pede o
+    /// crachá de quem o usa.
+    pub fn lacks(&self, job: Job) -> Option<Lack> {
+        match job {
+            Job::Mail | Job::Version if !self.sabotage.is_done(Job::Power) => Some(Lack::Power),
+            Job::Version if !self.pockets.has(Find::Card) => Some(Lack::Badge),
+            _ => None,
+        }
+    }
+
+    /// O que ele diz diante do que não liga, uma vez.
+    pub fn player_lacks(&mut self, lack: Lack) {
+        self.chat(Speaker::Player, PLAYER_LACKS, lack as usize)
+    }
+
+    /// Feito: o serviço volta, com o barulho dele, e a partida guarda o ponto.
     pub fn finish_job(&mut self, job: Job) {
         if self.sabotage.is_done(job) {
             return;
         }
-        let stage = self.stage();
         self.sabotage.done[job.index()] = true;
-        let sound = if job == Job::Screen { S_MEETING_OFF } else { S_ROLLBACK_DONE };
-        self.sound(sound, job.stand().point(v3(0.0, 1.4, 0.0)), 6.0);
-        self.apply_sabotage();
+        let at = job.stand().point(v3(0.0, 1.4, 0.0));
         match job {
-            Job::Mail => self.notice("O relógio de ponto imprimiu um crachá provisório."),
-            Job::Network => self.drop_the_network_locks(),
-            _ => {}
+            Job::Network => {
+                self.sound(S_NETWORK_BACK, at, 4.0);
+                self.drop_the_network_locks();
+                self.answer()
+            }
+            Job::Power => {
+                self.sound(S_POWER_BACK, at, 6.0);
+                self.after(REMARK_AFTER, Later::Say(Speaker::Player, PLAYER_UNDERSTANDS, 2))
+            }
+            Job::Mail => self.sound(S_PRINT_DONE, at, 4.0),
+            Job::Version => self.sound(S_PANEL_RIGHT, at, 2.0),
+            Job::Screen => self.sound(S_MEETING_OFF, at, 6.0),
         }
-        self.loud_noise(job.stand().at);
-        // A new stage is announced; otherwise he only complains.
-        let next = if self.stage() > stage && self.stage() <= 2 { Later::Lesson(self.stage()) } else { Later::Vent };
-        self.after(EscalationTuning::default().vent_delay, next);
-        if self.sabotage.opens_case() && self.mission.open_case() {
-            self.notice("Algo destravou no corredor principal.")
+        // A rede e a energia se ouvem de longe; o papel que sai do ponto e o notebook, não.
+        if matches!(job, Job::Network | Job::Power) {
+            self.loud_noise(job.stand().at)
         }
         self.keep_checkpoint()
     }
 
-    /// O que um salvamento guarda delas, de volta, sem os efeitos de terem acabado de acontecer.
-    pub fn restore_jobs(&mut self, done: [bool; 4]) {
-        self.sabotage = Sabotage { done, checkpoint: None };
-        self.apply_sabotage()
-    }
-
-    /// Os números dele, pelo que já foi feito.
-    fn apply_sabotage(&mut self) {
-        let level = self.sabotage.count();
-        let (mut him, mut director) = (ManagerTuning::default(), DirectorTuning::default());
-        let most = EscalationTuning::default().max_inspect_chance;
-        him.inspect_chance = (him.inspect_chance + SABOTAGE.inspect_chance * level as f32).min(most);
-        him.inspect_radius += SABOTAGE.inspect_radius * level as f32;
-        if self.sabotage.is_done(Job::Screen) {
-            for speed in [
-                &mut him.patrol_speed,
-                &mut him.investigate_speed,
-                &mut him.chase_speed,
-                &mut him.search_speed,
-                &mut him.inspect_speed,
-            ] {
-                *speed *= SABOTAGE.slow
-            }
-        }
-        if self.sabotage.is_done(Job::Mail) {
-            director.relief_seconds *= SABOTAGE.rest;
-        }
-        self.director.retune(director);
-        self.villain.tuning = him;
-        self.villain.anger = level;
-        self.villain.brain.retune(him, director)
-    }
-
-    /// O que o diretor pede da ronda. Sem a rede ele não sabe para onde chamar, mas o descanso continua.
-    pub fn his_pull(&self) -> Pull {
-        // Whoever is in a safe room is not waited for at the door.
-        if self.is_safe() {
-            return Pull::Away;
-        }
-        let pull = self.director.pull();
-        if self.sabotage.is_done(Job::Network) && pull == Pull::Closer { Pull::Free } else { pull }
-    }
-
-    /// A região do andar de que a ronda se aproxima, ou se afasta no descanso.
-    pub fn his_region(&self) -> Vec3 {
-        if self.sabotage.is_done(Job::Network) && self.director.pull() != Pull::Away && !self.is_safe() {
-            MIDDLE
-        } else {
-            self.director.region_of(self.player.at)
-        }
+    /// O que um salvamento guarda deles, de volta, sem os efeitos de terem acabado de acontecer.
+    pub fn restore_jobs(&mut self, done: [bool; JOBS.len()]) {
+        self.sabotage = Sabotage { done, checkpoint: None }
     }
 
     pub fn keep_checkpoint(&mut self) {
@@ -219,6 +197,9 @@ impl Office {
             pockets: self.pockets,
             stashes: self.stashes,
             locked: self.doors.iter().map(|d| d.locked).collect(),
+            rollback: self.rollback,
+            rollback_confirmed: self.rollback_confirmed,
+            latch: (self.exit.lock, self.exit.tugs),
         })
     }
 
@@ -235,16 +216,14 @@ impl Office {
             door.locked = *locked;
         }
         o.refresh_his_way();
+        o.rollback = point.rollback;
+        o.rollback_confirmed = point.rollback_confirmed;
+        o.latch_again(point.latch);
         o.sabotage = Sabotage { done: point.done, checkpoint: Some(point) };
-        o.apply_sabotage();
-        if o.sabotage.opens_case() {
-            o.mission.open_case();
-        }
         (o.player.at, o.player.yaw, o.player.battery) = (at, yaw, battery);
         o.elapsed = elapsed;
         // As mensagens do começo já foram lidas.
         o.intro_sent = 2;
-        o.skip_news();
         o.begin();
         if with_villain {
             let gap = |p: &Vec3| flat_distance(*p, at);
@@ -256,31 +235,27 @@ impl Office {
     }
 
     // --- O que a tela conta
-    pub fn objective(&self) -> String {
-        let line = |i| line_of(OBJECTIVES, i).to_string();
-        match self.mission.step() {
-            Goal::Sabotage => {
-                let left: Vec<&str> =
-                    JOBS_IN_ORDER.into_iter().filter(|job| !self.sabotage.is_done(*job)).map(Job::place).collect();
-                let must = if self.sabotage.is_done(Job::Power) { "" } else { "o quadro geral é obrigatório; " };
-                format!("Sabote o {} ({must}faltam {}): {}.", names().manager, self.sabotage.still_needed(), left.join(", "))
-            }
-            Goal::Fight if self.showdown.is_on() => format!("Derrube {}.", names().manager),
-            Goal::Fight => line(0),
-            Goal::Badge => line(1),
-            Goal::Exit | Goal::Done => line(2),
+    /// Como está cada coisa, sem contar quanto falta.
+    pub fn job_status(&self, job: Job) -> String {
+        let done = self.sabotage.is_done(job);
+        let say = |name: &str, on: &str, off: &str| format!("{name}: {}.", if done { on } else { off });
+        match job {
+            Job::Network => say("Rede", "no ar", "fora do ar"),
+            Job::Power => say("Energia", "ligada", "desligada"),
+            Job::Mail if done && !self.pockets.has(Find::Card) => "Crachá: na bandeja do ponto.".to_string(),
+            Job::Mail => say("Crachá", "segunda via no bolso", "ficou em casa"),
+            Job::Screen => say("Telão", "desligado", "ligado"),
+            Job::Version => say("Rollback", "versão escolhida", "falta escolher a versão"),
         }
     }
 
-    /// Uma linha por sabotagem, na pausa.
-    pub fn job_status(&self, job: Job) -> String {
-        let name = capital(job.place());
-        let p = &self.puzzles;
-        match job {
-            _ if self.sabotage.is_done(job) => format!("{name}: feito."),
-            Job::Power => format!("{name}: {} de {LEVERS} alavancas.", p.flipped),
-            Job::Network => format!("{name}: {} de {CABLES} cabos.", p.cables.iter().flatten().count()),
-            Job::Mail | Job::Screen => format!("{name}: pede uma senha."),
-        }
+    pub fn objective(&self) -> String {
+        let i = match self.goal() {
+            Goal::Network => 0,
+            Goal::Power => 1,
+            Goal::Badge => 2,
+            Goal::Exit | Goal::Done => 3,
+        };
+        line_of(OBJECTIVES, i).to_string()
     }
 }

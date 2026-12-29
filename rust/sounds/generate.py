@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, o fogo e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -366,12 +366,65 @@ def cupboard_shut() -> list[float]:
     return out
 
 
+def network_back() -> list[float]:
+    """A rede volta: os racks tomam fôlego juntos, sobem de giro e passam do ponto; por cima, os relés aos montes."""
+    rng, out = random.Random(71), [0.0] * int(RATE * 3.6)
+    low = phase = 0.0
+    for i in range(len(out)):
+        t = i / RATE
+        rise = min(t / 2.4, 1.0) ** 1.6
+        loud = min(t * 1.2, 1.0) * min((3.6 - t) / 0.9, 1.0)
+        low += (rng.uniform(-1, 1) - low) * (0.03 + 0.2 * rise)
+        phase += (46 + 210 * rise + 3 * math.sin(math.tau * 5 * t)) / RATE
+        whine = math.sin(math.tau * phase) + 0.5 * math.sin(math.tau * phase * 2.02) + 0.25 * math.sin(math.tau * phase * 5.03)
+        out[i] = loud * (1.1 * low + 0.3 * whine * (0.4 + 0.6 * rise))
+    at = 0.15
+    while at < 3.1:
+        thud(out, rng, at, rng.uniform(0.1, 0.32), (rng.uniform(700, 1500), rng.uniform(1900, 3100)), 150, 0.5)
+        at += rng.uniform(0.02, 0.3) * max(0.12, 1.0 - at / 2.6)
+    return out
+
+
+def power_back() -> list[float]:
+    """A energia volta: o contator bate, e as lâmpadas pegam uma a uma, com o zumbido da rede embaixo."""
+    rng, out = random.Random(72), [0.0] * int(RATE * 3.0)
+    thud(out, rng, 0.0, 1.3, (58, 131, 316), 11, 0.9)
+    thud(out, rng, 0.09, 0.5, (84, 402), 26, 0.6)
+    for i in range(len(out)):
+        t = i / RATE
+        loud = min(t * 1.6, 1.0) * min((3.0 - t) / 1.1, 1.0)
+        hum = sum(math.sin(math.tau * 60 * k * t) / k for k in (1, 2, 3, 5))
+        out[i] += 0.17 * loud * hum
+    for at in (0.42, 0.55, 0.61, 0.9, 0.97, 1.32, 1.38, 1.44, 1.9):
+        thud(out, rng, at, rng.uniform(0.15, 0.34), (rng.uniform(1100, 1500), 3300), 130, 0.6)
+    return out
+
+
+def racks_fall() -> list[float]:
+    """As ventoinhas perdem o giro todas de uma vez, até sobrar quase nada, e uma última estala parada."""
+    rng, out = random.Random(73), [0.0] * int(RATE * 4.2)
+    low, phases = 0.0, [0.0, 0.0, 0.0]
+    for i in range(len(out)):
+        t = i / RATE
+        spin = math.exp(-t * 0.95)
+        low += (rng.uniform(-1, 1) - low) * (0.02 + 0.2 * spin)
+        whine = 0.0
+        for k, top in enumerate((262, 247, 291)):
+            phases[k] += top * spin / RATE
+            whine += math.sin(math.tau * phases[k]) + 0.3 * math.sin(math.tau * phases[k] * 3.01)
+        loud = min(t * 30, 1.0) * min((4.2 - t) / 1.2, 1.0) * (0.25 + 0.75 * spin)
+        out[i] = loud * (1.2 * low + 0.2 * whine)
+    thud(out, rng, 3.1, 0.12, (740, 1980), 90, 0.4)
+    return out
+
+
+RESTORED = (network_back, power_back, racks_fall)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS:
+    for make in PANELS + CUPBOARDS + RESTORED:
         save(make.__name__, make())
     save("psst", psst())
     save("spray", spray())

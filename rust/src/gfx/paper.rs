@@ -272,6 +272,7 @@ pub fn job_text(job: Job) -> &'static str {
         Job::Network => "rede!",
         Job::Mail => "ponto!",
         Job::Screen => "telão!",
+        Job::Version => "rollback?",
     }
 }
 
@@ -584,8 +585,6 @@ struct Ground {
     doors: Vec<DoorSpot>,
     /// Onde está cada papel, na ordem de `Clue`.
     clues: Vec<Vec3>,
-    /// O pedaço em chamas que fecha a saída.
-    closed: Option<Area>,
 }
 
 impl Ground {
@@ -595,7 +594,6 @@ impl Ground {
         Ground {
             doors: o.doors.iter().map(|door| door.spot).collect(),
             clues: clues.map(|clue| o.clue_place(clue).at).to_vec(),
-            closed: closed_piece(o).map(|piece| piece.area),
         }
     }
 }
@@ -724,22 +722,6 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                     let from = if (edge.1 - y).abs() < 1.0 { edge } else { (x + (edge.0 - x) * 0.6, edge.1) };
                     let to = (from.0 + (spot.0 - from.0) * 0.55, from.1 + (spot.1 - from.1) * 0.55);
                     leaf.stroke(&mut dice, &[from, to], 2.2, BLUE, 1.0)
-                }
-            }
-            Note::Fire(_) => {
-                let Some(closed) = ground.closed else { continue };
-                let (x, z) = middle(closed);
-                let Some((x, y)) = here(v3(x, 0.0, z)) else { continue };
-                let mut dice = dice_of(70, 0);
-                let size = if view.is_floor() { 30.0 } else { 40.0 };
-                // Um rabisco nervoso por cima da passagem.
-                let points: Vec<(f32, f32)> =
-                    (0..9).map(|k| (x - 16.0 + 4.0 * k as f32, y + if k % 2 == 0 { -15.0 } else { 15.0 })).collect();
-                leaf.stroke(&mut dice, &points, 3.5, RED, 2.0);
-                let tall = (letters.width_of(Face::Hand, "fogo", size) + 6.0, size * 0.8);
-                if let Some(place) = room.nearest((x, y + 34.0), tall, |a| !room.crosses_wall(a)) {
-                    room.taken.push(place);
-                    leaf.hand(letters, &mut dice, "fogo", middle(place), size, RED_TEXT)
                 }
             }
         }

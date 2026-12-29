@@ -37,8 +37,6 @@ pub enum Reason {
     Inspection,
     /// The player took the gun.
     Showdown,
-    /// Not him at all: the end of the night.
-    Fire,
 }
 
 /// What changed since the body last looked.

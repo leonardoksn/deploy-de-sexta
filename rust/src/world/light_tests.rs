@@ -70,7 +70,7 @@ fn light_what_shines_by_itself_answers_without_the_flashlight() {
         look(&mut o, aim);
         assert!(!o.prompt().is_empty(), "{e:?}");
     }
-    sabotage_three(&mut o);
+    o.mission.open_case();
     let at = Errand::Gun.stand(&o);
     put(&mut o, at);
     look(&mut o, GUN_CASE.point(v3(0.0, 1.35, 0.12)));
@@ -124,30 +124,12 @@ fn light_every_hiding_place_answers_by_hand_in_the_dark() {
 /// Of all the places where he walks, few have any light of their own.
 #[test]
 fn light_most_of_the_floor_is_black() {
-    let o = dark_office(3);
+    let mut o = dark_office(3);
+    o.powered = false;
     let points = patrol_points();
     let lit = points.iter().filter(|p| o.light_at(p.add(v3(0.0, 1.0, 0.0))) > 0.03).count();
     eprintln!("{lit} de {} pontos com alguma luz", points.len());
     assert!(lit * 3 < points.len() && lit > 3, "{lit}");
-}
-
-#[test]
-fn light_the_fire_lights_what_is_around_it() {
-    let mut o = dark_office(3);
-    let door = before_a_door(&mut o);
-    let at = o.doors[door].spot.at.add(v3(0.0, 1.2, 0.0));
-    assert!(!o.is_lit(at));
-    sabotage_three(&mut o);
-    fell_him(&mut o);
-    o.take_badge();
-    before_a_door(&mut o);
-    let fire = o.fire.as_mut().unwrap();
-    let here = fire.piece_at(o.player.at).unwrap();
-    for (i, p) in fire.pieces.iter_mut().enumerate() {
-        p.starts = if i == here { 1.0 } else { 90.0 };
-    }
-    stay(&mut o, 0.5);
-    assert!(o.is_lit(at), "{}", o.light_at(o.player.at));
 }
 
 /// With every battery of the floor already used, the phone still opens doors.

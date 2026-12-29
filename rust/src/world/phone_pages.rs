@@ -18,7 +18,7 @@ pub struct Entry {
     pub tone: Tone,
     /// A hora em que uma mensagem chegou.
     pub hour: String,
-    /// A sabotagem de que o objeto fala.
+    /// O painel de que o objeto fala.
     pub job: Option<Job>,
 }
 
@@ -26,20 +26,16 @@ fn entry(heading: &str, text: &str, tone: Tone) -> Entry {
     Entry { heading: heading.to_string(), text: text.to_string(), tone, ..Entry::default() }
 }
 
-/// The clock of the phone: the match begins at six in the evening.
+/// O relógio do celular: a noite começa às 21:47, e dá a volta à meia-noite.
 pub fn phone_clock(elapsed: f32) -> String {
-    let minutes = (elapsed / 60.0) as usize;
-    format!("{}:{:02}", 18 + minutes / 60, minutes % 60)
+    let minutes = NIGHT_BEGINS + (elapsed / 60.0) as usize;
+    format!("{:02}:{:02}", minutes / 60 % 24, minutes % 60)
 }
 
 impl Office {
     /// O que fazer agora, em poucas palavras: a lista do que há vai ao lado.
     pub fn short_objective(&self) -> String {
-        if self.mission.step() != Goal::Sabotage {
-            return self.objective();
-        }
-        let power = if self.sabotage.is_done(Job::Power) { "" } else { " O quadro geral é obrigatório." };
-        format!("Sabote o {}: faltam {}.{power}", names().manager, self.sabotage.still_needed())
+        self.objective()
     }
 
     /// As mensagens que ainda não foram vistas na página delas, as que esperam na fila inclusive.
@@ -73,7 +69,7 @@ impl Office {
         if all.is_empty() { vec![entry("Sem mensagens", "O que chegar fica guardado aqui.", Tone::Plain)] } else { all }
     }
 
-    /// Ao lado do painel aberto, o que ele leu e que fala dessa sabotagem, em poucas palavras.
+    /// Ao lado do painel aberto, o que ele leu e que fala dele, em poucas palavras.
     pub fn clue_card(&self, job: Job) -> Option<Entry> {
         // Só o que já foi visto do lado em que está escrito: o cartão, por exemplo, diz o dia atrás.
         let read = CLUES.into_iter().filter(|clue| clue.job() == Some(job) && self.has_read_whole(*clue));
@@ -94,20 +90,21 @@ impl Office {
     }
 
     fn objective_entries(&self) -> Vec<Entry> {
-        let mut all = Vec::new();
-        if self.mission.step() == Goal::Sabotage {
-            all.push(entry("Agora", &self.short_objective(), Tone::Gold));
-            all.extend(self.shut_out_of().into_iter().map(|text| entry("Porta trancada", text, Tone::Gold)));
-            for job in JOBS_IN_ORDER {
-                let done = self.sabotage.is_done(job);
-                let status = self.job_status(job);
-                let (name, state) = status.split_once(": ").unwrap_or((status.as_str(), ""));
-                all.push(entry(name, state, if done { Tone::Done } else { Tone::Plain }))
-            }
-            all.push(entry("Para sair", "Sabotar, resolver com ele e descer pela escada.", Tone::Plain))
-        } else {
-            all.push(entry("Agora", &self.objective(), Tone::Gold))
+        let mut all = vec![entry("Agora", &self.short_objective(), Tone::Gold)];
+        all.extend(self.shut_out_of().into_iter().map(|text| entry("Porta trancada", text, Tone::Gold)));
+        for job in JOBS_IN_ORDER {
+            let done = self.sabotage.is_done(job);
+            let status = self.job_status(job);
+            let (name, state) = status.split_once(": ").unwrap_or((status.as_str(), ""));
+            all.push(entry(name, state, if done { Tone::Done } else { Tone::Plain }))
         }
+        // O que ele veio fazer. Não é preciso para sair, e o celular não diz isso nem o contrário.
+        let state = match () {
+            () if self.rollback_confirmed => "concluído",
+            () if self.is_prepared() => "falta confirmar no servidor antigo",
+            () => "pendente",
+        };
+        all.push(entry("Rollback", state, if self.rollback_confirmed { Tone::Done } else { Tone::Plain }));
         all
     }
 }

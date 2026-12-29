@@ -115,10 +115,9 @@ fn medida_de_cada_tela_no_quadro_em_que_abre() {
     for find in FINDS {
         s.office().pockets.take(find)
     }
-    s.office().mission.has_badge = true;
     s.office().pack.is_open = true;
     s.tell("inventário");
-    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket)).chain([Kept::Badge]);
+    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket));
     for item in things {
         s.office().pack.exam = Some(Exam::of(item, false));
         s.tell(&format!("exame {item:?}"))

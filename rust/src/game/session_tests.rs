@@ -168,21 +168,25 @@ fn focus_losing_it_pauses_the_game_and_nothing_else() {
 #[test]
 fn objective_shown_at_the_start_and_at_each_change_never_for_what_does_not_change_it() {
     let mut s = playing_session();
-    assert!(s.hud.objective.contains("faltam 3") && s.hud.objective_left > 0.0);
+    let says = |s: &Session, i: usize| s.hud.objective.ends_with(line_of(OBJECTIVES, i)) && s.hud.objective_left > 0.0;
+    assert!(says(&s, 0), "{}", s.hud.objective);
     run_for(&mut s, 7.0);
     assert!(s.hud.objective_left <= 0.0);
-    s.office.read_clue(Clue::PostIt);
+    // Nem um papel nem o rollback, que não é pedido.
+    s.office.read_clue(Clue::Menu);
     s.office.close_panel();
+    s.office.finish_job(Job::Version);
     run_for(&mut s, 0.1);
     assert!(s.hud.objective_left <= 0.0);
-    for (i, job) in [Job::Power, Job::Network].into_iter().enumerate() {
+    for (i, job) in [Job::Network, Job::Power].into_iter().enumerate() {
         s.office.finish_job(job);
         run_for(&mut s, 0.1);
-        assert!(s.hud.objective.contains(&format!("faltam {}", 2 - i)) && s.hud.objective_left > 0.0);
+        assert!(says(&s, i + 1), "{}", s.hud.objective);
+        assert!(!s.hud.objective.contains(|c: char| c.is_ascii_digit()), "nada conta o que falta");
     }
-    s.office.finish_job(Job::Mail);
+    s.office.pockets.take(Find::Card);
     run_for(&mut s, 0.1);
-    assert!(s.hud.objective.ends_with(line_of(OBJECTIVES, 4)));
+    assert!(says(&s, 3), "{}", s.hud.objective);
 }
 
 pub fn catch_player(s: &mut Session, why: Reason) {
@@ -219,7 +223,7 @@ fn capture_before_any_sabotage_starts_the_next_match_from_nothing() {
     assert!(s.screen == Screen::Playing && s.play_time == 0.0);
     let o = &s.office;
     assert!(o.puzzles.flipped == 0 && !o.puzzles.knows(Job::Screen));
-    assert!(s.hud.objective.ends_with(&o.objective()) && s.jobs_text().lines().count() == 4);
+    assert!(s.hud.objective.ends_with(&o.objective()) && s.jobs_text().lines().count() == JOBS_IN_ORDER.len());
 }
 
 #[test]
@@ -242,7 +246,7 @@ pub fn check_end_waits_for_the_keys(s: &mut Session) {
         );
         assert!(s.screen == screen && !s.wants_to_quit && s.rows().is_empty());
     }
-    run_for(s, 0.5);
+    run_for(s, s.office.tuning.end_look_seconds);
     assert!(s.screen == screen && chosen(s) == Action::Again);
 }
 
@@ -251,7 +255,7 @@ fn end_tells_who_left_how_long_it_took_and_goes_back_to_the_title() {
     let mut s = playing_session();
     leave_now(&mut s.office);
     s.advance(TICK, Input::default());
-    assert!(s.screen == Screen::Won && s.office.sabotage.count() == 3);
+    assert!(s.screen == Screen::Won && s.office.ending() == Ending::Fled);
     check_end_waits_for_the_keys(&mut s);
     assert!(clock_text(65.9) == "1:05" && clock_text(605.0) == "10:05");
     s.advance(TICK, Input { confirm: true, ..Default::default() });
@@ -456,19 +460,8 @@ fn map_remembers_every_place_that_was_visited() {
         s.office.player.at = at;
         s.advance(TICK, Input::default());
     }
-    assert!(s.office.visited.iter().filter(|v| **v).count() == 4);
-    assert!([Z_HR, Z_RECEPTION, Z_KITCHEN, Z_START_DESKS].iter().all(|zone| s.office.visited[*zone]));
-}
-
-#[test]
-fn map_tells_where_the_fire_closes_the_way_even_if_never_visited() {
-    let mut o = playing_session().office;
-    o.start_fire();
-    let fire = o.fire.as_mut().unwrap();
-    let zone = 3;
-    fire.blocked = fire.pieces.iter().position(|p| p.zone == zone);
-    o.visited = [false; ZONES.len()];
-    assert!(closed_piece(&o).unwrap().zone == zone);
+    assert!(s.office.visited.iter().filter(|v| **v).count() == 3);
+    assert!([Z_HR, Z_RECEPTION, Z_KITCHEN].iter().all(|zone| s.office.visited[*zone]));
 }
 
 #[test]

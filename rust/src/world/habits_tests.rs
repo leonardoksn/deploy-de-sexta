@@ -5,10 +5,10 @@ use crate::prelude::*;
 /// Far from the player's desk, so that only what each test does reaches him.
 const AISLE: Vec3 = Vec3 { x: 7.5, y: 0.0, z: -40.0 };
 
-/// So many sabotages done, without the main board before the third, and the villain at `at`, standing there.
+/// So many services back, first the network and then the power, and the villain at `at`, standing there.
 fn staged(sabotages: usize, at: Vec3, yaw: f32) -> Office {
     let mut o = quiet_office(3);
-    for job in [Job::Mail, Job::Network, Job::Power].into_iter().take(sabotages) {
+    for job in [Job::Network, Job::Power].into_iter().take(sabotages) {
         o.finish_job(job);
     }
     o.summon(at, yaw);
@@ -89,7 +89,7 @@ fn habits_a_noise_calls_him_away_from_the_door() {
 }
 
 /// Somewhere to stand from which the walk to `goal` is about this long.
-fn walk_away_from(o: &Office, goal: Vec3, shortest: f32, longest: f32) -> Vec3 {
+pub fn walk_away_from(o: &Office, goal: Vec3, shortest: f32, longest: f32) -> Vec3 {
     let goal = o.grid.nearest_point(goal);
     for ring in 1..40 {
         for k in 0..16 {
@@ -208,7 +208,8 @@ fn habits_before_the_second_sabotage_or_in_a_chase_the_breaker_is_just_a_noise()
 
 #[test]
 fn habits_with_the_whole_floor_already_dark_there_is_nothing_to_go_for() {
-    let mut o = with_breaker(3, 0, 12.0);
+    let mut o = with_breaker(1, 0, 12.0);
+    o.powered = false;
     o.use_breaker(0);
     stay(&mut o, 0.1);
     assert!(o.chore.is_none());
@@ -258,27 +259,13 @@ fn habits_a_checkpoint_gives_back_the_memories_of_that_moment() {
 }
 
 #[test]
-fn habits_each_new_stage_is_announced_by_his_voice_and_by_the_phone() {
+fn habits_what_is_optional_and_the_badge_teach_him_nothing() {
     let mut o = staged(0, AISLE, 0.0);
-    // O barulho do ponto, no RH, o traria para cima de quem lê: longe dali.
-    put(&mut o, v3(-27.5, 0.0, -58.0));
-    deaf_to_sight(&mut o);
-    o.take_phone_out();
-    for (job, pool, mail) in [(Job::Mail, HE_TAKES_NOTES, INVITE), (Job::Network, HE_HATES_REWORK, TICKET)] {
-        o.cues.clear();
+    for job in [Job::Mail, Job::Version] {
         o.finish_job(job);
-        stay(&mut o, 30.0);
-        assert!(subtitles(&o).contains(line_of(pool, 0)), "{}", subtitles(&o));
-        assert!(messages(&o).contains(&format!("{}: {}", name_of(mail), line_of(mail, 0))), "{}", messages(&o));
+        assert_eq!(o.stage(), 0, "{job:?}");
     }
-}
-
-#[test]
-fn habits_the_screen_is_optional_and_teaches_him_nothing() {
-    let mut o = staged(0, AISLE, 0.0);
-    o.finish_job(Job::Screen);
-    assert_eq!(o.stage(), 0);
-    o.finish_job(Job::Mail);
+    o.finish_job(Job::Network);
     assert_eq!(o.stage(), 1);
 }
 

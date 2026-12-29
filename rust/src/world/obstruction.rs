@@ -62,7 +62,7 @@ impl Office {
             }
             Target::Item(i) => vec![self.pickups[i].spot.at],
             Target::Loose(i) => vec![self.loose[i].at],
-            Target::Task(job) => out(job.stand(), 0.0, if job == Job::Mail { 0.36 } else { 0.27 }),
+            Target::Task(job) => out(job.stand(), 0.0, if matches!(job, Job::Mail | Job::Version) { 0.36 } else { 0.27 }),
             Target::Brewer(i) => vec![BREWERS[i]],
             // A sheet on a table is taken from any side; one on a wall, from the side it faces.
             Target::Clue(clue) => {
@@ -75,7 +75,8 @@ impl Office {
             Target::Chest(i) => out(CHESTS[i], 0.0, 0.64),
             Target::Reader => out(EXIT, 0.2, 0.29),
             Target::Breaker(i) => out(SECTORS[i].breaker, 0.0, 0.25),
-            Target::Body => self.badge_on_body().into_iter().collect(),
+            Target::Step(Stretch::Prepare) => out(NOTEBOOK, 0.0, 0.36),
+            Target::Step(Stretch::Confirm) => out(OLD_SERVER, 0.0, 0.42),
             Target::Stash(i) => out(STASHES[i].stand, 0.0, 0.42),
             Target::Cupboard(i) => vec![self.cupboards[i].before(0.2)],
             Target::Find(find) => self.find_at(find).into_iter().collect(),

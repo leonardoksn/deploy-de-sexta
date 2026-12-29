@@ -1,100 +1,98 @@
 {
  "Jogador": {
   "Começo da partida": [
-   "Sexta, seis da tarde. Lógico que o SGL ia cair agora.",
-   "Eu precisava de um aumento. Ou de um emprego que não tente me matar.",
-   "Todo mundo foi embora. Menos o meu juízo, que saiu primeiro.",
-   "Tá. É só sabotar o que ele usa e nunca mais subir nada na vida."
-  ],
-  "Explorando": [
-   "Quem apagou a luz? Ah, claro. Corte de custos.",
-   "Esse cheiro é do café ou de alguém que desistiu?",
-   "Se eu sobreviver, vou pedir home office.",
-   "Sala de vidro. Privacidade zero, susto em 4K.",
-   "A impressora ainda tá travada. Algumas coisas são eternas."
+   "A porta bateu. Por dentro ela não abre.",
+   "Um rollback. Eu faço isso e vou embora."
   ],
   "Planta na mão": [
-      "Ponto primeiro, no RH, aqui do lado. Depois a rede. O quadro geral é lá no fundo."
-    ],
-    "Sala revistada": [
-      "Nada aqui.",
-      "Aqui já deu.",
-      "Vazio. Que nem o meu extrato.",
-      "Mais nada.",
-      "Essa eu risco da planta.",
-      "Nada que preste.",
-      "Só poeira e meta batida.",
-      "Olhei tudo. Próxima.",
-      "Nem um clipe.",
-      "Limparam antes de mim.",
-      "Pronto, essa já foi.",
-      "Só papel velho.",
-      "Não sobrou nada.",
-      "Perda de tempo. Padrão da casa.",
-      "Tá, aqui não tem mais nada."
-    ],
-    "Lendo": [
-      "O aniversário da Cida. Eu devia saber isso.",
-      "O dia eu tenho. De que mês?",
-      "Folga no mês do aniversário. E eu aqui.",
-      "A doutora ficou com a chave. Ela guarda tudo.",
-      "Porta e serviço. A cor é outra história.",
-      "Cor e serviço. E a porta, Rafael?",
-      "O Rafael perdeu o crachá. Eu perdi a sexta.",
-      "Ordem das reservas. Quem reserva sala numa sexta?",
-      "As salas estão na ordem. As alavancas só têm número.",
-      "Cada alavanca é uma sala. Falta saber a ordem.",
-      "Festa com hora marcada. Literalmente.",
-      "Ninguém sorrindo. E tem a hora no canto.",
-      "Sexta: o que sobrou. Tipo eu.",
-      "Obrigado, RH. Muito humano.",
-      "Beto, a reunião acabou e a chave não voltou."
-    ],
-    "Porta trancada": [
-      "Trancada. O depósito é na chave.",
-      "Despensa trancada. Café aqui é patrimônio.",
-      "Trancada. Nem pra reunião essa sala abre.",
-      "Trancada. Essa só com crachá.",
-      "Trava eletrônica. Com a rede de pé, não abre.",
-      "Não cede. Tem uma barra do outro lado.",
-      "Barrada por dentro. Só dando a volta.",
-      "Trancada? Essa tava aberta. Foi ele."
-    ],
-    "Sem luz ou sem pilha": [
-   "Não dá pra ver nada. Cadê a lanterna?",
-   "Pilha acabando. Que nem a minha paciência.",
-   "Só a tela do celular. Ótimo. Iluminação de velório."
+   "Os servidores são aqui do lado da recepção. O quadro geral é lá no fundo, na copa."
   ],
-  "Vendo o {vilao} (com medo)": [
-   "N-não, não, não... reunião agora não.",
-   "Ele t-tá vindo. Por que ele tá vindo?",
-   "T-tá bom, t-tá bom, eu faço hora extra!",
-   "{vilao_gago}? Eu... eu já ia mandar o relatório...",
-   "C-calma, chefe. A gente c-conversa segunda!"
+  "Sala revistada": [
+   "Nada aqui.",
+   "Aqui já deu.",
+   "Vazio.",
+   "Mais nada.",
+   "Essa eu já olhei inteira.",
+   "Nada que sirva.",
+   "Só poeira.",
+   "Olhei tudo.",
+   "Não tem nada.",
+   "Já procurei aqui.",
+   "Essa já foi.",
+   "Só papel velho.",
+   "Não sobrou nada.",
+   "Nada. Melhor sair.",
+   "Aqui não tem mais nada."
+  ],
+  "Lendo": [
+   "O aniversário da recepcionista. Eu devia saber isso.",
+   "O dia eu tenho. De que mês?",
+   "Cada um folga no mês em que nasceu.",
+   "A chave ficou no jurídico. Segunda gaveta.",
+   "Porta e serviço. Falta saber a cor de cada um.",
+   "Cor e serviço. Falta saber a porta.",
+   "O arquivo ao lado das televisões. Fica na TI.",
+   "O resto do andar apagou. Ela foi toda para os servidores.",
+   "As salas estão na ordem. As alavancas só têm número.",
+   "Cada alavanca é uma sala. Falta saber a ordem.",
+   "A hora está numa foto.",
+   "Tem a hora no canto.",
+   "Segunda-feira tudo isso volta a ser normal.",
+   "Tiraram o nome. E o acesso continua valendo.",
+   "A chave da despensa ficou numa das salas de reunião.",
+   "Ninguém sabe o que roda nele. E ninguém desligou.",
+   "Isso não é língua nenhuma. E alguém marcou onde respirar.",
+   "Onze anos em quinze minutos. E depois de novo.",
+   "Vários no mesmo dia. Só um mexeu na tarefa."
+  ],
+  "Porta trancada": [
+   "Trancada. O depósito é na chave.",
+   "Despensa trancada. Pede chave.",
+   "Trancada. Essa sala pede chave.",
+   "Trancada. Essa só com crachá.",
+   "Trava eletrônica. Sem rede, não solta.",
+   "Não cede. Tem uma barra do outro lado.",
+   "Barrada por dentro. Só dando a volta.",
+   "Trancada? Essa estava aberta."
+  ],
+  "Sem luz ou sem pilha": [
+   "Não dá pra ver nada. Cadê a lanterna?",
+   "A pilha está acabando.",
+   "Só a tela do celular."
+  ],
+  "Vendo o monstro (com medo)": [
+   "O que é aquilo?",
+   "Não. Não, não, não."
   ],
   "Escondido": [
-   "Respira, {jogador}. Respira baixo.",
-   "S-se ele abrir essa porta, eu me demito aqui mesmo.",
-   "Não espirra. Não espirra. Não espirra."
+   "Respira, {jogador}. Respira baixo."
   ],
   "Depois de escapar": [
-   "Essa foi por pouco. Muito pouco.",
-   "Fugi de reunião a vida inteira. Finalmente serviu pra algo."
+   "Essa foi por pouco. Muito pouco."
   ],
-  "Itens": [
-   "Extintor. Primeira vez que leio a etiqueta.",
-   "Fusível. Quem guarda fusível aqui? Ainda bem que guarda.",
-   "Café requentado. Arma química, mas acorda.",
-   "Chave achada. Segurança da informação nota dez.",
-   "Mochila cheia. Vou ter que escolher, igual sprint."
+  "Arma (fase 2)": [
+   "Está carregada.",
+   "Acertei.",
+   "Caiu."
   ],
-  "Arma, crachá e fuga": [
-   "Grampeador de guerra. O RH não vai gostar disso.",
-   "Isso é pelo feedback de fim de ano.",
-   "Ele caiu. Ninguém marca mais nada na minha agenda.",
-   "Me dá esse crachá. Você não vai precisar.",
-   "Fogo? FOGO? Quem foi que ligou a sanduicheira?",
-   "Escada. Nunca mais elevador, nunca mais sexta."
+  "Entendendo": [
+   "Quem é que ia responder?",
+   "Resposta de quem?",
+   "As luzes voltaram. O leitor da escada também."
+  ],
+  "Painel apagado": [
+   "Sem energia, nem liga.",
+   "Está pedindo o meu crachá."
+  ],
+  "Porta da escada": [
+   "O leitor está apagado. Sem energia, daqui ninguém sai.",
+   "O crachá. Deixei em casa. O ponto do RH imprime outro.",
+   "Aceitou. A trava é que está presa."
+  ],
+  "Rollback": [
+   "Se eu desligar isto, a porta da escada não abre nunca mais.",
+   "Pronto. Falta confirmar na máquina antiga.",
+   "Uma por segundo. Como era antes."
   ]
  },
  "Vilão": {
@@ -153,35 +151,33 @@
   ]
  },
  "Celular": {
-  "Diretoria": [
-   "{vilao}, e o agente? Precisamos mostrar segunda.",
-   "Pode ser com IA, sem IA, o importante é ter agente.",
-   "Favor confirmar presença na reunião sobre a reunião."
-  ],
   "Alertas do SGL": [
-   "SGL indisponível. Tempo fora do ar: 12 minutos.",
-   "Erro 500. De novo. E de novo.",
-   "Rollback concluído. SGL operacional."
+   "Sistema fora do ar desde 21:47. Rollback só no local."
   ],
-  "Agenda": [
-   "Convite: Política de portas fechadas. Organizador: {vilao}. Pauta: quem deixou essa porta aberta?"
+  "Portaria": [
+   "Abri a porta da escada daqui, mas só dá para subir. Para descer, o leitor precisa de energia e do seu crachá."
   ],
-  "Chamados": [
-   "Chamado aberto por {vilao}: queda de energia no setor. Vou ao quadro verificar pessoalmente."
+  "Agendador de tarefas": [
+   "Tarefa 0001: resposta recebida. 21:47."
   ]
  },
  "Telas e objetivos": {
   "Objetivos": [
-   "Pegue a arma.",
-   "Pegue o crachá dele.",
-   "O prédio está pegando fogo. Desça pela escada!"
+   "Religar a rede, na sala dos servidores.",
+   "Religar a energia, no quadro geral da copa.",
+   "Tirar a segunda via do crachá, no ponto do RH.",
+   "Sair pela escada da recepção."
   ],
   "Finais": [
-   "Você foi alinhado.",
-   "O expediente acabou. Para sempre.",
-   "Você virou churrasco corporativo.",
-   "SEXTA-FEIRA ENCERRADA. Até segunda (infelizmente).",
-   "Promovido a cliente"
+   "A lanterna ficou acesa.",
+   "Ninguém desceu.",
+   "A porta continua fechada."
+  ],
+  "Em casa": [
+   "Tarefa 0001: resposta recebida."
+  ],
+  "Servidor antigo": [
+   "sem resposta"
   ]
  }
 }

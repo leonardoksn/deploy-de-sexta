@@ -97,13 +97,13 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
         o.without_villain();
         o.assisted = assisted;
         o.sees_in_the_dark = false;
-        let i = first(&o, Case::File, Holds::Clue(Clue::Notice));
+        let i = first(&o, Case::File, Holds::Clue(Clue::Record));
         face(&mut o, i, 0.6);
         assert!(!o.player.battery.is_on && o.light_at(o.cupboards[i].inside()) < 0.03);
         assert_eq!(o.target(), Some(Target::Cupboard(i)));
-        assert!(!o.is_clue_out(Clue::Notice) && o.peering.is_none() && o.cupboard_shot().is_none());
+        assert!(!o.is_clue_out(Clue::Record) && o.peering.is_none() && o.cupboard_shot().is_none());
         use_it(&mut o);
-        assert!(o.shuts[i].is_open && o.is_clue_out(Clue::Notice), "mão {assisted}");
+        assert!(o.shuts[i].is_open && o.is_clue_out(Clue::Record), "mão {assisted}");
         // Aberta e com ele diante dela: o plano próximo, a luz de dentro, e o papel à mão sem lanterna.
         assert!(o.peering == Some(i) && o.cupboard_light().is_some());
         let (eye, look) = o.cupboard_shot().unwrap();
@@ -112,21 +112,21 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
                 && eye.y > look.y + 0.8
                 && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD)
         );
-        let at = o.clue_place(Clue::Notice).at;
+        let at = o.clue_place(Clue::Record).at;
         let to = at.sub(o.eye());
         (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-        assert_eq!(o.target(), Some(Target::Clue(Clue::Notice)), "mão {assisted}");
+        assert_eq!(o.target(), Some(Target::Clue(Clue::Record)), "mão {assisted}");
         // Ler o que se vê não se avisa.
         assert!(o.prompt().starts_with("[E] Ler") && o.shown_prompt().is_empty());
         // Longe dela, o plano volta e o papel volta ao escuro.
         o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
         o.tick(STEP, Controls::default());
-        assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(Target::Clue(Clue::Notice), at));
+        assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(Target::Clue(Clue::Record), at));
         // De volta, entra de novo; fechada, sai.
         face(&mut o, i, 0.6);
         o.tick(STEP, Controls::default());
         assert_eq!(o.peering, Some(i));
-        o.puzzles.read_clue(Clue::Notice);
+        o.puzzles.read_clue(Clue::Record);
         let b = o.cupboards[i].front();
         let to = b.lo.add(b.hi).scale(0.5).sub(o.eye());
         (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
@@ -324,7 +324,7 @@ fn cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it() {
         let mut o = new_office(10);
         o.without_villain();
         o.assisted = assisted;
-        for clue in [Clue::Planner, Clue::Notice] {
+        for clue in [Clue::Planner, Clue::Record] {
             assert!(!o.is_clue_out(clue));
             assert!(do_it(&mut o, Errand::Read(clue), 120.0), "{clue:?} mão {assisted}");
             o.close_panel();
@@ -409,7 +409,8 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
         o.without_villain();
         o.assisted = true;
         // Do lugar de ler cada papel, virado para ele, `E` é do papel: nem gaveta, nem a planta de papel.
-        for clue in CLUES {
+        // O recado e a foto só entram com a fase do telão.
+        for clue in CLUES.into_iter().filter(|clue| !clue.is_dormant()) {
             if let Some(i) = o.clue_cupboard(clue) {
                 o.finish_cupboard(i)
             }
@@ -463,41 +464,14 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
     assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
 }
 
-/// As duas noites em que o robô parou no corredor: ele caído ao pé do recibo, e o `E` relendo o recibo.
 #[test]
-fn a_paper_already_read_never_stands_in_the_way_and_of_two_things_the_one_ahead_is_used() {
-    let mut o = new_office(4);
-    o.without_villain();
-    o.assisted = true;
-    // A planta de papel fica ali ao lado: aqui já foi pega.
-    o.pockets.take(Find::Plan);
-    o.showdown.stage = Stage::Fallen(60.0);
-    o.showdown.badge = v3(8.5, 0.45, -29.1);
-    o.player.at = v3(8.25, 0.0, -27.53);
-    let receipt = o.clue_place(Clue::Receipt).at;
-    let face = |o: &mut Office, at: Vec3| o.player.yaw = yaw_of(at.sub(o.player.at));
-    assert!(o.badge_on_body().is_some() && flat_distance(o.player.at, receipt) < 0.8);
-    // Por ler e à frente, o papel; por ler e de lado, o que está à frente.
-    face(&mut o, receipt);
-    assert_eq!(o.near_target(), Some(Target::Clue(Clue::Receipt)));
-    face(&mut o, v3(8.5, 0.0, -29.1));
-    assert_eq!(o.near_target(), Some(Target::Body));
-    face(&mut o, receipt);
-    o.puzzles.read_clue(Clue::Receipt);
-    // Lido, nunca mais: nem olhando para ele.
-    assert_eq!(o.near_target(), Some(Target::Body));
-    face(&mut o, v3(8.5, 0.0, -29.1));
-    assert_eq!(o.near_target(), Some(Target::Body));
-    // Sem mais nada ali, o papel lido ainda se relê.
-    o.mission.villain_fell = true;
-    o.mission.has_badge = true;
-    face(&mut o, receipt);
-    assert_eq!(o.near_target(), Some(Target::Clue(Clue::Receipt)));
+fn of_two_things_side_by_side_the_one_ahead_is_used() {
     // Duas coisas de pegar lado a lado, à mesma distância: a que está à frente.
     let mut o = new_office(4);
     o.assisted = true;
     o.solids.clear();
     o.player.at = v3(0.0, 0.0, 200.0);
+    let face = |o: &mut Office, at: Vec3| o.player.yaw = yaw_of(at.sub(o.player.at));
     let spot = |x: f32| LooseSpot { thing: Thing::Stapler, at: v3(x, 0.8, 199.2), yaw: 0.0, thrown: false, charge: 1.0 };
     o.loose = vec![spot(-0.35), spot(0.35)];
     for (i, x) in [(0, -0.35), (1, 0.35)] {

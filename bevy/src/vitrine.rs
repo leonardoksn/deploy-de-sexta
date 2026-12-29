@@ -205,13 +205,12 @@ pub fn show(
     let mut dresser =
         Dresser { shaded: false, commands: &mut commands, models: &models, paint: &mut paint, materials: &mut materials };
     dresser.show(&mut showcase.placed, *floor, &all, false);
-    let held = if now.session.screen == jogo::Screen::Title { Vec::new() } else { jogo::held(o, if o.shows_phone() { board.0 } else { view.0 }) };
-    // O fogo a um passo queima a imagem do mesmo jeito que a lanterna ao lado.
-    let near_fire = o
-        .fire
-        .as_ref()
-        .is_some_and(|fire| fire.nearest_flames(o.player.at).is_some_and(|at| jogo::flat_distance(at, o.player.at) < 3.5));
-    dresser.shaded = now.camera.torch > 0.15 || near_fire;
+    let held = if now.session.screen == jogo::Screen::Title {
+        Vec::new()
+    } else {
+        jogo::held(o, if o.shows_phone() { board.0 } else { view.0 })
+    };
+    dresser.shaded = now.camera.torch > 0.15;
     let held = if chase.active { Vec::new() } else { held };
     // Sem a sombra da lanterna: a pistola fica com o brilho dela.
     let shaded = std::mem::replace(&mut dresser.shaded, false);
@@ -248,7 +247,7 @@ fn muzzle_flash(
 /// Os textos dos quadros, monitores e telas.
 #[derive(Resource, Default)]
 pub struct Boards {
-    state: Option<[usize; 4]>,
+    state: Option<[usize; 6]>,
     /// O texto de cada quadro e a entidade que o mostra.
     shown: Vec<(String, Option<Entity>)>,
 }

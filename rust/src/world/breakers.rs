@@ -51,23 +51,35 @@ impl Plan {
 }
 
 impl Office {
-    /// Without light because of a breaker or of the main board, not only because it is night.
+    /// Sem as luzes do teto: enquanto a energia não volta ou onde um disjuntor as apagou. É onde se é visto de mais
+    /// perto.
     pub fn is_dark_at(&self, at: Vec3) -> bool {
-        self.sabotage.is_done(Job::Power) || sector_of(at).is_some_and(|i| self.breakers[i].dark_left > 0.0)
+        !self.has_power() || self.is_blacked_out(at)
+    }
+
+    /// Um disjuntor apagou tudo ali, até o que é de emergência.
+    pub fn is_blacked_out(&self, at: Vec3) -> bool {
+        sector_of(at).is_some_and(|i| self.breakers[i].dark_left > 0.0)
     }
 
     /// Whether the light keeps on without the breakers: the servers have batteries, the stairs and the
     /// exit are for emergencies, and the elevator brings its own.
     pub fn is_light_out(&self, light: &Light) -> bool {
+        // O relógio de ponto e o notebook são de tomada.
+        let is_plugged = [MAIL_DESK, NOTEBOOK].iter().any(|stand| flat_distance(light.at, stand.at) < 1.0);
+        if is_plugged && !self.has_power() {
+            return true;
+        }
         light.layers & (L_SERVERS | L_STAIRS | L_CABIN) == 0
             && flat_distance(light.at, EXIT_AT) > 2.0
             && flat_distance(light.at, ELEVATOR_AT) > 2.0
-            && self.is_dark_at(light.at)
+            && self.is_blacked_out(light.at)
     }
 
     /// Whether a new fuse is giving light there.
     pub fn is_powered_at(&self, at: Vec3) -> bool {
-        self.breakers.iter().any(|b| b.is_powered)
+        self.has_power()
+            && self.breakers.iter().any(|b| b.is_powered)
             && sector_of(at).is_some_and(|i| self.breakers[i].is_powered && self.breakers[i].dark_left <= 0.0)
     }
 
@@ -83,6 +95,11 @@ impl Office {
             self.breakers[i] = Breaker { is_powered: true, ..Breaker::default() };
             self.sound(S_FUSE_DONE, at, 4.0);
             self.make_noise(s.breaker.at, self.tuning.breaker_noise);
+            return;
+        }
+        if !self.has_power() {
+            self.sound(S_SWITCH, at, -8.0);
+            self.player_lacks(Lack::Power);
             return;
         }
         let b = self.breakers[i];

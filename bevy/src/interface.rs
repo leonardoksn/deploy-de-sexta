@@ -526,7 +526,9 @@ mod tests {
         desk.check("celular guardado", |s| s.office.player.handset = jogo::Handset::default());
         desk.check("inventário", |s| s.office.pack.is_open = true);
         desk.check("exame", |s| s.office.pack.exam = Some(jogo::Exam::of(jogo::Kept::Paper(jogo::Clue::Email), false)));
-        desk.check("exame de outra coisa", |s| s.office.pack.exam = Some(jogo::Exam::of(jogo::Kept::Badge, false)));
+        desk.check("exame de outra coisa", |s| {
+            s.office.pack.exam = Some(jogo::Exam::of(jogo::Kept::Pocket(jogo::Find::Card), false))
+        });
         desk.check("de volta ao inventário", |s| s.office.pack.exam = None);
         desk.check("inventário fechado", |s| s.office.pack = jogo::Pack::default());
         desk.check("painel", |s| {
@@ -648,7 +650,9 @@ mod tests {
         session.start_attempt();
         let o = &mut session.office;
         o.player.handset = jogo::Handset::held(1.0);
-        for window in [UVec2::new(1280, 720), UVec2::new(1920, 1080), UVec2::new(1366, 768), UVec2::new(2560, 1440), UVec2::new(1600, 900)] {
+        for window in
+            [UVec2::new(1280, 720), UVec2::new(1920, 1080), UVec2::new(1366, 768), UVec2::new(2560, 1440), UVec2::new(1600, 900)]
+        {
             let frame = Frame::of(window.x as f32, window.y as f32);
             let (glass, width, height) = jogo::phone_glass(o, frame).expect("o aparelho está na mão");
             // Com o retrô, o andar vai numa imagem pequena; sem ele, na janela. A lente é a da imagem do andar.

@@ -150,13 +150,22 @@ fn the_whole_night_is_played_with_the_keyboard_and_the_mouse() {
     desk.frame();
     assert!(desk.session().screen == Screen::Playing, "Enter não abriu a partida");
     desk.office().without_villain();
-    // Até o armário do RH: a chave do depósito, o depósito e o pé de cabra.
+    // A rede, do lado da recepção, e a energia, na copa.
     for errand in [
-        Errand::Read(Clue::Email),
-        Errand::Open(jogo::ST_DRAWER),
-        Errand::Take(jogo::Find::StorageKey),
-        Errand::Crowbar,
+        Errand::Read(Clue::Planner),
+        Errand::Read(Clue::Tag),
+        Errand::Task(Job::Network),
+        Errand::Read(Clue::WorkOrder),
+        Errand::Read(Clue::Minutes),
+        Errand::Read(Clue::Legend),
+        Errand::Task(Job::Power),
     ] {
+        desk.do_it(errand, 160.0)
+    }
+    // Até o armário do RH: a chave do depósito, o depósito e o pé de cabra.
+    for errand in
+        [Errand::Read(Clue::Email), Errand::Open(jogo::ST_DRAWER), Errand::Take(jogo::Find::StorageKey), Errand::Crowbar]
+    {
         desk.do_it(errand, 120.0)
     }
     if desk.office().held() != Some(jogo::Thing::Crowbar) {
@@ -172,39 +181,18 @@ fn the_whole_night_is_played_with_the_keyboard_and_the_mouse() {
         Errand::Read(Clue::Roster),
         Errand::Task(Job::Mail),
         Errand::Take(jogo::Find::Card),
-        Errand::Read(Clue::Planner),
-        Errand::Read(Clue::Tag),
-        Errand::Task(Job::Network),
-        Errand::Read(Clue::WorkOrder),
-        Errand::Read(Clue::Minutes),
-        Errand::Read(Clue::Legend),
-        Errand::Task(Job::Power),
-        Errand::Read(Clue::PostIt),
-        Errand::Read(Clue::Photo),
-        Errand::Task(Job::Screen),
-        Errand::Gun,
+        Errand::Read(Clue::History),
+        Errand::Read(Clue::Versions),
+        Errand::Task(Job::Version),
+        Errand::Wait(jogo::Stretch::Prepare),
+        Errand::Wait(jogo::Stretch::Confirm),
+        Errand::Reader,
+        Errand::Force,
+        Errand::Leave,
     ] {
-        desk.do_it(errand, 120.0)
+        desk.do_it(errand, 160.0)
     }
-    assert!(desk.office().showdown.is_on());
-    desk.office().summon(jogo::v3(7.4, 0.0, -36.0), 0.0);
-    for i in 0..3600 {
-        let o = desk.office();
-        if o.showdown.has_fallen() {
-            break;
-        }
-        // Quem mira e recarrega bem está nos testes das regras: aqui interessa o clique.
-        o.player.at = o.grid.nearest_point(o.villain.at.add(jogo::v3(0.0, 0.0, 4.0)));
-        o.showdown.rounds = 4;
-        o.showdown.stun_left = o.showdown.stun_left.max(0.5);
-        let chest = o.villain.at.add(jogo::v3(0.0, 1.25, 0.0));
-        let c = Controls { fire_pressed: i % 30 == 29, ..Bot::look_at(o, chest) };
-        desk.act(c)
-    }
-    assert!(desk.office().showdown.has_fallen(), "o clique não o derrubou");
-    for errand in [Errand::Badge, Errand::Reader, Errand::Leave] {
-        desk.do_it(errand, 120.0)
-    }
+    assert!(desk.office().ending() == jogo::Ending::Silenced);
     desk.frame();
     assert!(desk.session().screen == Screen::Won)
 }
@@ -319,6 +307,7 @@ fn the_mouse_and_the_number_keys_work_the_open_panel_and_the_pointer_is_loose_on
         desk.office().puzzles.read_clue(clue)
     }
     // O relógio, só com o mouse.
+    desk.office().finish_job(Job::Power);
     desk.office().open_panel(Job::Mail);
     desk.frame();
     assert_eq!(grab(&mut desk), Some((false, CursorGrabMode::None)), "solto e sem a seta do sistema: o painel desenha a dele");
@@ -339,7 +328,7 @@ fn the_mouse_and_the_number_keys_work_the_open_panel_and_the_pointer_is_loose_on
     }
     assert!(desk.office().sabotage.is_done(Job::Screen));
     // Esc sai do painel sem pausar.
-    desk.office().open_panel(Job::Power);
+    desk.office().open_panel(Job::Network);
     desk.frame();
     desk.tap(KeyCode::Escape, None);
     desk.frame();

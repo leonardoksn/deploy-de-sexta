@@ -138,7 +138,7 @@ fn phone_counts_the_unread_messages_until_their_page_is_seen() {
     // A mais nova primeiro, as duas marcadas como novas desta vez, cada uma com a hora em que chegou.
     let entries = o.page_entries(PhonePage::Messages);
     assert!(entries[0].heading == "Diretoria" && entries[1].heading == "Portaria");
-    assert!(entries[..2].iter().all(|e| e.tone == Tone::Gold && e.hour.starts_with("18:")));
+    assert!(entries[..2].iter().all(|e| e.tone == Tone::Gold && e.hour.starts_with("21:")));
     assert!(entries[2..].iter().all(|e| e.tone == Tone::Plain));
 }
 
@@ -168,8 +168,8 @@ fn phone_lists_scroll_one_entry_at_a_time_and_stop_at_the_ends() {
 fn phone_objectives_say_what_is_left_in_plain_words() {
     let mut o = night();
     let entries = o.page_entries(PhonePage::Objectives);
-    assert!(entries[0].heading == "Agora" && entries[0].text.contains("quadro geral é obrigatório"));
-    assert!(entries.iter().filter(|e| e.tone != Tone::Done).count() > JOBS.len());
+    assert!(entries[0].heading == "Agora" && entries[0].text.contains(&*o.objective().trim_end_matches('.').to_string()));
+    assert!(entries.iter().filter(|e| e.tone != Tone::Done).count() > JOBS_IN_ORDER.len());
     o.finish_job(Job::Power);
     assert!(o.page_entries(PhonePage::Objectives).iter().any(|e| e.tone == Tone::Done));
 }

@@ -1,6 +1,7 @@
 //! The floor: its geometry, who walks on it and what happens there. Nothing here draws or plays.
 
 mod acts;
+mod answer;
 #[cfg(test)]
 mod acts_tests;
 #[cfg(test)]
@@ -33,9 +34,6 @@ mod exam;
 mod exam_tests;
 #[cfg(test)]
 mod escape_tests;
-mod fire;
-#[cfg(test)]
-mod fire_tests;
 mod fixtures;
 mod floor;
 #[cfg(test)]
@@ -90,6 +88,8 @@ mod monster_tests;
 mod navigation;
 #[cfg(test)]
 mod noise_tests;
+#[cfg(test)]
+mod night_tests;
 mod obstruction;
 mod office;
 #[cfg(test)]
@@ -123,6 +123,7 @@ mod through_wall_tests;
 mod robot;
 #[cfg(test)]
 mod robot_tests;
+mod rollback;
 mod sabotagem;
 #[cfg(test)]
 mod sabotagem_tests;
@@ -145,8 +146,10 @@ mod tricks;
 mod tricks_tests;
 mod voices;
 mod walls;
+mod way_out;
 
 pub use acts::*;
+pub use answer::*;
 pub use bake::*;
 pub use balloons::*;
 pub use bot::*;
@@ -157,7 +160,6 @@ pub use villain::*;
 pub use encaixe::*;
 pub use errands::*;
 pub use exam::*;
-pub use fire::*;
 pub use fixtures::*;
 pub use cupboards::*;
 pub use floor::*;
@@ -191,6 +193,7 @@ pub use reaching::*;
 #[cfg_attr(not(test), allow(unused_imports))]
 pub use robot::*;
 pub use search::*;
+pub use rollback::*;
 pub use sabotagem::*;
 pub use scenery::*;
 pub use script::*;
@@ -200,6 +203,7 @@ pub use speech::*;
 pub use tricks::*;
 pub use voices::*;
 pub use walls::*;
+pub use way_out::*;
 
 /// The tests share their helpers.
 #[cfg(test)]

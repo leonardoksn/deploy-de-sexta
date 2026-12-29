@@ -12,7 +12,6 @@ const FILE: &str = include_str!("../../docs/roteiro.json");
 pub struct Pool(pub usize, pub &'static str);
 
 pub const PLAYER_START: Pool = Pool(0, "Começo");
-pub const PLAYER_EXPLORES: Pool = Pool(0, "Explorando");
 /// Ao pegar a planta: para onde ir primeiro.
 pub const PLAYER_READS_THE_PLAN: Pool = Pool(0, "Planta na mão");
 /// Uma por sala revistada.
@@ -26,6 +25,12 @@ pub const PLAYER_AFRAID: Pool = Pool(0, "Vendo");
 pub const PLAYER_HIDDEN: Pool = Pool(0, "Escondido");
 pub const PLAYER_ESCAPED: Pool = Pool(0, "Depois de escapar");
 pub const PLAYER_FIGHT: Pool = Pool(0, "Arma");
+/// Diante da tela velha, com o aviso do celular e com a energia de volta.
+pub const PLAYER_UNDERSTANDS: Pool = Pool(0, "Entendendo");
+/// Um painel sem energia, e o notebook sem o crachá: na ordem de `Lack`.
+pub const PLAYER_LACKS: Pool = Pool(0, "Painel apagado");
+pub const PLAYER_AT_THE_EXIT: Pool = Pool(0, "Porta da escada");
+pub const PLAYER_ROLLS_BACK: Pool = Pool(0, "Rollback");
 
 pub const HE_ARRIVES: Pool = Pool(1, "Chegando");
 pub const HE_ROAMS: Pool = Pool(1, "Rondando");
@@ -36,18 +41,18 @@ pub const HE_KNOCKS: Pool = Pool(1, "Batendo");
 pub const HE_CATCHES: Pool = Pool(1, "Ao te pegar");
 pub const HE_FIGHTS: Pool = Pool(1, "No confronto");
 pub const HE_FALLS: Pool = Pool(1, "Caindo");
-/// What he says when each of the first two stages begins.
-pub const HE_TAKES_NOTES: Pool = Pool(1, "Depois da primeira");
-pub const HE_HATES_REWORK: Pool = Pool(1, "Depois da segunda");
 
-pub const FROM_THE_BOARD: Pool = Pool(2, "Diretoria");
 pub const FROM_THE_SYSTEM: Pool = Pool(2, "Alertas");
-/// And what he sends.
-pub const INVITE: Pool = Pool(2, "Agenda");
-pub const TICKET: Pool = Pool(2, "Chamados");
+pub const FROM_THE_DOORMAN: Pool = Pool(2, "Portaria");
+/// O que estava preso na rede.
+pub const FROM_THE_TASK: Pool = Pool(2, "Agendador");
 
 pub const OBJECTIVES: Pool = Pool(3, "Objetivos");
+/// O título de cada derrota.
 pub const ENDINGS: Pool = Pool(3, "Finais");
+/// O que se lê no celular e na tela velha, nos dois finais.
+pub const AT_HOME: Pool = Pool(3, "Em casa");
+pub const NO_ANSWER: Pool = Pool(3, "Servidor antigo");
 
 /// One moment of the file.
 struct Moment {
@@ -107,15 +112,13 @@ fn script() -> &'static [Moment] {
     })
 }
 
-/// `{vilao}` and `{jogador}` are the names; `{vilao_gago}` is the villain's as a frightened voice says it.
+/// `{jogador}` is the name of whoever plays.
 /// The system that fell is written by its default name, which is replaced too.
 fn fill(text: &str, chosen: &Names) -> String {
-    let first: String = chosen.manager.chars().take(1).collect();
     let written = Names::parse("").deploy_system;
     // The system first: a person's new name may be the old one of the system.
     text.replace(&written, &chosen.deploy_system)
         .replace(&written.to_lowercase(), &chosen.deploy_system.to_lowercase())
-        .replace("{vilao_gago}", &format!("{first}-{}", chosen.manager))
         .replace("{vilao}", &chosen.manager)
         .replace("{jogador}", &chosen.player)
 }
@@ -128,17 +131,20 @@ pub fn lines_of(pool: Pool) -> &'static [String] {
 /// The lines that are said outside of the first meetings, each one once in a match. The others of the file were
 /// cut: people who talk all the time frighten nobody.
 const SPOKEN: &[(Pool, &[usize])] = &[
-    (PLAYER_START, &[0, 3]),
-    (PLAYER_EXPLORES, &[1, 3]),
+    (PLAYER_START, &[0, 1]),
     (PLAYER_READS_THE_PLAN, &[0]),
     (PLAYER_FINDS_NOTHING, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
-    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
+    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]),
     (PLAYER_FINDS_IT_LOCKED, &[0, 1, 2, 3, 4, 5, 6, 7]),
     (PLAYER_IN_THE_DARK, &[1, 2]),
-    (PLAYER_AFRAID, &[0, 2]),
+    (PLAYER_AFRAID, &[0, 1]),
     (PLAYER_HIDDEN, &[0]),
-    (PLAYER_ESCAPED, &[1]),
-    (PLAYER_FIGHT, &[1, 2, 4, 5]),
+    (PLAYER_ESCAPED, &[0]),
+    (PLAYER_FIGHT, &[1, 2]),
+    (PLAYER_UNDERSTANDS, &[0, 1, 2]),
+    (PLAYER_LACKS, &[0, 1]),
+    (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
+    (PLAYER_ROLLS_BACK, &[0, 1, 2]),
     (HE_ARRIVES, &[0, 1, 2]),
     (HE_ROAMS, &[1, 3, 4, 5]),
     (HE_SPOTS, &[0, 1, 2]),
@@ -148,14 +154,13 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (HE_CATCHES, &[0, 1, 2]),
     (HE_FIGHTS, &[0, 1, 2]),
     (HE_FALLS, &[0, 1]),
-    (HE_TAKES_NOTES, &[0]),
-    (HE_HATES_REWORK, &[0]),
-    (INVITE, &[0]),
-    (TICKET, &[0]),
-    (FROM_THE_BOARD, &[0]),
     (FROM_THE_SYSTEM, &[0]),
-    (OBJECTIVES, &[0, 1, 2]),
-    (ENDINGS, &[0, 1, 2, 3, 4]),
+    (FROM_THE_DOORMAN, &[0]),
+    (FROM_THE_TASK, &[0]),
+    (OBJECTIVES, &[0, 1, 2, 3]),
+    (ENDINGS, &[0, 1, 2]),
+    (AT_HOME, &[0]),
+    (NO_ANSWER, &[0]),
 ];
 
 /// Which lines of a moment are in the game.

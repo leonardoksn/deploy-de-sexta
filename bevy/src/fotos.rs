@@ -265,7 +265,9 @@ impl Studio {
         let still = self.cost();
         crate::contas::stop_physics(self.world(), false);
         let again = self.cost();
-        for (name, (wall, own)) in [("inteiro", whole), ("sem o que não se vê", without), ("sem física", still), ("inteiro de novo", again)] {
+        for (name, (wall, own)) in
+            [("inteiro", whole), ("sem o que não se vê", without), ("sem física", still), ("inteiro de novo", again)]
+        {
             println!("CUSTO;{name};{count};{wall:.3};{own:.3}")
         }
     }

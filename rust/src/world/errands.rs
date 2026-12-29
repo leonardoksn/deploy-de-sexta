@@ -14,9 +14,11 @@ pub enum Errand {
     Take(Find),
     Crowbar,
     Gun,
-    /// In the pocket of the body.
-    Badge,
     Reader,
+    /// Os trancos na porta da escada.
+    Force,
+    /// As esperas do rollback.
+    Wait(Stretch),
     Leave,
 }
 
@@ -46,8 +48,10 @@ impl Errand {
             Errand::Open(i) => o.stashes[i],
             Errand::Take(find) => o.pockets.has(find),
             Errand::Crowbar => o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar),
-            Errand::Badge => o.mission.has_badge,
             Errand::Reader => o.exit.lock != Lock::Locked,
+            Errand::Force => o.exit.lock == Lock::Open,
+            Errand::Wait(Stretch::Prepare) => o.is_prepared(),
+            Errand::Wait(Stretch::Confirm) => o.rollback_confirmed,
             Errand::Leave => o.mission.won,
             Errand::Gun => o.showdown.stage != Stage::Peace,
         }
@@ -57,17 +61,18 @@ impl Errand {
     pub fn stand(&self, o: &Office) -> Vec3 {
         let at = match *self {
             Errand::Gun => GUN_CASE.point(v3(0.1, 0.0, 1.1)),
-            Errand::Badge => return beside(o, o.badge_on_body().unwrap_or(o.villain.pose.at)),
             Errand::Take(find) => return beside(o, o.find_at(find).unwrap_or(o.player.at)),
             Errand::Crowbar => return beside(o, loose_crowbar(o)),
             Errand::Open(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.9)),
-            Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if job == Job::Mail { 1.1 } else { 0.9 })),
+            Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if matches!(job, Job::Mail | Job::Version) { 1.1 } else { 0.9 })),
+            Errand::Wait(Stretch::Prepare) => NOTEBOOK.point(v3(0.0, 0.0, 1.1)),
+            Errand::Wait(Stretch::Confirm) => OLD_SERVER.point(v3(0.0, 0.0, 0.95)),
             // O que está guardado se abre primeiro.
             Errand::Read(clue) => match o.clue_cupboard(clue).filter(|i| !o.shuts[*i].is_open) {
                 Some(i) => o.cupboards[i].before(0.75),
                 None => o.clue_place(clue).front,
             },
-            Errand::Reader => EXIT.point(v3(0.4, 0.0, 0.9)),
+            Errand::Reader | Errand::Force => EXIT.point(v3(0.4, 0.0, 0.9)),
             Errand::Leave => EXIT.point(v3(0.0, 0.0, 0.7)),
         };
         o.grid.nearest_point(at)
@@ -90,11 +95,12 @@ impl Errand {
             Errand::Take(find) => o.find_at(find).unwrap_or(o.player.at),
             Errand::Crowbar => loose_crowbar(o),
             Errand::Gun => GUN_CASE.point(v3(0.0, 1.35, 0.12)),
-            Errand::Badge => o.badge_on_body().unwrap_or(o.villain.pose.at),
+            Errand::Task(Job::Version) | Errand::Wait(Stretch::Prepare) => NOTEBOOK.point(v3(0.0, 1.0, 0.1)),
+            Errand::Wait(Stretch::Confirm) => OLD_SERVER.point(v3(0.0, 1.3, 0.42)),
             Errand::Task(Job::Mail) => MAIL_DESK.point(v3(0.0, 1.0, 0.0)),
             Errand::Task(job) => job.stand().point(v3(0.0, if job == Job::Screen { 1.45 } else { 1.4 }, 0.1)),
             Errand::Leave => EXIT.point(v3(0.0, 1.5, -4.0)),
-            Errand::Reader => EXIT.point(v3(0.9, 1.2, 0.1)),
+            Errand::Reader | Errand::Force => EXIT.point(v3(0.9, 1.2, 0.1)),
         }
     }
 }
@@ -142,7 +148,9 @@ impl Bot {
             return Controls { use_held: true, ..look };
         }
         self.press_left = 0.5;
-        Controls { use_pressed: true, use_held: true, ..look }
+        // Nas esperas, um toque a mais larga o que se segurava.
+        let holds = matches!(e, Errand::Force | Errand::Wait(_));
+        Controls { use_pressed: !holds || (o.assisted && o.working.is_none()), use_held: true, ..look }
     }
 }
 

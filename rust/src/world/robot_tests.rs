@@ -20,6 +20,11 @@ impl Default for Tally {
     }
 }
 
+/// Quantos serviços voltaram.
+fn done(o: &Office) -> usize {
+    JOBS_ON_THE_FLOOR.iter().filter(|job| o.sabotage.is_done(**job)).count()
+}
+
 pub fn play_seeds(first: usize, last: usize, careless: bool, seconds: f32) -> Tally {
     play_as(first, last, Robot { careless, ..Default::default() }, true, seconds)
 }
@@ -31,22 +36,22 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
     let plan = empty_plan();
     for seed in first..=last {
         let mut o = Office::new(plan, seed);
-        o.he_locks = std::env::var("SEM_TRANCA").is_err();
         if !with_villain {
             o.without_villain()
         }
         o.assisted = how.third;
         o.begin();
-        let mut r = Robot { careless, lost, third: how.third, seed, order: order_for(seed), ..Default::default() };
+        let rolls_back = how.rolls_back;
+        let mut r = Robot { careless, lost, rolls_back, third: how.third, seed, order: order_for(seed), ..Default::default() };
         r.play(&mut o, seconds);
         let ending = if has_won(&o) {
             "venceu".to_string()
         } else if let Some(why) = caught_by(&o) {
             format!("pego({why:?})")
         } else {
-            format!("tempo({:?})", o.mission.step())
+            format!("tempo({:?})", o.goal())
         };
-        t.times = format!("{} {seed}:{ending}/{}/{:.0}s/{:.0}", t.times, o.sabotage.count(), o.elapsed, r.quietest);
+        t.times = format!("{} {seed}:{ending}/{}/{:.0}s/{:.0}", t.times, done(&o), o.elapsed, r.quietest);
         t.wins += usize::from(has_won(&o));
         t.caught += usize::from(caught_by(&o).is_some());
         t.quietest = t.quietest.max(r.quietest);
@@ -55,6 +60,7 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
             t.nights.push(o.elapsed)
         }
         assert!(o.arrived || careless || !with_villain);
+        assert!(!has_won(&o) || (o.ending() == Ending::Silenced) == rolls_back, "noite {seed}: o final é o de quem fez o rollback");
         assert_eq!(r.mistakes, 0, "quem leu não erra o painel: noite {seed}");
     }
     let who = if careless { "descuidado" } else { "cauteloso" };
@@ -63,7 +69,7 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
     t
 }
 
-/// The whole night: three sabotages, the gun, his fall, the badge and the stairs.
+/// A noite toda: a rede, a energia, o crachá e a escada.
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
 fn robot_cautious_plays_the_whole_night_and_leaves_in_16_of_48() {
@@ -133,6 +139,12 @@ fn a_lost_player_finds_every_paper_of_a_night() {
 }
 
 #[test]
+fn a_player_who_does_the_rollback_ends_the_night_the_other_way() {
+    let t = play_as(2, 2, Robot { rolls_back: true, ..Default::default() }, false, 1800.0);
+    assert_eq!(t.wins, 1, "{}", t.times);
+}
+
+#[test]
 fn a_player_who_knows_the_floor_reads_his_way_through_a_night() {
     let t = play_as(2, 2, Robot::default(), false, 1800.0);
     assert_eq!(t.wins, 1, "{}", t.times);
@@ -183,6 +195,7 @@ fn medida_do_ritmo_da_noite() {
     };
     for (name, careless, lost, with_villain, third) in [
         ("sabe, com ele", false, false, true, false),
+        ("faz o rollback, com ele", false, false, true, false),
         ("perdido, com ele", false, true, true, false),
         ("perdido, sem ele", false, true, false, false),
         ("correndo com luz", true, false, true, false),
@@ -192,7 +205,8 @@ fn medida_do_ritmo_da_noite() {
         ("correndo com luz, terceira pessoa", true, false, true, true),
     ] {
         let parts: Vec<Tally> = std::thread::scope(|all| {
-            let how = move || Robot { careless, lost, third, ..Default::default() };
+            let rolls_back = name.contains("rollback");
+            let how = move || Robot { careless, lost, third, rolls_back, ..Default::default() };
             let parts: Vec<_> =
                 (0..12).map(|i| all.spawn(move || play_as(1 + i * 4, 4 + i * 4, how(), with_villain, 1800.0))).collect();
             parts.into_iter().map(|part| part.join().unwrap()).collect()
@@ -219,7 +233,7 @@ fn medida_das_portas_para_nada() {
     useful.extend((0..ROOMS_FOR_PIECES as u8).map(|room| table_of(room).0));
     useful.extend(CLUES.map(|c| o.clue_place(c).front));
     useful.extend(SAVE_SPOTS.map(|s| s.point(v3(0.0, 0.0, 1.0))));
-    useful.extend([PLAN_AT, START_AT, GUN_CASE.point(v3(0.0, 0.0, 0.7)), Errand::Reader.stand(&o)]);
+    useful.extend([PLAN_AT, START_AT, Errand::Reader.stand(&o)]);
     let useful: std::collections::BTreeSet<usize> = useful.into_iter().filter_map(near).collect();
     let hides: std::collections::BTreeSet<usize> =
         o.hideouts[..o.closed_hideouts].iter().map(|h| regions.at(h.place.entrance)).collect();
@@ -248,10 +262,11 @@ fn medida_da_corrida_entre_objetivos() {
     let grid = empty_plan().navigation();
     let stops = [
         ("início", START_AT),
-        ("ponto", Job::Mail.stand().at),
         ("rede", Job::Network.stand().at),
         ("quadro geral", Job::Power.stand().at),
-        ("arma", GUN_CASE.at),
+        ("ponto", Job::Mail.stand().at),
+        ("notebook", Job::Version.stand().at),
+        ("servidor velho", OLD_SERVER.at),
         ("saída", EXIT.point(v3(0.0, 0.0, 0.7))),
     ];
     let seconds = |from: Vec3, to: Vec3| {

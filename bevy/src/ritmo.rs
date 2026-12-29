@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 const HEADER: &str =
-    "t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,sabotagens,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33";
+    "t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,religados,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33";
 const SLOW_HEADER: &str = "t_s,ms,sala,x,z,tela,aberto,mudou,spots,preparando";
 /// Dois quadros perdidos a 60 por segundo.
 const SLOW_MS: f32 = 33.4;
@@ -161,8 +161,8 @@ fn note(
         at.x,
         at.z,
         now.session.screen,
-        o.mission.step(),
-        o.sabotage.count(),
+        o.goal(),
+        jogo::JOBS_IN_ORDER.iter().filter(|job| o.sabotage.is_done(**job)).count(),
         entities.count_spawned(),
         s.thought / frames,
         s.worst_thought,

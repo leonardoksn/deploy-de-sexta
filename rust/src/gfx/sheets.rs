@@ -333,7 +333,7 @@ impl<'a> Easel<'a> {
                     if row % 2 == 0 {
                         self.fill(40.0, y, 848.0, 92.0, tint(0xb3b8a8, 0.6))
                     }
-                    self.write(Type, name, (56.0, y + 48.0), 160.0, 38.0, 40.0, BLACK);
+                    self.write(Type, name, (52.0, y + 48.0), 166.0, 33.0, 40.0, BLACK);
                     let at = MONTHS.iter().position(|of| *of == month).unwrap_or(0) as f32;
                     // Marca-texto passado à mão, e a folga marcada com um X.
                     for k in 0..3 {
@@ -452,7 +452,7 @@ impl<'a> Easel<'a> {
                 self.slab((464.0, 58.0), (62.0, 56.0), 10.0, 0.0, tint(0x7e8284, 1.0));
                 self.slab((464.0, 50.0), (44.0, 20.0), 6.0, 0.0, tint(0xb6babb, 1.0));
                 self.fill(276.0, 156.0, 376.0, 66.0, blue);
-                self.center(Type, "GRUPO KOCH", (464.0, 192.0), 340.0, 42.0, tint(0xe6e8e2, 1.0));
+                self.center(Type, &names().company_long.to_uppercase(), (464.0, 192.0), 340.0, 42.0, tint(0xe6e8e2, 1.0));
                 self.slab((464.0, 366.0), (236.0, 262.0), 4.0, 0.0, tint(0x7d8c94, 1.0));
                 self.slab((464.0, 466.0), (196.0, 64.0), 26.0, 0.0, tint(0x2a3140, 1.0));
                 self.fill(366.0, 470.0, 196.0, 27.0, tint(0x2a3140, 1.0));
@@ -486,10 +486,10 @@ impl<'a> Easel<'a> {
                 self.write(Type, "Serviço", (166.0, 182.0), 130.0, 27.0, 24.0, dark);
                 self.write(Hand, line(1), (170.0, 220.0), 574.0, 50.0, 50.0, PEN);
                 self.write(Type, "Obs.", (166.0, 424.0), 90.0, 27.0, 24.0, dark);
-                self.write(Hand, line(2), (170.0, 456.0), 574.0, 46.0, 48.0, PEN);
-                self.write(Hand, line(3), (420.0, 656.0), 330.0, 48.0, 40.0, PEN);
+                self.write(Hand, line(2), (170.0, 452.0), 574.0, 40.0, 38.0, PEN);
+                self.write(Hand, line(3), (170.0, 542.0), 574.0, 40.0, 38.0, RED);
                 self.fill(410.0, 680.0, 340.0, 2.0, dark);
-                self.mug_ring((240.0, 640.0), 62.0);
+                self.mug_ring((240.0, 650.0), 40.0);
                 self.age(1.3)
             }
             Clue::Minutes => {
@@ -568,22 +568,110 @@ impl<'a> Easel<'a> {
                 }
                 self.age(1.4)
             }
-            Clue::Notice => {
+            Clue::Record => {
                 self.slab((464.0, 360.0), (580.0, 700.0), 0.0, 0.7, tint(0xcdd2d0, 1.0));
-                self.slab((464.0, 84.0), (580.0, 120.0), 0.0, 0.7, tint(0x6c1f20, 1.0));
-                self.center(Type, "AVISO DO RH", (464.0, 88.0), 540.0, 66.0, tint(0xe8e4d8, 1.0));
-                let mut y = 206.0;
+                self.center(Type, "FICHA DE FUNCIONÁRIO", (464.0, 70.0), 540.0, 44.0, BLACK);
+                self.frame(200.0, 110.0, 528.0, 560.0, 3.0, FADED);
+                // A foto foi arrancada: ficou a cola, e o contorno mais claro.
+                self.fill(224.0, 136.0, 168.0, 206.0, tint(0xe4e6e2, 1.0));
+                for (x, y) in [(246.0, 158.0), (370.0, 156.0), (248.0, 322.0), (368.0, 318.0)] {
+                    self.disc((x, y), 17.0, tint(0x9a7a3a, 0.55))
+                }
+                self.stroke(&[(236.0, 230.0), (300.0, 214.0), (384.0, 238.0)], 5.0, tint(0xf6f4ec, 0.9), 4.0);
+                self.write(Type, "Nome:", (416.0, 164.0), 150.0, 34.0, 40.0, BLACK);
+                // O nome, raspado até quase furar.
+                for i in 0..26 {
+                    let x = 420.0 + 11.0 * i as f32;
+                    self.stroke(&[(x, 196.0), (x + 9.0, 236.0)], 7.0, tint(0x15110e, 0.93), 5.0)
+                }
+                self.stroke(&[(416.0, 214.0), (560.0, 210.0), (706.0, 218.0)], 18.0, tint(0x15110e, 0.9), 5.0);
+                let mut y = 384.0;
                 for entry in &text {
-                    self.disc((212.0, y), 8.0, tint(0x6c1f20, 1.0));
-                    y = self.write(Type, entry, (240.0, y), 480.0, 38.0, 48.0, BLACK) + 34.0
+                    y = self.write(Type, entry, (222.0, y), 494.0, 29.0, 34.0, BLACK) + 18.0
                 }
-                // Alguém respondeu à caneta.
-                self.stroke(&[(236.0, 656.0), (270.0, 672.0), (320.0, 681.0), (370.0, 679.0), (414.0, 668.0), (440.0, 652.0)], 5.0, PEN, 2.0);
-                self.disc((290.0, 622.0), 7.0, PEN);
-                self.disc((386.0, 620.0), 7.0, PEN);
-                for (x, turn) in [(186.0, -42.0), (742.0, 42.0)] {
-                    self.tape((x, 24.0), (150.0, 46.0), turn)
+                self.age(1.3)
+            }
+            Clue::Inventory => {
+                self.slab((464.0, 360.0), (900.0, 640.0), 0.0, 0.0, tint(0xc9cbbf, 1.0));
+                self.fill(14.0, 40.0, 900.0, 84.0, tint(0x36444c, 1.0));
+                self.write(Type, line(0), (56.0, 84.0), 700.0, 46.0, 40.0, tint(0xdfe4d8, 1.0));
+                for (i, entry) in text[1..3].iter().enumerate() {
+                    let y = 180.0 + 92.0 * i as f32;
+                    self.write(Type, entry, (56.0, y), 820.0, 40.0, 44.0, BLACK);
+                    self.fill(40.0, y + 44.0, 848.0, 2.0, FADED)
                 }
+                // Alguém passou marca-texto, e passou de novo.
+                for y in [376.0, 430.0] {
+                    self.stroke(&[(50.0, y), (460.0, y + 4.0), (850.0, y - 2.0)], 46.0, tint(0xe0b81c, 0.6), 3.0)
+                }
+                self.write(Type, line(3), (56.0, 376.0), 820.0, 40.0, 54.0, BLACK);
+                for i in 0..3 {
+                    self.fill(40.0, 500.0 + 56.0 * i as f32, 848.0, 2.0, FADED)
+                }
+                self.age(1.2)
+            }
+            Clue::Rite => {
+                self.slab((464.0, 360.0), (600.0, 704.0), 0.0, -0.5, tint(0xdedbcf, 1.0));
+                self.write(Type, line(0), (196.0, 52.0), 540.0, 26.0, 30.0, FADED);
+                self.fill(196.0, 78.0, 536.0, 2.0, FADED);
+                let red = tint(0x8a1410, 0.95);
+                let mut y = 158.0;
+                for entry in &text[1..5] {
+                    // As palavras são da impressora; as barras, de uma mão.
+                    let mut x = 200.0;
+                    let parts: Vec<&str> = entry.split(" / ").collect();
+                    for (i, part) in parts.iter().enumerate() {
+                        self.write(Type, part, (x, y), 300.0, 31.0, 40.0, BLACK);
+                        x += self.letters.width_of(Type, part, 31.0) + 14.0;
+                        if i + 1 < parts.len() {
+                            self.stroke(&[(x + 7.0, y - 34.0), (x - 3.0, y + 30.0)], 6.0, red, 2.0);
+                            x += 16.0
+                        }
+                    }
+                    // E um arco por cima, do começo ao fim do fôlego.
+                    self.stroke(&[(202.0, y - 40.0), (330.0, y - 54.0), (x.min(730.0), y - 38.0)], 3.0, tint(0x8a1410, 0.6), 2.0);
+                    y += 104.0
+                }
+                self.write(Hand, line(5), (330.0, 606.0), 330.0, 84.0, 60.0, red);
+                self.stroke(&[(326.0, 648.0), (470.0, 640.0), (610.0, 650.0)], 7.0, red, 3.0);
+                self.stroke(&[(332.0, 660.0), (480.0, 654.0), (604.0, 662.0)], 5.0, red, 3.0);
+                self.age(1.3)
+            }
+            Clue::History => {
+                self.slab((464.0, 360.0), (900.0, 640.0), 0.0, 0.0, tint(0xd6d9ce, 1.0));
+                for i in 0..5 {
+                    self.fill(60.0, 60.0 + 128.0 * i as f32, 808.0, 64.0, tint(0xa9bfb0, 0.5))
+                }
+                for i in 0..13 {
+                    for x in [36.0, 892.0] {
+                        self.cut((x, 64.0 + 49.0 * i as f32), 9.0)
+                    }
+                }
+                self.write(Type, "TAREFA 0001", (80.0, 90.0), 500.0, 44.0, 40.0, BLACK);
+                let y = self.write(Type, line(0), (80.0, 164.0), 760.0, 36.0, 46.0, BLACK);
+                let y = self.write(Type, line(1), (80.0, y + 18.0), 760.0, 36.0, 46.0, BLACK);
+                let y = self.write(Type, line(2), (80.0, y + 42.0), 760.0, 36.0, 46.0, BLACK);
+                // Dali em diante a impressora não acompanha: as linhas caem umas sobre as outras.
+                for i in 0..34 {
+                    let at = (80.0 + 3.0 * (i % 5) as f32, y + 10.0 + 3.6 * i as f32);
+                    let wide = 560.0 + 220.0 * self.dice.unit_f32();
+                    self.fill(at.0, at.1, wide, 2.4, tint(0x24211f, 0.55))
+                }
+                self.write(Type, line(3), (80.0, 616.0), 760.0, 40.0, 40.0, BLACK);
+                self.age(1.1)
+            }
+            Clue::Versions => {
+                self.slab((464.0, 360.0), (600.0, 704.0), 0.0, 0.4, tint(0xd8d8cc, 1.0));
+                self.write(Type, line(0), (204.0, 62.0), 520.0, 44.0, 40.0, BLACK);
+                self.fill(204.0, 96.0, 520.0, 3.0, BLACK);
+                for (i, entry) in text[1..=VERSIONS].iter().enumerate() {
+                    let (name, when) = entry.split_once(' ').unwrap_or((entry, ""));
+                    let y = 144.0 + 62.0 * i as f32;
+                    self.write(Type, name, (214.0, y), 240.0, 42.0, 40.0, BLACK);
+                    self.write(Type, when, (540.0, y), 180.0, 42.0, 40.0, BLACK);
+                    self.fill(204.0, y + 30.0, 520.0, 2.0, FADED)
+                }
+                self.write(Hand, line(VERSIONS + 1), (210.0, 556.0), 520.0, 56.0, 58.0, PEN);
                 self.age(1.0)
             }
             Clue::Napkin => {
@@ -601,7 +689,7 @@ impl<'a> Easel<'a> {
                 self.fill(184.0, 362.0, 560.0, 3.0, tint(0x857f6e, 0.4));
                 self.mug_ring((610.0, 220.0), 96.0);
                 let y = self.write(Hand, line(0), (226.0, 200.0), 470.0, 70.0, 76.0, tint(0x20242e, 0.92));
-                self.write(Hand, line(1), (520.0, y + 30.0), 180.0, 76.0, 40.0, tint(0x20242e, 0.92));
+                self.write(Hand, line(1), (330.0, y + 30.0), 370.0, 70.0, 40.0, tint(0x20242e, 0.92));
                 self.age(0.9)
             }
         }
@@ -678,7 +766,8 @@ impl<'a> Easel<'a> {
         let line = |i: usize| text[i].as_str();
         use Face::{Hand, Type};
         let paper = match clue {
-            Clue::Email | Clue::Notice => 0xd3d1c6,
+            Clue::Email | Clue::Record | Clue::Rite | Clue::Versions => 0xd3d1c6,
+            Clue::Inventory | Clue::History => 0xc9cbbf,
             Clue::Card => 0xe2d5b4,
             Clue::Roster => 0xc2c4b6,
             Clue::Receipt => 0xd6c688,
@@ -796,11 +885,29 @@ impl<'a> Easel<'a> {
                     self.stain((x, y), r, tint(0x8a6a20, 0.04))
                 }
             }
-            Clue::Notice => {
-                for (x, turn) in [(742.0, -42.0), (186.0, 42.0)] {
-                    self.tape((x, 24.0), (150.0, 46.0), turn)
+            Clue::Record => {
+                // Onde rasparam o nome, o papel cedeu.
+                self.glaze((364.0, 216.0), (300.0, 34.0), 8.0, 0.0, tint(0x4a4038, 0.4));
+                self.center(Type, "ARQUIVO MORTO", (464.0, 520.0), 500.0, 50.0, tint(0x8a1f1a, 0.6));
+            }
+            Clue::Inventory => {
+                for (x, y) in [(60.0, 70.0), (868.0, 70.0)] {
+                    self.tape((x, y), (140.0, 46.0), 0.0)
                 }
             }
+            Clue::Rite => {
+                // A caneta apertou tanto que marcou do outro lado.
+                for i in 0..4 {
+                    let y = 158.0 + 104.0 * i as f32;
+                    self.glaze((500.0 - 14.0 * i as f32, y), (5.0, 66.0), 2.0, -9.0, tint(0x6a5a50, 0.5))
+                }
+            }
+            Clue::History => {
+                for i in 0..5 {
+                    self.glaze((464.0, 92.0 + 128.0 * i as f32), (800.0, 60.0), 0.0, 0.0, tint(0xa9bfb0, 0.18))
+                }
+            }
+            Clue::Versions => self.mug_ring((380.0, 460.0), 92.0),
             Clue::Napkin => {
                 // A tinta que atravessou.
                 for row in 0..3 {

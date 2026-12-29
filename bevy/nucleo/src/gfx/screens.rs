@@ -53,8 +53,10 @@ impl Screens {
         }
         match s.screen {
             Screen::Paused => ui.cover(ink(0.0, 0.0, 0.0, 0.72)),
-            // O que sobrou dele continua à vista atrás do texto.
-            Screen::Won if !s.in_options => ui.cover(ink(0.05, 0.0, 0.0, 0.72)),
+            // Lá fora não há mais andar nenhum para ver.
+            Screen::Won if !s.in_options => ui.cover(ink(0.0, 0.0, 0.0, 1.0)),
+            // O golpe se vê; depois, só o chão.
+            Screen::Caught => ui.cover(ink(0.004, 0.004, 0.005, (s.shown_for / FALLS).min(1.0))),
             Screen::Title if s.in_options => ui.cover(ink(0.0, 0.0, 0.0, 0.5)),
             _ => {}
         }
@@ -105,7 +107,7 @@ impl Screens {
                 if s.has_old_save {
                     line(OLD_SAVE, 68.0, 300.0, ink(1.0, 0.82, 0.3, 1.0));
                 } else {
-                    line(&format!("{}. Sexta, seis da tarde. O {} caiu.", n.company_long, n.deploy_system), 68.0, 300.0, pale);
+                    line(&format!("{}. Sexta, 21:47. Um rollback do {}.", n.company_long, n.deploy_system), 68.0, 300.0, pale);
                 }
                 line(KEYS, 176.0, 0.0, grey);
             }
@@ -116,25 +118,94 @@ impl Screens {
                 line(&s.office.short_objective(), 204.0, 296.0, green);
             }
             Screen::Caught => {
-                ui.text(defeat_heading(s.reason, s.attempts), 160.0, 14.0, 316.0, Anchor::Middle, 2.0, red);
+                self.draw_torch_on_the_floor(s.shown_for - FALLS);
+                ui.text(defeat_heading(s.attempts), 160.0, 14.0, 316.0, Anchor::Middle, 2.0, red);
                 line(&reason_text(s.reason), 180.0, 296.0, pale);
-                // A última coisa que ele diz.
-                if s.reason != Reason::Fire {
-                    line(&s.hud.subtitle, 152.0, 300.0, ink(0.95, 0.72, 0.6, 1.0));
-                }
             }
             Screen::Won => {
-                let gold = ink(1.0, 0.82, 0.3, 1.0);
-                let (heading, rest) = victory_heading();
-                title(heading, 16.0, gold);
-                line(rest, 40.0, 0.0, gold);
-                line(&victory_summary(), 56.0, 304.0, pale);
-                let y: f32 = 76.0;
-                let score = format!("Tempo: {}   Tiros: {}", clock_text(s.play_time), s.office.showdown.shots);
-                line(&score, y.max(138.0) + 6.0, 0.0, green);
+                match s.office.ending() {
+                    Ending::Fled => self.draw_phone_at_home(s),
+                    Ending::Silenced => self.draw_old_screen(s),
+                }
+                if s.locked_left <= 0.0 {
+                    line(&clock_text(s.play_time), 184.0, 0.0, ink(0.4, 0.4, 0.38, 1.0));
+                }
             }
         }
         self.draw_rows(s)
+    }
+
+    /// Em casa, com o celular na mão: o registro corre, para sozinho numa linha, e surge outra.
+    fn draw_phone_at_home(&self, s: &Session) {
+        let ui = &self.ui;
+        let glass = (64.0, 10.0, 192.0, 164.0);
+        ui.fill(glass.0 - 5.0, glass.1 - 5.0, glass.2 + 10.0, glass.3 + 10.0, ink(0.05, 0.05, 0.055, 1.0));
+        ui.fill(glass.0, glass.1, glass.2, glass.3, ink(0.018, 0.026, 0.034, 1.0));
+        for (i, (text, is_read)) in log_at_home(s.office.elapsed, s.shown_for).into_iter().enumerate() {
+            let color = if is_read { ink(0.93, 0.95, 0.96, 1.0) } else { ink(0.34, 0.42, 0.47, 1.0) };
+            ui.text(&text, glass.0 + 8.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, color);
+        }
+    }
+
+    /// A sala dos servidores, sem ninguém: a tela velha anda, uma linha por segundo.
+    fn draw_old_screen(&self, s: &Session) {
+        let ui = &self.ui;
+        let glass = (58.0, 10.0, 204.0, 164.0);
+        for (grown, light) in [(16.0, 0.012), (10.0, 0.022), (5.0, 0.05)] {
+            let green = ink(light * 0.75, light, light * 0.8, 1.0);
+            ui.fill(glass.0 - grown, glass.1 - grown.min(8.0), glass.2 + grown * 2.0, glass.3 + grown * 2.0, green)
+        }
+        ui.fill(glass.0, glass.1, glass.2, glass.3, ink(0.012, 0.03, 0.018, 1.0));
+        for (i, text) in log_in_the_dark(s.office.elapsed, s.shown_for).into_iter().enumerate() {
+            ui.text(&text, glass.0 + 14.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, ink(0.5, 0.9, 0.6, 1.0));
+        }
+        // As linhas da imagem do tubo.
+        for i in 0..(glass.3 / 3.0) as usize {
+            ui.fill(glass.0, glass.1 + 3.0 * i as f32, glass.2, 1.0, ink(0.0, 0.0, 0.0, 0.28))
+        }
+    }
+
+    /// A lanterna que rolou pelo chão e, no facho, as pontas das lâminas.
+    fn draw_torch_on_the_floor(&self, time: f32) {
+        if time <= 0.0 {
+            return;
+        }
+        let ui = &self.ui;
+        // Rola, balança e para.
+        let sway = (time * 5.0).sin() * 7.0 * (-time * 1.6).exp();
+        let (x, y) = (62.0, 122.0);
+        let warm = |light: f32| ink(0.95 * light, 0.78 * light, 0.5 * light, 1.0);
+        const STRIP: f32 = 3.0;
+        for i in 0..78 {
+            let far = i as f32 / 78.0;
+            let middle = y + sway * far * 2.0;
+            let half = 3.0 + 40.0 * far;
+            let light = 0.42 * (1.0 - far).powf(1.5) + 0.02;
+            // As juntas do piso cortam o facho.
+            let light = if i % 17 == 9 { light * 0.55 } else { light };
+            let left = x + 8.0 + STRIP * i as f32;
+            ui.fill(left, middle - half, STRIP, half * 2.0, warm(light * 0.45));
+            ui.fill(left, middle - half * 0.62, STRIP, half * 1.24, warm(light))
+        }
+        ui.fill(x - 24.0, y - 5.0, 26.0, 10.0, ink(0.06, 0.06, 0.065, 1.0));
+        ui.fill(x + 2.0, y - 7.0, 7.0, 14.0, ink(0.09, 0.09, 0.095, 1.0));
+        ui.fill(x + 8.0, y - 5.0, 2.0, 10.0, ink(1.0, 0.95, 0.8, 1.0));
+        // Três pontas, uma depois da outra, vindas de cima.
+        for (i, (at, length)) in [(166.0, 96.0), (186.0, 80.0), (211.0, 104.0)].into_iter().enumerate() {
+            let into = ((time - 1.1 - 0.45 * i as f32) / 0.5).clamp(0.0, 1.0);
+            let tip = 58.0 + length * into * into * (3.0 - 2.0 * into) - 20.0;
+            for k in 0..60 {
+                let up = 2.0 * k as f32;
+                let wide = (0.6 + up * 0.075).min(6.5);
+                if into <= 0.0 || tip - up < 34.0 {
+                    break;
+                }
+                let left = at + up * 0.16;
+                ui.fill(left, tip - up, wide, 2.0, ink(0.012, 0.011, 0.011, 1.0));
+                // O fio, do lado de onde vem a luz.
+                ui.fill(left, tip - up, 1.0, 2.0, ink(0.55, 0.46, 0.32, 0.8))
+            }
+        }
     }
 
     fn draw_rows(&self, s: &Session) {
@@ -156,6 +227,9 @@ impl Screens {
         }
     }
 }
+
+/// Segundos do golpe até só restar o chão.
+const FALLS: f32 = 0.7;
 
 const KEYS: &str = "WASD anda   Shift corre   Ctrl/C agacha
 E usa   F lanterna   Q bate a porta   Esc pausa

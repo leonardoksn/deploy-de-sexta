@@ -88,13 +88,12 @@ pub struct Door {
 pub enum Later {
     /// Only if nobody else is speaking by then.
     Say(Speaker, Pool, usize),
-    Vent,
-    /// What he says and sends when a stage begins.
-    Lesson(usize),
 }
 
 pub struct Lamp {
     pub spot: LampSpot,
+    /// Fica acesa sem a energia do andar.
+    pub emergency: bool,
     pub level: f32,
     pub burst: usize,
     pub interference: f32,
@@ -112,35 +111,16 @@ pub struct Pickup {
     pub taken: bool,
 }
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Lock {
-    Locked,
-    Unlocking,
-    Open,
-}
-
-#[derive(Clone, Copy)]
-pub struct Exit {
-    pub lock: Lock,
-    pub solid: usize,
-    pub unlock_left: f32,
-    pub angle: f32,
-}
-
-#[derive(Clone, Copy)]
-pub struct Elevator {
-    pub solid: usize,
-    pub hold_left: f32,
-    pub ratio: f32,
-}
-
 /// What the player is pointing at.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Target {
     Door(usize),
     Place(usize),
     Item(usize),
+    /// A porta da escada, com o leitor dela.
     Reader,
+    /// O notebook e o servidor velho, nas esperas do rollback.
+    Step(Stretch),
     /// Um papel com pista.
     Clue(Clue),
     /// O painel de uma sabotagem.
@@ -150,8 +130,6 @@ pub enum Target {
     /// A coffee machine.
     Brewer(usize),
     Gun,
-    /// The villain's, with the badge in the pocket.
-    Body,
     /// The printer of a safe room.
     SaveSpot(usize),
     Chest(usize),
@@ -180,6 +158,9 @@ pub struct Office {
     /// For the tests of everything else.
     #[cfg(test)]
     pub sees_in_the_dark: bool,
+    /// Com energia sem ter ligado o quadro: os testes dele são do andar aceso.
+    #[cfg(test)]
+    pub powered: bool,
     /// First the lockers and the closed desks, then every other desk.
     pub hideouts: Vec<Hideout>,
     /// How many of them are lockers or closed desks: the ones he looks into.
@@ -233,12 +214,10 @@ pub struct Office {
     /// One for each of the `SECTORS`.
     pub breakers: [Breaker; SECTORS.len()],
     pub showdown: Showdown,
-    /// From the moment the badge is taken.
-    pub fire: Option<Fire>,
-    /// From his fall until the badge is taken.
-    pub fire_plan: Option<FirePlan>,
     pub exit: Exit,
-    pub elevator: Elevator,
+    pub rollback: Rollback,
+    /// O rollback opcional foi confirmado. O que isso faz ao monstro é com as regras dele.
+    pub rollback_confirmed: bool,
     pub player: Player,
     pub villain: Villain,
     pub director: TensionDirector,
@@ -321,14 +300,15 @@ impl Office {
             });
             solids.push(leaf)
         }
-        let exit = Exit { solid: solids.len(), lock: Lock::Locked, unlock_left: 0.0, angle: 0.0 };
+        let exit = Exit::new(solids.len());
         solids.push(Solid {
             layer: ON_DOORS,
             ..EXIT.case(v3(DOOR_WIDTH - 0.02, DOOR_HEIGHT - 0.02, 0.07), v3(0.0, DOOR_HEIGHT * 0.5, 0.0))
         });
-        let elevator = Elevator { solid: solids.len(), hold_left: 0.0, ratio: 0.0 };
-        for _ in 0..2 {
-            solids.push(Solid::centered(ELEVATOR_AT, v3(0.7, DOOR_HEIGHT, 0.05), ON_DOORS))
+        // O elevador não abre: são duas folhas fechadas.
+        for side in [-0.35, 0.35] {
+            let leaf = ELEVATOR.case(v3(0.7, DOOR_HEIGHT, 0.05), v3(side, DOOR_HEIGHT * 0.5, 0.0));
+            solids.push(Solid { layer: ON_DOORS, ..leaf })
         }
         let tuning = SliceTuning::default();
         let grid = plan.navigation();
@@ -342,7 +322,8 @@ impl Office {
                 .iter()
                 .map(|spot| Lamp {
                     spot: *spot,
-                    level: if spot.condition == Condition::Dead { 0.0 } else { 1.0 },
+                    emergency: false,
+                    level: 0.0,
                     burst: 0,
                     interference: 0.0,
                 })
@@ -350,6 +331,8 @@ impl Office {
             fixed_lights: plan.lights.iter().map(|l| Light { color: l.color.scale(FIXED_GAIN), ..*l }).collect(),
             #[cfg(test)]
             sees_in_the_dark: false,
+            #[cfg(test)]
+            powered: false,
             hideouts: places.map(|place| Hideout { place: *place, front: 0.0, open_left: 0.0 }).collect::<Vec<_>>(),
             closed_hideouts: plan.places.len(),
             assisted: false,
@@ -385,12 +368,12 @@ impl Office {
             flight: None,
             breakers: Default::default(),
             showdown: Showdown::default(),
-            fire: None,
-            fire_plan: None,
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
-            elevator,
-            player: Player::new(START_AT),
+            rollback: Rollback::default(),
+            rollback_confirmed: false,
+            // A porta ficou para trás; diante dele, a recepção e a planta no chão.
+            player: Player { yaw: yaw_of(PLAN_AT.sub(START_AT)), ..Player::new(START_AT) },
             villain: Villain::new(seed, plan.places.iter().map(|place| place.entrance).collect::<Vec<_>>()),
             speech: Speech::new(seed),
             memory: Memory::default(),
@@ -425,7 +408,7 @@ impl Office {
             lamp_clock: 0.0,
         };
         o.stock_cupboards();
-        o.place_elevator();
+        o.choose_emergency_lamps();
         o.keep_one_key(seed);
         o.draw_room_doors(seed);
         o.set_locks();
@@ -443,6 +426,9 @@ impl Office {
         self.running = true;
         // Só no começo da noite: quem continua um salvamento já sabe.
         if self.intro_sent == 0 {
+            // A porta da escada, que acaba de bater atrás de quem joga.
+            self.sound(S_HELD, EXIT_AT.add(Vec3::Y), 6.0);
+            self.after(1.2, Later::Say(Speaker::Player, PLAYER_START, 0));
             self.notice("O que você ler pelo andar fica guardado na mochila [B].")
         }
     }
@@ -480,11 +466,7 @@ impl Office {
         self.tick_breakers(delta);
         self.tick_brewers(delta);
         self.tick_hideouts(delta);
-        self.tick_elevator(delta);
         self.tick_exit(delta);
-        if self.running {
-            self.tick_fire(delta)
-        }
         self.tick_bright_room();
         if self.running {
             self.tick_showdown(delta)
@@ -550,35 +532,11 @@ impl Office {
             self.intro_sent = 1;
             self.post(Mail::new(name_of(FROM_THE_SYSTEM), line_of(FROM_THE_SYSTEM, 0), About::Outage));
             // Once it was read.
-            self.after(self.tuning.message_seconds + 0.7, Later::Say(Speaker::Player, PLAYER_START, 0))
+            self.after(self.tuning.message_seconds + 0.7, Later::Say(Speaker::Player, PLAYER_START, 1))
         } else if self.intro_sent == 1 && self.elapsed >= self.tuning.intro_message_delay + self.tuning.message_seconds + 5.0 {
             // After what he says about the first one.
             self.intro_sent = 2;
-            let text = format!(
-                "Sem energia no andar: use a lanterna (F). Seu crachá foi bloqueado. Saída só com o do {}.",
-                names().manager
-            );
-            self.post(Mail::new("Portaria", &text, About::Anything).urgent())
-        }
-    }
-
-    pub fn tick_arrival(&mut self) {
-        if !self.with_villain || self.arrived || self.elapsed < self.arrival_time {
-            return;
-        }
-        if !self.announced {
-            self.announced = true;
-            self.arrival_time = self.elapsed + self.tuning.elevator_lead;
-            let text = format!("{} convocou você. Agora.", names().manager);
-            self.break_in(Mail::new(&names().meetings, &text, About::Anything).urgent());
-            self.sound(S_ELEVATOR, ELEVATOR_AT.add(v3(0.0, 1.5, 0.0)), 4.0)
-        } else {
-            self.elevator.hold_left = 7.1;
-            self.summon(MANAGER_ENTRY, MANAGER_YAW);
-            // The whole floor hears him arrive.
-            self.chat_any(Speaker::Villain, HE_ARRIVES);
-            self.speech.keep_last();
-            self.villain.voice_left = 9.0
+            self.post(Mail::new(name_of(FROM_THE_DOORMAN), line_of(FROM_THE_DOORMAN, 0), About::Anything).urgent())
         }
     }
 
@@ -595,15 +553,12 @@ impl Office {
         }
     }
 
-    /// If he is not here yet, the noise brings him.
+    /// If he is not here yet, it is the first thing he looks into.
     pub fn loud_noise(&mut self, at: Vec3) {
         if self.villain.active {
             self.make_noise(at, self.tuning.rollback_noise_radius)
         } else if self.with_villain {
-            self.pending_noise = Some(at);
-            if !self.announced {
-                self.arrival_time = self.arrival_time.min(self.elapsed + self.tuning.elevator_hurry);
-            }
+            self.pending_noise = Some(at)
         }
     }
 
@@ -621,8 +576,6 @@ impl Office {
             match entry.1 {
                 Later::Say(who, pool, i) if self.speech.is_quiet() => self.chat(who, pool, i),
                 Later::Say(..) => {}
-                Later::Vent => self.vent(),
-                Later::Lesson(stage) => self.teach(stage),
             }
         }
     }
@@ -690,8 +643,7 @@ impl Office {
 
     /// The villain needs no key.
     pub fn open_by_itself(&mut self, i: usize) {
-        let shut_to_him = self.doors[i].locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar);
-        if self.doors[i].is_held() || HAVEN_DOORS.contains(&i) || shut_to_him {
+        if self.doors[i].is_held() || self.is_shut_to_him(i) {
             return;
         }
         // O crachá mestre passa, e tranca de novo depois se for o caso.
@@ -702,6 +654,11 @@ impl Office {
             self.memory.knows_door(i, true);
             self.swing_door(i, true)
         }
+    }
+
+    /// As que ele não abre nunca: trancadas à chave ou barradas, e as das salas seguras.
+    pub fn is_shut_to_him(&self, i: usize) -> bool {
+        HAVEN_DOORS.contains(&i) || self.doors[i].locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar)
     }
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
@@ -781,66 +738,6 @@ impl Office {
         }
     }
 
-    // --- Elevator and exit
-    pub fn place_elevator(&mut self) {
-        let x = 0.35 + 0.62 * self.elevator.ratio;
-        let size = v3(0.7, DOOR_HEIGHT, 0.05);
-        for (i, side) in [-1.0, 1.0].into_iter().enumerate() {
-            let leaf = ELEVATOR.case(size, v3(side * x, DOOR_HEIGHT * 0.5, 0.0));
-            self.solids[self.elevator.solid + i] = Solid { layer: ON_DOORS, ..leaf };
-        }
-    }
-
-    /// Stays open while the player is in the cabin or in the doorway, for there is no button inside, and
-    /// with the villain fallen there: the badge is on him.
-    pub fn tick_elevator(&mut self, delta: f32) {
-        self.elevator.hold_left -= delta;
-        let is_in = |at: Vec3| (at.z - ELEVATOR_AT.z).abs() < 1.0 && at.x < ELEVATOR_AT.x + 0.4;
-        let inside = is_in(self.player.at) && self.elevator.ratio > 0.0;
-        let holds = self.showdown.has_fallen() && is_in(self.villain.at);
-        let wanted: f32 = if self.elevator.hold_left > 0.0 || inside || holds { 1.0 } else { 0.0 };
-        if self.elevator.ratio == wanted {
-            return;
-        }
-        self.elevator.ratio = move_toward(self.elevator.ratio, wanted, delta / 1.1);
-        self.place_elevator()
-    }
-
-    pub fn use_reader(&mut self) {
-        let at = EXIT.point(v3(0.9, 1.2, 0.2));
-        if !self.mission.has_badge {
-            self.sound(S_DENIED, at, -2.0);
-            self.notice(&format!("Só com crachá. O seu está com {}.", names().manager));
-            return;
-        }
-        self.exit.lock = Lock::Unlocking;
-        self.exit.unlock_left = self.tuning.exit_unlock_seconds;
-        self.sound(S_SWITCH, at, 0.0)
-    }
-
-    /// The badge opens it for good.
-    pub fn tick_exit(&mut self, delta: f32) {
-        let wanted = if self.exit.lock == Lock::Open { 100.0 } else { 0.0 };
-        self.exit.angle = move_toward(self.exit.angle, wanted, delta * 166.0);
-        if self.exit.lock == Lock::Open {
-            let out = (self.player.at.z - EXIT_AT.z).abs() < 0.9 && self.player.at.x < EXIT_AT.x - 0.4;
-            if out && self.mission.win() {
-                self.running = false;
-                self.cues.push(Cue::Won)
-            }
-            return;
-        }
-        if self.exit.lock == Lock::Locked {
-            return;
-        }
-        self.exit.unlock_left -= delta;
-        if self.exit.unlock_left <= 0.0 {
-            self.exit.lock = Lock::Open;
-            self.solids[self.exit.solid].layer = 0;
-            self.sound(S_EXIT_OPEN, EXIT_AT.add(v3(0.0, 1.2, 0.2)), 2.0)
-        }
-    }
-
     // --- Atmosphere
     pub fn tick_tension(&mut self, delta: f32) {
         let mut distance: f32 = 1000.0;
@@ -871,6 +768,22 @@ impl Office {
             self.heartbeat_left = self.tuning.heartbeat_slow.lerp(self.tuning.heartbeat_fast, self.tension);
             self.sting(S_HEARTBEAT, -24.0 + 24.0 * self.tension)
         }
+    }
+
+    /// From 0 to 1, how much the edges of the picture redden with the villain near.
+    pub fn danger(&self) -> f32 {
+        self.tension * 0.8
+    }
+
+    /// O que o diretor pede da ronda.
+    pub fn his_pull(&self) -> Pull {
+        // Whoever is in a safe room is not waited for at the door.
+        if self.is_safe() { Pull::Away } else { self.director.pull() }
+    }
+
+    /// A região do andar de que a ronda se aproxima, ou se afasta no descanso.
+    pub fn his_region(&self) -> Vec3 {
+        self.director.region_of(self.player.at)
     }
 
     /// The villain only learns a region and a direction from here, never a position.
@@ -955,16 +868,18 @@ impl Office {
         for i in 0..self.lamps.len() {
             let near = self.lamps[i].interference;
             let at = self.lamps[i].spot.at;
-            if self.is_dark_at(at) {
+            if self.is_blacked_out(at) {
                 self.lamps[i].level = 0.0;
                 continue;
             }
+            // Sem energia, as que não são de emergência estão como as queimadas.
+            let works = self.lamps[i].emergency || self.has_power();
             // With a fuse in its breaker, a sector has all its lights.
             if near < 0.4 && self.is_powered_at(at) {
                 self.lamps[i].level = 1.0;
                 continue;
             }
-            if self.lamps[i].spot.condition == Condition::Dead {
+            if self.is_burnt(i) || !works {
                 // Even dead tubes spark when he walks under them.
                 let spark = near > 0.55 && self.rng.unit_f32() < near * 0.22;
                 self.lamps[i].level = if spark { self.rng.range_f32(0.15, 0.5) } else { 0.0 };

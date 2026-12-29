@@ -63,14 +63,8 @@ impl Office {
         // Um papel por ler à mão vem antes de tudo, de frente ou de lado: nem a gaveta da mesma mesa nem a planta
         // ao lado o roubam. Entre dois por ler, o que está à frente.
         let unread: Vec<_> = hand.iter().copied().filter(|(target, ..)| matches!(target, Target::Clue(_))).collect();
-        if let Some((clue, at)) = ahead(&unread) {
-            // Menos quando o papel está de lado e o que se tem à frente é o corpo dele, com o crachá: aí vale o que
-            // se olha. Só ele: o robô dos testes aperta `E` antes de o corpo acabar de virar para o que vai ler.
-            let big = hand.iter().filter(|(target, _, at)| *target == Target::Body && turn(*at) <= AHEAD);
-            match big.min_by(|a, b| a.1.total_cmp(&b.1)) {
-                Some((target, ..)) if turn(at) > AHEAD => return Some(*target),
-                _ => return Some(clue),
-            }
+        if let Some((clue, _)) = ahead(&unread) {
+            return Some(clue);
         }
         // Duas portas no mesmo canto, como a do crachá e a do depósito: vale a que está à frente, a qualquer
         // distância da mão.
@@ -131,8 +125,8 @@ impl Office {
         for (i, l) in self.loose.iter().enumerate() {
             found.push((Target::Loose(i), Solid::centered(l.at.add(v3(0.0, 0.08, 0.0)), v3(0.3, 0.26, 0.3), 0)));
         }
-        if self.exit.lock == Lock::Locked {
-            found.push((Target::Reader, EXIT.case(v3(1.8, 2.0, 0.3), v3(0.2, 1.0, 0.12))));
+        if self.exit.lock != Lock::Open {
+            found.push((Target::Reader, Office::exit_box()));
         }
         for (i, s) in SECTORS.iter().enumerate() {
             found.push((Target::Breaker(i), s.breaker.on_wall().case(v3(0.5, 0.75, 0.25), v3(0.0, 1.45, 0.1))));

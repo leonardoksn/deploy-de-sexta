@@ -66,13 +66,13 @@ pub fn state_report(s: &Session, fps: f32) -> String {
     line("na mão", o.pack.hand.and_then(|i| o.pack.slots[i]).map_or("nada".to_string(), |c| c.thing.name().to_string()));
     line("mochila", things(&o.pack.slots));
     line("baú", things(&o.chest.slots));
-    let done: Vec<String> = [Job::Power, Job::Network, Job::Mail, Job::Screen]
+    let done: Vec<String> = JOBS
         .iter()
         .filter(|job| o.sabotage.is_done(**job))
         .map(|job| format!("{job:?}"))
         .collect();
-    line("sabotagens feitas", if done.is_empty() { "nenhuma".to_string() } else { done.join(", ") });
-    line("estágio", format!("{:?}: {}", o.mission.step(), o.objective()));
+    line("religado", if done.is_empty() { "nada".to_string() } else { done.join(", ") });
+    line("estágio", format!("{:?}: {}", o.goal(), o.objective()));
     let d = &o.villain;
     if o.with_villain && o.arrived {
         line("vilão posição", place(d.at));
@@ -123,7 +123,7 @@ mod tests {
             "posição: x 11.00, y 0.00, z -28.20\n",
             "pose: agachado\n",
             "pilha 100%",
-            "sabotagens feitas: nenhuma\n",
+            "religado: nada\n",
             "vilão posição: não está no andar\n",
             "porta mais próxima: 1, fechada, 2.15 m",
         ] {

@@ -45,7 +45,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         intro_sent,
         pending_noise,
         memory,
-        later,
+        // Never saved: um comentário por fazer.
+        later: _,
         pockets,
         stashes,
         // Never saved: the furniture of the plan.
@@ -68,12 +69,11 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         hideouts: _,
         haven: _,
         tension: _,
-        // Never saved: the file is only written with the fight and the fire still to come.
+        // Never saved: the fight is still to come.
         showdown: _,
-        fire: _,
-        fire_plan: _,
-        exit: _,
-        elevator: _,
+        exit,
+        rollback,
+        rollback_confirmed,
         // Never saved: lasts a few seconds, and he comes back patrolling.
         chore: _,
         grace: _,
@@ -108,6 +108,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         #[cfg(test)]
         sees_in_the_dark: _,
         #[cfg(test)]
+        powered: _,
+        #[cfg(test)]
         fixed_lights: _,
         papers: _,
         #[cfg(not(test))]
@@ -117,9 +119,11 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, pending_noise.map(|p| [p.x, p.y, p.z]));
     let (marks, doors_seen, last_throw) = memory.saved();
     saved!(all, marks, doors_seen, last_throw);
-    // Of what is to come, only the lesson of a stage is kept.
-    let lesson = later.iter().any(|(_, later)| matches!(later, Later::Lesson(_)));
-    saved!(all, lesson);
+    // Da porta da escada ficam o crachá aceito e os trancos dados; o que está em curso se perde.
+    let Exit { lock, tugs, solid: _, pull: _, creak_left: _, angle: _ } = exit;
+    saved!(all, lock, tugs);
+    let Rollback { prepared, confirming, since } = rollback;
+    saved!(all, prepared, confirming, since, rollback_confirmed);
     let doors: Vec<(bool, bool, bool, bool, bool)> = doors
         .iter()
         .map(|door| {
@@ -218,12 +222,12 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, coffee_left, charge, is_on);
     let Villain { active, .. } = villain;
     saved!(all, active);
-    let Mission { case_open, villain_fell: _, has_badge: _, won: _ } = mission;
+    let Mission { case_open, villain_fell: _, won: _ } = mission;
     saved!(all, case_open);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
-    let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
-    saved!(all, read, wanted, terminal, typed, typed_len, cables, flipped);
+    let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, version, solutions: _, cursor: _, holding: _ } = puzzles;
+    saved!(all, read, wanted, terminal, typed, typed_len, cables, flipped, version);
     all
 }
 
@@ -273,11 +277,15 @@ fn busy_night() -> Office {
     (o.puzzles.typed, o.puzzles.typed_len) = ([7, 7, 0, 0], 2);
     o.puzzles.cables = [Some(2), None, None, None];
     o.puzzles.flipped = 3;
-    for job in [Job::Power, Job::Mail, Job::Screen] {
+    for job in [Job::Power, Job::Mail, Job::Version] {
         o.finish_job(job);
     }
+    o.puzzles.version = 4;
+    o.mission.case_open = true;
+    o.rollback = Rollback { prepared: 20.0, confirming: 10.0, since: 350.0 };
+    o.rollback_confirmed = true;
+    (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0 }], &[Some(false), None, Some(true)], Some(380.0));
-    o.later = vec![(5.0, Later::Lesson(2))];
     o
 }
 
@@ -358,7 +366,7 @@ fn snapshot_after_the_gun_there_is_no_saving() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=2", "version=1", 1);
+    let old = text.replacen("version=3", "version=2", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

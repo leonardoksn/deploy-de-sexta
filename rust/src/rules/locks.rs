@@ -13,9 +13,9 @@ pub enum Key {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Bolt {
     Free,
-    /// Porta corta-fogo da primeira fronteira.
+    /// A do corredor principal.
     Badge,
-    /// Só solta quando a rede cai.
+    /// Só solta com a rede de volta.
     Electronic,
     Key(Key),
     /// Barrada: só abre por um lado.
@@ -41,7 +41,7 @@ pub const DOOR_FINDS: usize = 4;
 impl Find {
     pub fn name(self) -> &'static str {
         match self {
-            Find::Card => "crachá provisório",
+            Find::Card => "segunda via do crachá",
             Find::StorageKey => "chave do depósito",
             Find::PantryKey => "chave da despensa",
             Find::OfficeKey => "chave",

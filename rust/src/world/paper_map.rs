@@ -6,7 +6,7 @@ use crate::prelude::*;
 
 /// Onde ela caiu: no corredor principal, junto da parede do depósito, em frente da porta por onde se sai de
 /// onde a noite começa. Não há tranca no caminho.
-pub const PLAN_AT: Vec3 = Vec3 { x: 8.45, y: 0.012, z: -26.7 };
+pub const PLAN_AT: Vec3 = Vec3 { x: -12.6, y: 0.012, z: -34.2 };
 /// Em graus: caiu torta.
 pub const PLAN_TURN: f32 = 68.0;
 
@@ -155,8 +155,6 @@ pub enum Note {
     Gun,
     /// A escada; `next` quando só falta ela.
     Exit { next: bool },
-    /// O pedaço em chamas que fecha a saída.
-    Fire(usize),
 }
 
 /// O impresso: todas as paredes do andar, com um vão em cada porta. Não muda durante a noite.
@@ -199,12 +197,6 @@ pub fn map_labels(zone: usize) -> Vec<String> {
     }
 }
 
-/// O pedaço do chão cujas chamas fecham o caminho da saída.
-pub fn closed_piece(o: &Office) -> Option<&Piece> {
-    let fire = o.fire.as_ref()?;
-    Some(&fire.pieces[fire.blocked?])
-}
-
 impl Office {
     /// Se a folha está à vista: nas mãos, e sem janela por cima.
     pub fn shows_plan(&self) -> bool {
@@ -232,18 +224,17 @@ impl Office {
             }
         }
         let next = self.sabotage.next();
-        all.extend(JOBS.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
+        all.extend(JOBS_ON_THE_FLOOR.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
         let is_open = |clue: &Clue| clue.job().is_some_and(|job| !self.sabotage.is_done(job));
         all.extend(self.marks().into_iter().map(|(clue, _)| clue).filter(is_open).map(Note::Wanted));
         all.extend((0..HAVEN_ZONES.len()).filter(|i| self.visited[HAVEN_ZONES[*i]]).map(Note::Save));
         if self.mission.case_open && self.showdown.stage == Stage::Peace {
             all.push(Note::Gun)
         }
-        let is_leaving = self.mission.has_badge;
+        let is_leaving = self.pockets.has(Find::Card) && self.is_reader_on();
         if self.visited[Z_RECEPTION] || is_leaving {
             all.push(Note::Exit { next: is_leaving })
         }
-        all.extend(self.fire.as_ref().and_then(|fire| fire.blocked).map(Note::Fire));
         all
     }
 
@@ -265,7 +256,7 @@ impl Office {
             && !self.has_something_in(zone)
         {
             self.searched[zone] = true;
-            if self.fire.is_none() && self.showdown.stage == Stage::Peace {
+            if self.showdown.stage == Stage::Peace {
                 self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
             }
         }
@@ -281,7 +272,7 @@ impl Office {
             || FINDS.into_iter().filter_map(|find| self.find_at(find)).any(here)
             || self.cupboards.iter().zip(&self.shuts).any(|(c, shut)| !shut.was_opened && c.keeps_something() && here(c.before(0.5)))
             || CLUES.into_iter().any(|clue| !self.puzzles.has_read(clue) && here(self.clue_place(clue).front))
-            || JOBS.into_iter().any(|job| !self.sabotage.is_done(job) && here(job.stand().point(v3(0.0, 0.0, 0.6))))
+            || JOBS_ON_THE_FLOOR.into_iter().any(|job| !self.sabotage.is_done(job) && here(job.stand().point(v3(0.0, 0.0, 0.6))))
     }
 
     pub fn open_plan(&mut self) {

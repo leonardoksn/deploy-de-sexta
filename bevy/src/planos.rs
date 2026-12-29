@@ -774,7 +774,10 @@ mod tests {
                     let at = jogo::v3(x, 0.0, z);
                     let way = still.yaw_to(at);
                     let inside = |to: jogo::Vec3| jogo::angle_difference(way, flat(to)).abs() <= still.half + 0.01;
-                    assert!(things.iter().all(|thing| inside(*thing)), "sala {zone}: impressora ou baú fora com o jogador em {at:?}");
+                    assert!(
+                        things.iter().all(|thing| inside(*thing)),
+                        "sala {zone}: impressora ou baú fora com o jogador em {at:?}"
+                    );
                     (kept, all) = (kept + usize::from(inside(at)), all + 1);
                     z += 0.5
                 }

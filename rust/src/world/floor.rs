@@ -146,8 +146,8 @@ const fn inside(zone: usize) -> Area {
 pub const BATHROOM: Area = inside(Z_BATHROOM);
 pub const SERVERS: Area = inside(Z_SERVERS);
 
-/// The corridor beside the mark of the start, which falls on the chairs.
-pub const START_AT: Vec3 = Vec3 { x: -3.0, y: 0.0, z: -25.5 };
+/// Do lado de dentro da porta da escada, que acabou de bater.
+pub const START_AT: Vec3 = Vec3 { x: -13.7, y: 0.0, z: -37.0 };
 /// The door to the stairs, west of the reception; its front is the inside of the building.
 pub const EXIT: Stand = Stand { at: Vec3 { x: -15.0, y: 0.0, z: -37.0 }, yaw: 90.0 };
 pub const EXIT_AT: Vec3 = EXIT.at;

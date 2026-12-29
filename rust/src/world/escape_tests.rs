@@ -273,6 +273,8 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.pockets.take(Find::Card);
     o.unlock_door(D_FIRE_SOUTH);
     o.drop_the_network_locks();
+    // Com as luzes de volta, que é quando ele enxerga como sempre enxergou. No escuro, fugir é mais fácil.
+    o.powered = true;
     o.player.at = m.player;
     // One grab from the end: what is measured is being reached, as before there was any life.
     o.life.hurt(o.life.tuning.grab_damage);

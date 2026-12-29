@@ -14,7 +14,8 @@ fn before_the_gun(seed: usize, villain: Vec3) -> Office {
 
 /// The case open, with nothing else about to happen.
 pub fn ready(o: &mut Office) {
-    sabotage_three(o);
+    // Fora desta fase ninguém abre a caixa: a arma volta na fase 2.
+    o.mission.open_case();
     o.pending_noise = None;
     o.later.clear();
     o.cues.clear();
@@ -65,14 +66,14 @@ fn showdown_the_gun_only_shows_with_the_case_open_and_the_exit_stays_locked() {
     assert!(!o.is_gun_offered());
     ready(&mut o);
     o.summon(v3(-9.0, 0.0, -14.1), 0.0);
-    assert!(o.is_gun_offered() && o.objective().contains("arma"));
+    assert!(o.is_gun_offered());
     o.tick(STEP, Bot::look_at(&o, gun_aim()));
-    assert!(o.target() == Some(Target::Gun) && o.prompt().contains(&names().manager));
+    assert!(o.target() == Some(Target::Gun) && o.prompt().contains("arma"));
     let at = Errand::Reader.stand(&o);
     put(&mut o, at);
     let aim = Errand::Reader.aim(&o);
     use_at(&mut o, aim);
-    assert!(o.exit.lock == Lock::Locked && notices(&o).contains("Só com crachá"));
+    assert!(o.exit.lock == Lock::Locked);
 }
 
 #[test]
@@ -84,19 +85,6 @@ fn showdown_with_the_gun_he_comes_from_anywhere_after_a_head_start() {
     assert!(o.villain.at == from);
     stay(&mut o, 3.0);
     assert!(o.villain.at.distance(from) > 3.0 && o.villain.brain.mood == Mood::Chase);
-}
-
-#[test]
-fn showdown_the_badge_is_in_his_pocket_opens_the_exit_and_going_out_is_the_victory() {
-    let mut o = armed(3, FAR);
-    assert!(o.badge_on_body().is_none());
-    fell_him(&mut o);
-    assert!(o.badge_on_body().is_some() && o.mission.step() == Goal::Badge && !o.mission.has_badge);
-    assert!(do_it(&mut o, Errand::Badge, 40.0));
-    assert!(o.badge_on_body().is_none() && o.mission.step() == Goal::Exit);
-    assert!(do_it(&mut o, Errand::Reader, 40.0));
-    assert!(do_it(&mut o, Errand::Leave, 40.0));
-    assert!(has_won(&o) && !o.running);
 }
 
 #[test]
@@ -229,107 +217,6 @@ fn showdown_he_falls_where_there_is_room() {
     }
 }
 
-/// Whether a player standing at one of these places, or at any near the badge, gets it with E.
-fn can_take_badge(o: &mut Office, reached: &[bool], first: Vec3) -> bool {
-    let badge = o.badge_on_body().unwrap();
-    let mut stands: Vec<Vec3> = o.grid.cells_around(badge, 1.6).filter(|c| reached[*c]).map(|c| o.grid.center(c)).collect();
-    stands.push(first);
-    stands.into_iter().rev().any(|at| {
-        o.player.at = at;
-        let look = Bot::look_at(o, badge);
-        o.player.yaw += look.turn;
-        o.player.pitch += look.tilt;
-        o.target() == Some(Target::Body)
-    })
-}
-
-/// Wherever he fits on the floor, 20 cm apart, and wherever the shot comes from: with the badge out of
-/// reach the match would have no end.
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn showdown_the_badge_can_be_taken_wherever_he_falls() {
-    let mut o = armed(8, FAR);
-    // The doors of the rooms open: shut, only what lies before the first of them would be sampled.
-    for i in ROOM_DOORS.start..o.doors.len() {
-        o.set_door(i, true)
-    }
-    let reached = o.grid.reached(MANAGER_ENTRY);
-    let on_steps = |x: f32| ((x / 0.2).round() * 0.2 - x).abs() < 0.03;
-    let mut places = places_for_the_player(&o);
-    places.retain(|at| on_steps(at.x) && on_steps(at.z));
-    // Those of the review; the last one is the south-east corner of the floor.
-    let known = [v3(0.7, 0.0, -19.9), v3(0.7, 0.0, -31.9), v3(-6.7, 0.0, -22.1), v3(-8.1, 0.0, -18.1), v3(15.5, 0.0, -8.0)];
-    places.extend(known);
-    o.showdown.stage = Stage::Fallen(9.0);
-    o.villain.active = false;
-    let (mut falls, mut cramped, mut inside, mut worst) = (0, 0, 0, 0.0_f32);
-    let solids: Vec<Solid> =
-        o.solids.iter().filter(|s| s.layer & BLOCKS_BODY != 0 && s.lo.y < 0.45 && s.hi.y > 0.2).copied().collect();
-    let near = |at: Vec3| -> Vec<Solid> {
-        let far = |s: &&Solid| (at.x - at.x.clamp(s.lo.x, s.hi.x)).hypot(at.z - at.z.clamp(s.lo.z, s.hi.z)) < 3.0;
-        solids.iter().filter(far).copied().collect()
-    };
-    let count = places.len();
-    for (n, at) in places.into_iter().enumerate() {
-        let turns = if n + known.len() >= count { 0..16 } else { n % 16..n % 16 + 1 };
-        // On the smaller floor there are fewer places: more directions for each.
-        for turn in turns.flat_map(|turn| [turn, turn + 3, turn + 7]) {
-            let away = turn_y(v3(0.0, 0.0, -1.0), turn as f32 * TAU / 16.0);
-            let rest = o.rest_for(at, away, &reached);
-            falls += 1;
-            let buried = Office::buried(&near(at), rest.at, rest.yaw);
-            inside += usize::from(buried > 0.041);
-            worst = worst.max(buried);
-            cramped += usize::from(flat_distance(rest.badge, rest.at.sub(forward_of(rest.yaw).scale(1.05))) > 0.01);
-            o.showdown.badge = rest.badge;
-            assert!(flat_distance(rest.badge, at) < 1.6, "longe dele: {at:?} {:?}", rest.badge);
-            assert!(can_take_badge(&mut o, &reached, rest.stand), "caiu em {}, {} e o crachá em {:?}", at.x, at.z, rest.badge);
-        }
-    }
-    eprintln!("{falls} quedas; em {cramped} o crachá saiu do bolso; em {inside} parte dele entrou em algo, até {worst:.2} m");
-    assert!(falls > 60000);
-}
-
-/// With no side long enough for him, the badge slips out to where it can be taken.
-#[test]
-fn showdown_without_room_to_fall_the_badge_slips_out_of_the_pocket() {
-    let mut o = armed(8, FAR);
-    let reached = o.grid.reached(MANAGER_ENTRY);
-    for side in [Vec3::X, Vec3::Z, Vec3::X.scale(-1.0), Vec3::Z.scale(-1.0)] {
-        let across = v3(side.z.abs(), 0.0, side.x.abs());
-        let size = v3(1.0, 0.8, 1.0).add(across.scale(3.0));
-        o.solids.push(Solid::centered(FAR.add(side.scale(1.1)).add(v3(0.0, 0.4, 0.0)), size, ON_WORLD))
-    }
-    o.showdown.stage = Stage::Fallen(9.0);
-    o.villain.active = false;
-    for turn in 0..16 {
-        let rest = o.rest_for(FAR, turn_y(Vec3::Z, turn as f32 * TAU / 16.0), &reached);
-        assert!(flat_distance(rest.badge, FAR) < 0.8);
-        o.showdown.badge = rest.badge;
-        assert!(can_take_badge(&mut o, &reached, rest.stand), "{turn}: {:?}", rest.badge);
-    }
-}
-
-/// The same with real shots, in the places where the review could not get it.
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn showdown_between_chairs_and_desks_the_fire_still_begins() {
-    for at in [v3(0.7, 0.0, -19.9), v3(0.7, 0.0, -31.9), v3(-6.7, 0.0, -22.1), v3(-8.1, 0.0, -18.1), v3(15.5, 0.0, -8.0)] {
-        for turn in 0..8 {
-            let mut o = armed(8, at);
-            let away = turn_y(v3(0.0, 0.0, -1.0), turn as f32 * TAU / 8.0);
-            o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
-            o.player.at = at.sub(away.scale(1.2));
-            let point = chest(&o);
-            o.hit_villain(point);
-            let from = o.grid.nearest_point(v3(7.4, 0.0, -25.0));
-            put(&mut o, from);
-            assert!(do_it(&mut o, Errand::Badge, 60.0), "{at:?} {turn}: {:?}", o.badge_on_body());
-            assert!(o.fire.is_some());
-        }
-    }
-}
-
 #[test]
 fn showdown_without_the_gun_a_click_throws_and_with_it_r_still_does() {
     let mut o = quiet_office(3);
@@ -345,14 +232,12 @@ fn showdown_without_the_gun_a_click_throws_and_with_it_r_still_does() {
 }
 
 #[test]
-fn showdown_the_session_tells_the_choice_and_ends_in_a_screen_of_its_own() {
+fn showdown_the_session_counts_one_shot_for_one_click() {
     let mut s = playing_session();
     ready(&mut s.office);
     s.advance(TICK, Input::default());
-    assert!(s.hud.objective.ends_with(line_of(OBJECTIVES, 4)));
     s.office.take_gun();
     s.advance(TICK, Input::default());
-    assert!(s.hud.objective.contains("Derrube"));
     // One shot for one click, however many steps the frame has.
     let shots = Input { controls: Controls { fire_pressed: true, ..Default::default() }, ..Default::default() };
     s.advance(TICK * 2.0, shots);
@@ -365,7 +250,6 @@ fn showdown_the_session_tells_the_choice_and_ends_in_a_screen_of_its_own() {
     s.advance(TICK, Input { controls: Controls { fire_pressed: true, ..look }, ..Default::default() });
     assert!(s.office.showdown.has_fallen() && s.screen == Screen::Playing);
     run_for(&mut s, 2.0);
-    assert!(s.hud.objective.contains("crachá"));
     leave_now(&mut s.office);
     s.advance(TICK, Input::default());
     assert!(s.screen == Screen::Won);
@@ -500,29 +384,6 @@ fn showdown_standing_and_shooting_never_wins() {
     assert!(fights(Fighter::Stands) == 0.0);
 }
 
-/// He may fall behind a door that asks for the key, with the badge.
-#[test]
-fn showdown_with_the_gun_taken_no_badge_ends_up_behind_a_locked_door() {
-    for (door, room) in KEY_DOORS {
-        let a = ZONES[room].area;
-        let mut o = before_the_gun(3, FAR);
-        o.set_locks();
-        assert!(o.doors[door].locked);
-        o.take_gun();
-        let inside = o.grid.nearest_point(v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5));
-        o.villain.at = inside;
-        o.villain.pose.at = inside;
-        o.set_door(door, false);
-        fell_him(&mut o);
-        assert!(!o.is_shut_away(o.showdown.badge) && !o.doors[door].locked);
-        let spot = o.doors[door].spot;
-        let outside = placed_yaw(spot.at, spot.yaw).transform_point3(v3(0.0, 0.0, -0.8 * o.doors[door].inside.signum()));
-        put(&mut o, outside);
-        assert!(o.held().is_none() && !o.is_locked_to_player(door));
-        assert!(do_it(&mut o, Errand::Badge, 30.0), "{door}");
-    }
-}
-
 #[test]
 fn showdown_the_click_after_the_last_shot_spends_nothing() {
     let mut o = armed(3, FAR);
@@ -588,7 +449,6 @@ fn showdown_nothing_tells_how_much_he_still_takes_and_the_ammunition_does_not_sh
     for _ in 0..5 {
         let at = chest(&o);
         o.hit_villain(at);
-        assert!(o.objective().starts_with("Derrube"));
     }
     let told = notices(&o);
     assert!(told == "Espaço atira.|", "{told}");

@@ -15,16 +15,16 @@
 // Os sistemas do Bevy dizem do que precisam pelos argumentos e pelos tipos deles.
 #![allow(clippy::too_many_arguments, clippy::type_complexity)]
 
+mod alcance;
 mod andar;
 mod ar;
 mod camera;
+mod contas;
 mod entrada;
 mod estoque;
 mod facho;
 mod fisica;
-mod contas;
 mod fotos;
-mod alcance;
 mod gestos;
 mod interface;
 mod luzes;
@@ -291,11 +291,12 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     if std::env::var_os("DEPLOY_CONTA").is_some() {
         app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
     }
-    app.init_resource::<terceira::Chase>().init_resource::<porta::Passage>().init_resource::<gestos::Lamp>().init_resource::<olhar::Look>();
-    app.add_systems(PreUpdate, olhar::restore).add_systems(
-        PostUpdate,
-        olhar::turn.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate),
-    );
+    app.init_resource::<terceira::Chase>()
+        .init_resource::<porta::Passage>()
+        .init_resource::<gestos::Lamp>()
+        .init_resource::<olhar::Look>();
+    app.add_systems(PreUpdate, olhar::restore)
+        .add_systems(PostUpdate, olhar::turn.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate));
     app.init_resource::<alcance::Reacher>().add_systems(PreUpdate, alcance::restore).add_systems(
         PostUpdate,
         alcance::reach.after(bevy::app::AnimationSystems).after(olhar::turn).before(TransformSystems::Propagate),
@@ -317,13 +318,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
                     luzes::light_up,
                     ar::blow,
                 ),
-                (
-                    vitrine::blow_papers,
-                    vitrine::show,
-                    vitrine::write_boards,
-                    personagens::sculpt,
-                    personagens::direct,
-                )
+                (vitrine::blow_papers, vitrine::show, vitrine::write_boards, personagens::sculpt, personagens::direct)
                     .chain()
                     .run_if(resource_exists::<personagens::Sculpted>),
                 (interface::watch_opening, interface::draw).chain(),

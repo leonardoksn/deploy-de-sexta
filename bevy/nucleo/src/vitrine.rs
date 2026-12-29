@@ -51,7 +51,7 @@ pub enum Shape {
     GlintItem,
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
-    /// Do catálogo: pessoas, telas, luzinhas, chamas e balões.
+    /// Do catálogo: pessoas, telas, luzinhas e balões.
     Prop(usize),
 }
 
@@ -210,9 +210,6 @@ impl Shape {
         Some(m)
     }
 
-    pub fn is_flame(self) -> bool {
-        matches!(self, Shape::Prop(i) if (P_FLAMES..P_BALLOONS).contains(&i))
-    }
 }
 
 /// Duas faces, um pouco levantadas nas pontas.
@@ -327,7 +324,8 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         }
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
-    let x = 0.35 + 0.62 * o.elevator.ratio;
+    // O elevador não abre: as folhas ficam no lugar.
+    let x = 0.35;
     all.extend([-1.0, 1.0].map(|side| one(Shape::ElevatorLeaf, ELEVATOR.place().mul(placed_yaw(v3(side * x, 0.0, 0.0), 0.0)))));
     for h in o.hideouts.iter().filter(|h| !h.place.low) {
         let at = hinged(h.place.at, h.place.yaw, LOCKER_WIDTH * -0.5 + 0.02, LOCKER_DEPTH * 0.5 - 0.02, h.front);
@@ -361,9 +359,6 @@ fn showdown(o: &Office, all: &mut Vec<Shown>) {
         all.push(Shown { glow: 1.6, ..one(Shape::Gun, at) })
     } else if o.showdown.stage == Stage::Peace {
         all.push(one(Shape::GunShutter, case))
-    }
-    if let Some(at) = o.badge_on_body() {
-        all.push(Shown { glow: 3.0, ..one(Shape::Badge, placed(at, v3(-12.0, 25.0, 6.0))) })
     }
     let boxes = AMMO_BOXES.into_iter().enumerate().filter(|(i, _)| o.is_box_there(*i));
     all.extend(boxes.map(|(i, at)| one(Shape::AmmoBox, placed_yaw(at, i as f32 * 35.0))));

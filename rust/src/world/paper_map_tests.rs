@@ -85,9 +85,9 @@ fn paper_the_plan_is_reached_early_and_opens_when_taken() {
         }
     }
     assert!(here.contains(&regions.at(PLAN_AT)));
-    // Perto de onde a noite começa: uns doze metros.
-    assert!(flat_distance(START_AT, PLAN_AT) < 13.0 && zone_of(PLAN_AT) == Some(Z_MAIN_CORRIDOR));
-    for from in [v3(7.3, 0.0, -26.2), v3(7.4, 0.0, -27.3), v3(8.2, 0.0, -25.6)] {
+    // Diante de onde a noite começa.
+    assert!(flat_distance(START_AT, PLAN_AT) < 3.5 && zone_of(PLAN_AT) == Some(Z_RECEPTION));
+    for from in [v3(-13.4, 0.0, -35.2), v3(-12.0, 0.0, -33.2), v3(-13.6, 0.0, -33.8)] {
         put(&mut o, from);
         let look = Bot::look_at(&o, PLAN_AT);
         press(&mut o, look);
@@ -101,6 +101,7 @@ fn paper_the_plan_is_reached_early_and_opens_when_taken() {
 #[test]
 fn paper_opens_turns_and_closes_while_the_game_goes_on() {
     let mut o = with_plan();
+    put(&mut o, v3(7.4, 0.0, -20.0));
     let clock = o.elapsed;
     press(&mut o, m());
     stay(&mut o, 1.0);
@@ -146,6 +147,7 @@ fn paper_leaves_the_hands_when_they_are_needed() {
     assert!(!o.shows_plan());
     o.pack.is_open = false;
     open(&mut o);
+    o.finish_job(Job::Power);
     o.open_panel(Job::Mail);
     press(&mut o, rest());
     assert!(!o.player.paper.is_open && !o.shows_plan());
@@ -189,16 +191,16 @@ fn paper_every_job_is_ringed_from_the_start_and_the_next_one_stands_out() {
         let notes = o.plan_notes().into_iter();
         notes.filter_map(|note| if let Note::Job { job, done, next } = note { Some((job, done, next)) } else { None }).collect()
     };
-    assert_eq!(jobs(&o).len(), JOBS.len());
-    for job in [Job::Mail, Job::Network, Job::Power] {
+    assert_eq!(jobs(&o).len(), JOBS_ON_THE_FLOOR.len());
+    for job in JOBS_IN_ORDER {
         let next: Vec<Job> = jobs(&o).into_iter().filter(|(.., next)| *next).map(|(job, ..)| job).collect();
         assert_eq!(next, [job]);
         o.finish_job(job);
         assert!(jobs(&o).contains(&(job, true, false)));
     }
-    // Depois das três, a arma; e com o crachá dele, a saída.
-    assert!(jobs(&o).iter().all(|(.., next)| !next) && o.plan_notes().contains(&Note::Gun));
-    o.mission.has_badge = true;
+    // Com o crachá no bolso, a saída; o rollback fica à parte, sem ser o próximo.
+    o.pockets.take(Find::Card);
+    assert!(jobs(&o).iter().all(|(.., next)| !next) && !o.plan_notes().contains(&Note::Gun));
     assert!(o.plan_notes().contains(&Note::Exit { next: true }));
 }
 

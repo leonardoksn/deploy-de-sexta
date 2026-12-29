@@ -100,7 +100,7 @@ fn save_of_the_old_floor_is_not_offered_and_the_title_says_why() {
     let folder = folder("andar-antigo");
     let path = save_path(&folder.join("settings.cfg"));
     std::fs::create_dir_all(&folder).unwrap();
-    let old = saving_session().saved.unwrap().format().replacen("version=2", "version=1", 1);
+    let old = saving_session().saved.unwrap().format().replacen("version=3", "version=2", 1);
     std::fs::write(&path, &old).unwrap();
     let mut s = fresh_session();
     s.find_saved_game(Some(&path));

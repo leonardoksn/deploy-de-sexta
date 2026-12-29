@@ -152,7 +152,8 @@ pub fn follow(
     }
     let delta = time.delta_secs();
     // Com a planta aberta, `X` é dela.
-    let recentre = !chase.hiding && !o.player.paper.is_open && !examines && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
+    let recentre =
+        !chase.hiding && !o.player.paper.is_open && !examines && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
     // Nas fotos, `DEPLOY_GIRO=graus,recuo,subida` põe a câmera ao lado e mais perto: de trás, o corpo tapa a mão.
     let orbit: Vec<f32> = std::env::var("DEPLOY_GIRO")
         .ok()

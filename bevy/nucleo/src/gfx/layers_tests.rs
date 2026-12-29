@@ -124,22 +124,14 @@ fn layers_the_paper_plan_with_everything_being_said() {
         s.session.office.player.paper = PaperMap::held(wing);
         s.check(&format!("planta {wing:?}"));
     }
-    s.session.office.without_villain();
-    s.session.office.start_fire();
-    s.check("planta com o fogo");
 }
 
 #[test]
-fn layers_the_hud_alone_in_a_fire_and_in_the_fight() {
+fn layers_the_hud_alone_and_in_the_fight() {
     let mut s = Stage::new();
     s.busy();
     s.check("andando");
     s.session.office.without_villain();
-    s.session.office.start_fire();
-    s.check("fogo");
-    hold_phone(&mut s.session.office, PhonePage::Messages, 0);
-    s.check("fogo com o celular");
-    s.session.office.fire = None;
     s.session.office.take_gun();
     s.session.office.showdown.rounds = 0;
     s.session.office.summon(v3(6.6, 0.0, -46.6), 0.0);
@@ -161,7 +153,6 @@ fn layers_backpack_chest_panels_and_papers() {
         s.session.office.pockets.take(find);
     }
     s.session.office.take_gun();
-    s.session.office.mission.has_badge = true;
     s.check("mochila");
     // Sem ninguém falando, a linha dos bolsos aparece.
     s.session.hud = Hud::default();

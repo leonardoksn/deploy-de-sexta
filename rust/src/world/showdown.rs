@@ -172,7 +172,7 @@ impl Showdown {
 impl Office {
     /// The gun is there to be taken.
     pub fn is_gun_offered(&self) -> bool {
-        self.showdown.stage == Stage::Peace && self.mission.step() == Goal::Fight
+        self.showdown.stage == Stage::Peace && self.mission.case_open
     }
 
     pub fn take_gun(&mut self) {
@@ -182,7 +182,7 @@ impl Office {
         self.player.crouch_latched = false;
         self.showdown.rounds = t.magazine;
         // He may fall in any room, and the badge with him.
-        self.release_all();
+        (0..self.doors.len()).for_each(|i| self.unlock_door(i));
         self.sting(S_PICKUP, 0.0);
         self.sting(S_SWITCH, -4.0);
         if !self.villain.active {
@@ -363,11 +363,9 @@ impl Office {
         self.villain.active = false;
         self.villain.velocity = Vec3::ZERO;
         let reached = self.grid.reached(MANAGER_ENTRY);
-        let Rest { at: feet, yaw, badge, stand } = self.rest_for(self.villain.at, away, &reached);
+        let Rest { at: feet, yaw, badge, .. } = self.rest_for(self.villain.at, away, &reached);
         self.showdown.badge = badge;
         self.showdown.feet = feet;
-        // The fire begins with the badge: thinking of it from now on, a bit at a time, costs no picture.
-        self.fire_plan = Some(FirePlan::new(stand, FireTuning::default(), self.rng.draw()));
         self.villain.yaw = yaw;
         self.villain.pose = Pose { at: self.villain.at, yaw, stance: Stance::Fallen, stride: 0.0, moving: false };
         self.cut_in(Speaker::Villain, HE_FALLS, &[0, 1]);
@@ -519,23 +517,6 @@ impl Office {
         format!("Munição: {:.0} m {side}", flat_distance(at, here))
     }
 
-    /// The badge half out of his pocket, once he is on the floor and while it is still there.
-    pub fn badge_on_body(&self) -> Option<Vec3> {
-        let Stage::Fallen(time) = self.showdown.stage else {
-            return None;
-        };
-        let is_there = time >= self.showdown.tuning.fall_seconds && !self.mission.has_badge;
-        is_there.then_some(self.showdown.badge)
-    }
-
-    pub fn take_badge(&mut self) {
-        if !self.mission.take_badge() {
-            return;
-        }
-        self.sting(S_PICKUP, 0.0);
-        self.cut_in(Speaker::Player, PLAYER_FIGHT, &[4]);
-        self.start_fire()
-    }
 }
 
 /// With a trace of its own light: in the hand, the office is dark.

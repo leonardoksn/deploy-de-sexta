@@ -38,7 +38,7 @@ fn lock_the_mail_prints_a_card_that_opens_the_first_fire_door() {
     assert!(o.doors[D_FIRE_SOUTH].locked && !o.doors[D_FIRE_SOUTH].is_open);
     assert!(o.find_at(Find::Card).is_none());
     o.finish_job(Job::Mail);
-    assert!(o.find_at(Find::Card).is_some() && notices(&o).contains("crachá provisório"));
+    assert!(o.find_at(Find::Card).is_some());
     o.take_find(Find::Card);
     assert!(o.find_at(Find::Card).is_none() && o.pack.count() == 0);
     press_door(&mut o, D_FIRE_SOUTH, 1.0);
@@ -215,7 +215,8 @@ fn lock_after_the_first_sabotage_he_locks_fire_doors_behind_him() {
     };
     pass(&mut o);
     assert!(!o.doors[D_FIRE_SOUTH].his_lock, "antes de qualquer sabotagem");
-    o.finish_job(Job::Mail);
+    o.finish_job(Job::Network);
+    o.doors[D_FIRE_SOUTH].locked = false;
     assert!(o.stage() >= 1);
     pass(&mut o);
     assert!(o.doors[D_FIRE_SOUTH].his_lock);

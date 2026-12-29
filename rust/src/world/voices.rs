@@ -9,19 +9,17 @@ macro_rules! takes {
     };
 }
 
-/// Lines of the file that the game still does not use.
-const PLAYER_ITEMS: Pool = Pool(0, "Itens");
-
 /// The recordings of each moment, in the order of the lines in the file.
 pub const TAKES: &[(Pool, &[&[u8]])] = &[
-    (PLAYER_START, takes!("player_start": 0 1 2 3)),
-    (PLAYER_EXPLORES, takes!("player_explores": 0 1 2 3 4)),
+    (PLAYER_START, takes!("player_start": 0 1)),
     (PLAYER_IN_THE_DARK, takes!("player_dark": 0 1 2)),
-    (PLAYER_AFRAID, takes!("player_afraid": 0 1 2 3 4)),
-    (PLAYER_HIDDEN, takes!("player_hidden": 0 1 2)),
-    (PLAYER_ESCAPED, takes!("player_escaped": 0 1)),
-    (PLAYER_ITEMS, takes!("player_items": 0 1 2 3 4)),
-    (PLAYER_FIGHT, takes!("player_fight": 0 1 2 3 4 5)),
+    (PLAYER_AFRAID, takes!("player_afraid": 0 1)),
+    (PLAYER_HIDDEN, takes!("player_hidden": 0)),
+    (PLAYER_ESCAPED, takes!("player_escaped": 0)),
+    (PLAYER_UNDERSTANDS, takes!("player_understands": 0 1 2)),
+    (PLAYER_LACKS, takes!("player_lacks": 0 1)),
+    (PLAYER_AT_THE_EXIT, takes!("player_exit": 0 1 2)),
+    (PLAYER_ROLLS_BACK, takes!("player_rollback": 0 1 2)),
     (HE_ARRIVES, takes!("villain_arrives": 0 1 2)),
     (HE_ROAMS, takes!("villain_roams": 0 1 2 3 4 5)),
     (HE_SPOTS, takes!("villain_spots": 0 1 2)),
@@ -31,8 +29,6 @@ pub const TAKES: &[(Pool, &[&[u8]])] = &[
     (HE_CATCHES, takes!("villain_catches": 0 1 2)),
     (HE_FIGHTS, takes!("villain_fights": 0 1 2)),
     (HE_FALLS, takes!("villain_falls": 0 1)),
-    (HE_TAKES_NOTES, takes!("villain_notes": 0)),
-    (HE_HATES_REWORK, takes!("villain_rework": 0)),
 ];
 
 /// The recording of what somebody says, found by the words of the subtitle.

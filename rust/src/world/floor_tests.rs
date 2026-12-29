@@ -125,39 +125,18 @@ fn door_it_closes_by_itself_while_a_noise_holds_him_and_he_opens_it_again() {
     assert!(wait_for(&mut o, 15.0, |x| x.villain.at.x > 9.95));
 }
 
-pub fn walk_out(o: &mut Office) -> bool {
-    let mut bot = Bot::default();
-    for _ in 0..480 {
-        if o.player.at.x < 15.0 {
-            return true;
-        }
-        o.tick(STEP, bot.walk_to(o, v3(12.5, 0.0, -20.0), false, STEP))
-    }
-    false
-}
-
+/// Uma porta fechada e mais nada: nem ele nem quem joga passa por ela.
 #[test]
-fn elevator_closes_when_empty_and_never_traps_the_player() {
+fn elevator_is_only_a_shut_door() {
     let mut o = quiet_office(6);
+    assert!(o.grid.path(v3(7.4, 0.0, -20.0), MANAGER_ENTRY).last().is_none_or(|_| zone_of(MANAGER_ENTRY).is_some()));
     put(&mut o, v3(11.0, 0.0, -20.0));
-    o.elevator.hold_left = 7.1;
-    stay(&mut o, 1.5);
-    assert!(o.elevator.ratio == 1.0);
-    assert!(wait_for(&mut o, 10.0, |x| x.elevator.ratio == 0.0));
-    o.elevator.hold_left = 7.1;
-    stay(&mut o, 1.5);
-    put(&mut o, MANAGER_ENTRY);
-    stay(&mut o, 11.0);
-    assert!(walk_out(&mut o));
-    put(&mut o, v3(11.0, 0.0, -20.0));
-    assert!(wait_for(&mut o, 4.0, |x| x.elevator.ratio == 0.0));
-    // Getting in while it closes opens it again.
-    o.elevator.hold_left = 2.0;
-    assert!(wait_for(&mut o, 4.0, |x| x.elevator.hold_left < 0.0 && x.elevator.ratio < 0.7));
-    assert!(o.elevator.ratio > 0.0);
-    put(&mut o, MANAGER_ENTRY);
-    stay(&mut o, 2.0);
-    assert!(o.elevator.ratio == 1.0 && walk_out(&mut o));
+    let mut bot = Bot::default();
+    for _ in 0..300 {
+        let c = bot.walk_to(&o, v3(17.5, 0.0, -20.0), false, STEP);
+        o.tick(STEP, c)
+    }
+    assert!(o.player.at.x < 16.0, "{:?}", o.player.at);
 }
 
 /// The chase ends at `last_known`: he knows that place and nothing else.
@@ -226,20 +205,27 @@ fn inspection_hidden_far_from_where_he_lost_the_player_or_unseen_one_is_safe() {
     }
 }
 
+/// Sozinho até a rede voltar; se ela demora, ele vem por si.
 #[test]
-fn rhythm_a_minute_alone_the_announcement_and_villain_by_a_minute_and_a_half() {
+fn rhythm_alone_until_the_network_answers_or_the_night_gets_late() {
     let mut o = new_office(6);
-    // They are read with the phone in the hand.
     o.take_phone_out();
     stay(&mut o, 60.0);
-    // The messages that explain the night, and nothing from him.
     let first = messages(&o);
-    assert!(first.contains(line_of(FROM_THE_SYSTEM, 0)) && first.contains("Portaria: ") && !first.contains("convocou"));
-    assert!(!o.villain.active);
-    assert!(wait_for(&mut o, 30.0, |x| messages(x).contains("convocou você. Agora.")));
-    assert!(!o.villain.active);
-    assert!(wait_for(&mut o, 15.0, |x| x.villain.active));
-    assert!(o.elapsed <= 90.0);
+    assert!(first.contains(line_of(FROM_THE_SYSTEM, 0)) && first.contains(line_of(FROM_THE_DOORMAN, 0)));
+    assert!(!first.contains(line_of(FROM_THE_TASK, 0)) && !o.villain.active);
+    o.finish_job(Job::Network);
+    let called = o.elapsed;
+    assert!(wait_for(&mut o, 5.0, |x| messages(x).contains(line_of(FROM_THE_TASK, 0))));
+    assert!(wait_for(&mut o, 40.0, |x| x.villain.active));
+    let slack = o.elapsed - called;
+    assert!((o.tuning.answer_slack..o.tuning.answer_slack + 1.0).contains(&slack), "{slack}");
+    // Sem a rede.
+    let mut o = new_office(6);
+    let late = o.tuning.arrival_delay;
+    stay(&mut o, late - 1.0);
+    assert!(!o.villain.active && !o.announced);
+    assert!(wait_for(&mut o, 20.0, |x| x.villain.active) && o.elapsed < late + 15.0);
 }
 
 /// Calls him with a noise beside each obstacle, one after the other, on alternating sides, and

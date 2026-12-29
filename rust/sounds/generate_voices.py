@@ -95,67 +95,53 @@ LINES = {
 # (None é sussurro, que não tem altura).
 BASE = "Realistic male voice in their 20s with an american accent. Warm timbre, "
 DELIVERIES = {
-    "start": (BASE + "normal pitch, conversational pacing, tired and dry tone.", 96),
-    "explores": (BASE + "normal pitch, conversational pacing, dry and sarcastic, muttering to himself.", 100),
+    "start": (BASE + "low pitch, slow pacing, tired and uneasy, speaking to himself.", 96),
     "dark": (BASE + "low pitch, conversational pacing, nervous and uneasy.", 100),
     "afraid": (BASE + "high pitch, fast pacing, terrified, trembling and breathless voice.", 135),
     # Com mais adjetivos o modelo volta a usar a voz em vez de sussurrar.
     "hidden": ("Male, 20s, american accent, whispering.", None),
     "escaped": (BASE + "normal pitch, conversational pacing, out of breath and relieved.", 110),
-    "items": (BASE + "normal pitch, conversational pacing, casual, curious and ironic.", 105),
-    "fight": (BASE + "high pitch, very fast pacing, excited, euphoric, high intensity, shouting.", 220),
+    "understands": (BASE + "low pitch, slow pacing, uneasy, quiet, speaking to himself.", 95),
+    "lacks": (BASE + "low pitch, conversational pacing, tense and quiet, speaking to himself.", 95),
+    "exit": (BASE + "low pitch, conversational pacing, tense and worried, speaking to himself.", 98),
+    "rollback": (BASE + "low pitch, slow pacing, tired and tense, speaking to himself.", 95),
 }
 
-# Na ordem do roteiro. Onde o português cita o sistema (SGL), o inglês diz só "the system".
+# Na ordem do roteiro. Só as falas que têm gravação; as outras são murmuradas.
 PLAYER = {
     "start": [
-        "<sigh> Friday, six p.m. Of course the system would go down now.",
-        "I needed a raise. Or a job that doesn't try to kill me.",
-        "Everyone's gone home. Except my common sense, which left first.",
-        "Okay. Just sabotage what he uses, and never ship anything again.",
-    ],
-    "explores": [
-        "Who turned off the lights? Oh, right. Budget cuts.",
-        "Is that smell coffee, or someone who gave up?",
-        "If I survive this, I'm asking to work from home.",
-        "Glass room. Zero privacy. Jump scares in four K.",
-        "<sigh> The printer is still jammed. Some things are eternal.",
+        "The door slammed. It won't open from the inside.",
+        "One rollback. I do that, and I go home.",
     ],
     "dark": [
         "I can't see a thing. Where's the flashlight?",
-        "Battery's dying. Just like my patience.",
-        "Just the phone screen. Great. Funeral lighting.",
+        "The battery is dying.",
+        "Just the phone screen.",
     ],
     "afraid": [
-        "<gasp> No, no, no, no... not a meeting now.",
-        "He's... he's coming. Why is he coming?",
-        "Okay, okay, okay, I'll work overtime!",
-        "<gasp> {vilao}? I... I... <gulp> I was just about to send the report...",
-        "Calm down, boss. We can... we can talk on Monday!",
+        "<gasp> What is that?",
+        "<gasp> No. No, no, no.",
     ],
-    "hidden": [
-        "<whisper> Breathe, {jogador}. <whisper> Breathe quietly.",
-        "<whisper> If he opens that door, <whisper> I quit right here.",
-        "<whisper> Don't sneeze. Don't sneeze. <whisper> Don't sneeze.",
+    "hidden": ["<whisper> Breathe, {jogador}. <whisper> Breathe quietly."],
+    "escaped": ["<exhale> That was close. Way too close."],
+    "understands": [
+        "Who was supposed to answer?",
+        "An answer from who?",
+        "The lights are back. So is the reader by the stairs.",
     ],
-    "escaped": [
-        "<exhale> That was close. Way too close.",
-        "<exhale> A lifetime of dodging meetings. Finally good for something.",
+    "lacks": [
+        "No power. It won't even turn on.",
+        "It wants my badge.",
     ],
-    "items": [
-        "Fire extinguisher. First time I've ever read the label.",
-        "A fuse. Who keeps fuses here? Good thing someone does.",
-        "Reheated coffee. A chemical weapon, but it wakes you up.",
-        "Found a key. Information security, ten out of ten.",
-        "Bag's full. Gotta choose, just like a sprint.",
+    "exit": [
+        "The reader is dead. Without power, nobody leaves this floor.",
+        "My badge. I left it at home. The time clock in H.R. can print another one.",
+        "It took it. It's the latch that's stuck.",
     ],
-    "fight": [
-        "<excited> War stapler! HR is not going to like this!",
-        "<angry> This is for the year end feedback!",
-        "<excited> He's down! Nobody books anything on my calendar ever again!",
-        "<excited> Give me that badge! You won't be needing it!",
-        "<gasp> Fire? <scream> FIRE? Who turned on the sandwich maker?",
-        "<excited> Stairs! Never again an elevator! Never again a Friday!",
+    "rollback": [
+        "If I turn this off, the door to the stairs never opens again.",
+        "Done. Now I confirm it on the old machine.",
+        "One per second. Just like before.",
     ],
 }
 
@@ -330,8 +316,8 @@ def player(snac, name: str, moment: str, text: str, tmp: str) -> str:
             file.setparams((1, 2, 24000, 0, "NONE", ""))
             file.writeframes((samples / max(abs(samples).max(), 1e-6) * 32000).astype("<i2").tobytes())
         seconds = ps1(raw, take, TRIM, tmp)
-        # Um sussurro fica baixo, e um grito, no alto.
-        normalize(take, 0.45 if pitch is None else 0.95 if moment == "fight" else 0.8)
+        # Um sussurro fica baixo.
+        normalize(take, 0.45 if pitch is None else 0.8)
         voiced, high = measure(take)
         missed = 1 - understood(take, text)
         off = voiced * 3 if pitch is None else abs(high - pitch) / pitch

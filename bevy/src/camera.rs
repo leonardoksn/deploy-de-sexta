@@ -32,16 +32,13 @@ const DARK: (f32, f32) = (1.2, 5.4);
 const TORCH: (f32, f32) = (3.0, 13.0);
 /// Sem pilha, sobra a luz do celular, que abre pouco.
 const PHONE: (f32, f32) = (1.5, 7.5);
-/// O fogo se ilumina sozinho e tem de ser visto a tempo.
-const FIRE: (f32, f32) = (1.5, 9.0);
 
-pub fn sight(is_lit: bool, is_empty: bool, is_burning: bool) -> (f32, f32) {
-    let (clear, blind) = match (is_lit, is_empty) {
+pub fn sight(is_lit: bool, is_empty: bool) -> (f32, f32) {
+    match (is_lit, is_empty) {
         (false, _) => DARK,
         (true, false) => TORCH,
         (true, true) => PHONE,
-    };
-    if is_burning { (clear.max(FIRE.0), blind.max(FIRE.1)) } else { (clear, blind) }
+    }
 }
 
 /// Com esta exposição, uma vela vale um na conta da cor: as forças das luzes são as do jogo, convertidas.
@@ -49,7 +46,6 @@ pub const PLAIN_EXPOSURE: f32 = -0.263_034_4;
 /// Tamanho da caixa de poeira em volta de quem olha.
 const DUST_BOX: Vec3 = Vec3::new(20.0, 3.0, 20.0);
 pub const COLD: LinearRgba = LinearRgba::rgb(0.0014, 0.0021, 0.0025);
-pub const SMOKY: LinearRgba = LinearRgba::rgb(0.030, 0.011, 0.005);
 
 /// A luz que há em todo lugar, sem o visual retrô.
 pub fn ambient() -> GlobalAmbientLight {
@@ -93,12 +89,11 @@ impl Grade {
     }
 }
 
-/// O último passo da imagem: grão de filme, o vermelho do perigo e o ar quente que treme.
+/// O último passo da imagem: grão de filme e o vermelho do perigo.
 #[derive(Component, ExtractComponent, Clone, Copy, ShaderType, Default)]
 #[extract_app(RenderApp)]
 pub struct Film {
     pub danger: f32,
-    pub smoke: f32,
     pub time: f32,
     /// Quanto a lanterna clareia as bordas.
     pub lit: f32,
@@ -261,7 +256,7 @@ pub fn look(
             lens.fov = fov
         }
     }
-    let (mut eye, mut ahead, smoke) = (vec(now.camera.eye), vec(now.camera.ahead()), now.smoke());
+    let (mut eye, mut ahead) = (vec(now.camera.eye), vec(now.camera.ahead()));
     if chase.active {
         (eye, ahead) = (chase.eye, chase.ahead)
     }
@@ -279,19 +274,18 @@ pub fn look(
     } else {
         COLD
     };
-    fog.color = cold.mix(&SMOKY, smoke).into();
+    fog.color = cold.into();
     // A lente fica atrás: o que ela anda até quem joga não conta.
     let behind = eye.distance(vec(now.camera.eye));
     let office = now.office();
-    let (clear, blind) = sight(now.camera.torch > 0.0, office.player.battery.is_empty(), office.fire.is_some());
+    let (clear, blind) = sight(now.camera.torch > 0.0, office.player.battery.is_empty());
     // Num plano fixo, a sala e a porta têm de se distinguir, ainda que no limite.
     let far = if chase.active { chase.reach_of_shot * 1.25 } else { 0.0 };
-    let end = (behind + blind * (1.0 - 0.35 * smoke)).max(far * (1.0 - 0.35 * smoke));
+    let end = (behind + blind).max(far);
     fog.falloff = FogFalloff::Linear { start: behind + clear, end };
     if let Some(mut film) = film {
         *film = Film {
             danger: now.danger,
-            smoke,
             time: now.time().rem_euclid(997.0),
             lit: (now.camera.torch).clamp(0.0, 1.0),
             // Com poucas linhas, o grão vira sujeira.
@@ -304,7 +298,7 @@ pub fn look(
     *place = Transform::from_translation(middle).with_scale(DUST_BOX);
     let wind = Vec3::new(0.013, -0.006, 0.009) * now.time();
     dust.density_texture_offset = (middle + wind * 4.0) / DUST_BOX;
-    dust.density_factor = 0.05 + 0.25 * smoke
+    dust.density_factor = 0.05
 }
 
 #[cfg(test)]
@@ -323,11 +317,10 @@ mod tests {
 
     #[test]
     fn only_the_torch_opens_the_distance() {
-        let blind = |lit, empty| sight(lit, empty, false).1;
+        let blind = |lit, empty| sight(lit, empty).1;
         // O raio antigo era de 9 m, com ou sem lanterna.
         assert!(blind(false, false) <= 9.0 * 0.6 && blind(true, false) >= 9.0 * 1.4);
         assert!(blind(false, false) < blind(true, true) && blind(true, true) < blind(true, false));
-        assert!(sight(false, false, true).1 >= 9.0);
     }
 
     #[test]

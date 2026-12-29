@@ -4,10 +4,10 @@
 
 use crate::estoque::{Chunk, Stock};
 use crate::materiais::{Cut, Look, Paint};
+use bevy::camera::visibility::VisibilityRange;
 use bevy::light::NotShadowCaster;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
-use bevy::camera::visibility::VisibilityRange;
 use nucleo::prelude::{Reach, Shape};
 
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]

@@ -20,7 +20,7 @@ const HOLD_WAIT: f32 = 0.22;
 const HOLD_EVERY: f32 = 0.045;
 
 /// Quantas vagas de papel cabem numa linha, e quantas linhas.
-pub const PAPER_COLUMNS: usize = 8;
+pub const PAPER_COLUMNS: usize = 10;
 
 /// Uma coisa do inventário.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -29,8 +29,6 @@ pub enum Kept {
     Carried(Thing),
     /// Dos bolsos.
     Pocket(Find),
-    /// O crachá do vilão.
-    Badge,
     /// Um papel ou objeto de pista já lido.
     Paper(Clue),
 }
@@ -80,12 +78,15 @@ pub const PACK_LEAVE: Area = area(294.0, 224.0, 23.0, 13.0);
 /// Quanto o mouse pode andar, em pontos da janela, entre apertar e soltar para ainda ser um clique.
 const CLICK_SLACK: f32 = 6.0;
 
+/// O lado da vaga de um papel.
+pub const PAPER_SIDE: f32 = 18.0;
+
 /// Onde fica uma vaga.
 pub fn cell_area(row: Tier, i: usize) -> Area {
     match row {
         Tier::Pack => area(8.0 + 38.0 * i as f32, 20.0, 36.0, 36.0),
         Tier::Pockets => area(8.0 + 30.0 * i as f32, 72.0, 28.0, 28.0),
-        Tier::Papers => area(8.0 + 24.0 * (i % PAPER_COLUMNS) as f32, 116.0 + 24.0 * (i / PAPER_COLUMNS) as f32, 22.0, 22.0),
+        Tier::Papers => area(8.0 + 19.2 * (i % PAPER_COLUMNS) as f32, 116.0 + 24.0 * (i / PAPER_COLUMNS) as f32, PAPER_SIDE, PAPER_SIDE),
     }
 }
 
@@ -211,7 +212,6 @@ impl Kept {
         match self {
             Kept::Carried(thing) => capital(thing.name()),
             Kept::Pocket(find) => capital(find.name()),
-            Kept::Badge => format!("Crachá do {}", names().manager),
             Kept::Paper(clue) => clue_text(clue, s).0.to_string(),
         }
     }
@@ -219,20 +219,20 @@ impl Kept {
     /// Uma frase sobre o lado que está à vista.
     pub fn told(self, back: bool) -> String {
         let (front, behind) = self.sides();
-        (if back { behind } else { front }).replace("{vilao}", &names().manager)
+        (if back { behind } else { front }).to_string()
     }
 
     /// O que se diz da frente e do verso.
     fn sides(self) -> (&'static str, &'static str) {
         match self {
             Kept::Carried(Thing::Mug) => {
-                ("Caneca. O barulho dela quebrando chama o {vilao}.", "No fundo, um resto de café seco. Nada escrito.")
+                ("Caneca. O barulho dela quebrando se ouve longe.", "No fundo, um resto de café seco. Nada escrito.")
             }
             Kept::Carried(Thing::Stapler) => {
                 ("Grampeador. Faz menos barulho, e dá para pegar de volta.", "Embaixo, a etiqueta de patrimônio descascou.")
             }
             Kept::Carried(Thing::Extinguisher) => (
-                "Extintor de pó. Abre caminho no fogo por um tempo.",
+                "Extintor de pó. Uma nuvem branca, por uns segundos.",
                 "Atrás, a ficha de inspeção. A última assinatura tem dois anos.",
             ),
             Kept::Carried(Thing::Fuse) => {
@@ -253,21 +253,20 @@ impl Kept {
                 "Uma fita crepe, escrita a caneta: \"DEP.\" É a do depósito.",
             ),
             Kept::Pocket(Find::PantryKey) => (
-                "Chave chata, de armário de cozinha. Estava com o Beto.",
+                "Chave chata, de armário de cozinha.",
                 "Do outro lado, gordura e um número gasto. Nada que ajude.",
             ),
             Kept::Pocket(Find::Card) => (
-                "Crachá provisório, de visitante. Passa nas leitoras das portas.",
-                "No verso, as regras de uso em letra miúda. Ninguém nunca leu.",
+                "A segunda via do meu crachá. A foto saiu toda preta.",
+                "No verso, as regras de uso em letra miúda.",
             ),
             Kept::Pocket(Find::Plan) => ("A planta do andar, dobrada em quatro.", "O verso em branco."),
-            Kept::Badge => ("O crachá do gerente. É o que a saída pede.", "Atrás, um adesivo: \"Sextou? Só depois do deploy.\""),
             Kept::Paper(Clue::Email) => {
                 ("Um e-mail do TI para o RH, com uma resposta à caneta no pé.", "Verso em branco. Só a marca de uma caneca.")
             }
             Kept::Paper(Clue::Card) => (
                 "Um cartão vermelho, com a frente impressa. Falta ver o que escreveram do outro lado.",
-                "Do outro lado: o dia do bolo, e onde procurar o mês.",
+                "Do outro lado: o dia, e onde procurar o mês.",
             ),
             Kept::Paper(Clue::Roster) => {
                 ("A escala de plantão, com as folgas marcadas.", "Atrás, quatro furos de tachinha e mais nada.")
@@ -279,7 +278,7 @@ impl Kept {
                 "A frente do aparelho da estante, com as portas anotadas em fita.",
                 "Por trás, só o plástico e a poeira da estante.",
             ),
-            Kept::Paper(Clue::Planner) => ("A agenda do Rafael, aberta na sexta.", "A capa, de couro falso, gasta nos cantos."),
+            Kept::Paper(Clue::Planner) => ("A agenda do suporte, aberta na sexta.", "A capa, de couro falso, gasta nos cantos."),
             Kept::Paper(Clue::Badge) => {
                 ("Crachá de plástico, com a foto meio apagada.", "Colado atrás, um bilhete para quem achar.")
             }
@@ -300,8 +299,21 @@ impl Kept {
                 "No verso, a caneta de alguém: de quando é a foto.",
             ),
             Kept::Paper(Clue::Menu) => ("O cardápio da semana, com gordura de dedo.", "Atrás, a mesma gordura."),
-            Kept::Paper(Clue::Notice) => {
-                ("Um aviso do RH. Alguém respondeu à caneta.", "Verso em branco, com os restos da fita.")
+            Kept::Paper(Clue::Record) => {
+                ("Uma ficha de funcionário. O nome foi raspado, e a foto, arrancada.", "Um carimbo: arquivo morto.")
+            }
+            Kept::Paper(Clue::Inventory) => {
+                ("A lista das máquinas da TI. Uma linha foi marcada duas vezes.", "Atrás, só a fita que a prendia.")
+            }
+            Kept::Paper(Clue::Rite) => (
+                "Uma folha da impressora do RH. Alguém marcou à caneta onde parar para respirar.",
+                "A caneta apertou tanto que as marcas passaram para este lado.",
+            ),
+            Kept::Paper(Clue::History) => {
+                ("O registro da tarefa, em papel contínuo. No fim as linhas se atropelam.", "O verso, com as mesmas listras.")
+            }
+            Kept::Paper(Clue::Versions) => {
+                ("As versões que subiram hoje, com a hora de cada uma.", "Verso em branco. Só a marca de uma caneca.")
             }
             Kept::Paper(Clue::Napkin) => {
                 ("Um guardanapo da copa, usado como bilhete.", "Do outro lado a tinta vazou. Lê-se ao contrário.")
@@ -314,7 +326,7 @@ impl Office {
     /// O que está nos bolsos e se pode examinar. A planta tem a tela dela.
     pub fn pocket_items(&self) -> Vec<Kept> {
         let finds = FINDS.into_iter().filter(|find| *find != Find::Plan && self.pockets.has(*find)).map(Kept::Pocket);
-        finds.chain(self.mission.has_badge.then_some(Kept::Badge)).collect()
+        finds.collect()
     }
 
     /// Os papéis e objetos de pista já lidos, pela ordem de `CLUES`.
@@ -462,7 +474,7 @@ impl Office {
                     row = rows[next as usize];
                     // A vaga mais perto, na linha que fica do lado de onde se veio.
                     let cells = 0..count(row);
-                    let line = |i: &i32| if lift > 0 { *i < PAPER_COLUMNS as i32 } else { *i / 8 == (count(row) - 1) / 8 };
+                    let line = |i: &i32| if lift > 0 { *i < PAPER_COLUMNS as i32 } else { *i / PAPER_COLUMNS as i32 == (count(row) - 1) / PAPER_COLUMNS as i32 };
                     let off = |i: &i32| {
                         ((cell_area(row, *i as usize).x + cell_area(row, *i as usize).width * 0.5 - x).abs() * 8.0) as i32
                     };

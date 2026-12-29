@@ -20,7 +20,7 @@ pub struct Robot {
     /// Onde estava no último passo do caminho.
     pub walked_to: Vec3,
     pub careless: bool,
-    /// The three or four it does, in this order.
+    /// O que ele religa, nesta ordem.
     pub order: Vec<Job>,
     /// Keys kept down.
     pub keys: Controls,
@@ -47,7 +47,9 @@ pub struct Robot {
     pub seen: Vec<(Clue, Vec3)>,
     /// Os pontos de cada marca por onde já passou.
     pub searched: Vec<(Clue, Vec3)>,
-    /// Em que segundo da noite fez a primeira sabotagem.
+    /// Faz também o rollback, antes de sair.
+    pub rolls_back: bool,
+    /// Em que segundo da noite religou a primeira coisa.
     pub first_job: Option<f32>,
     /// Quantas vezes errou num painel.
     pub mistakes: usize,
@@ -76,17 +78,16 @@ impl Default for Robot {
             third: false,
             seen: Vec::new(),
             searched: Vec::new(),
+            rolls_back: false,
             first_job: None,
             mistakes: 0,
         }
     }
 }
 
-/// Three of the four, chosen and ordered by the seed, always with the main board among them.
+/// A ordem das trancas, que é uma só: a rede abre o norte, onde está o quadro, e o quadro acende o ponto.
 pub fn order_for(_seed: usize) -> Vec<Job> {
-    // Com as trancas há uma ordem só: o ponto dá o crachá, o crachá leva à rede e a rede ao quadro. O
-    // telão é o que sobra.
-    vec![Job::Mail, Job::Network, Job::Power]
+    JOBS_IN_ORDER.to_vec()
 }
 
 impl Robot {
@@ -95,6 +96,8 @@ impl Robot {
         let limit = o.elapsed + seconds;
         while o.running && o.elapsed < limit {
             let before = o.elapsed;
+            // Ao lado do que ele queria havia um papel por ler, que vem antes: já leu, fecha.
+            o.close_panel();
             self.pursue(o);
             // Only when nothing was done: a step with every key up would make it stand while it flees.
             if o.elapsed == before {
@@ -119,7 +122,7 @@ impl Robot {
             self.watch(o)
         }
         self.keys = Controls { turn: 0.0, tilt: 0.0, use_pressed: false, light_pressed: false, step: 0, lift: 0, ..self.keys };
-        if self.first_job.is_none() && o.sabotage.count() > 0 {
+        if self.first_job.is_none() && JOBS_IN_ORDER.iter().any(|job| o.sabotage.is_done(*job)) {
             self.first_job = Some(o.elapsed)
         }
         if o.villain.active {
@@ -190,20 +193,56 @@ impl Robot {
 
     // --- What to do
     pub fn pursue(&mut self, o: &mut Office) {
-        if o.life.is_hurt() && !self.no_cure && !self.careless && o.mission.step() == Goal::Sabotage {
+        if o.life.is_hurt() && !self.no_cure && !self.careless && !matches!(o.goal(), Goal::Exit | Goal::Done) {
             self.cure(o);
             return;
         }
-        match o.mission.step() {
-            Goal::Sabotage => self.sabotage(o),
-            Goal::Fight => self.fight(o),
-            Goal::Badge => {
-                if self.travel(o, Errand::Badge.stand(o), 0.35) {
-                    self.use_it(o, Errand::Badge.aim(o))
-                }
-            }
+        match o.goal() {
+            Goal::Network | Goal::Power | Goal::Badge => self.restore(o),
+            Goal::Exit if self.rolls_back && !o.rollback_confirmed => self.roll_back(o),
             Goal::Exit => self.leave(o),
             Goal::Done => {}
+        }
+    }
+
+    /// A versão certa, a preparação no notebook e a confirmação no servidor velho.
+    pub fn roll_back(&mut self, o: &mut Office) {
+        if !o.sabotage.is_done(Job::Version) {
+            self.do_job(o, Job::Version)
+        } else if o.is_preparing() {
+            self.hold_on(o, Errand::Wait(Stretch::Prepare))
+        } else {
+            self.hold_on(o, Errand::Wait(Stretch::Confirm))
+        }
+    }
+
+    /// Fica com `E` seguro até acabar, ou até ele chegar perto: o que já foi feito fica.
+    fn hold_on(&mut self, o: &mut Office, errand: Errand) {
+        if !self.travel(o, errand.stand(o), 0.35) {
+            return;
+        }
+        if o.is_groping() {
+            self.light(o, true)
+        }
+        while o.running && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
+            self.look(o, errand.aim(o));
+            self.keys.use_held = true;
+            // Na terceira pessoa um toque começa, e outro larga.
+            self.keys.use_pressed = o.assisted && o.working.is_none();
+            self.step(o)
+        }
+        self.release();
+        if o.running && o.working.is_some() {
+            self.keys.use_pressed = true;
+            self.step(o)
+        }
+        if !o.running || self.careless {
+            return;
+        }
+        if self.is_chased(o) {
+            self.escape_chase(o)
+        } else if self.is_in_danger(o) {
+            self.avoid(o)
         }
     }
 
@@ -298,21 +337,23 @@ impl Robot {
         best.map(|(_, at)| at)
     }
 
-    pub fn sabotage(&mut self, o: &mut Office) {
+    pub fn restore(&mut self, o: &mut Office) {
         let Some(job) = self.order.iter().copied().find(|job| !o.sabotage.is_done(*job)) else {
+            // Só falta o crachá, caído na bandeja do ponto.
+            if let Some(at) = o.find_at(Find::Card) {
+                self.fetch(o, at)
+            } else {
+                self.step(o)
+            }
             return;
         };
+        self.do_job(o, job)
+    }
+
+    /// Lê o que falta para um painel, vai até ele e resolve.
+    fn do_job(&mut self, o: &mut Office, job: Job) {
         if let Some(at) = o.find_at(Find::Card) {
             self.fetch(o, at);
-            return;
-        }
-        // O que a rede pede está perto de onde a noite começa: quem passa ali já leva.
-        if !self.lost
-            && job == Job::Mail
-            && o.puzzles.has_read(Clue::Email)
-            && let Some(clue) = o.puzzles.missing(Job::Network)
-        {
-            self.read(o, clue);
             return;
         }
         if job == Job::Mail && o.puzzles.has_read(Clue::Email) && !o.stashes[ST_HR] {
@@ -445,12 +486,15 @@ impl Robot {
     }
 
     pub fn leave(&mut self, o: &mut Office) {
-        if o.exit.lock == Lock::Open {
-            let _ = self.travel(o, STAIRS_AT, 0.4);
-        } else if self.travel(o, Errand::Reader.stand(o), 0.4) {
-            self.use_it(o, Errand::Reader.aim(o));
-            while o.running && o.exit.lock == Lock::Unlocking {
-                self.step(o)
+        match o.exit.lock {
+            Lock::Open => {
+                let _ = self.travel(o, STAIRS_AT, 0.4);
+            }
+            Lock::Stuck => self.hold_on(o, Errand::Force),
+            Lock::Locked => {
+                if self.travel(o, Errand::Reader.stand(o), 0.4) {
+                    self.use_it(o, Errand::Reader.aim(o))
+                }
             }
         }
     }

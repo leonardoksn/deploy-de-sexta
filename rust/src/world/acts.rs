@@ -22,10 +22,12 @@ pub enum Act {
     Drawer,
     /// Forçar um armário com o pé de cabra.
     Pry,
-    /// Procurar o crachá no bolso dele.
-    Search,
     /// Salvar na impressora.
     Print,
+    /// Puxar a porta da escada contra a trava.
+    Tug,
+    /// As esperas do rollback, no notebook e no servidor velho.
+    Type,
 }
 
 /// Uma ação em andamento, de 0 a 1.
@@ -85,8 +87,9 @@ impl Act {
             Act::Fuse => (S_FUSE_WORK, 0.0),
             Act::Drawer => (S_DRAWER_WORK, 0.0),
             Act::Pry => (S_PRY_WORK, 2.0),
-            Act::Search => (S_SEARCH_WORK, 0.0),
             Act::Print => (S_PRINT_WORK, 0.0),
+            Act::Tug => (S_PRY_WORK, 4.0),
+            Act::Type => (S_TYPING, 0.0),
         }
     }
 }
@@ -100,6 +103,8 @@ impl Office {
     pub fn act_of(&self, target: Target) -> Option<Act> {
         match target {
             Target::Brewer(i) => self.brewers.is_ready(i).then_some(Act::Brew),
+            Target::Reader if self.exit.lock == Lock::Stuck => Some(Act::Tug),
+            Target::Step(step) => self.step_at_hand(step).then_some(Act::Type),
             // A que o vilão trancou só se sabe trancada depois de tentada.
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
@@ -112,13 +117,16 @@ impl Office {
             Target::Door(i) => (self.doors[i].locked && bolt_of(i) == Bolt::Bar).then_some(Act::Bar),
             Target::Breaker(i) if self.takes_fuse(i) => Some(Act::Fuse),
             Target::Breaker(i) => {
-                (self.breakers[i].dark_left <= 0.0 && self.breakers[i].rest_left <= 0.0).then_some(Act::Lever)
+                let is_ready = self.breakers[i].dark_left <= 0.0 && self.breakers[i].rest_left <= 0.0;
+                (is_ready && self.has_power()).then_some(Act::Lever)
             }
-            Target::Reader => self.mission.has_badge.then_some(Act::Card),
+            Target::Reader => {
+                let is_accepted = self.is_reader_on() && self.pockets.has(Find::Card);
+                (is_accepted && self.exit.lock == Lock::Locked).then_some(Act::Card)
+            }
             Target::Stash(i) if self.stashes[i] => None,
             Target::Stash(i) if STASHES[i].is_jammed => (self.held() == Some(Thing::Crowbar)).then_some(Act::Pry),
             Target::Stash(_) => Some(Act::Drawer),
-            Target::Body => Some(Act::Search),
             Target::SaveSpot(_) => self.can_save().then_some(Act::Print),
             _ => None,
         }
@@ -131,7 +139,7 @@ impl Office {
             Act::Card => match target {
                 Target::Door(i) if self.doors[i].his_lock => UNLOCK_SECONDS,
                 // O tempo que o leitor já levava.
-                Target::Reader => self.tuning.exit_unlock_seconds,
+                Target::Reader => self.tuning.reader_seconds,
                 _ => 1.2,
             },
             Act::Key => 1.6,
@@ -140,8 +148,12 @@ impl Office {
             Act::Fuse => 1.4,
             Act::Drawer => 0.9,
             Act::Pry => 2.4,
-            Act::Search => 1.8,
             Act::Print => 1.6,
+            Act::Tug => self.tuning.tug_seconds,
+            Act::Type => match target {
+                Target::Step(step) => self.step_seconds(step),
+                _ => 0.0,
+            },
         }
     }
 
@@ -182,15 +194,13 @@ impl Office {
                 }
             }
             Target::Breaker(i) => before(SECTORS[i].breaker.on_wall().place(), v3(0.0, 0.0, 0.2), LEFT_HAND, 0.5),
+            Target::Reader if act == Act::Tug => before(EXIT.place(), v3(HANDLE_X, 0.0, 0.06), LEFT_HAND, 0.58),
             Target::Reader => before(EXIT.place(), v3(0.9, 0.0, 0.15), LEFT_HAND, 0.55),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
             Target::SaveSpot(i) => before(SAVE_SPOTS[i].place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
-            Target::Body => {
-                let at = self.showdown.badge;
-                let away = v3(self.player.at.x - at.x, 0.0, self.player.at.z - at.z).normalize_or_zero();
-                (v3(at.x, 0.0, at.z).add(away.scale(0.55)), v3(at.x, 0.0, at.z))
-            }
+            Target::Step(Stretch::Prepare) => before(NOTEBOOK.place(), v3(0.0, 0.0, 0.3), 0.0, 0.45),
+            Target::Step(Stretch::Confirm) => before(OLD_SERVER.place(), v3(0.0, 0.0, 0.36), 0.0, 0.5),
             _ => return None,
         })
     }
@@ -253,6 +263,8 @@ impl Office {
         match target {
             Target::Brewer(i) => return self.hold_brewer(i, delta),
             Target::Door(i) if self.doors[i].his_lock => return self.hold_lock(i, delta),
+            Target::Reader if act == Act::Tug => return self.hold_exit(delta),
+            Target::Step(step) => return self.hold_step(step, delta),
             _ => {}
         }
         self.acting.seconds += delta;
@@ -265,13 +277,8 @@ impl Office {
         match target {
             Target::Door(i) => self.use_door(i),
             Target::Breaker(i) => self.use_breaker(i),
-            Target::Reader => {
-                self.use_reader();
-                // O leitor já pensou enquanto o crachá estava nele.
-                self.exit.unlock_left = 0.0
-            }
+            Target::Reader => self.use_reader(),
             Target::Stash(i) => self.open_stash(i),
-            Target::Body => self.take_badge(),
             Target::SaveSpot(_) => self.use_save_spot(),
             _ => {}
         }
@@ -349,6 +356,9 @@ impl Office {
             Target::Door(i) if self.doors[i].his_lock && self.act_of(Target::Door(i)).is_some() => {
                 Some("[E] Destrancar com o crachá".to_string())
             }
+            Target::Reader if self.exit.lock == Lock::Stuck => Some("[E] Forçar a porta".to_string()),
+            Target::Step(Stretch::Prepare) => Some("[E] Continuar no notebook".to_string()),
+            Target::Step(Stretch::Confirm) if self.step_at_hand(Stretch::Confirm) => Some("[E] Confirmar".to_string()),
             _ => None,
         }
     }

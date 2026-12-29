@@ -2,13 +2,13 @@
 //! um quadrado na tela toda fecha de novo, a poucos metros de quem joga, o que ficou fora do cone, e tudo com
 //! ela apagada. O vidro, desenhado depois do quadrado, some pela mesma conta no material dele.
 
-use bevy::camera::visibility::RenderLayers;
 use crate::camera::{Eyes, sight};
 use crate::materiais::vec;
 use crate::partida::Match;
 use crate::porta;
 use bevy::asset::{RenderAssetUsages, embedded_asset};
 use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::RenderLayers;
 use bevy::light::{NotShadowCaster, NotShadowReceiver};
 use bevy::mesh::PrimitiveTopology;
 use bevy::pbr::{DistanceFog, ExtendedMaterial, FogFalloff, MaterialExtension};
@@ -165,8 +165,7 @@ pub fn aim(
     let FogFalloff::Linear { start, end } = fog.falloff else { return };
     let office = now.office();
     let (eye, ahead) = (vec(camera.eye), vec(camera.ahead()));
-    let (clear, blind) = sight(false, office.player.battery.is_empty(), office.fire.is_some());
-    let thick = 1.0 - 0.35 * now.smoke();
+    let (clear, blind) = sight(false, office.player.battery.is_empty());
     let half = crate::luzes::half_angle(camera);
     // Escondido, o plano mostra a sala do esconderijo; de pé, só as salas fechadas têm plano fixo.
     let place = office.player.spot.map(|i| office.hideouts[i].place);
@@ -187,7 +186,7 @@ pub fn aim(
         apex: (eye - ahead * BEHIND).extend((half * SOFT.0).cos()),
         axis: ahead.extend((half * SOFT.1).cos()),
         eyes: eye.extend(if is_lit { 1.0 } else { 0.0 }),
-        reach: Vec4::new(clear, far * thick, start, end),
+        reach: Vec4::new(clear, far, start, end),
         color: fog.color.to_linear().to_vec4(),
         room,
         inside,

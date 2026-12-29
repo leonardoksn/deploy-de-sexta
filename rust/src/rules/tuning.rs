@@ -221,16 +221,24 @@ impl Default for PlayerTuning {
 /// Pacing of the slice as a whole.
 #[derive(Clone, Copy)]
 pub struct SliceTuning {
-    /// Seconds without the Manager at the start of each match.
+    /// Sem a rede de volta, ele aparece assim mesmo depois disto.
     pub arrival_delay: f32,
-    /// From the phone message until he steps out.
+    /// Quando ele vem sozinho: do barulho nos servidores até aparecer.
     pub elevator_lead: f32,
-    /// Quanto o primeiro barulho alto ainda deixa antes de o elevador abrir. O elevador fica ao lado dos
-    /// servidores, que são o destino de quem acabou de apagar o ponto: sem isto ele sai na cara de quem chega.
-    pub elevator_hurry: f32,
+    /// Da rede de volta até ele aparecer.
+    pub answer_slack: f32,
     pub intro_message_delay: f32,
     pub message_seconds: f32,
-    pub exit_unlock_seconds: f32,
+    /// Quanto o leitor da saída leva para aceitar o crachá.
+    pub reader_seconds: f32,
+    /// Cada tranco na porta da escada, o quanto se ouve ao fim dele e o quanto ela range no meio.
+    pub tug_seconds: f32,
+    pub tug_noise: f32,
+    pub creak_noise: f32,
+    /// As duas esperas do rollback, e o teclado que se ouve durante elas.
+    pub prepare_seconds: f32,
+    pub confirm_seconds: f32,
+    pub typing_noise: f32,
     pub rollback_noise_radius: f32,
     /// How much the racks drown his steps and voice.
     pub server_mask_db: f32,
@@ -278,12 +286,18 @@ pub struct SliceTuning {
 impl Default for SliceTuning {
     fn default() -> SliceTuning {
         SliceTuning {
-            arrival_delay: 70.0,
+            arrival_delay: 240.0,
             elevator_lead: 4.0,
-            elevator_hurry: 19.0,
+            answer_slack: 19.0,
             intro_message_delay: 2.0,
             message_seconds: 7.0,
-            exit_unlock_seconds: 0.8,
+            reader_seconds: 0.8,
+            tug_seconds: 3.0,
+            tug_noise: 30.0,
+            creak_noise: 12.0,
+            prepare_seconds: 20.0,
+            confirm_seconds: 10.0,
+            typing_noise: 4.0,
             rollback_noise_radius: 60.0,
             server_mask_db: -14.0,
             server_tension_factor: 0.45,
@@ -299,7 +313,7 @@ impl Default for SliceTuning {
             heartbeat_slow: 1.25,
             heartbeat_fast: 0.42,
             capture_look_seconds: 0.9,
-            end_look_seconds: 1.0,
+            end_look_seconds: 8.0,
             throw_speed: 9.0,
             mug_noise: 15.0,
             stapler_noise: 11.0,
@@ -360,19 +374,6 @@ impl Default for DirectorTuning {
     }
 }
 
-/// What the sabotages change of the Manager.
-pub struct EscalationTuning {
-    pub max_inspect_chance: f32,
-    /// From a sabotage until he complains about it.
-    pub vent_delay: f32,
-}
-
-impl Default for EscalationTuning {
-    fn default() -> EscalationTuning {
-        EscalationTuning { max_inspect_chance: 0.95, vent_delay: 4.0 }
-    }
-}
-
 /// The fight for whoever takes the gun beside the open exit. Measured by the robots of
 /// `showdown_tests.rs`.
 #[derive(Clone, Copy)]
@@ -418,49 +419,6 @@ impl Default for ShowdownTuning {
             drops_per_hit: 7,
             fall_seconds: 0.7,
             pool_seconds: 2.2,
-        }
-    }
-}
-
-/// The fire at the end.
-#[derive(Clone, Copy)]
-pub struct FireTuning {
-    /// Seconds before the front moves.
-    pub head_start: f32,
-    /// Slower than walking: whoever goes straight to the stairs stays ahead of it.
-    pub front_speed: f32,
-    /// When the pieces farther than the player burn: between these two moments.
-    pub behind_seconds: (f32, f32),
-    /// How far ahead on the way out the first flames may be.
-    pub blocked_ahead: (f32, f32),
-    /// The way around them is at most this much longer.
-    pub longest_detour: f32,
-    /// Of whoever goes to see them and comes back.
-    pub look_speed: f32,
-    /// This near the stairs nothing burns before its time.
-    pub clear_of_door: f32,
-    pub seconds_to_die: f32,
-    /// Farther than this into the flames that close the way, they kill much sooner: nobody runs through.
-    pub closed_depth: f32,
-    pub closed_seconds_to_die: f32,
-    /// Of the heat, per second away from the flames.
-    pub cooling: f32,
-}
-
-impl Default for FireTuning {
-    fn default() -> FireTuning {
-        FireTuning {
-            head_start: 10.0,
-            front_speed: 2.0,
-            behind_seconds: (3.0, 8.0),
-            blocked_ahead: (9.0, 25.0),
-            longest_detour: 30.0,
-            look_speed: 3.4,
-            clear_of_door: 12.0,
-            seconds_to_die: 1.5,
-            closed_depth: 1.2,
-            closed_seconds_to_die: 0.25,
-            cooling: 0.35,
         }
     }
 }
