@@ -174,6 +174,18 @@ O monstro não agarra: avisa e golpeia. São quatro golpes, cada um com a sua po
 
 A tira aponta para onde quem anda vai estar se seguir como vai. No confronto do fim só há a garra. Investida e estilhaço descansam 10 e 8 s, e um nunca vem a menos de 3 s do outro.
 
+### A caçada
+
+| Situação | O que ele faz |
+| --- | --- |
+| Lanterna nele, ou no que ele tem à frente, vinda de qualquer lado | a até 7,5 m, vira-se e persegue em 0,4 s; de 7,5 a 13 m, para, olha e, 0,9 s depois, vem conferir. A luz fraca do celular vale 40% dessas distâncias. Luz virada para outro lado não conta |
+| Alguém correndo a até 6 m, sem parede no meio | persegue em 0,8 s, mesmo no escuro e de costas. Quem anda ou se abaixa ainda passa |
+| Perdeu a vista | corre até o último lugar em que viu (nos primeiros 1,3 s os passos corridos ainda o guiam), segue até 6 m no rumo que o jogador levava, a 3,2 m/s, e só então procura e revista. Desiste do rastro depois de 6 s sem ver ninguém; uma porta batida não gasta esse tempo |
+| Procurando ou revistando | reconhece o jogador 2,5 vezes mais depressa do que na ronda |
+| O jogador corre em roda de um móvel, há 2,5 s e num raio de 4,5 m | em vez de seguir atrás, corta para onde ele vai estar, pelo lado mais curto, e atira a tira por cima do móvel, de 1,5 m em diante e mesmo em quem corre, com 3 s de descanso |
+
+As regras estão em `src/world/hunt.rs` e `src/rules/brain.rs`, e os números em `ManagerTuning`.
+
 Parado há 0,5 s e com a luz apagada, atrás de um móvel e fora de uma perseguição, o jogador só é achado a 1 m; sem nada na frente, a 3 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
 O monstro não fala nem manda mensagem. De vez em quando ele grunhe, e o grunhido sai estragado, como áudio corrompido: mais vezes e mais quebrado perto de quem está escondido, e sempre assim depois do rollback; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.

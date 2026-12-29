@@ -45,9 +45,12 @@ mod blows_tests;
 #[cfg(test)]
 mod strike_tests;
 mod growl;
+mod hunt;
 mod habits;
 #[cfg(test)]
 mod habits_tests;
+#[cfg(test)]
+mod circling_tests;
 mod hands;
 mod handset;
 #[cfg(test)]
@@ -175,6 +178,7 @@ pub use floor::*;
 pub use forms::*;
 pub use furniture::*;
 pub use growl::*;
+pub use hunt::*;
 pub use habits::*;
 pub use hands::*;
 pub use handset::*;

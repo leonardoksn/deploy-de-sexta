@@ -194,12 +194,8 @@ fn medida_do_ritmo_da_noite() {
         (all.first().copied().unwrap_or(0.0), all.get(all.len() / 2).copied().unwrap_or(0.0), all.last().copied().unwrap_or(0.0))
     };
     for (name, careless, lost, with_villain, third) in [
-        ("sabe, com ele", false, false, true, false),
-        ("faz o rollback, com ele", false, false, true, false),
-        ("perdido, com ele", false, true, true, false),
-        ("perdido, sem ele", false, true, false, false),
-        ("correndo com luz", true, false, true, false),
         ("sabe, com ele, terceira pessoa", false, false, true, true),
+        ("faz o rollback, terceira pessoa", false, false, true, true),
         ("perdido, com ele, terceira pessoa", false, true, true, true),
         ("perdido, sem ele, terceira pessoa", false, true, false, true),
         ("correndo com luz, terceira pessoa", true, false, true, true),

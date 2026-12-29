@@ -54,6 +54,29 @@ pub struct ManagerTuning {
     /// Out of his sight for less than this, he still understands that the player got into a hiding place.
     pub hiding_grace: f32,
     pub chase_timeout: f32,
+    /// Do último lugar em que viu quem joga, até onde ele segue no rumo que a pessoa levava.
+    pub chase_lead: f32,
+    /// Por quanto tempo depois de o perder de vista os passos de quem corre ainda o guiam.
+    pub chase_hearing: f32,
+    /// Dali em diante, sem ver ninguém, ele segue o rastro neste passo; vendo, corre outra vez.
+    pub trail_speed: f32,
+    /// Em plena caçada, de volta à vista dele, quem joga é reconhecido tantas vezes mais depressa.
+    pub hunting_notice_factor: f32,
+    /// Alguém correndo a esta distância, sem parede no meio, é gente: em `running_notice` segundos ele não tem mais dúvida,
+    /// nem no escuro nem de costas.
+    pub running_certain: f32,
+    pub running_notice: f32,
+    /// A lanterna que bate nele, ou no que ele tem à frente: até aqui, ele se vira e em `glare_notice` segundos persegue;
+    /// daqui até `glare_far`, desconfia e, em `glint_notice`, vem conferir.
+    pub glare_near: f32,
+    pub glare_far: f32,
+    pub glare_notice: f32,
+    pub glint_notice: f32,
+    /// Há quanto tempo quem joga anda em roda, em perseguição, para ele mudar de jeito; e em que roda.
+    pub circling_seconds: f32,
+    pub circling_radius: f32,
+    /// Quanto adiante de quem roda ele mira o caminho, em segundos.
+    pub circling_lead: f32,
     pub search_duration: f32,
     pub search_wait: f32,
     pub search_radius: f32,
@@ -127,7 +150,20 @@ impl Default for ManagerTuning {
             chase_warning: 0.4,
             chase_grace: 0.4,
             hiding_grace: 0.2,
-            chase_timeout: 1.3,
+            chase_timeout: 6.0,
+            chase_lead: 6.0,
+            chase_hearing: 1.3,
+            trail_speed: 3.2,
+            hunting_notice_factor: 2.5,
+            running_certain: 6.0,
+            running_notice: 0.8,
+            glare_near: 7.5,
+            glare_far: 13.0,
+            glare_notice: 0.4,
+            glint_notice: 0.9,
+            circling_seconds: 2.5,
+            circling_radius: 4.5,
+            circling_lead: 0.8,
             search_duration: 10.0,
             search_wait: 1.3,
             search_radius: 9.0,
@@ -589,6 +625,9 @@ pub struct SweepTuning {
 #[derive(Clone, Copy)]
 pub struct ShardTuning {
     pub least: f32,
+    /// Contra quem roda um móvel, com ele no meio; e a espera até a próxima.
+    pub over_furniture: f32,
+    pub circling_rest: f32,
     pub most: f32,
     /// Mais devagar do que isto, e há quanto tempo.
     pub slow_speed: f32,
@@ -695,6 +734,8 @@ impl Default for StrikeTuning {
             },
             shard: ShardTuning {
                 least: 3.5,
+                over_furniture: 1.5,
+                circling_rest: 3.0,
                 most: 12.0,
                 slow_speed: 2.4,
                 steady_seconds: 0.4,

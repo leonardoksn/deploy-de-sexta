@@ -119,6 +119,7 @@ pub fn senses(sees: bool, arrived: bool) -> Senses {
     Senses {
         can_see_player: sees,
         player_position: v3(3.0, 0.0, 3.0),
+        lead_position: v3(3.0, 0.0, 3.0),
         player_distance: 4.0,
         sight_range: ManagerTuning::default().vision_range,
         arrived,
@@ -147,6 +148,8 @@ pub fn searching() -> ManagerBrain {
     let mut b = chasing();
     let seconds = b.tuning.chase_grace + 0.1;
     advance(&mut b, seconds, senses(false, false));
+    // Ao último lugar, e depois ao rumo que a pessoa levava.
+    b.tick(STEP, senses(false, true));
     b.tick(STEP, senses(false, true));
     b
 }
@@ -207,6 +210,10 @@ fn brain_a_chase_survives_a_corner_and_ends_in_a_search() {
     assert!(b.mood == Mood::Chase);
     advance(&mut b, t.chase_grace + 0.1, senses(false, false));
     assert!(b.mood == Mood::Chase);
+    let ahead = v3(8.0, 0.0, 3.0);
+    b.lead_at = Some(ahead);
+    b.tick(STEP, senses(false, true));
+    assert!(b.mood == Mood::Chase && b.target == ahead);
     b.tick(STEP, senses(false, true));
     assert!(b.mood == Mood::Search);
     b = chasing();
@@ -295,7 +302,7 @@ fn hiding_a_moment_out_of_his_sight_is_enough() {
 #[test]
 fn chase_noise_leads_him_but_does_not_renew_it() {
     let mut b = chasing();
-    let (grace, limit) = (b.tuning.chase_grace, b.tuning.chase_timeout);
+    let (grace, limit) = (b.tuning.chase_grace, b.tuning.chase_timeout.max(b.tuning.chase_hearing));
     advance(&mut b, grace + 0.1, senses(false, false));
     let at = v3(9.0, 0.0, 1.0);
     hear(&mut b, at);
@@ -329,12 +336,13 @@ fn inspecting_near(entrances: &[Vec3]) -> ManagerBrain {
     advance(&mut b, tuning.notice_time_far + 0.1, beside(true, false));
     advance(&mut b, tuning.chase_grace + 0.1, beside(false, false));
     b.tick(STEP, beside(false, true));
+    b.tick(STEP, beside(false, true));
     advance(&mut b, tuning.search_wait + 0.05, beside(false, true));
     b
 }
 
 pub fn beside(sees: bool, arrived: bool) -> Senses {
-    Senses { player_position: v3(3.0, 0.0, -3.0), ..senses(sees, arrived) }
+    Senses { player_position: v3(3.0, 0.0, -3.0), lead_position: v3(3.0, 0.0, -3.0), ..senses(sees, arrived) }
 }
 
 pub fn check_inspection(inside: bool) {

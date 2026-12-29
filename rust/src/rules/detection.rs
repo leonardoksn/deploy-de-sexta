@@ -95,6 +95,27 @@ pub fn can_see(
     in_cone(eye, forward, target, if how.chasing { tuning.chase_vision_angle } else { tuning.vision_angle })
 }
 
+/// O que a lanterna de quem joga conta a ele, venha de onde vier.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Glare {
+    /// De perto: é alguém, e está ali.
+    Near,
+    /// De longe: uma luz que não devia estar acesa.
+    Far,
+}
+
+/// A luz que bate nele ou no que ele tem à frente, com quem a segura a esta distância.
+pub fn glare(tuning: ManagerTuning, distance: f32, how: Exposure) -> Option<Glare> {
+    // A do celular mal passa dos pés.
+    let weak = if how.phone_only { 0.4 } else { 1.0 };
+    match distance {
+        _ if !how.flashlight_on => None,
+        d if d <= tuning.glare_near * weak => Some(Glare::Near),
+        d if d <= tuning.glare_far * weak => Some(Glare::Far),
+        _ => None,
+    }
+}
+
 pub fn is_too_close(tuning: ManagerTuning, eye: Vec3, target: Vec3, how: Exposure) -> bool {
     flat_distance(eye, target) <= if is_unnoticed(how) { tuning.still_range } else { tuning.proximity_range }
 }

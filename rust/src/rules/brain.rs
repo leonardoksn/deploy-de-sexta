@@ -58,6 +58,12 @@ pub struct Senses {
     pub at_slammed_door: bool,
     /// Only visible because the flashlight is on.
     pub flashlight_gave_away: bool,
+    /// A luz da lanterna nele ou à frente dele, mesmo vinda das costas.
+    pub glare: Option<Glare>,
+    /// Alguém corre ali perto, sem parede no meio.
+    pub hears_running: bool,
+    /// Aonde quem fugia ia dar, se seguiu como ia.
+    pub lead_position: Vec3,
     /// Large square of floor, for the patrol to lean on.
     pub region_center: Vec3,
     pub own_position: Option<Vec3>,
@@ -81,6 +87,9 @@ impl Default for Senses {
             too_close: false,
             at_slammed_door: false,
             flashlight_gave_away: false,
+            glare: None,
+            hears_running: false,
+            lead_position: Vec3::ZERO,
             region_center: Vec3::ZERO,
             own_position: None,
             pull: Pull::Free,
@@ -115,6 +124,10 @@ pub struct ManagerBrain {
     pub open_from: usize,
     pub state_time: f32,
     pub unseen_time: f32,
+    /// O lugar para onde quem fugia ia, a conferir depois do último em que foi visto.
+    pub lead_at: Option<Vec3>,
+    /// Há quanto tempo uma luz ao longe o incomoda.
+    pub glint: f32,
     pub sees_player: bool,
     /// Reversed, so that the next one is popped from the end.
     pub search_queue: Vec<Vec3>,
@@ -148,6 +161,8 @@ impl ManagerBrain {
             open_from: usize::MAX,
             state_time: 0.0,
             unseen_time: 0.0,
+            lead_at: None,
+            glint: 0.0,
             sees_player: false,
             search_queue: Vec::new(),
             to_inspect: Vec::new(),
@@ -165,6 +180,7 @@ impl ManagerBrain {
         if self.mood != Mood::Chase && self.awareness >= 1.0 {
             self.start_chase(self.reason_from(senses))
         }
+        self.mind_the_glint(delta, senses);
         match self.mood {
             Mood::Patrol => self.tick_patrol(delta, senses),
             Mood::Investigate => self.tick_investigate(delta, senses),
@@ -198,6 +214,11 @@ impl ManagerBrain {
     /// He glimpsed something: stands still and stares until he is sure or lets it go.
     pub fn is_suspicious(&self) -> bool {
         self.mood != Mood::Chase && self.awareness >= self.tuning.suspicion_level
+    }
+
+    /// Em perseguição, mas já sem saber onde quem joga está.
+    pub fn is_trailing(&self) -> bool {
+        self.mood == Mood::Chase && !self.hiding_place_known && self.unseen_time >= self.tuning.chase_hearing
     }
 
     pub fn is_hunting(&self) -> bool {
@@ -246,13 +267,35 @@ impl ManagerBrain {
     }
 
     pub fn update_awareness(&mut self, delta: f32, senses: Senses) {
-        if !senses.can_see_player {
+        let sure_of = match senses.glare {
+            Some(Glare::Near) => self.tuning.glare_notice,
+            _ if senses.hears_running => self.tuning.running_notice,
+            _ => f32::MAX,
+        };
+        let is_hot = if self.is_hunting() { self.tuning.hunting_notice_factor } else { 1.0 };
+        let sight = notice_time(self.tuning, senses.player_distance, senses.sight_range) / is_hot;
+        if !senses.can_see_player && sure_of < f32::MAX {
+            self.awareness = (self.awareness + delta / sure_of).min(1.0)
+        } else if !senses.can_see_player {
             self.awareness = (self.awareness - self.tuning.awareness_decay * delta).max(0.0);
         } else if senses.too_close {
             self.awareness = 1.0;
         } else {
-            self.awareness =
-                (self.awareness + delta / notice_time(self.tuning, senses.player_distance, senses.sight_range)).min(1.0);
+            self.awareness = (self.awareness + delta / sight.min(sure_of)).min(1.0);
+        }
+    }
+
+    /// Uma luz de longe não o faz correr: ele para, olha e vem ver o que é.
+    fn mind_the_glint(&mut self, delta: f32, senses: Senses) {
+        if senses.glare != Some(Glare::Far) || matches!(self.mood, Mood::Chase | Mood::Inspect) {
+            self.glint = (self.glint - delta).max(0.0);
+            return;
+        }
+        self.glint += delta;
+        if self.glint >= self.tuning.glint_notice {
+            self.glint = 0.0;
+            self.go_check(senses.player_position);
+            self.lead = Reason::Flashlight
         }
     }
 
@@ -292,8 +335,11 @@ impl ManagerBrain {
         if self.hiding_place_known {
             return;
         }
-        if senses.can_see_player {
+        // No rastro, um vulto ainda não é ela: vale o mesmo instante de dúvida de quem procura.
+        let is_sure = if self.is_trailing() { self.awareness >= 1.0 } else { senses.can_see_player };
+        if is_sure {
             self.unseen_time = 0.0;
+            self.lead_at = None;
             self.target = senses.player_position;
             return;
         }
@@ -304,11 +350,19 @@ impl ManagerBrain {
             return;
         }
         self.unseen_time += delta;
+        if !self.is_trailing() {
+            self.awareness = 0.0
+        }
         if self.unseen_time < self.tuning.chase_grace {
             self.target = senses.player_position;
-        } else if senses.heard_noise && self.unseen_time < self.tuning.chase_timeout {
+            self.lead_at = Some(senses.lead_position);
+        } else if senses.heard_noise && self.unseen_time < self.tuning.chase_hearing {
             // Tells him where to go, but does not make him forget how long ago he last saw the player.
             self.target = senses.noise_position;
+            self.lead_at = None;
+        } else if senses.arrived && self.unseen_time < self.tuning.chase_timeout && let Some(next) = self.lead_at.take() {
+            // Ninguém ali: segue para onde a pessoa ia.
+            self.target = next;
         } else if senses.arrived || senses.blocked || self.unseen_time >= self.tuning.chase_timeout {
             self.search_queue = self.planner.search_points(self.target);
             self.search_queue.reverse();
@@ -449,7 +503,7 @@ impl ManagerBrain {
         if senses.too_close {
             return Reason::Proximity;
         }
-        if senses.flashlight_gave_away {
+        if senses.flashlight_gave_away || senses.glare == Some(Glare::Near) {
             return Reason::Flashlight;
         }
         Reason::Sight
@@ -468,6 +522,7 @@ impl ManagerBrain {
                 self.wait = self.tuning.investigate_wait;
             }
             Mood::Chase => {
+                self.lead_at = None;
                 self.awareness = 1.0;
             }
             Mood::Search => {

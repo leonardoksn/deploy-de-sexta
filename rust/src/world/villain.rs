@@ -99,6 +99,9 @@ pub struct Villain {
     /// O golpe em curso: veja `strike.rs`.
     pub strike: Strike,
     pub growl: Growl,
+    pub circling: Circling,
+    /// O que a lanterna de quem joga conta a ele: visto tantas vezes por segundo quanto o resto.
+    pub glare: Option<Glare>,
     pub arrived: bool,
     /// The next corner is the last one.
     pub path: Vec<Vec3>,
@@ -142,6 +145,8 @@ impl Villain {
             anger: 0,
             strike: Strike::default(),
             growl: Growl::seeded(seed),
+            circling: Circling::default(),
+            glare: None,
             arrived: false,
             path: Vec::new(),
             path_target: None,
@@ -189,6 +194,7 @@ impl Office {
         if !self.villain.active {
             return;
         }
+        self.tick_circling(delta);
         if self.tick_stall(delta) || self.tick_strike(delta) {
             return;
         }
@@ -249,6 +255,7 @@ impl Office {
             head: self.shows(head),
             waist: self.shows(self.player_waist()),
         };
+        self.villain.glare = self.glare_on_him();
         true
     }
 
@@ -282,7 +289,8 @@ impl Office {
     pub fn exposure(&self) -> Exposure {
         let p = &self.player;
         Exposure {
-            chasing: self.villain.active && self.villain.brain.mood == Mood::Chase,
+            // No rastro de quem sumiu, os olhos já são os de quem procura.
+            chasing: self.villain.active && self.villain.brain.mood == Mood::Chase && !self.villain.brain.is_trailing(),
             flashlight_on: p.battery.is_on,
             phone_only: p.battery.is_empty(),
             running: p.running,
@@ -338,6 +346,9 @@ impl Office {
             at_slammed_door: self.is_at_slammed_door(),
             too_close: self.player.spot.is_none() && reachable && is_too_close(tuning, eye, self.player.at, how),
             flashlight_gave_away: seen && !under_desk && distance > sight_range(tuning, Exposure { flashlight_on: false, ..how }),
+            glare: self.villain.glare,
+            hears_running: self.is_running_beside_him(distance),
+            lead_position: self.where_they_were_going(),
             region_center: self.villain.region_center,
             own_position: Some(self.villain.at),
             pull: self.villain.pull,
@@ -412,7 +423,7 @@ impl Office {
     /// Keeps the way to the target up to date. A chase moves the target at every step, so then he
     /// walks straight when he can and thinks again a few times per second when he cannot.
     pub fn update_path(&mut self, delta: f32) {
-        let target = self.villain.brain.target;
+        let target = self.cut_off_at().unwrap_or(self.villain.brain.target);
         self.villain.repath_left -= delta;
         if self.villain.path_target == Some(target) {
             return;
@@ -440,6 +451,7 @@ impl Office {
         }
         let mut direction = Vec3::ZERO;
         if !self.villain.brain.is_standing()
+            && self.villain.brain.glint <= 0.0
             && !self.villain.path.is_empty()
             && flat_distance(self.villain.at, self.villain.brain.target) > tuning.arrive_distance
         {
@@ -453,7 +465,7 @@ impl Office {
         let brain = &self.villain.brain;
         // From desk to desk he does not creep, as he does to a door that shuts.
         let is_at_desks = brain.mood == Mood::Inspect && brain.inspected_spot.is_some_and(|spot| spot >= brain.open_from);
-        let pace = if is_at_desks { tuning.desk_speed } else { speed_for(tuning, brain.mood) };
+        let pace = if is_at_desks { tuning.desk_speed } else if brain.is_trailing() { tuning.trail_speed } else { speed_for(tuning, brain.mood) };
         let speed = pace + self.showdown.rush();
         self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(speed), tuning.acceleration * delta);
         let before = self.villain.at;
@@ -508,7 +520,8 @@ impl Office {
     pub fn turn_villain(&mut self, delta: f32, direction: Vec3) {
         let brain_mood = self.villain.brain.mood;
         let wanted;
-        if self.villain.sees_player && (brain_mood == Mood::Chase || self.villain.brain.is_suspicious()) {
+        let notices = self.villain.sees_player || self.villain.glare.is_some() || self.is_running_beside_him(self.villain.at.distance(self.player.at));
+        if notices && (brain_mood == Mood::Chase && self.villain.sees_player || self.villain.brain.is_suspicious() || self.villain.brain.glint > 0.0) {
             wanted = yaw_of(self.player.at.sub(self.villain.at));
             self.villain.look_yaw = wanted;
         } else if brain_mood == Mood::Inspect

@@ -71,11 +71,14 @@ impl Office {
         let strike = &self.villain.strike;
         let t = strike.tuning.shard;
         let gap = flat_distance(self.villain.at, self.player.at);
+        // Contra quem roda um móvel ela é o que passa por cima dele: de mais perto, e mesmo correndo.
+        let circles = self.is_circling() && !self.his_grid.is_straight(self.villain.at, self.player.at);
+        let least = if circles { t.over_furniture } else { t.least };
         strike.shard_rest <= 0.0
             && self.shard.is_none_or(|shard| !shard.is_flying())
             && self.villain.sees_player
-            && strike.slow_for >= t.steady_seconds
-            && (t.least..=t.most).contains(&gap)
+            && (circles || strike.slow_for >= t.steady_seconds)
+            && (least..=t.most).contains(&gap)
             && line_clear(&self.solids, self.his_hand(), self.player_chest(), STOPS)
     }
 

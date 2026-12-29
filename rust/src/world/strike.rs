@@ -496,6 +496,7 @@ impl Office {
             self.villain.brain.target = self.villain.at;
         }
         self.villain.velocity = Vec3::ZERO;
+        let circles = self.is_circling();
         let strike = &mut self.villain.strike;
         strike.begin(Blow::Warning);
         strike.kind = kind;
@@ -506,7 +507,7 @@ impl Office {
         let t = strike.tuning;
         match kind {
             BlowKind::Charge => (strike.charge_rest, strike.shard_rest) = (t.charge.rest_seconds, strike.shard_rest.max(t.between_seconds)),
-            BlowKind::Shard => (strike.shard_rest, strike.charge_rest) = (t.shard.rest_seconds, strike.charge_rest.max(t.between_seconds)),
+            BlowKind::Shard => (strike.shard_rest, strike.charge_rest) = (if circles { t.shard.circling_rest } else { t.shard.rest_seconds }, strike.charge_rest.max(t.between_seconds)),
             BlowKind::Claw => self.mind_the_doorway(),
             BlowKind::Sweep => {}
         }
