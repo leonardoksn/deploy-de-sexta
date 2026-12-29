@@ -1,14 +1,14 @@
 //! Text and rectangles over the picture, in blocks of 320x240 whatever its size.
 
-use super::rl::{self, Color, Image, Owner, Rect, Texture};
+use super::rl::{self, Color, Image, Rect, Texture};
 use crate::prelude::*;
 use std::cell::RefCell;
 
 pub struct Interface {
     pub(super) font: Font,
     letters: Texture,
-    /// The same as sharp as the picture, in the high graphics.
-    fine: Option<Fine>,
+    /// Pixels of the window for each one of the block.
+    scale: i32,
     /// The letters of the last text, used again for the next.
     layout: RefCell<Layout>,
     /// The paper plan, as it was last painted.
@@ -21,13 +21,6 @@ pub struct Interface {
     pub(super) handset: RefCell<PhoneSheet>,
     /// The shape of the picture that is being drawn on.
     pub frame: Frame,
-}
-
-/// The letters for a picture with `scale` pixels for each one of the 320 by 240.
-struct Fine {
-    scale: i32,
-    /// For the texts of size 1 and 2.
-    letters: [Texture; 2],
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -86,30 +79,20 @@ pub fn ink(r: f32, g: f32, b: f32, a: f32) -> Color {
     Color { r: byte(r), g: byte(g), b: byte(b), a: byte(a) }
 }
 
-fn texture_of(file: &[u8]) -> Option<Texture> {
-    Some(Image::from_png(file)?.texture())
-}
-
-/// Para letras e ícones da interface, lisos. O que é pintado vai por `coarse::figure`.
-fn smooth(pixels: &mut [[u8; 4]], width: usize) -> Texture {
-    let texture = rl::texture_from(pixels, width);
-    crate::high::gl::filter(texture.id, true);
-    texture
+/// As letras como foram desenhadas, ponto a ponto: cada um é um quadrado na tela, como no celular.
+fn letters_of(file: &[u8]) -> Option<Texture> {
+    let image = Image::from_png(file)?;
+    Some(rl::grid_texture_from(&mut image.pixels().to_vec(), image.width()))
 }
 
 impl Interface {
     /// None when a picture cannot be read.
     pub fn new(font: Font) -> Option<Interface> {
-        macro_rules! texture {
-            ($path:literal) => {
-                texture_of(include_bytes!(concat!("../../../assets/", $path, ".png")))?
-            };
-        }
         super::close_up::paint_ahead();
         Some(Interface {
             font,
-            letters: texture!("fonts/deploy_pixel"),
-            fine: None,
+            letters: letters_of(include_bytes!("../../../assets/fonts/deploy_pixel.png"))?,
+            scale: 1,
             layout: RefCell::default(),
             sheet: RefCell::default(),
             bench: RefCell::default(),
@@ -119,41 +102,18 @@ impl Interface {
         })
     }
 
-    /// Gets ready for a picture of this scale; 1 is the one of the light graphics, with the letters in pixels.
+    /// Gets ready for a window with so many pixels for each one of the block.
     pub fn fit(&mut self, scale: i32) {
-        if self.fine.as_ref().map_or(1, |fine| fine.scale) == scale.max(1) {
-            return;
-        }
-        self.fine = None;
-        rl::release(Owner::Letters);
-        if scale > 1 {
-            self.fine = rl::owned_by(Owner::Letters, || self.fine_of(scale))
-        }
+        self.scale = scale.max(1)
     }
 
     /// Pixels of the window for each one of the block.
     pub(super) fn sharpness(&self) -> f32 {
-        self.fine.as_ref().map_or(1.0, |fine| fine.scale as f32)
-    }
-
-    fn fine_of(&self, scale: i32) -> Option<Fine> {
-        let sheet = |size: i32| {
-            let inside = fine_letters(&self.font, size as usize)?;
-            // From full to nothing in the pixel where the ink ends.
-            let part = |inside: f32| (inside * size as f32 + 0.5).clamp(0.0, 1.0);
-            let mut pixels: Vec<[u8; 4]> = inside.into_iter().map(|i| [255, 255, 255, (part(i) * 255.0) as u8]).collect();
-            Some(smooth(&mut pixels, FONT_WIDTH as usize * size as usize))
-        };
-        let letters = [sheet(scale)?, sheet(scale * 2)?];
-        Some(Fine { scale, letters })
+        self.scale as f32
     }
 
     pub fn fill(&self, x: f32, y: f32, width: f32, height: f32, color: Color) {
-        let place = match &self.fine {
-            Some(fine) => snapped(Rect { x, y, width, height }, fine.scale as f32),
-            // As the pixels are, whole.
-            None => Rect { x: x.trunc(), y: y.trunc(), width: width.trunc(), height: height.trunc() },
-        };
+        let place = snapped(Rect { x, y, width, height }, self.scale as f32);
         rl::rectangle(place, color);
     }
 
@@ -163,13 +123,10 @@ impl Interface {
         let mut layout = self.layout.borrow_mut();
         self.font.layout_into(text, limit / scale, anchor == Anchor::Middle, &mut layout);
         let left = if anchor == Anchor::Middle { (x - layout.width * scale * 0.5).floor() } else { x };
-        let (sheet, size, drop) = match &self.fine {
-            Some(fine) if scale > 1.0 => (fine.letters[1], fine.scale as f32 * 2.0, 0.6),
-            Some(fine) => (fine.letters[0], fine.scale as f32, 0.7),
-            None => (self.letters, 1.0, 1.0),
-        };
+        // Sempre num ponto inteiro do bloco: todos os quadrados da letra saem do mesmo tamanho.
+        let (left, y) = (left.round(), y.round());
         // A shadow keeps it readable over anything.
-        for (shift, color) in [(scale * drop, ink(0.0, 0.0, 0.0, 0.8)), (0.0, color)] {
+        for (shift, color) in [(scale, ink(0.0, 0.0, 0.0, 0.8)), (0.0, color)] {
             for l in &layout.letters {
                 let g = l.glyph;
                 let to = Rect {
@@ -178,8 +135,8 @@ impl Interface {
                     width: g.width * scale,
                     height: g.height * scale,
                 };
-                let from = Rect { x: g.x * size, y: g.y * size, width: g.width * size, height: g.height * size };
-                rl::draw_texture(sheet, from, to, color);
+                let from = Rect { x: g.x, y: g.y, width: g.width, height: g.height };
+                rl::draw_texture(self.letters, from, to, color);
             }
         }
         // Linha a linha: uma última linha curta deixa lugar ao lado dela.
