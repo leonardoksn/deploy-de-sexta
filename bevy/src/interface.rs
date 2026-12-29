@@ -3,7 +3,7 @@
 //! O núcleo anota o que desenhar em pixels de uma tela de uns 240 de altura (`nucleo::gfx::screens`); aqui as
 //! anotações viram malhas, uma para cada trecho seguido com a mesma figura, vistas por uma segunda câmera.
 
-use crate::camera::{Board, Eyes, Onto};
+use crate::camera::{Board, Onto, field_of_view};
 use crate::estoque::Making;
 use crate::materiais::placed;
 use crate::partida::Match;
@@ -209,6 +209,14 @@ impl Pages {
     }
 }
 
+/// A lente por onde o celular é visto: a da janela inteira. A do andar não serve, porque os planos das salas a fecham em
+/// quem joga, e o aparelho cresceria com ela até sair do quadro.
+fn hand_lens(frame: Frame, pixels: Vec2) -> Mat4 {
+    use bevy::camera::CameraProjection;
+    let (fov, aspect_ratio) = (field_of_view(frame, pixels.y), pixels.x / pixels.y);
+    PerspectiveProjection { fov, aspect_ratio, near: 0.04, far: 60.0, ..default() }.get_clip_from_view()
+}
+
 /// Onde um ponto da tela do celular cai na janela, contado do meio dela. `glass` é o vidro visto dos olhos, com
 /// `width` por `height`, e `size` é o tamanho da janela.
 fn on_glass(glass: Transform, lens: Mat4, (width, height): (f32, f32), size: Vec2, (x, y): (f32, f32)) -> Vec2 {
@@ -336,13 +344,11 @@ pub fn draw(
     mut meshes: ResMut<Assets<Mesh>>,
     mut images: ResMut<Assets<Image>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
-    eyes: Single<&Projection, With<Eyes>>,
     // Os textos vão na janela inteira, qualquer que seja o tamanho em que o resto é desenhado.
     camera: Single<&Camera, With<PageCamera>>,
     mut board: ResMut<Board>,
     print: Res<crate::print::Notice>,
 ) {
-    let projection = *eyes;
     let (Some(size), Some(pixels)) = (camera.logical_target_size(), camera.physical_target_size()) else { return };
     if pixels.min_element() == 0 {
         return;
@@ -389,7 +395,7 @@ pub fn draw(
             let shifted = |m: Mark| Mark { to: Area { x: m.to.x + edge, y: m.to.y + edge, ..m.to }, ..m };
             let page: Vec<Mark> =
                 page.into_iter().filter_map(|m| clipped(shifted(m), wide + edge * 2.0, tall + edge * 2.0)).collect();
-            let (glass, lens) = (placed(glass), projection.get_clip_from_view());
+            let (glass, lens) = (placed(glass), hand_lens(frame, pixels.as_vec2()));
             let on_glass = |x: f32, y: f32| on_glass(glass, lens, (width, height), size, (x - edge, y - edge));
             runs(&page, size_of, on_glass, &mut all)
         }
@@ -506,6 +512,53 @@ mod tests {
             change(&mut self.session);
             assert!(self.frame(name) > 0, "{name}: nada mudou na tela");
             assert_eq!(self.frame(name), 0, "{name}: parada, a tela foi refeita")
+        }
+    }
+
+    /// O contorno do que se vê do celular na janela, em pixels contados do meio dela, com a câmera do andar nesta lente.
+    fn phone_seen(window: UVec2, fov: f32, change: fn(&mut jogo::Office)) -> Rect {
+        let mut desk = Desk::new();
+        desk.session.office.player.handset = jogo::Handset::held(1.0);
+        change(&mut desk.session.office);
+        // Só as figuras do celular: o véu e o resto da tela não passam pela lente.
+        let mut app = desk.app;
+        let mut camera = Camera::default();
+        camera.computed.target_info = Some(bevy::camera::RenderTargetInfo { physical_size: window, scale_factor: 1.0 });
+        app.world_mut().spawn((PageCamera, camera));
+        app.world_mut().spawn((crate::camera::Eyes, Projection::Perspective(PerspectiveProjection { fov, ..default() })));
+        app.insert_resource(Match::new(desk.session))
+            .insert_resource(Opening { quiet: 0, done: true })
+            .init_resource::<Board>()
+            .init_resource::<crate::print::Notice>()
+            .insert_non_send(desk.pages)
+            .add_systems(Update, draw);
+        app.update();
+        let pages = app.world().non_send::<Pages>();
+        let runs = pages.pieces.iter().filter_map(|piece| piece.shown.as_ref());
+        // O aparelho vem primeiro: são os trechos até o véu, que começa no canto da janela.
+        let corner = window.as_vec2() * 0.5;
+        let points = runs
+            .take_while(|(_, run)| run.at.iter().all(|p| p[0].abs() < corner.x - 0.5 || p[1].abs() < corner.y - 0.5))
+            .flat_map(|(_, run)| run.at.iter().map(|p| Vec2::new(p[0], p[1])));
+        points.fold(Rect::EMPTY, |all, p| all.union_point(p))
+    }
+
+    /// O defeito que o dono viu na sala dos servidores: o plano da sala fecha a lente do andar, e o celular crescia junto
+    /// até sobrar meia tela dele, cortada.
+    #[test]
+    fn the_phone_is_whole_whatever_the_lens_of_the_room_and_the_posture() {
+        let postures: [fn(&mut jogo::Office); 3] = [|_| {}, |o| o.player.crouching = true, |o| o.player.bob = 1.3];
+        for window in [UVec2::new(1280, 720), UVec2::new(1920, 1080), UVec2::new(1024, 768), UVec2::new(2560, 1080)] {
+            let half = window.as_vec2() * 0.5;
+            for change in postures {
+                let open = phone_seen(window, 1.25, change);
+                assert!(open.width() > 50.0 && open.height() > open.width(), "{window}: {open:?}");
+                assert!(open.min.cmpge(-half).all() && open.max.cmple(half).all(), "{window}: {open:?}");
+                for fov in [0.3, 0.7, 1.0, 2.0] {
+                    let seen = phone_seen(window, fov, change);
+                    assert!(seen.min.distance(open.min) < 0.5 && seen.max.distance(open.max) < 0.5, "{window} {fov}: {seen:?}")
+                }
+            }
         }
     }
 
@@ -644,7 +697,6 @@ mod tests {
     /// direita, fora de onde se clica. Posto pela janela, cada canto de cada botão cai onde o mouse o procura.
     #[test]
     fn the_phone_is_drawn_where_the_mouse_looks_for_its_buttons() {
-        use bevy::camera::CameraProjection;
         let plan = jogo::Plan::build(game_font());
         let mut session = jogo::Session::new(&plan, 1);
         session.start_attempt();
@@ -655,12 +707,10 @@ mod tests {
         {
             let frame = Frame::of(window.x as f32, window.y as f32);
             let (glass, width, height) = jogo::phone_glass(o, frame).expect("o aparelho está na mão");
-            // Com o retrô, o andar vai numa imagem pequena; sem ele, na janela. A lente é a da imagem do andar.
+            // Com o retrô, em primeira pessoa, o corpo do aparelho vai na imagem pequena do andar; a tela dele, na janela.
             for picture in [crate::retro::small_size(window), window] {
                 let view = Frame::of(picture.x as f32, picture.y as f32);
-                let fov = crate::camera::field_of_view(view, picture.y as f32);
-                let aspect_ratio = picture.x as f32 / picture.y as f32;
-                let lens = PerspectiveProjection { fov, aspect_ratio, near: 0.04, far: 60.0, ..default() }.get_clip_from_view();
+                let lens = hand_lens(view, picture.as_vec2());
                 let size = window.as_vec2();
                 for page in [jogo::PhonePage::Home, jogo::PhonePage::Objectives, jogo::PhonePage::Lamp] {
                     for (spot, a) in jogo::phone_spots(page) {

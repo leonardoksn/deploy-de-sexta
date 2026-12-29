@@ -1169,6 +1169,43 @@ impl Shots<'_> {
         }
     }
 
+    /// O celular, o exame e um papel abertos em salas de lentes diferentes, em pé e agachado: nada pode sair do quadro.
+    fn close_rooms(&mut self) {
+        let rooms: [(&str, Vec3, Vec3); 6] = [
+            ("servidores", v3(-9.9, 0.0, -45.33), v3(-11.8, 1.4, -45.1)),
+            ("ti", v3(-20.0, 0.0, -24.0), v3(-25.0, 1.4, -26.0)),
+            ("rh", v3(11.5, 0.0, -20.0), v3(14.0, 1.4, -19.0)),
+            ("banheiro", v3(12.0, 0.0, -11.0), v3(15.0, 1.4, -9.0)),
+            ("mesas", v3(-3.0, 0.0, -22.0), v3(-7.0, 1.4, -20.0)),
+            ("corredor", v3(7.4, 0.0, -30.0), v3(7.4, 1.4, -40.0)),
+        ];
+        for (name, at, to) in rooms {
+            for (posture, crouch) in [("em-pe", false), ("agachado", true)] {
+                self.pose(at, to, false);
+                self.office().without_villain();
+                for _ in 0..40 {
+                    self.office().tick(TICK, Controls { crouch, ..Controls::default() })
+                }
+                self.session().hud = Hud::default();
+                self.office().player.handset = Handset::held(1.0);
+                self.save(&format!("quadro-celular-{name}-{posture}"));
+                self.office().player.handset = Handset::default();
+            }
+            self.office().stow(Carried { thing: Thing::Mug });
+            self.office().tick(TICK, Controls { pack_pressed: true, ..Controls::default() });
+            self.wait(2);
+            self.office().examine(Kept::Carried(Thing::Mug), false);
+            self.wait(2);
+            self.session().hud = Hud::default();
+            self.save(&format!("quadro-exame-{name}"));
+            self.office().pack = Pack::default();
+            self.office().read_clue(Clue::Email);
+            self.session().hud = Hud::default();
+            self.save(&format!("quadro-papel-{name}"));
+            self.office().close_panel()
+        }
+    }
+
     /// O inventário e o exame de um item: as fileiras, a ficha, o cursor do mouse e os dois lados do que tem verso.
     fn inventory(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
@@ -2415,6 +2452,7 @@ impl Game {
         shots.movements();
         shots.puzzles();
         shots.inventory();
+        shots.close_rooms();
         shots.flicker();
         shots.phone_away();
         shots.search();
