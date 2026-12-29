@@ -17,7 +17,7 @@ As letras da planta de papel vêm de duas fontes livres, guardadas com a licenç
 
 As falas são em inglês, geradas por `rust/sounds/generate_voices.py`: as do jogador, o único que fala, pelo Maya1 (Apache 2.0), com o decodificador SNAC (MIT). As legendas são em português. Trocar um nome em `rust/src/names.cfg` muda só a legenda: as falas que dizem um nome estão listadas em `docs/audios.md`.
 
-A malha e a textura do vilão vêm do Tripo H3.1, pela Atlas Cloud, a partir de uma imagem de conceito gerada de texto; as do jogador, do mesmo serviço, a partir de imagens feitas de fotos do próprio autor. Detalhes em `bevy/modelos/FONTES.md`.
+A malha e a textura do vilão vêm do Tripo H3.1, pela Atlas Cloud, a partir de uma imagem de conceito de uma criatura original (Nano Banana 2, gerada só de texto); as do jogador, do mesmo serviço, a partir de imagens feitas de fotos do próprio autor. Detalhes em `bevy/modelos/FONTES.md`.
 
 ## Sons de terceiros
 

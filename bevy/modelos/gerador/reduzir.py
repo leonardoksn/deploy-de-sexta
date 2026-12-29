@@ -17,7 +17,9 @@ from PIL import Image
 from pintura import raster, smooth, spread
 
 source, target = sys.argv[sys.argv.index('--') + 1:][:2]
-TRIS, SIZE = 1700, 512
+# O demônio tem chifres e dedos compridos, e gasta mais. O manto dele vem depois, no demonio.py.
+DEMON = 'demonio' in os.path.basename(target)
+TRIS, SIZE = (2050, 1024) if DEMON else (1700, 512)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=source)
 high = next(o for o in bpy.data.objects if o.type == 'MESH')
@@ -29,6 +31,24 @@ mesh.transform(world)
 # o arquivo do Tripo olha para +X e é assim que o personagem.py o espera
 zs = [v.co.z for v in mesh.vertices]
 floor, tall = min(zs), max(zs) - min(zs)
+
+
+def is_horn(p):
+    """No arquivo do Tripo: do lado da cabeça para fora, e o que desce por fora dos ombros."""
+    z, x = (p[2] - floor) / tall, abs(p[1]) / tall
+    return z > .845 and x > .046 or .70 < z <= .845 and x > .130 + (.845 - z) * .10
+
+
+if DEMON:
+    # Mais esguio que o do serviço, com os chifres maiores a partir da raiz deles.
+    for v in mesh.vertices:
+        if is_horn(v.co):
+            side = 1 if v.co.y > 0 else -1
+            grow = min(1.0, (abs(v.co.y) / tall - .046) / .03)
+            root = V((v.co.x, side * .046 * tall, floor + .93 * tall))
+            v.co = root + V((0, (v.co.y - root.y) * (1 + .24 * grow), (v.co.z - root.z) * (1 + .10 * grow)))
+        else:
+            v.co.y *= 1 - .06 * smooth(.86, .78, (v.co.z - floor) / tall)
 mesh.calc_loop_triangles()
 points = [v.co.copy() for v in mesh.vertices]
 tris = [tuple(t.vertices) for t in mesh.loop_triangles]
@@ -54,6 +74,11 @@ if low.data.has_custom_normals:
 keep = low.vertex_groups.new(name='resto')
 for v in low.data.vertices:
     keep.add([v.index], 1.0 if (v.co.z - floor) / tall < .845 else .12, 'REPLACE')
+if DEMON:
+    for v in low.data.vertices:
+        z, x = (v.co.z - floor) / tall, abs(v.co.y) / tall
+        fine = .75 if is_horn(v.co) else .30 if z > .845 else .55 if x > .17 and z < .56 else .8 if z > .42 else 1.0
+        keep.add([v.index], fine, 'REPLACE')
 low.data.calc_loop_triangles()
 m = low.modifiers.new('d', 'DECIMATE')
 m.ratio = TRIS / len(low.data.loop_triangles)
@@ -114,7 +139,30 @@ height = (at[:, 2] - floor) / tall
 light = colour @ np.array([.3, .59, .11], np.float32)
 grey = (colour.max(1) - colour.min(1) < .09) & (light > .10)
 skin = grey & ((height > .845) | ((height < .56) & (height > .36) & (np.abs(at[:, 1]) > .12 * tall)))
-colour[skin] = np.clip(colour[skin] * 1.45, 0, 1)
+if DEMON:
+    # Azul-escuro some na névoa: a pele sobe para cinza, com cinza de osso nos ombros, nas clavículas e nas costelas, e os
+    # chifres são o que há de mais claro. As sombras pintadas ficam, e com mais contraste que no original.
+    side = np.abs(at[:, 1]) / tall
+    horn = np.array([is_horn(p) for p in at]) & (colour[:, 0] > colour[:, 2] - .02)
+    cloth = (light < .20) & (height < .62) & (height > .27) & (side < .13)
+    flesh = np.clip((light - .10) / .42, 0, 1)[:, None] ** 1.25
+    dark, pale = np.array([.075, .055, .095], np.float32), np.array([.395, .37, .455], np.float32)
+    lit = dark + (pale - dark) * flesh
+    # as pontas dos membros escurecem, e o alto dos ombros ganha a borda
+    lit *= (.62 + .38 * smooth(.10, .62, height))[:, None]
+    up = np.clip(normal[:, 2], 0, 1) * smooth(.70, .80, height)
+    lit += (np.array([.53, .50, .55], np.float32) - lit) * (up * .75)[:, None]
+    lit[height > .845] *= 1.10
+    bone = np.clip(colour * 1.30 + np.array([.03, .015, .0], np.float32), 0, .78)
+    colour = np.where(horn[:, None], bone, np.where(cloth[:, None], colour * .8, lit)).astype(np.float32)
+    # o fundo queimado da fenda; a luz dela é uma peça à parte, no demonio.py
+    along = (height - .908) / .043
+    half = .0085 * np.clip(1 - along ** 2, 0, 1)
+    front = normal[:, 0] > .15
+    burnt = front & (np.abs(at[:, 1]) / tall < half + .006) & (np.abs(along) < 1.12)
+    colour[burnt] = [.05, .01, .015]
+else:
+    colour[skin] = np.clip(colour[skin] * 1.45, 0, 1)
 
 image = np.zeros((SIZE, SIZE, 3), np.float32)
 image[mask] = colour
