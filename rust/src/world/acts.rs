@@ -1,15 +1,14 @@
-//! O que se faz com as mãos e leva tempo: café, trancas, alavancas, gavetas, a impressora. Aqui estão a
+//! O que se faz com as mãos e leva tempo: trancas, alavancas, gavetas, a impressora. Aqui estão a
 //! duração de cada ação, onde o corpo para e o som dela; quem desenha pergunta `Office::doing`. Não há barra
 //! nem percentual: a ação acaba quando a animação e o som acabam.
 //!
-//! O café e a porta que ele trancou levam tempo em qualquer câmera. As outras, só na terceira pessoa, em que se
+//! A porta que ele trancou leva tempo em qualquer câmera. As outras, só na terceira pessoa, em que se
 //! vê o corpo: na primeira continuam de um toque.
 
 use crate::prelude::*;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Act {
-    Brew,
     /// Encostar o crachá.
     Card,
     /// Virar a chave.
@@ -58,10 +57,6 @@ const FACE: f32 = 16.0;
 /// Do meio do corpo à mão esquerda estendida: o que ela alcança fica um pouco à esquerda do corpo.
 const LEFT_HAND: f32 = 0.15;
 
-/// Onde a caneca fica na cafeteira, a partir dela.
-pub const MUG_SPOT: Vec3 = v3(0.0, 0.01, 0.24);
-const BREWER_YAWS: [f32; 2] = [0.0, -90.0];
-
 /// O eixo da alavanca de um disjuntor, e quantos graus ela tem para cima e para baixo.
 const LEVER_AXIS: Vec3 = v3(0.0, 1.4, 0.095);
 const LEVER_UP: f32 = 30.0;
@@ -77,7 +72,6 @@ impl Act {
     /// O som que toca enquanto ela dura. O do fim é de quem a termina.
     fn hum(self) -> (usize, f32) {
         match self {
-            Act::Brew => (S_BREW, 0.0),
             Act::Card => (S_CARD_WORK, -4.0),
             Act::Key => (S_KEY_WORK, 0.0),
             Act::Bar => (S_BAR_WORK, 0.0),
@@ -91,15 +85,10 @@ impl Act {
     }
 }
 
-pub fn brewer_place(i: usize) -> Transform {
-    placed_yaw(BREWERS[i], BREWER_YAWS[i])
-}
-
 impl Office {
     /// O que `E` faz ali que leva tempo, se der para fazer agora.
     pub fn act_of(&self, target: Target) -> Option<Act> {
         match target {
-            Target::Brewer(i) => self.brewers.is_ready(i).then_some(Act::Brew),
             // A que o vilão trancou só se sabe trancada depois de tentada.
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
@@ -127,7 +116,6 @@ impl Office {
     /// Quanto ela dura, e com ela a animação.
     pub fn act_seconds(&self, act: Act, target: Target) -> f32 {
         match act {
-            Act::Brew => self.life.tuning.brew_seconds,
             Act::Card => match target {
                 Target::Door(i) if self.doors[i].his_lock => UNLOCK_SECONDS,
                 // O tempo que o leitor já levava.
@@ -165,7 +153,6 @@ impl Office {
             (flat(v3(hand.x + x, 0.0, hand.z + back)), flat(v3(hand.x + x, 0.0, hand.z)))
         };
         Some(match target {
-            Target::Brewer(i) => before(brewer_place(i), MUG_SPOT, 0.1, 0.64),
             Target::Door(i) => {
                 let door = &self.doors[i];
                 let side = door.side_of(self.player.at);
@@ -250,10 +237,10 @@ impl Office {
     }
 
     fn go_on_with(&mut self, act: Act, target: Target, delta: f32) {
-        match target {
-            Target::Brewer(i) => return self.hold_brewer(i, delta),
-            Target::Door(i) if self.doors[i].his_lock => return self.hold_lock(i, delta),
-            _ => {}
+        if let Target::Door(i) = target
+            && self.doors[i].his_lock
+        {
+            return self.hold_lock(i, delta);
         }
         self.acting.seconds += delta;
         let done = self.acting.seconds / self.act_seconds(act, target);
@@ -307,8 +294,9 @@ impl Office {
     }
 
     /// Alguém a interrompeu: o som corta no meio e não há o do fim. O que já se fez na porta que ele trancou
-    /// fica, como o do café: só essas duas são longas.
+    /// fica: só ela é longa. O curativo pela metade também se larga.
     pub fn drop_act(&mut self) {
+        self.let_go_of_bandage();
         self.hush_act();
         self.working = None;
         self.acting = Acting::default()
@@ -345,7 +333,6 @@ impl Office {
             return Some(if is_long { "[E] Parar".to_string() } else { String::new() });
         }
         match self.near_target()? {
-            Target::Brewer(i) if self.brewers.is_ready(i) => Some("[E] Fazer um café".to_string()),
             Target::Door(i) if self.doors[i].his_lock && self.act_of(Target::Door(i)).is_some() => {
                 Some("[E] Destrancar com o crachá".to_string())
             }
@@ -355,7 +342,7 @@ impl Office {
 
     // --- O que se mexe com as mãos
 
-    /// As alavancas dos disjuntores e o que muda numa cafeteira ligada.
+    /// As alavancas dos disjuntores e as tampas das caixas de primeiros socorros.
     pub fn act_parts(&self) -> Vec<(LockPart, Transform, f32)> {
         let mut all = Vec::new();
         for (i, sector) in SECTORS.iter().enumerate() {
@@ -369,48 +356,7 @@ impl Office {
             let at = sector.breaker.on_wall().place().mul(placed(LEVER_AXIS, v3(turn, 0.0, 0.0)));
             all.push((LockPart::Lever, at, 1.0))
         }
-        for i in 0..BREWERS.len() {
-            let place = brewer_place(i);
-            let now = self.doing_at(Target::Brewer(i));
-            let done = self.brewers.progress[i];
-            // A caneca espera ali enquanto o café não acaba, mesmo largado no meio.
-            if done > MUG_DOWN {
-                all.push((LockPart::Mug, place.mul(placed_yaw(MUG_SPOT, 0.0)), 1.0))
-            }
-            let blinks = self.elapsed.fract() < 0.5;
-            let light = if now.is_some() && blinks { 5.0 } else if now.is_some() { 0.6 } else { 0.0 };
-            if light > 0.0 {
-                all.push((LockPart::CoffeeLight, place, light))
-            }
-            // Pinga, corre e volta a pingar.
-            let drips = (self.elapsed * 5.0).fract() < 0.4;
-            let runs = (0.24..0.86).contains(&done) || (0.18..0.98).contains(&done) && drips;
-            if now.is_some() && runs {
-                all.push((LockPart::Coffee, place, 1.0))
-            }
-        }
-        all
-    }
-
-    /// O vapor da cafeteira: onde está cada baforada, e o tamanho dela.
-    pub fn steam(&self) -> Vec<(Vec3, f32)> {
-        let mut all = Vec::new();
-        for i in 0..BREWERS.len() {
-            let is_on = self.doing_at(Target::Brewer(i)).is_some_and(|now| now.done > 0.2);
-            // Quando acaba, um sopro mais forte por uns segundos.
-            let since = self.life.tuning.brew_rest_seconds - self.brewers.rest_left[i];
-            let sighs = self.brewers.rest_left[i] > 0.0 && since < 2.5;
-            if !is_on && !sighs {
-                continue;
-            }
-            let much = if sighs { 1.6 * (1.0 - since / 2.5) } else { 0.7 };
-            for k in 0..5 {
-                let age = (self.elapsed * 0.7 + k as f32 / 5.0).fract();
-                let sway = (k as f32 * 2.4 + age * 3.0).sin() * 0.03;
-                let at = brewer_place(i).transform_point3(v3(sway, 0.2 + age * 0.4, 0.24));
-                all.push((at, much * (0.03 + 0.09 * age) * (1.0 - age * age)))
-            }
-        }
+        all.extend(self.aid_parts());
         all
     }
 
@@ -426,9 +372,6 @@ impl Office {
     }
 }
 
-/// Em que ponto do café a caneca sai da mão.
-pub const MUG_DOWN: f32 = 0.1;
-
 const TIN: Look = Look { tint: v3(0.85, 0.16, 0.1), ..PAINT };
 
 impl Mesh {
@@ -436,17 +379,5 @@ impl Mesh {
     pub fn breaker_lever(&mut self) {
         self.box_of(HERE, v3(0.045, 0.14, 0.022), v3(0.0, 0.07, 0.0), IRON);
         self.box_of(HERE, v3(0.075, 0.07, 0.045), v3(0.0, 0.165, 0.0), TIN)
-    }
-
-    /// O fio de café, do bico à caneca.
-    pub fn coffee_stream(&mut self) {
-        let dark = Look { tint: v3(0.16, 0.08, 0.04), ..PAINT };
-        self.box_of(HERE, v3(0.009, 0.2, 0.009), v3(0.0, 0.19, 0.24), dark)
-    }
-
-    /// A luz da cafeteira ligada.
-    pub fn coffee_light(&mut self) {
-        let red = Look { tint: v3(1.0, 0.18, 0.08), glow: WHITE, energy: 0.6, ..PAINT };
-        self.box_of(HERE, v3(0.03, 0.018, 0.008), v3(0.11, 0.35, 0.162), red)
     }
 }

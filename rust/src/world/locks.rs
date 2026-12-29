@@ -381,10 +381,8 @@ pub enum LockPart {
     Lever,
     /// A maçaneta de uma porta, dos dois lados.
     Handle,
-    /// A caneca, o fio de café e a luz de uma cafeteira ligada.
-    Mug,
-    Coffee,
-    CoffeeLight,
+    /// A tampa de uma caixa de primeiros socorros.
+    AidLid,
 }
 
 /// Os leitores de crachá, objetos sem luz: só as corta-fogo eletrônicas têm, um de cada lado.

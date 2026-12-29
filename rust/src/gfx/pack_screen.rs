@@ -190,7 +190,7 @@ impl Interface {
             Some(Carried { thing: Thing::Extinguisher, charge }) => {
                 format!("Extintor {}: Espaço apaga", tank_left(charge))
             }
-            Some(Carried { thing: Thing::Coffee, .. }) => "Café: Espaço bebe".to_string(),
+            Some(Carried { thing: Thing::Bandage, .. }) => "Curativo: Espaço enfaixa".to_string(),
             Some(Carried { thing: Thing::Fuse, .. }) => "Fusível: [E] no disjuntor".to_string(),
             Some(Carried { thing: Thing::Key, .. }) => "Chave: [E] na porta".to_string(),
             Some(Carried { thing: Thing::Crowbar, .. }) => "Pé de cabra: [E] força".to_string(),

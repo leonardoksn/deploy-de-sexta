@@ -146,7 +146,7 @@ impl Exam {
         // começa mais perto.
         let zoom = match item {
             Kept::Carried(Thing::Key) | Kept::Pocket(Find::StorageKey | Find::PantryKey | Find::OfficeKey) => 2,
-            Kept::Carried(Thing::Stapler | Thing::Mug | Thing::Coffee) => 1,
+            Kept::Carried(Thing::Stapler | Thing::Mug | Thing::Bandage) => 1,
             _ => 0,
         };
         Exam {
@@ -238,8 +238,8 @@ impl Kept {
             Kept::Carried(Thing::Fuse) => {
                 ("Fusível de vidro. Religa as luzes de um setor.", "Do outro lado, o filamento inteiro. Este ainda serve.")
             }
-            Kept::Carried(Thing::Coffee) => {
-                ("Café da máquina, ainda morno. Dá pernas por um tempo.", "A alça lascada. Alguém largou este pela metade.")
+            Kept::Carried(Thing::Bandage) => {
+                ("Gaze e uma faixa enrolada. Fecha um corte fundo.", "Atrás, o lacre inteiro. A data de validade se apagou.")
             }
             Kept::Carried(Thing::Crowbar) => {
                 ("Pé de cabra. Na mão, força o que está emperrado.", "Na outra face, a tinta lascada e um nome riscado a prego.")

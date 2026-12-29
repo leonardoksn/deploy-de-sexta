@@ -1,4 +1,4 @@
-//! Os gestos do jogador por cima dos passos: tirar o celular para iluminar ou para ler, e beber o café. Cada gesto
+//! Os gestos do jogador por cima dos passos: tirar o celular para iluminar ou para ler, e enfaixar um ferimento. Cada gesto
 //! mexe só no braço (e, às vezes, na cabeça): os ossos são separados em grupos, e as animações de andar deixam de
 //! mandar no grupo que o gesto usa. O celular e a caneca vêm presos às mãos no `jogador.glb` e só aparecem no gesto.
 
@@ -16,14 +16,12 @@ const ALL: AnimationMask = 0b1111;
 /// Tudo menos o braço da lanterna, que continua erguido enquanto a outra mão trabalha.
 const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST;
 
-/// Cada animação de gesto e os grupos em que ela mexe. Os quatro primeiros são do braço, por cima dos passos; os
+/// Cada animação de gesto e os grupos em que ela mexe. Os três primeiros são do braço, por cima dos passos; os
 /// outros, do corpo parado diante do que usa: veja `clip_of`.
-pub const CLIPS: [(&str, AnimationMask); 14] = [
+pub const CLIPS: [(&str, AnimationMask); 12] = [
     ("iluminar", 1 << RIGHT_ARM),
     ("ler", 1 << RIGHT_ARM | 1 << HEAD),
-    ("beber", 1 << LEFT_ARM | 1 << HEAD),
     ("extintor", 1 << LEFT_ARM),
-    ("cafe", ONE_HAND),
     ("cracha", ONE_HAND),
     ("chave", ONE_HAND),
     ("barra", ALL),
@@ -34,36 +32,41 @@ pub const CLIPS: [(&str, AnimationMask); 14] = [
     ("revistar", ONE_HAND),
     ("imprimir", ONE_HAND),
 ];
-const SPRAY: usize = 3;
+const READ: usize = 1;
+const SPRAY: usize = 2;
+/// Ainda não há um gesto próprio de enfaixar: o braço direito se ergue como para ler, e a mão esquerda dá voltas
+/// nele como quem vira uma chave.
+const WRAP: usize = 4;
+/// Quanto o braço direito sobe, e entre que pontos da outra animação a mão vai e volta, tantas vezes.
+const WRAP_RAISE: f32 = 0.8;
+const WRAP_HAND: (f32, f32) = (0.35, 0.7);
+const WRAP_TURNS: f32 = 5.0;
 
 /// O gesto de cada ação que leva tempo.
 fn clip_of(act: jogo::Act) -> usize {
     use jogo::Act::*;
     match act {
-        Brew => 4,
-        Card => 5,
-        Key => 6,
-        Bar => 7,
-        Lever => 8,
-        Fuse => 9,
-        Drawer => 10,
-        Pry => 11,
-        Search => 12,
-        Print => 13,
+        Card => 3,
+        Key => WRAP,
+        Bar => 5,
+        Lever => 6,
+        Fuse => 7,
+        Drawer => 8,
+        Pry => 9,
+        Search => 10,
+        Print => 11,
     }
 }
 
-/// Os nomes das coisas nas mãos, no arquivo.
+/// Os nomes das coisas nas mãos, no arquivo. A caneca não se usa mais: está aqui para ficar escondida.
 pub const PROPS: [&str; 7] = ["celular", "caneca", "cracha", "chave", "fusivel", "pe_de_cabra", "extintor"];
 const PHONE: usize = 0;
-const CUP: usize = 1;
 const TANK: usize = 6;
 
 /// O que está na mão naquele ponto de uma ação: o que se larga some dela quando as regras o mostram no lugar.
 fn prop_of(act: jogo::Act, done: f32) -> Option<usize> {
     use jogo::Act::*;
     let (prop, from, to) = match act {
-        Brew => (CUP, 0.0, jogo::MUG_DOWN),
         Card => (2, 0.08, 1.1),
         Search => (2, 0.68, 1.1),
         Key => (3, 0.08, 0.74),
@@ -119,6 +122,8 @@ pub struct Arms {
     act: Option<(jogo::Act, f32)>,
     /// Quanto do corpo é da ação, de 0 a 1.
     work: f32,
+    /// Quanto os braços já foram para o ferimento, de 0 a 1.
+    wrap: f32,
 }
 
 /// O que as mãos fazem agora.
@@ -169,9 +174,12 @@ impl Arms {
                 }
             }
         }
-        let both = self.act.is_some_and(|(act, _)| CLIPS[clip_of(act)].1 == ALL);
+        let wraps = free && !hidden && o.pack.wrapping > 0.0;
+        let step = if instant { 1.0 } else { delta / BLEND };
+        self.wrap = if wraps { (self.wrap + step).min(1.0) } else { (self.wrap - step).max(0.0) };
+        let both = wraps || self.act.is_some_and(|(act, _)| CLIPS[clip_of(act)].1 == ALL);
         // Com as duas mãos ocupadas, o celular vai para o bolso e a luz sai dele de onde estiver.
-        let lit = free && !hidden && !(both && doing.is_some()) && (p.battery.is_on || coming_back);
+        let lit = free && !hidden && !(both && (wraps || doing.is_some())) && (p.battery.is_on || coming_back);
         let step = if instant {
             1.0
         } else if lit {
@@ -183,20 +191,23 @@ impl Arms {
         let raise = if free { p.handset.raise } else { 0.0 };
         // Entre a lanterna e a leitura, as duas poses se misturam.
         let reading = if raise > 0.0 { raise / (raise + self.light) } else { 0.0 };
-        let drunk = (free && o.pack.drinking > 0.0).then_some(1.0 - o.pack.drinking / jogo::DRINK_SECONDS);
         let sprays = free && !hidden && o.pack.is_spraying && o.held() == Some(jogo::Thing::Extinguisher);
         let step = if instant { 1.0 } else { delta / LIFT_TANK };
         self.tank = if sprays { (self.tank + step).min(1.0) } else { (self.tank - step).max(0.0) };
-        let mut hands = Hands { steps: 1.0 - self.work, ..Hands::default() };
+        let mut hands = Hands { steps: 1.0 - self.work.max(self.wrap), ..Hands::default() };
         hands.play[0] = (self.light > 0.0).then_some((self.light, 1.0 - reading));
-        hands.play[1] = (raise > 0.0).then_some((raise, reading));
-        hands.play[2] = drunk.map(|at| (at, 1.0));
+        hands.play[READ] = (raise > 0.0).then_some((raise, reading));
+        if self.wrap > 0.0 && raise <= 0.0 && self.act.is_none() {
+            hands.play[READ] = Some((WRAP_RAISE * self.wrap, 1.0 - self.light.min(0.99)));
+            let turns = (1.0 - o.pack.wrapping / jogo::WRAP_SECONDS) * WRAP_TURNS * std::f32::consts::TAU;
+            let (from, to) = WRAP_HAND;
+            hands.play[WRAP] = Some((from + (to - from) * (0.5 - 0.5 * turns.cos()), self.wrap))
+        }
         // Erguido, o jato empurra: a mão treme entre as últimas poses.
         let shake = if self.tank >= 1.0 { 0.22 * jogo::hash((o.elapsed * 12.0) as i32, 0, 5) } else { 0.0 };
-        hands.play[SPRAY] = (self.tank > 0.0 && drunk.is_none()).then_some((self.tank - shake, 1.0));
+        hands.play[SPRAY] = (self.tank > 0.0).then_some((self.tank - shake, 1.0));
         // Só depois que a mão sai do bolso.
         hands.props[PHONE] = raise > 0.2 || self.light > 0.25;
-        hands.props[CUP] = drunk.is_some();
         hands.props[TANK] = self.tank > 0.3;
         if let Some((act, done)) = self.act {
             hands.play[clip_of(act)] = Some((done, self.work));
@@ -218,10 +229,10 @@ mod tests {
         assert_eq!(group_of("clavicle_l"), LEFT_ARM);
         assert_eq!(group_of("head"), HEAD);
         assert!(["spine_03", "thigh_r", "ball_l", "pelvis"].into_iter().all(|bone| group_of(bone) == REST));
-        let mut drinking = Hands::default();
-        drinking.play[2] = Some((0.5, 1.0));
-        assert_eq!(drinking.taken(), 1 << LEFT_ARM | 1 << HEAD);
-        assert_eq!(drinking.taken() & mask_of(CLIPS[2].1), 0);
+        let mut reading = Hands::default();
+        reading.play[READ] = Some((0.5, 1.0));
+        assert_eq!(reading.taken(), 1 << RIGHT_ARM | 1 << HEAD);
+        assert_eq!(reading.taken() & mask_of(CLIPS[READ].1), 0);
         assert_eq!(Hands::default().taken(), 0)
     }
 
@@ -238,11 +249,11 @@ mod tests {
             arms.step(&o, 0.02, false);
         }
         let hands = arms.step(&o, 0.02, false);
-        assert_eq!((hands.play[11], hands.steps), (Some((0.4, 1.0)), 0.0));
+        assert_eq!((hands.play[9], hands.steps), (Some((0.4, 1.0)), 0.0));
         assert!(hands.props[5]);
         o.acting.now = None;
         let back = arms.step(&o, 0.05, false);
-        assert!(back.play[11].is_some_and(|(at, weight)| at == 0.4 && weight < 1.0) && back.steps > 0.0);
+        assert!(back.play[9].is_some_and(|(at, weight)| at == 0.4 && weight < 1.0) && back.steps > 0.0);
         for _ in 0..20 {
             arms.step(&o, 0.02, false);
         }
@@ -250,8 +261,16 @@ mod tests {
     }
 
     #[test]
-    fn the_mug_leaves_the_hand_when_the_rules_show_it_on_the_counter() {
-        assert_eq!(prop_of(jogo::Act::Brew, 0.05), Some(CUP));
-        assert_eq!(prop_of(jogo::Act::Brew, jogo::MUG_DOWN + 0.01), None)
+    fn wrapping_a_wound_takes_both_arms_and_shows_nothing_in_the_hands() {
+        let mut o = office();
+        let mut arms = Arms::default();
+        o.player.battery.is_on = true;
+        arms.step(&o, 1.0, true);
+        o.pack.wrapping = jogo::WRAP_SECONDS * 0.5;
+        let hands = arms.step(&o, 1.0, true);
+        assert!(hands.play[READ].is_some() && hands.play[WRAP].is_some() && hands.play[0].is_none());
+        assert!(hands.steps == 0.0 && hands.props == [false; PROPS.len()]);
+        o.pack.wrapping = 0.0;
+        assert!(arms.step(&o, 1.0, true).play[WRAP].is_none())
     }
 }

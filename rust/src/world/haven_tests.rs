@@ -194,11 +194,11 @@ fn haven_the_chest_is_one_and_the_same_in_both_rooms() {
     let mut o = new_office(1);
     o.without_villain();
     o.player.at = INSIDE[0];
-    o.hold_only(Thing::Coffee);
+    o.hold_only(Thing::Bandage);
     o.open_chest();
     // [E] on the first slot of the bag sends it to the chest.
     o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
-    assert!(o.pack.count() == 0 && o.chest.slots[0].is_some_and(|c| c.thing == Thing::Coffee));
+    assert!(o.pack.count() == 0 && o.chest.slots[0].is_some_and(|c| c.thing == Thing::Bandage));
     o.tick(STEP, Controls { pack_pressed: true, ..Default::default() });
     assert!(!o.chest.is_open && !o.pack.is_open);
     o.player.at = INSIDE[1];

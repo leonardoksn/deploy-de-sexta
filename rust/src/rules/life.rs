@@ -1,4 +1,4 @@
-//! The life of the player, in quarters. It never comes back by itself: only coffee brings it back.
+//! The life of the player, in quarters. It never comes back by itself: only a bandage brings it back.
 
 use crate::prelude::*;
 

@@ -161,7 +161,6 @@ pub fn blow(
     }
     // As mais distantes primeiro: elas se misturam por cima umas das outras.
     let mut foam: Vec<Vec4> = now.office().pack.foam.iter().map(|p| vec(p.at).extend(0.07 + 0.42 * p.age)).collect();
-    foam.extend(now.office().steam().into_iter().map(|(at, size)| vec(at).extend(size)));
     foam.sort_by(|a, b| b.truncate().distance(eye).total_cmp(&a.truncate().distance(eye)));
     for (kind, air, mesh, mut seen) in &mut kinds {
         let is_seen = match kind {

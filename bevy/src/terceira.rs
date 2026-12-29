@@ -414,7 +414,7 @@ mod tests {
                 o.player.battery.toggle();
             }),
             ("celular", |o| o.player.handset = jogo::Handset::held(1.0)),
-            ("café", |o| o.pack.drinking = 1.0),
+            ("curativo", |o| o.pack.wrapping = 1.0),
             ("mirando", |o| o.player.aiming = true),
             ("ferido", |o| {
                 o.life.hurt(o.life.quarters - 1);

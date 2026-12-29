@@ -141,8 +141,8 @@ pub enum Target {
     Task(Job),
     Loose(usize),
     Breaker(usize),
-    /// A coffee machine.
-    Brewer(usize),
+    /// Uma caixa de primeiros socorros.
+    Aid(usize),
     Gun,
     /// The villain's, with the badge in the pocket.
     Body,
@@ -195,7 +195,7 @@ pub struct Office {
     pub breath_left: f32,
     /// How many of them were heard, to take turns among the recordings.
     pub breaths: usize,
-    pub brewers: Brewers,
+    pub aid: AidBoxes,
     /// The crouch key flips instead of being held: the player's choice.
     pub crouch_toggle: bool,
     /// O que as mãos fazem agora: veja `acts.rs`.
@@ -353,7 +353,7 @@ impl Office {
             rollback_confirmed: false,
             breath_left: 0.0,
             breaths: 0,
-            brewers: Brewers::default(),
+            aid: AidBoxes::default(),
             crouch_toggle: false,
             working: None,
             acting: Acting::default(),
@@ -472,7 +472,7 @@ impl Office {
         self.tick_cupboards(delta);
         self.tick_flight(delta);
         self.tick_breakers(delta);
-        self.tick_brewers(delta);
+        self.tick_aid(delta);
         self.tick_hideouts(delta);
         self.tick_elevator(delta);
         self.tick_exit(delta);

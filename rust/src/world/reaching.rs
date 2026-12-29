@@ -99,6 +99,7 @@ impl Office {
             Target::Item(i) => self.pickups.get(i).filter(|p| !p.taken).map(|p| p.spot.at.add(v3(0.0, 0.08, 0.0))),
             Target::Loose(i) => self.loose.get(i).map(|l| l.at.add(v3(0.0, 0.06, 0.0))),
             Target::Find(find) => self.find_at(find),
+            Target::Aid(i) => (!self.aid.taken[i]).then(|| AID_BOXES[i].on_wall().point(v3(0.0, 0.0, 0.14))),
             Target::Gun => self.is_gun_offered().then(|| GUN_CASE.point(v3(0.0, 1.35, 0.12))),
             Target::Clue(clue) => self.is_clue_out(clue).then(|| self.clue_place(clue).at),
             _ => None,
@@ -263,6 +264,7 @@ impl Office {
                 Target::Loose(i) => self.pick_up(i),
                 Target::Find(find) => self.take_find(find),
                 Target::Gun => self.take_gun(),
+                Target::Aid(i) => self.take_aid(i),
                 Target::Clue(clue) => self.read_clue(clue),
                 _ => {}
             },

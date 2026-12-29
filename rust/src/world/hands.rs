@@ -139,12 +139,13 @@ pub fn hand_pose(p: &Pack, sway: (f32, f32)) -> Transform {
     let t = ease(p.raise);
     let mut at = v3(0.1, -0.42, -0.3).lerp(v3(0.17, -0.165, -0.4), t).add(v3(sway.0 * 0.002, sway.1 * 0.002, 0.0));
     let mut turn = v3(-50.0 * (1.0 - t), 14.0, 0.0);
-    if p.drinking > 0.0 {
-        // To the mouth, up, and back.
-        let done = 1.0 - p.drinking / DRINK_SECONDS;
-        let near = ease(done / 0.3) * (1.0 - ease((done - 0.8) / 0.2));
-        at = at.lerp(v3(0.085, -0.075, -0.2), near);
-        turn = turn.add(v3(62.0 * ease((done - 0.2) / 0.4) * near, 0.0, 0.0))
+    if p.wrapping > 0.0 {
+        // Diante do peito, dando voltas em torno do outro braço, e de volta.
+        let done = 1.0 - p.wrapping / WRAP_SECONDS;
+        let near = ease(done / 0.15) * (1.0 - ease((done - 0.88) / 0.12));
+        let (sin, cos) = (done * 5.0 * TAU).sin_cos();
+        at = at.lerp(v3(0.02 + 0.03 * cos, -0.19 + 0.045 * sin, -0.33 + 0.02 * cos), near);
+        turn = turn.add(v3(16.0 * sin, 38.0 + 10.0 * cos, 0.0).scale(near))
     }
     if p.is_spraying {
         at = at.add(v3(-0.03, 0.03, 0.02));
@@ -156,7 +157,8 @@ pub fn hand_pose(p: &Pack, sway: (f32, f32)) -> Transform {
 /// Where each thing goes in the fist.
 pub fn grip_of(thing: Thing) -> Transform {
     match thing {
-        Thing::Mug | Thing::Coffee => placed(v3(-0.082, -0.062, 0.0), NO_TURN),
+        Thing::Mug => placed(v3(-0.082, -0.062, 0.0), NO_TURN),
+        Thing::Bandage => placed(v3(-0.01, -0.03, -0.03), v3(6.0, 20.0, 0.0)),
         Thing::Stapler => placed(v3(0.0, -0.02, -0.075), v3(8.0, 0.0, 0.0)),
         Thing::Extinguisher => placed(v3(0.0, -0.48, -0.06), v3(0.0, 0.0, 0.0)),
         Thing::Fuse => placed(v3(-0.004, 0.015, -0.012), v3(-12.0, 0.0, 6.0)),

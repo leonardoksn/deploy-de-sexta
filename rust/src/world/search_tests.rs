@@ -55,7 +55,7 @@ fn search_what_one_takes_flashes_and_what_one_only_throws_does_not() {
     o.pickups[0].taken = true;
     assert_eq!(flashing(&mut o, battery), 0.0);
     for (thing, shines) in
-        [(Thing::Coffee, true), (Thing::Key, true), (Thing::Fuse, true), (Thing::Mug, false), (Thing::Stapler, false)]
+        [(Thing::Bandage, true), (Thing::Key, true), (Thing::Fuse, true), (Thing::Mug, false), (Thing::Stapler, false)]
     {
         assert_eq!(thing.glints(), shines, "{thing:?}");
     }

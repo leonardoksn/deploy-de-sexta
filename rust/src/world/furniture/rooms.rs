@@ -133,6 +133,7 @@ impl Plan {
         self.bulk(v3(0.9, 0.4, 0.5), v3(-5.0, 0.0, -32.9), Bulk::Table, L_OPEN);
         self.flower(v3(-5.0, 0.4, -32.9), L_OPEN);
         self.case(v3(3.2, 0.012, 2.4), v3(-5.0, 0.006, -32.5), FABRIC_DARK, L_OPEN);
+        self.mount("primeiros socorros", AID_BOXES[0], L_OPEN, Mesh::aid_case);
         self.mount("guirlanda", Stand { at: v3(-11.3, 1.65, -40.66), yaw: 180.0 }, L_OPEN, Mesh::wreath);
         self.low_cupboard(v3(-7.4, 0.0, -30.82), 180.0, Holds::Thing(Thing::Fuse), L_OPEN);
         self.thing("árvore", 0, placed_yaw(TREE_AT, 0.0), L_OPEN, Mesh::christmas_tree);
@@ -426,6 +427,7 @@ impl Plan {
         }
         // Over the counter of the sink.
         self.mount("armário de parede", Stand { at: v3(3.5, 1.65, -68.55), yaw: 180.0 }, L_OPEN, Mesh::cupboards);
+        self.mount("primeiros socorros", AID_BOXES[1], L_OPEN, Mesh::aid_case);
         self.thing("sanduicheira", 0, placed_yaw(v3(1.9, 0.96, -68.95), 180.0), L_OPEN, Mesh::sandwich_maker);
         self.shelf(v3(8.7, 0.0, -78.9), 90.0, 3.0, 90, L_OPEN);
         self.bulk(v3(1.0, 2.0, 0.76), v3(8.45, 0.0, -76.7), Bulk::Vending, L_OPEN);

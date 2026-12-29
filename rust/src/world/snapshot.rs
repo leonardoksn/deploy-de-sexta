@@ -37,7 +37,6 @@ impl Office {
             player: [p.at.x, p.at.z, p.yaw, p.pitch],
             crouching: p.crouching,
             crouch_latched: p.crouch_latched,
-            coffee_left: p.coffee_left,
             battery_charge: p.battery.charge,
             battery_on: p.battery.is_on,
             life: self.life.quarters,
@@ -70,8 +69,7 @@ impl Office {
                 .iter()
                 .map(|b| SavedBreaker { dark_left: b.dark_left, rest_left: b.rest_left, is_powered: b.is_powered })
                 .collect(),
-            brewer_progress: self.brewers.progress,
-            brewer_rest: self.brewers.rest_left,
+            aid_taken: self.aid.taken,
             visited: self.visited.to_vec(),
             searched: self.searched.to_vec(),
             intro_sent: self.intro_sent,
@@ -102,7 +100,7 @@ impl Office {
         o.elapsed = s.elapsed;
         let p = &mut o.player;
         (p.at, p.yaw, p.pitch) = (v3(s.player[0], 0.0, s.player[1]), s.player[2], s.player[3]);
-        (p.crouching, p.crouch_latched, p.coffee_left) = (s.crouching, s.crouch_latched, s.coffee_left);
+        (p.crouching, p.crouch_latched) = (s.crouching, s.crouch_latched);
         if p.crouching {
             p.height = p.tuning.crouch_height
         }
@@ -141,7 +139,7 @@ impl Office {
         for (breaker, saved) in o.breakers.iter_mut().zip(&s.breakers) {
             (breaker.dark_left, breaker.rest_left, breaker.is_powered) = (saved.dark_left, saved.rest_left, saved.is_powered)
         }
-        (o.brewers.progress, o.brewers.rest_left) = (s.brewer_progress, s.brewer_rest);
+        o.aid = AidBoxes::restored(s.aid_taken);
         flags(&mut o.visited, &s.visited);
         flags(&mut o.searched, &s.searched);
         (o.intro_sent, o.announced, o.arrived, o.arrival_time) = (s.intro_sent, s.announced, s.arrived, s.arrival_time);

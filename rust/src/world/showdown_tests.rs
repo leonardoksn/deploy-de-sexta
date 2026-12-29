@@ -526,7 +526,8 @@ fn showdown_with_the_gun_taken_no_badge_ends_up_behind_a_locked_door() {
 #[test]
 fn showdown_the_click_after_the_last_shot_spends_nothing() {
     let mut o = armed(3, FAR);
-    o.hold_only(Thing::Coffee);
+    o.hold_only(Thing::Bandage);
+    o.life.hurt(2);
     o.showdown.hits = o.showdown.tuning.hits_to_fell - 1;
     let at = chest(&o);
     o.hit_villain(at);
@@ -534,10 +535,10 @@ fn showdown_the_click_after_the_last_shot_spends_nothing() {
     for _ in 0..60 {
         o.tick(STEP, click)
     }
-    assert!(o.showdown.has_fallen() && o.pack.drinking == 0.0 && o.held() == Some(Thing::Coffee));
+    assert!(o.showdown.has_fallen() && o.pack.wrapping == 0.0 && o.held() == Some(Thing::Bandage));
     stay(&mut o, 1.0);
     o.tick(STEP, click);
-    assert!(o.pack.drinking > 0.0);
+    assert!(o.pack.wrapping > 0.0);
 }
 
 /// His lines of the fight have each its moment, and none comes back.

@@ -114,7 +114,7 @@ impl Office {
             return true;
         }
         let shines = match target {
-            Target::Task(_) | Target::Brewer(_) | Target::SaveSpot(_) | Target::Chest(_) => true,
+            Target::Task(_) | Target::SaveSpot(_) | Target::Chest(_) => true,
             // A porta se acha pelo tato: quem está diante dela abre no escuro.
             Target::Door(_) => true,
             // O armário e a gaveta também; o que há dentro pede luz.

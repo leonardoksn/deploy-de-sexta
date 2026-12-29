@@ -114,5 +114,5 @@ fn balance_running_is_louder_than_walking_and_escapes_where_walking_does_not() {
     assert!(player.run_noise > player.walk_noise && player.walk_noise > player.crouch_noise);
     assert!(player.run_speed > manager.chase_speed && manager.chase_speed > player.walk_speed);
     // Running has no end, so he has to be nearly as fast, and faster than anybody who only walks.
-    assert!(player.run_speed - manager.chase_speed < 1.0 && player.coffee_pace > 1.0);
+    assert!(player.run_speed - manager.chase_speed < 1.0);
 }

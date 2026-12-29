@@ -1,6 +1,6 @@
 //! Every number that affects balance. The defaults are the values of the Godot version
 //! (`scripts/tuning/*.gd`, with nothing overridden in `resources/tuning/*.tres`),
-//! except for the chase: his in `ManagerTuning` and the player's coffee, set by `escape_tests.rs`.
+//! except for the chase: his in `ManagerTuning`, set by `escape_tests.rs`.
 
 #[derive(Clone, Copy)]
 pub struct ManagerTuning {
@@ -155,12 +155,6 @@ pub struct PlayerTuning {
     /// Distance from the top of the body to the eyes.
     pub eye_offset: f32,
     pub crouch_blend_speed: f32,
-    /// How long a coffee hurries whoever drank it, and by how much.
-    pub coffee_seconds: f32,
-    pub coffee_pace: f32,
-    /// How much harder the legs push while it lasts. The pace alone is worth little on a floor of rooms: at
-    /// every door and corner whoever runs faster only overshoots.
-    pub coffee_grip: f32,
     pub battery_seconds: f32,
     pub battery_low_ratio: f32,
     pub battery_pickup_ratio: f32,
@@ -192,9 +186,6 @@ impl Default for PlayerTuning {
             crouch_height: 0.95,
             eye_offset: 0.12,
             crouch_blend_speed: 9.0,
-            coffee_seconds: 10.0,
-            coffee_pace: 1.12,
-            coffee_grip: 2.0,
             battery_seconds: 300.0,
             battery_low_ratio: 0.2,
             battery_pickup_ratio: 0.5,
@@ -463,21 +454,14 @@ impl Default for FireTuning {
 pub struct LifeTuning {
     /// In quarters: nothing on the screen counts them.
     pub full: u8,
-    pub coffee_heal: u8,
-    /// A coffee machine grinding.
-    pub brew_seconds: f32,
-    pub brew_noise_radius: f32,
-    pub brew_rest_seconds: f32,
+    pub bandage_heal: u8,
 }
 
 impl Default for LifeTuning {
     fn default() -> LifeTuning {
         LifeTuning {
             full: 4,
-            coffee_heal: 2,
-            brew_seconds: 8.0,
-            brew_noise_radius: 15.0,
-            brew_rest_seconds: 240.0,
+            bandage_heal: 2,
         }
     }
 }

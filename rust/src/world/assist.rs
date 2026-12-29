@@ -205,12 +205,14 @@ mod tests {
         Controls { use_pressed: true, ..Controls::default() }
     }
 
-    fn before_the_machine() -> Office {
+    /// De costas para uma porta que ele trancou, com o crachá.
+    fn before_his_lock() -> Office {
         let mut o = office();
-        let at = BREWERS[0];
-        o.player.at = o.grid.nearest_point(v3(at.x, 0.0, at.z - 0.9));
-        // De costas para ela.
-        o.player.yaw = yaw_of(o.player.at.sub(at));
+        o.pockets.take(Find::Card);
+        let d = o.doors[D_FIRE_SOUTH].spot;
+        (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true);
+        o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(-0.75, 0.0, 0.55));
+        o.player.yaw = yaw_of(o.player.at.sub(d.at));
         o
     }
 
@@ -243,20 +245,24 @@ mod tests {
 
     #[test]
     fn one_press_starts_the_work_and_holds_the_player_and_another_lets_go() {
-        let mut o = before_the_machine();
-        let stood = o.player.at;
+        let mut o = before_his_lock();
         o.tick_player(STEP, press());
+        // Até chegar ao lugar dela.
+        while o.unlocking == 0.0 && o.working.is_some() {
+            o.tick_player(STEP, Controls::default())
+        }
+        let stood = o.player.at;
         for _ in 0..30 {
             o.tick_player(STEP, Controls { ahead: 1.0, ..Controls::default() });
         }
-        let done = o.brewers.progress[0];
+        let done = o.unlocking;
         assert!(done > 0.0 && o.player.at.distance(stood) < 0.01);
         o.tick_player(STEP, press());
         for _ in 0..30 {
             o.tick_player(STEP, Controls { ahead: 1.0, ..Controls::default() });
         }
         assert!(o.working.is_none() && o.player.at.distance(stood) > 0.2);
-        assert_eq!(o.brewers.progress[0], done)
+        assert_eq!(o.unlocking, done)
     }
 
     #[test]

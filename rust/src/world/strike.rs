@@ -361,7 +361,7 @@ impl Office {
         self.grace = self.grace.max(t.protection_seconds);
         self.helpless_left = t.helpless_seconds;
         self.breath_left = FIRST_HURT_BREATH_SECONDS;
-        self.notice("Ferido. Outro golpe é o fim: café cura.");
+        self.notice("Ferido. Outro golpe é o fim: um curativo segura.");
         self.cues.push(Cue::Struck)
     }
 

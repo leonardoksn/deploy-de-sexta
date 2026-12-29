@@ -145,7 +145,7 @@ pub fn reach(
     // O braço do lado da coisa. Com uma das mãos ocupada (a direita leva a lanterna), vai a outra.
     let p = &o.player;
     let busy_right = p.battery.is_on || p.handset.raise > 0.0;
-    let busy_left = o.pack.drinking > 0.0 || o.pack.is_spraying;
+    let busy_left = o.pack.wrapping > 0.0 || o.pack.is_spraying;
     if reacher.plan.is_none_or(|(reach, _)| reach != fetching.reach) {
         let is_right = if busy_right != busy_left { busy_left } else { aside > 0.1 };
         (reacher.plan, reacher.weight, reacher.let_go) = (Some((fetching.reach, is_right)), 0.0, false)

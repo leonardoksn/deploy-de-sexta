@@ -12,6 +12,14 @@ fn office() -> Office {
     o
 }
 
+/// Diante de uma porta que ele trancou, com o crachá: a ação longa, que não se perde ao largar.
+fn before_his_lock(o: &mut Office) {
+    o.pockets.take(Find::Card);
+    let d = o.doors[D_FIRE_SOUTH].spot;
+    (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true);
+    o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, 0.9))
+}
+
 fn press() -> Controls {
     Controls { use_pressed: true, ..Controls::default() }
 }
@@ -53,8 +61,7 @@ type Scene = (Act, usize, usize, fn(&mut Office), fn(&Office) -> bool);
 
 #[test]
 fn acts_each_one_lasts_its_time_and_ends_with_its_own_sound() {
-    let scenes: [Scene; 9] = [
-        (Act::Brew, S_BREW, S_BREW_DONE, |o| stand_before(o, Stand { at: BREWERS[0], yaw: 0.0 }, 0.3, 1.0), |o| !o.brewers.is_ready(0)),
+    let scenes: [Scene; 8] = [
         (Act::Lever, S_LEVER_WORK, S_LEVER_DONE, |o| stand_before(o, SECTORS[0].breaker, 0.0, 0.8), |o| o.breakers[0].dark_left > 0.0),
         (
             Act::Fuse,
@@ -158,13 +165,13 @@ fn acts_let_go_halfway_cut_the_sound_and_do_nothing() {
 #[test]
 fn acts_no_prompt_tells_a_percentage() {
     let mut o = office();
-    stand_before(&mut o, Stand { at: BREWERS[0], yaw: 0.0 }, 0.0, 1.0);
+    before_his_lock(&mut o);
     for assisted in [true, false] {
         o.assisted = assisted;
-        o.brewers.progress[0] = 0.4;
-        assert!(!o.prompt().contains('%') && !o.brewer_prompt(0).contains('%'));
+        o.unlocking = 1.0;
+        assert!(!o.prompt().contains('%') && !o.door_prompt(D_FIRE_SOUTH).contains('%'));
     }
-    o.assisted = true;
+    (o.assisted, o.unlocking) = (true, 0.0);
     o.tick(TICK, press());
     for _ in 0..60 {
         o.tick(TICK, Controls::default());
@@ -177,14 +184,15 @@ fn acts_no_prompt_tells_a_percentage() {
 fn acts_releasing_the_key_in_first_person_cuts_the_sound() {
     let mut o = office();
     o.assisted = false;
+    before_his_lock(&mut o);
     for _ in 0..30 {
-        o.hold_brewer(0, TICK);
+        o.hold_lock(D_FIRE_SOUTH, TICK);
         o.settle_act()
     }
     assert!(o.doing().is_some());
     o.cues.clear();
     o.tick(TICK, Controls::default());
-    assert!(o.doing().is_none() && o.cues.iter().any(|cue| matches!(cue, Cue::Stop(S_BREW))))
+    assert!(o.doing().is_none() && o.cues.iter().any(|cue| matches!(cue, Cue::Stop(S_CARD_WORK))))
 }
 
 #[test]

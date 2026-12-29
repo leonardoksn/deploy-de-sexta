@@ -115,7 +115,7 @@ impl Office {
     pub fn open_chest(&mut self) {
         let pack = &mut self.pack;
         pack.is_open = false;
-        pack.drinking = 0.0;
+        pack.wrapping = 0.0;
         self.chest.is_open = true;
         self.chest.on_chest = false;
         self.chest.cursor = 0;

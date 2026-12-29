@@ -281,7 +281,7 @@ impl Office {
     pub fn tick_stillness(&mut self, delta: f32) {
         let p = &self.player;
         let moves = v3(p.velocity.x, 0.0, p.velocity.z).length() >= STILL_SPEED || p.passage.is_some();
-        let busy = self.working.is_some() || self.reaching.is_some() || self.panel.is_some() || p.handset.is_in_hand();
+        let busy = self.working.is_some() || self.pack.wrapping > 0.0 || self.reaching.is_some() || self.panel.is_some() || p.handset.is_in_hand();
         self.player.still_time = if moves || busy { 0.0 } else { p.still_time + delta }
     }
 

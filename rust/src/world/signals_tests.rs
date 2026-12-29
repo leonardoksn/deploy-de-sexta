@@ -57,17 +57,6 @@ fn signals_the_hand_is_told_when_it_changes_and_not_while_he_works() {
 }
 
 #[test]
-fn signals_the_breath_tells_that_the_coffee_ends() {
-    let mut o = quiet_office(3);
-    o.player.coffee_left = o.player.tuning.coffee_seconds;
-    let whole = o.player.tuning.coffee_seconds;
-    let heard = times_of(&mut o, whole + 5.0, &[S_COFFEE_BREATH, S_COFFEE_END]);
-    let ids: Vec<usize> = heard.iter().map(|(_, id, _)| *id).collect();
-    assert_eq!(ids, [S_COFFEE_BREATH, S_COFFEE_BREATH, S_COFFEE_BREATH, S_COFFEE_END]);
-    assert!((heard[0].0 - (whole - COFFEE_BREATHS[0])).abs() < 0.1 && (heard[3].0 - whole).abs() < 0.1, "{heard:?}")
-}
-
-#[test]
 fn signals_the_alarm_hurries_and_rises_at_the_end() {
     let mut o = burning_office();
     let beats = times_of(&mut o, 49.0, &[S_ALARM]);

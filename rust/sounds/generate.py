@@ -191,19 +191,6 @@ def spray() -> list[float]:
     return out
 
 
-def gulp() -> list[float]:
-    """Três goles: um tom que desce depressa, com um sopro antes de cada um."""
-    rng, out = random.Random(42), [0.0] * int(RATE * 1.1)
-    for start in (0.12, 0.45, 0.76):
-        phase = 0.0
-        for i in range(int(RATE * 0.16)):
-            t = i / (RATE * 0.16)
-            phase += math.tau * (330 - 210 * t) / RATE
-            out[int(RATE * start) + i] += 0.8 * math.sin(phase) * math.sin(math.pi * t) ** 2
-            out[int(RATE * (start - 0.1)) + i] += 0.08 * rng.uniform(-1, 1) * math.sin(math.pi * t)
-    return out
-
-
 def key() -> list[float]:
     """Uma tecla: o clique de cima e a batida no fundo."""
     rng, out = random.Random(43), [0.0] * int(RATE * 0.09)
@@ -412,17 +399,37 @@ def claw_back() -> list[float]:
     return out
 
 
+def gauze() -> list[float]:
+    """O curativo: o pacote que se rasga, a faixa que dá voltas no braço e a ponta que se aperta."""
+    rng, out = random.Random(81), [0.0] * int(RATE * 3.05)
+    rasp(out, rng, 0.05, 0.34, 1.0, 1800, 5200, 120)
+    for k, start in enumerate((0.62, 1.04, 1.44, 1.86, 2.24)):
+        cloth(out, rng, start, 0.4, 2.6 + 0.3 * (k % 2), 700, 2600, 5)
+    rasp(out, rng, 2.62, 0.14, 0.7, 2600, 1500, 90)
+    cloth(out, rng, 2.7, 0.3, 3.2, 500, 1800, 0)
+    return out
+
+
+def aid_open() -> list[float]:
+    """A caixa de primeiros socorros: o trinco de lata que salta, a dobradiça seca e a tampa que bate na parede."""
+    rng, out = random.Random(82), [0.0] * int(RATE * 0.8)
+    thud(out, rng, 0.0, 0.8, (820, 1930, 3100), 60, 0.8)
+    rasp(out, rng, 0.05, 0.26, 0.35, 1500, 2300, 38)
+    thud(out, rng, 0.34, 1.0, (240, 610, 1450), 24, 0.7)
+    return out
+
+
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
+AID = (gauze, aid_open)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + CLAW:
+    for make in PANELS + CUPBOARDS + CLAW + AID:
         save(make.__name__, make())
     save("psst", psst())
     save("spray", spray())
-    save("gulp", gulp())
     save("key", key())
     # O 0 era a voz do monstro, que hoje é mudo.
     for k, speaker in list(enumerate(SPEAKERS))[1:]:

@@ -68,7 +68,8 @@ pub const S_BODY_FALL: usize = 50;
 pub const S_VICTORY: usize = 51;
 pub const S_FIRE: usize = 52;
 pub const S_SPRAY: usize = 53;
-pub const S_GULP: usize = 54;
+/// A gaze que se rasga e a faixa que dá voltas, enquanto se enfaixa.
+pub const S_GAUZE: usize = 54;
 /// A fechadura que cedeu à chave.
 pub const S_LOCK_DONE: usize = 55;
 
@@ -81,44 +82,43 @@ pub const S_SAFE: usize = 60;
 /// The hiss of the phone while he is near.
 pub const S_STATIC: usize = 63;
 
-/// O que as mãos fazem, em `acts.rs`: enquanto dura e no fim. Feitos por `tools/audios_acoes.py`.
-pub const S_BREW: usize = 64;
-pub const S_BREW_DONE: usize = 65;
-pub const S_CARD_WORK: usize = 66;
-pub const S_CARD_DONE: usize = 67;
-pub const S_KEY_WORK: usize = 68;
-pub const S_BAR_WORK: usize = 69;
-pub const S_BAR_DONE: usize = 70;
-pub const S_LEVER_WORK: usize = 71;
-pub const S_LEVER_DONE: usize = 72;
-pub const S_FUSE_WORK: usize = 73;
-pub const S_FUSE_DONE: usize = 74;
-pub const S_DRAWER_WORK: usize = 75;
-pub const S_DRAWER_DONE: usize = 76;
-pub const S_PRY_WORK: usize = 77;
-pub const S_PRY_DONE: usize = 78;
-pub const S_SEARCH_WORK: usize = 79;
-pub const S_PRINT_WORK: usize = 80;
-pub const S_PRINT_DONE: usize = 81;
+/// A tampa de uma caixa de primeiros socorros.
+pub const S_AID_OPEN: usize = 64;
 
-/// O que diz o que o HUD não conta mais: o café acabando e o calor do fogo. Do mesmo script.
-pub const S_COFFEE_BREATH: usize = 82;
-pub const S_COFFEE_END: usize = 83;
-pub const COUGHS: [usize; 3] = [84, 85, 86];
+/// O que as mãos fazem, em `acts.rs`: enquanto dura e no fim. Feitos por `tools/audios_acoes.py`.
+pub const S_CARD_WORK: usize = 65;
+pub const S_CARD_DONE: usize = 66;
+pub const S_KEY_WORK: usize = 67;
+pub const S_BAR_WORK: usize = 68;
+pub const S_BAR_DONE: usize = 69;
+pub const S_LEVER_WORK: usize = 70;
+pub const S_LEVER_DONE: usize = 71;
+pub const S_FUSE_WORK: usize = 72;
+pub const S_FUSE_DONE: usize = 73;
+pub const S_DRAWER_WORK: usize = 74;
+pub const S_DRAWER_DONE: usize = 75;
+pub const S_PRY_WORK: usize = 76;
+pub const S_PRY_DONE: usize = 77;
+pub const S_SEARCH_WORK: usize = 78;
+pub const S_PRINT_WORK: usize = 79;
+pub const S_PRINT_DONE: usize = 80;
+
+/// O calor do fogo, que o HUD não conta. Do mesmo script.
+pub const COUGHS: [usize; 3] = [81, 82, 83];
 
 /// As peças dos painéis em close, e o que se ouve ao acertar e ao errar.
-pub const S_PANEL_KEY: usize = 87;
-pub const S_PANEL_LEVER: usize = 88;
-pub const S_PANEL_PLUG: usize = 89;
-pub const S_PANEL_UNPLUG: usize = 90;
-pub const S_PANEL_RIGHT: usize = 91;
-pub const S_PANEL_WRONG: usize = 92;
+pub const S_PANEL_KEY: usize = 84;
+pub const S_PANEL_LEVER: usize = 85;
+pub const S_PANEL_PLUG: usize = 86;
+pub const S_PANEL_UNPLUG: usize = 87;
+pub const S_PANEL_RIGHT: usize = 88;
+pub const S_PANEL_WRONG: usize = 89;
 
 /// As gavetas de aço e as portas de madeira do cenário. Feitos por `rust/sounds/generate.py`.
-pub const S_DRAWER_OPEN: usize = 93;
-pub const S_DRAWER_SHUT: usize = 94;
-pub const S_CUPBOARD_OPEN: usize = 95;
-pub const S_CUPBOARD_SHUT: usize = 96;
+pub const S_DRAWER_OPEN: usize = 90;
+pub const S_DRAWER_SHUT: usize = 91;
+pub const S_CUPBOARD_OPEN: usize = 92;
+pub const S_CUPBOARD_SHUT: usize = 93;
 
 /// At the instant the player is hurt.
 pub const S_HURT_GASP: usize = 56;
@@ -143,7 +143,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 97] = [
+pub const SOUNDS: [SoundSpec; 94] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -199,7 +199,7 @@ pub const SOUNDS: [SoundSpec; 97] = [
     spec("victory", 0.0, 0.0),
     spec("fire", 6.0, 26.0),
     spec("spray_loop", 4.0, 16.0),
-    spec("gulp", 0.0, 0.0),
+    spec("gauze", 3.0, 12.0),
     spec("lock_done", 4.0, 16.0),
     spec("hurt_gasp", 0.0, 0.0),
     spec("hurt_breath_2", 0.0, 0.0),
@@ -211,8 +211,7 @@ pub const SOUNDS: [SoundSpec; 97] = [
     // Until a line is said, the file of a murmur holds its place.
     spec("murmur_1a", 0.0, 0.0),
     spec("phone_static", 0.0, 0.0),
-    spec("brew", 6.0, 26.0),
-    spec("brew_done", 7.0, 30.0),
+    spec("aid_open", 4.0, 14.0),
     spec("card_work", 3.0, 10.0),
     spec("card_done", 4.0, 16.0),
     spec("key_work", 3.0, 10.0),
@@ -229,8 +228,6 @@ pub const SOUNDS: [SoundSpec; 97] = [
     spec("search_work", 3.0, 10.0),
     spec("print_work", 4.0, 14.0),
     spec("print_done", 4.0, 14.0),
-    spec("coffee_breath", 0.0, 0.0),
-    spec("coffee_end", 0.0, 0.0),
     spec("cough_1", 0.0, 0.0),
     spec("cough_2", 0.0, 0.0),
     spec("cough_3", 0.0, 0.0),
@@ -311,8 +308,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "hurt_breath_3",
             "fire_gasp",
             "phone_static",
-            "brew",
-            "brew_done",
             "card_work",
             "card_done",
             "key_work",
@@ -332,8 +327,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "print_done",
             "spray_loop",
             "alarm_beat",
-            "coffee_breath",
-            "coffee_end",
             "cough_1",
             "cough_2",
             "cough_3",
@@ -356,7 +349,8 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "murmur_1b",
             "murmur_1c",
             "fire",
-            "gulp",
+            "gauze",
+            "aid_open",
             "panel_key",
             "panel_lever",
             "panel_plug",

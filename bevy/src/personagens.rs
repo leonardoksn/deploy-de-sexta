@@ -797,7 +797,7 @@ mod tests {
                 |o| o.player.battery.turn_off(),
             ),
             ("celular", |o| o.player.handset = jogo::Handset::held(1.0), |o| o.player.handset = jogo::Handset::default()),
-            ("café", |o| o.pack.drinking = 1.0, |o| o.pack.drinking = 0.0),
+            ("curativo", |o| o.pack.wrapping = 1.0, |o| o.pack.wrapping = 0.0),
             ("mirando", |o| o.player.aiming = true, |o| o.player.aiming = false),
             (
                 "ferido",

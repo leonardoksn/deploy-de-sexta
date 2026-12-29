@@ -58,7 +58,7 @@ fn pack_takes_four_things_and_the_fifth_stays_on_the_floor() {
 #[test]
 fn pack_open_the_floor_goes_on_and_the_player_stands_still() {
     let mut o = quiet_office(3);
-    give(&mut o, Thing::Coffee);
+    give(&mut o, Thing::Bandage);
     give(&mut o, Thing::Key);
     o.tick(STEP, Controls { pack_pressed: true, ..NOTHING });
     let (at, clock) = (o.player.at, o.elapsed);
@@ -110,28 +110,6 @@ fn pack_he_never_takes_what_the_player_put_down() {
     o.make_noise(at, 12.0);
     stay(&mut o, 12.0);
     assert!(o.loose.len() == 1);
-}
-
-#[test]
-fn pack_coffee_hurries_for_a_while_and_leaves_nothing_to_throw() {
-    let mut o = quiet_office(3);
-    o.hold_only(Thing::Coffee);
-    o.tick(STEP, CLICK);
-    go_on(&mut o, DRINK_SECONDS * 0.5, NOTHING);
-    assert!(o.held() == Some(Thing::Coffee) && o.player.coffee_left == 0.0, "it takes a while");
-    go_on(&mut o, DRINK_SECONDS * 0.6, NOTHING);
-    assert!(o.held().is_none() && o.pack.count() == 0 && o.player.coffee_left > 0.0);
-    // Not only faster: it is up to speed sooner, which is what counts from one door to the next.
-    let mut sober = quiet_office(3);
-    for one in [&mut o, &mut sober] {
-        go_on(one, 0.1, Controls { ahead: 1.0, run: true, ..NOTHING })
-    }
-    assert!(o.player.velocity.length() > sober.player.velocity.length() * 1.5);
-    let seconds = o.player.tuning.coffee_seconds;
-    go_on(&mut o, seconds, NOTHING);
-    assert!(o.player.coffee_left == 0.0, "it wears off");
-    o.tick(STEP, Controls { throw_pressed: true, ..NOTHING });
-    assert!(o.flight.is_none());
 }
 
 #[test]
@@ -286,14 +264,15 @@ fn pack_the_extinguisher_opens_the_closed_way_for_a_while_and_runs_out() {
 #[test]
 fn pack_the_hand_moves_smoothly_from_one_thing_to_the_other() {
     let mut o = quiet_office(3);
-    give(&mut o, Thing::Coffee);
+    o.life.hurt(2);
+    give(&mut o, Thing::Bandage);
     give(&mut o, Thing::Stapler);
     let mut last = hand_pose(&o.pack, (0.0, 0.0));
     let mut shown = Vec::new();
-    for i in 0..240 {
+    for i in 0..340 {
         let c = match i {
             40 => CLICK,
-            160 => Controls { slot_pressed: Some(1), ..NOTHING },
+            260 => Controls { slot_pressed: Some(1), ..NOTHING },
             _ => NOTHING,
         };
         o.tick(STEP, c);
@@ -304,5 +283,5 @@ fn pack_the_hand_moves_smoothly_from_one_thing_to_the_other() {
         }
         last = now;
     }
-    assert!(shown == [Some(Thing::Coffee), None, Some(Thing::Stapler)], "{shown:?}");
+    assert!(shown == [Some(Thing::Bandage), None, Some(Thing::Stapler)], "{shown:?}");
 }

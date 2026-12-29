@@ -223,7 +223,7 @@ fn strike_a_shot_that_hits_takes_the_claw_down() {
 }
 
 #[test]
-fn strike_the_second_one_without_coffee_knocks_the_player_down_and_ends_the_night() {
+fn strike_the_second_one_without_a_bandage_knocks_the_player_down_and_ends_the_night() {
     let mut o = struck(5);
     assert!(wait_for(&mut o, 20.0, |o| o.downed.is_some()));
     // Ainda cai: a noite acaba quando chega ao chão, com os olhos lá embaixo.
@@ -240,9 +240,9 @@ fn strike_the_second_one_without_coffee_knocks_the_player_down_and_ends_the_nigh
 }
 
 #[test]
-fn strike_with_a_coffee_in_between_the_second_one_is_survived_too() {
+fn strike_with_a_bandage_in_between_the_second_one_is_survived_too() {
     let mut o = struck(5);
-    o.life.heal(o.life.tuning.coffee_heal);
+    o.life.heal(o.life.tuning.bandage_heal);
     assert!(wait_for(&mut o, 30.0, |o| strikes(o) > 1));
     assert!(o.running && o.life.quarters == 2)
 }
@@ -257,7 +257,7 @@ fn strike_throws_the_player_back_without_controls_for_a_moment_and_says_what_it_
         o.tick(STEP, Controls { turn: 0.0, tilt: 0.0, ..toward })
     }
     assert!(flat_distance(o.player.at, o.villain.at) > gap + 0.5);
-    assert!(o.cues.iter().any(|c| matches!(c, Cue::Notice(text) if text.contains("café"))));
+    assert!(o.cues.iter().any(|c| matches!(c, Cue::Notice(text) if text.contains("curativo"))));
     // As teclas voltam a valer.
     stay(&mut o, 0.1);
     let loose = o.player.at;
@@ -348,16 +348,6 @@ fn strike_he_never_speaks_nor_sends_messages() {
     let o = struck(5);
     assert!(o.cues.iter().all(|c| !matches!(c, Cue::Line { who, .. } if *who != Speaker::Player)));
     assert!(lines_of(Pool(1, "Vendo o jogador")).is_empty() && !HE_LOCKS_DOORS)
-}
-
-#[test]
-fn coffee_drinking_one_gives_half_of_the_life_back() {
-    let mut o = new_office(5);
-    o.life.hurt(2);
-    o.hold_only(Thing::Coffee);
-    o.tick(STEP, Controls { fire_pressed: true, ..Default::default() });
-    stay(&mut o, DRINK_SECONDS + 0.1);
-    assert!(o.life.is_full())
 }
 
 /// The sounds of the player's own voice, in the order they were asked for.
