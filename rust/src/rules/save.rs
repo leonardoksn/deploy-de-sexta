@@ -95,11 +95,10 @@ impl<T: Stored> Stored for Vec<T> {
     }
 }
 
-const THINGS: [(&str, Thing); 7] = [
+const THINGS: [(&str, Thing); 6] = [
     ("mug", Thing::Mug),
     ("stapler", Thing::Stapler),
     ("coffee", Thing::Coffee),
-    ("extinguisher", Thing::Extinguisher),
     ("fuse", Thing::Fuse),
     ("key", Thing::Key),
     ("crowbar", Thing::Crowbar),
@@ -116,11 +115,10 @@ impl Stored for Thing {
 
 impl Stored for Carried {
     fn write(&self) -> String {
-        format!("{}:{}", self.thing.write(), self.charge)
+        self.thing.write()
     }
     fn read(text: &str) -> Option<Carried> {
-        let (thing, charge) = text.split_once(':')?;
-        Some(Carried { thing: Thing::read(thing)?, charge: f32::read(charge)? })
+        Thing::read(text).map(|thing| Carried { thing })
     }
 }
 
@@ -131,13 +129,12 @@ pub struct SavedLoose {
     pub at: [f32; 3],
     pub yaw: f32,
     pub thrown: bool,
-    pub charge: f32,
 }
 
 impl Stored for SavedLoose {
     fn write(&self) -> String {
-        let SavedLoose { thing, at, yaw, thrown, charge } = self;
-        format!("{}:{}:{yaw}:{}:{charge}", thing.write(), at.write(), thrown.write())
+        let SavedLoose { thing, at, yaw, thrown } = self;
+        format!("{}:{}:{yaw}:{}", thing.write(), at.write(), thrown.write())
     }
     fn read(text: &str) -> Option<SavedLoose> {
         let mut parts = text.split(':');
@@ -146,7 +143,6 @@ impl Stored for SavedLoose {
             at: Stored::read(parts.next()?)?,
             yaw: f32::read(parts.next()?)?,
             thrown: bool::read(parts.next()?)?,
-            charge: f32::read(parts.next()?)?,
         };
         parts.next().is_none().then_some(loose)
     }

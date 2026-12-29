@@ -16,13 +16,12 @@ const ALL: AnimationMask = 0b1111;
 /// Tudo menos o braço da lanterna, que continua erguido enquanto a outra mão trabalha.
 const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST;
 
-/// Cada animação de gesto e os grupos em que ela mexe. Os quatro primeiros são do braço, por cima dos passos; os
+/// Cada animação de gesto e os grupos em que ela mexe. Os três primeiros são do braço, por cima dos passos; os
 /// outros, do corpo parado diante do que usa: veja `clip_of`.
-pub const CLIPS: [(&str, AnimationMask); 14] = [
+pub const CLIPS: [(&str, AnimationMask); 13] = [
     ("iluminar", 1 << RIGHT_ARM),
     ("ler", 1 << RIGHT_ARM | 1 << HEAD),
     ("beber", 1 << LEFT_ARM | 1 << HEAD),
-    ("extintor", 1 << LEFT_ARM),
     ("cafe", ONE_HAND),
     ("cracha", ONE_HAND),
     ("chave", ONE_HAND),
@@ -34,32 +33,32 @@ pub const CLIPS: [(&str, AnimationMask); 14] = [
     ("revistar", ONE_HAND),
     ("imprimir", ONE_HAND),
 ];
-const SPRAY: usize = 3;
+/// Quantos são do braço.
+const ARM_CLIPS: usize = 3;
 
 /// O gesto de cada ação que leva tempo.
 fn clip_of(act: jogo::Act) -> usize {
     use jogo::Act::*;
     match act {
-        Brew => 4,
-        Card => 5,
-        Key => 6,
-        Bar => 7,
-        Lever => 8,
-        Fuse => 9,
-        Drawer => 10,
-        Pry => 11,
+        Brew => 3,
+        Card => 4,
+        Key => 5,
+        Bar => 6,
+        Lever => 7,
+        Fuse => 8,
+        Drawer => 9,
+        Pry => 10,
         // Até haver gesto próprio: o de forçar com as duas mãos, e o de quem mexe na impressora.
-        Tug => 7,
-        Type => 13,
-        Print => 13,
+        Tug => 6,
+        Type => 12,
+        Print => 12,
     }
 }
 
-/// Os nomes das coisas nas mãos, no arquivo.
+/// Os nomes das coisas nas mãos, no arquivo. O extintor saiu do jogo e continua lá: está aqui para ficar escondido.
 pub const PROPS: [&str; 7] = ["celular", "caneca", "cracha", "chave", "fusivel", "pe_de_cabra", "extintor"];
 const PHONE: usize = 0;
 const CUP: usize = 1;
-const TANK: usize = 6;
 
 /// O que está na mão naquele ponto de uma ação: o que se larga some dela quando as regras o mostram no lugar.
 fn prop_of(act: jogo::Act, done: f32) -> Option<usize> {
@@ -91,8 +90,6 @@ const AIM_LIGHT: f32 = 0.4;
 const LOWER_LIGHT: f32 = 0.3;
 /// Segundos entre os passos e a pose de uma ação, na ida e na volta.
 const BLEND: f32 = 0.22;
-/// Segundos para erguer o extintor.
-const LIFT_TANK: f32 = 0.3;
 
 /// O grupo de um osso do esqueleto `game_engine`.
 pub fn group_of(bone: &str) -> u32 {
@@ -115,7 +112,6 @@ pub fn mask_of(groups: AnimationMask) -> AnimationMask {
 #[derive(Default, Clone, Copy)]
 pub struct Arms {
     light: f32,
-    tank: f32,
     /// A última ação e em que ponto ela ficou: largada, o corpo volta dela até ficar de pé.
     act: Option<(jogo::Act, f32)>,
     /// Quanto do corpo é da ação, de 0 a 1.
@@ -142,7 +138,7 @@ impl Hands {
     /// Os grupos que os passos têm de largar.
     pub fn taken(&self) -> AnimationMask {
         // As ações dividem os ossos com os passos pelo peso, e não os tiram deles.
-        let arms = CLIPS.iter().zip(self.play).take(SPRAY + 1);
+        let arms = CLIPS.iter().zip(self.play).take(ARM_CLIPS);
         arms.filter(|(_, play)| play.is_some()).fold(0, |mask, ((_, groups), _)| mask | groups)
     }
 }
@@ -185,20 +181,13 @@ impl Arms {
         // Entre a lanterna e a leitura, as duas poses se misturam.
         let reading = if raise > 0.0 { raise / (raise + self.light) } else { 0.0 };
         let drunk = (free && o.pack.drinking > 0.0).then_some(1.0 - o.pack.drinking / jogo::DRINK_SECONDS);
-        let sprays = free && !hidden && o.pack.is_spraying && o.held() == Some(jogo::Thing::Extinguisher);
-        let step = if instant { 1.0 } else { delta / LIFT_TANK };
-        self.tank = if sprays { (self.tank + step).min(1.0) } else { (self.tank - step).max(0.0) };
         let mut hands = Hands { steps: 1.0 - self.work, ..Hands::default() };
         hands.play[0] = (self.light > 0.0).then_some((self.light, 1.0 - reading));
         hands.play[1] = (raise > 0.0).then_some((raise, reading));
         hands.play[2] = drunk.map(|at| (at, 1.0));
-        // Erguido, o jato empurra: a mão treme entre as últimas poses.
-        let shake = if self.tank >= 1.0 { 0.22 * jogo::hash((o.elapsed * 12.0) as i32, 0, 5) } else { 0.0 };
-        hands.play[SPRAY] = (self.tank > 0.0 && drunk.is_none()).then_some((self.tank - shake, 1.0));
         // Só depois que a mão sai do bolso.
         hands.props[PHONE] = raise > 0.2 || self.light > 0.25;
         hands.props[CUP] = drunk.is_some();
-        hands.props[TANK] = self.tank > 0.3;
         if let Some((act, done)) = self.act {
             hands.play[clip_of(act)] = Some((done, self.work));
             if let Some(prop) = prop_of(act, done).filter(|_| self.work > 0.5) {
@@ -239,11 +228,11 @@ mod tests {
             arms.step(&o, 0.02, false);
         }
         let hands = arms.step(&o, 0.02, false);
-        assert_eq!((hands.play[11], hands.steps), (Some((0.4, 1.0)), 0.0));
+        assert_eq!((hands.play[10], hands.steps), (Some((0.4, 1.0)), 0.0));
         assert!(hands.props[5]);
         o.acting.now = None;
         let back = arms.step(&o, 0.05, false);
-        assert!(back.play[11].is_some_and(|(at, weight)| at == 0.4 && weight < 1.0) && back.steps > 0.0);
+        assert!(back.play[10].is_some_and(|(at, weight)| at == 0.4 && weight < 1.0) && back.steps > 0.0);
         for _ in 0..20 {
             arms.step(&o, 0.02, false);
         }

@@ -15,7 +15,7 @@ use bevy::animation::graph::{AnimationGraph, AnimationGraphHandle, AnimationNode
 use bevy::animation::{ActiveAnimation, AnimationTargetId, RepeatAnimation};
 use bevy::asset::{LoadState, RenderAssetUsages};
 use bevy::camera::visibility::{NoFrustumCulling, VisibilityRange};
-use bevy::gltf::Gltf;
+use bevy::gltf::{Gltf, GltfMaterialName};
 use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::platform::collections::HashMap;
@@ -30,6 +30,8 @@ const SELF_LIT: f32 = 0.1;
 
 /// Uma peça do vilão que emite mais do que isto é a fenda do rosto.
 const EMBER: f32 = 1.0;
+/// O nome do material do manto no arquivo: é o que sobra dele no fim.
+const CLOAK: &str = "manto";
 /// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
 const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
@@ -190,6 +192,9 @@ pub struct Actor {
     props: [Option<Entity>; gestos::PROPS.len()],
     /// A lâmpada do celular.
     lamp: Option<Entity>,
+    /// Do monstro: as partes do corpo sem o manto, e a fenda.
+    flesh: Vec<Entity>,
+    slit: Vec<Entity>,
 }
 
 impl Actor {
@@ -209,6 +214,8 @@ struct Cue {
     held: Option<f32>,
     /// Quanto do caminho para baixo da mesa já foi feito, de 0 a 1.
     under: f32,
+    /// O monstro que se desfaz, no fim.
+    undoing: Option<jogo::Undoing>,
 }
 
 /// A troca de animação é seca: as outras param antes. As `AnimationTransitions` do Bevy não param uma animação
@@ -233,8 +240,13 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             stance => clip_of(stance, foe.pose.moving),
         };
         // Quem tem a animação da queda cai por ela, e não como uma tábua.
-        let root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
-        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0 }
+        let mut root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
+        if let Some(undoing) = foe.undoing {
+            // Vazio, o manto desaba e se espalha.
+            let height = undoing.cloak();
+            root.scale = Vec3::new(1.25 - 0.25 * height, height, 1.25 - 0.25 * height)
+        }
+        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0, undoing: foe.undoing }
     });
     foes.collect()
 }
@@ -261,7 +273,7 @@ fn player_cue(o: &jogo::Office) -> Cue {
     // O jogo olha para -Z com o giro zero, e os arquivos também.
     let ahead = jogo::forward_of(figure.yaw);
     let root = Transform::from_translation(at).looking_to(Vec3::new(ahead.x, 0.0, ahead.z), Vec3::Y);
-    Cue { role: Role::Player, id: 0, root, clip, stride: o.fallen_part(), held: None, under: figure.under }
+    Cue { role: Role::Player, id: 0, root, clip, stride: o.fallen_part(), held: None, under: figure.under, undoing: None }
 }
 
 /// De agachado até encolhido embaixo de uma mesa: fica no ponto que as regras pedem.
@@ -449,6 +461,14 @@ pub fn direct(
             }
             continue;
         }
+        for (parts, is_there) in [
+            (&actor.flesh, cue.undoing.is_none_or(|undoing| undoing.has_body())),
+            (&actor.slit, cue.undoing.is_none_or(|undoing| undoing.has_slit())),
+        ] {
+            for part in parts {
+                commands.entity(*part).insert(if is_there { Visibility::Inherited } else { Visibility::Hidden });
+            }
+        }
         let (name, clip) = match rig.clips.get(cue.clip) {
             Some(clip) => (cue.clip, clip),
             None => match rig.clips.get(IDLE) {
@@ -491,6 +511,8 @@ pub fn direct(
             taken: u64::MAX,
             props: [None; gestos::PROPS.len()],
             lamp: None,
+            flesh: Vec::new(),
+            slit: Vec::new(),
         };
         let actor = commands.spawn((actor, cue.root, Visibility::default(), ChildOf(*floor))).id();
         // Os arquivos olham para -Z, como tudo no jogo.
@@ -526,15 +548,16 @@ fn find_player(
     children: Query<&Children>,
     mut actors: Query<&mut Actor>,
     players: Query<(), With<AnimationPlayer>>,
-    dressed: Query<&MeshMaterial3d<StandardMaterial>>,
+    dressed: Query<(&MeshMaterial3d<StandardMaterial>, Option<&GltfMaterialName>)>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     named: Query<(&Name, Option<&AnimationTargetId>)>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
     mut look: ResMut<crate::olhar::Look>,
     mut reacher: ResMut<crate::alcance::Reacher>,
 ) {
+    let (mut flesh, mut slit) = (Vec::new(), Vec::new());
     for part in children.iter_descendants(ready.entity) {
-        let Ok(material) = dressed.get(part) else { continue };
+        let Ok((material, stuff)) = dressed.get(part) else { continue };
         // A caixa da malha é a da pose de repouso: um braço esticado sairia dela.
         commands.entity(part).insert(NoFrustumCulling);
         // A lanterna sai da cabeça de quem joga: o próprio corpo taparia o facho.
@@ -563,6 +586,9 @@ fn find_player(
                 own.fog_enabled = false;
                 let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: EMBER_SEEN, use_aabb: false };
                 commands.entity(part).insert((range, NotShadowCaster));
+                slit.push(part)
+            } else if stuff.is_none_or(|stuff| stuff.0 != CLOAK) {
+                flesh.push(part)
             }
         }
         let Some(material) = materials.get(&material.0) else { continue };
@@ -573,6 +599,7 @@ fn find_player(
     }
     let Ok(parent) = parents.get(ready.entity) else { return };
     let Ok(mut actor) = actors.get_mut(parent.parent()) else { return };
+    (actor.flesh, actor.slit) = (flesh, slit);
     let Some(rig) = cast.ready.get(&actor.role) else { return };
     let Some(player) = children.iter_descendants(ready.entity).find(|child| players.contains(*child)) else { return };
     commands.entity(player).insert(AnimationGraphHandle(rig.graph.clone()));

@@ -10,8 +10,8 @@ macro_rules! saved {
     };
 }
 
-fn carried(slots: &[Option<Carried>]) -> Vec<Option<(Thing, f32)>> {
-    slots.iter().map(|s| s.map(|c| (c.thing, c.charge))).collect()
+fn carried(slots: &[Option<Carried>]) -> Vec<Option<Thing>> {
+    slots.iter().map(|s| s.map(|c| c.thing)).collect()
 }
 
 fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
@@ -22,6 +22,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         doors,
         life,
         rollback_confirmed,
+        // Never saved: o último tranco é dado de novo.
+        undoing: _,
         brewers,
         pickups,
         loose,
@@ -158,7 +160,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, taken);
     let loose: Vec<_> = loose
         .iter()
-        .map(|LooseSpot { thing, at, yaw, thrown, charge }| (*thing, [at.x, at.y, at.z], *yaw, *thrown, *charge))
+        .map(|LooseSpot { thing, at, yaw, thrown }| (*thing, [at.x, at.y, at.z], *yaw, *thrown))
         .collect();
     saved!(all, loose);
     let Pack {
@@ -169,9 +171,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         shown: _,
         raise: _,
         drinking: _,
-        is_spraying: _,
-        spray_clock: _,
-        foam: _,
         told: _,
         told_left: _,
         // O inventário aberto e o item diante dos olhos são do momento; o que se carrega conta como já virado.
@@ -262,10 +261,10 @@ fn busy_night() -> Office {
     o.brewers.rest_left = [0.0, 90.0];
     o.pickups[0].taken = true;
     o.loose.remove(0);
-    o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true, charge: 1.0 });
-    o.pack.slots = [None, Some(Carried { thing: Thing::Extinguisher, charge: 0.5 }), None, None];
+    o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true });
+    o.pack.slots = [None, Some(Carried { thing: Thing::Crowbar }), None, None];
     o.pack.hand = Some(1);
-    o.chest.slots[5] = Some(Carried { thing: Thing::Key, charge: 1.0 });
+    o.chest.slots[5] = Some(Carried { thing: Thing::Key });
     o.breakers[2] = Breaker { dark_left: 4.0, rest_left: 30.0, is_powered: true };
     o.player.at = v3(11.5, 0.0, -28.3);
     (o.player.yaw, o.player.pitch) = (1.25, -0.2);

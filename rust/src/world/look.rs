@@ -13,7 +13,7 @@ pub enum Finish {
     /// Letters: only where the texture is opaque.
     Cutout,
     /// Gives light and takes none; black is a hole.
-    Flame,
+    Glint,
 }
 
 #[derive(Clone, Copy)]
@@ -129,7 +129,7 @@ pub const BULB: Look = Look { glow: WHITE, energy: 2.4, ..PAINT };
 
 /// O lampejo do que se procura: se soma à imagem, sem receber luz nem sumir na névoa.
 pub const GLINT_PAPER: Look =
-    Look { glow: Vec3 { x: 1.0, y: 0.72, z: 0.22 }, energy: 5.0, finish: Finish::Flame, ..stuff(T_PLAIN, WHITE, 1.0) };
+    Look { glow: Vec3 { x: 1.0, y: 0.72, z: 0.22 }, energy: 5.0, finish: Finish::Glint, ..stuff(T_PLAIN, WHITE, 1.0) };
 pub const GLINT_ITEM: Look = Look { glow: Vec3 { x: 0.55, y: 0.78, z: 1.0 }, ..GLINT_PAPER };
 
 // These use the coordinates of the panel.

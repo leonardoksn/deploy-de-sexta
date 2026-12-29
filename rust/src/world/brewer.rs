@@ -47,7 +47,7 @@ impl Office {
         self.sound(S_BREW_DONE, at, 2.0);
         // A caneca fica onde encheu.
         let cup = brewer_place(i).transform_point3(MUG_SPOT);
-        self.loose.push(LooseSpot { thing: Thing::Coffee, at: cup, yaw: 0.0, thrown: false, charge: 1.0 })
+        self.loose.push(LooseSpot { thing: Thing::Coffee, at: cup, yaw: 0.0, thrown: false })
     }
 
     pub fn tick_brewers(&mut self, delta: f32) {

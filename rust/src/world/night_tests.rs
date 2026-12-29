@@ -130,7 +130,45 @@ fn night_the_last_tug_unmakes_him_only_after_the_rollback() {
         o.summon(v3(7.4, 0.0, -12.0), 0.0);
         force_the_exit(&mut o);
         assert_eq!(o.villain.active, !confirmed);
+        assert_eq!(o.undoing.is_some(), confirmed);
     }
+}
+
+/// A um metro, de frente para quem joga: a fenda apaga antes do corpo, o manto cai depois dele, e ninguém é golpeado.
+/// Só então se pode descer.
+#[test]
+fn night_he_raises_the_claw_and_only_the_cloak_is_left() {
+    let mut o = quiet_office(3);
+    o.finish_job(Job::Version);
+    o.confirm_rollback();
+    o.with_villain = true;
+    o.summon(v3(7.4, 0.0, -12.0), 0.0);
+    force_the_exit(&mut o);
+    let (stood, life) = (o.player.at, o.life.quarters);
+    let him = o.undoing.expect("a cena começou");
+    assert!((0.8..1.2).contains(&flat_distance(him.at, stood)) && him.at.x > EXIT_AT.x, "{him:?}");
+    let mut seen = Vec::new();
+    let ahead = Controls { ahead: 1.0, ..Controls::default() };
+    for _ in 0..(4.0 / STEP) as usize {
+        o.tick(STEP, ahead);
+        let now = o.undoing.unwrap();
+        let state = (now.raises_claw(), now.has_slit(), now.has_body(), now.cloak() == 1.0);
+        if seen.last() != Some(&state) {
+            seen.push(state)
+        }
+    }
+    let order = [(false, true, true, true), (true, true, true, true), (true, false, true, true), (true, false, false, true)];
+    assert_eq!(seen[..4], order);
+    assert_eq!(seen[4], (true, false, false, false));
+    assert!(flat_distance(o.player.at, stood) < 0.4 && o.life.quarters == life && o.running);
+    let to_him = him.at.sub(o.player.at).normalize_or_zero();
+    assert!(forward_of(o.player.yaw).dot(to_him) > 0.95, "olha para ele");
+    stay(&mut o, 1.0);
+    let before = o.player.at;
+    for _ in 0..30 {
+        o.tick(STEP, ahead)
+    }
+    assert!(flat_distance(o.player.at, before) > 0.1, "anda de novo")
 }
 
 /// Com as luzes de volta, quem anda de lanterna apagada é visto ao dobro da distância.

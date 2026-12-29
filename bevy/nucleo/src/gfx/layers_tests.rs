@@ -146,8 +146,8 @@ fn layers_backpack_chest_panels_and_papers() {
     let mut s = Stage::new();
     s.busy();
     s.session.office.pack.is_open = true;
-    for thing in [Thing::Extinguisher, Thing::Key, Thing::Coffee, Thing::Fuse] {
-        s.session.office.stow(Carried { thing, charge: 0.6 });
+    for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+        s.session.office.stow(Carried { thing });
     }
     for find in FINDS {
         s.session.office.pockets.take(find);

@@ -557,7 +557,7 @@ mod tests {
         let s = &mut desk.session;
         s.office.without_villain();
         s.office.pockets.take(jogo::Find::StorageKey);
-        s.office.stow(jogo::Carried { thing: jogo::Thing::Extinguisher, charge: 1.0 });
+        s.office.stow(jogo::Carried { thing: jogo::Thing::Crowbar });
         for clue in [jogo::Clue::Email, jogo::Clue::Card] {
             s.office.puzzles.read_clue(clue)
         }

@@ -74,7 +74,7 @@ impl Mesh {
             Finish::Glass => 100.0,
             Finish::Beacon => 200.0,
             Finish::Cutout => 300.0,
-            Finish::Flame => 400.0,
+            Finish::Glint => 400.0,
         };
         if look.finish == Finish::Beacon {
             glow = tint.scale(look.energy);

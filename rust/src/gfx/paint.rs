@@ -59,9 +59,6 @@ tiles! {
     T_FACE_LONGBEARD = face_longbeard;
     T_FACE_YOUNG = face_young;
     T_BLOOD = blood;
-    T_FLAME = |a| flame(a, 0);
-    T_FLAME_2 = |a| flame(a, 1);
-    T_FLAME_3 = |a| flame(a, 2);
     T_FROSTED = frosted;
     T_FONT = letters;
 }
@@ -880,44 +877,6 @@ fn face_longbeard(a: &mut Art) {
 fn face_young(a: &mut Art) {
     human_face(a, v3(0.8, 0.63, 0.52), v3(0.32, 0.2, 0.12), 491);
     a.grain(0.12, 498)
-}
-
-/// Tongues of fire from the bottom up, on black, which is not drawn. Each moment has its own.
-fn flame(a: &mut Art, moment: i32) {
-    // Where each one stands, how wide it is and how high it gets.
-    let tongues: [(f32, f32, f32); 7] = [
-        (0.5, 0.17, 0.95),
-        (0.33, 0.13, 0.7),
-        (0.68, 0.14, 0.78),
-        (0.19, 0.09, 0.42),
-        (0.82, 0.09, 0.5),
-        (0.42, 0.1, 0.84),
-        (0.6, 0.1, 0.62),
-    ];
-    let seed = 700 + moment as u32 * 9;
-    a.each(|x, y, _| {
-        let up = 1.0 - y;
-        // The higher, the more the air tears it.
-        let x = x + (noise(x, y, 5, 4, seed) - 0.5) * 0.2 * up + (noise(x, y, 14, 9, seed + 1) - 0.5) * 0.09 * (0.3 + up);
-        let mut heat = 0.0_f32;
-        for (i, (at, wide, high)) in tongues.into_iter().enumerate() {
-            let high = high * (0.72 + 0.28 * hash(i as i32, moment, 71));
-            let rise = up / high;
-            if rise < 1.0 {
-                let lean = (rise * 4.0 + i as f32 * 1.9 + moment as f32 * 2.1).sin() * 0.045 * rise;
-                let half = wide * (1.0 - rise).sqrt() * (0.75 + rise * 0.5);
-                heat = heat.max((1.0 - ((x - at - lean) / half).abs()) * (1.15 - rise * 0.75))
-            }
-        }
-        let heat = heat * (0.75 + 0.5 * noise(x, y, 11, 6, seed + 2));
-        if heat < 0.1 {
-            return Vec3::ZERO;
-        }
-        v3(0.62, 0.1, 0.03)
-            .lerp(v3(0.98, 0.38, 0.06), step(0.12, 0.3, heat))
-            .lerp(v3(1.0, 0.72, 0.2), step(0.32, 0.55, heat))
-            .lerp(v3(1.0, 0.94, 0.62), step(0.6, 0.85, heat))
-    })
 }
 
 /// The font has its own colours and holes: see `paint_sheet`.

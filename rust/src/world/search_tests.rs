@@ -61,7 +61,7 @@ fn search_what_one_takes_flashes_and_what_one_only_throws_does_not() {
     }
     let at = v3(-3.0, 0.8, -20.0);
     o.loose.clear();
-    o.loose.push(LooseSpot { thing: Thing::Key, at, yaw: 0.0, thrown: false, charge: 1.0 });
+    o.loose.push(LooseSpot { thing: Thing::Key, at, yaw: 0.0, thrown: false });
     away_from(&mut o, at, 9.0);
     assert!(flashing(&mut o, at) > 0.0, "chave");
 }

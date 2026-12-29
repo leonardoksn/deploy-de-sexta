@@ -313,7 +313,7 @@ fn coffee_drinking_one_gives_half_of_the_life_back() {
 
 /// The sounds of the player's own voice, in the order they were asked for.
 fn voice(o: &Office) -> Vec<usize> {
-    let is_voice = |id: &usize| *id == S_HURT_GASP || HURT_BREATHS.contains(id) || *id == S_FIRE_GASP;
+    let is_voice = |id: &usize| *id == S_HURT_GASP || HURT_BREATHS.contains(id);
     o.cues.iter().filter_map(|c| if let Cue::Sound { id, .. } = c { Some(*id) } else { None }).filter(is_voice).collect()
 }
 

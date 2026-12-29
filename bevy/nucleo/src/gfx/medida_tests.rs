@@ -109,8 +109,8 @@ fn medida_de_cada_tela_no_quadro_em_que_abre() {
         s.office().close_panel();
         s.office().pack.exam = None
     }
-    for thing in [Thing::Extinguisher, Thing::Key, Thing::Coffee, Thing::Fuse] {
-        s.office().stow(Carried { thing, charge: 0.6 });
+    for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+        s.office().stow(Carried { thing });
     }
     for find in FINDS {
         s.office().pockets.take(find)

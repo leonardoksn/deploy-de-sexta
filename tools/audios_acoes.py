@@ -187,18 +187,6 @@ def print_done() -> np.ndarray:
     return mix(0.95, (0, cut(PAGE, 0, 0.6, 0.9)), (0.55, beep(1318, 0.12, 0.2)), (0.7, beep(1760, 0.16, 0.2)))
 
 
-def spray_loop() -> np.ndarray:
-    # Sete segundos: mais do que um extintor cheio dura.
-    return mix(7.0, (0, shape(hiss(7, 500, 5500, 1.0), (0, 0), (0.05, 1), (0.4, 0.8), (7, 0.7))), (0, hiss(7, 60, 300, 0.25)))
-
-
-def alarm_beat() -> np.ndarray:
-    # As duas notas do alarme de antes, juntas numa batida só: curta, para caber quando ele dispara.
-    t = np.arange(int(0.11 * RATE)) / RATE
-    note = lambda f: np.tanh(3 * np.sin(2 * np.pi * f * t)) * np.minimum(1, np.minimum(t, t[::-1]) * 250) * 0.4
-    return mix(0.24, (0, note(880)), (0.11, note(660)))
-
-
 def coffee_breath() -> np.ndarray:
     return mix(0.95, (0, base.voice(source / base.RESPIRA, 6.65, 8.3, 0.92, 1.8, 4500, 0.05, 0.3)))
 
@@ -207,51 +195,14 @@ def coffee_end() -> np.ndarray:
     return mix(2.4, (0, base.voice(source / base.RESPIRA, 10.7, 13.1, 0.86, 1.02, 3600, 0.05, 0.8)))
 
 
-def cough(blows: tuple[tuple[float, float], ...], pitch: float) -> np.ndarray:
-    """Tosse de homem: em cada golpe a glote estoura, o ar passa pela garganta e a voz raspa atrás."""
-    seconds = blows[-1][0] + 0.42
-    out = np.zeros(int(seconds * RATE))
-    for at, force in blows:
-        n = int(0.34 * RATE)
-        t = np.arange(n) / RATE
-        air = hiss(0.34, 350, 5200)[:n] * (np.exp(-t * 60) + 0.42 * np.exp(-t * 11)) * np.minimum(t * 900, 1)
-        # A voz: pulsos irregulares que caem de tom.
-        rate = pitch * (1.25 - 1.1 * t) * (1 + 0.09 * np.interp(t, np.linspace(0, 0.34, 24), rng.standard_normal(24)))
-        pulse = (np.diff(np.floor(np.cumsum(rate) / RATE), prepend=0) > 0) * rng.uniform(0.6, 1.2, n)
-        pulse = np.convolve(pulse, np.exp(-np.arange(90) / 14), "full")[:n] * np.exp(-t * 13) * np.clip((t - 0.018) * 60, 0, 1)
-        raw = air + 0.75 * pulse
-        # A garganta aberta, "ah".
-        wave = np.fft.rfft(raw)
-        f = np.fft.rfftfreq(n, 1 / RATE)
-        body = sum(g / (1 + ((f - c) / w) ** 2) for c, w, g in ((640, 130, 1), (1180, 170, 0.75), (2500, 320, 0.38), (3500, 500, 0.16)))
-        x = np.fft.irfft(wave * (body + 0.05), n)
-        a = int(at * RATE)
-        out[a:a + n] += (x * force / np.abs(x).max())[:len(out) - a]
-    out[-RATE // 50:] *= np.linspace(1, 0, RATE // 50)
-    return out
-
-
-def cough_1() -> np.ndarray:
-    return cough(((0, 1.0), (0.24, 0.7)), 118)
-
-
-def cough_2() -> np.ndarray:
-    return cough(((0, 0.8), (0.2, 1.0), (0.43, 0.55)), 110)
-
-
-def cough_3() -> np.ndarray:
-    return cough(((0, 1.0),), 126)
-
-
 # O som antigo que dá o nível a cada um, e quantos dB a mais ou a menos.
 MADE = {
     brew: ("lamp_hum", 9), brew_done: ("door_close", 0), card_work: ("lamp_hum", 5), card_done: ("key", 1),
     key_work: ("key", -2), lock_done: ("key", 3), bar_work: ("locker", -4), bar_done: ("locker", 2),
     lever_work: ("locker", -6), lever_done: ("switch_off", 3), fuse_work: ("locker", -6), fuse_done: ("switch_off", 1),
     drawer_work: ("locker", -4), drawer_done: ("locker", 0), pry_work: ("locker", -1), pry_done: ("locker", 3),
-    search_work: ("pickup", -3), print_work: ("pickup", -1), print_done: ("pickup", 1), spray_loop: ("spray", -2),
-    alarm_beat: ("reader_alarm", 0), coffee_breath: ("breath", 2), coffee_end: ("breath", 3),
-    cough_1: ("body_fall", 0), cough_2: ("body_fall", 0), cough_3: ("body_fall", 0),
+    search_work: ("pickup", -3), print_work: ("pickup", -1), print_done: ("pickup", 1),
+    coffee_breath: ("breath", 2), coffee_end: ("breath", 3),
 }
 
 

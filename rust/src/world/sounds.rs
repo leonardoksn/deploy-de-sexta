@@ -20,118 +20,114 @@ pub const S_DOOR_CLOSE: usize = 7;
 pub const S_DOOR_LOCKED: usize = 8;
 pub const S_LOCKER: usize = 9;
 pub const S_DENIED: usize = 10;
-pub const S_ALARM: usize = 11;
-pub const S_EXIT_OPEN: usize = 12;
-pub const S_ELEVATOR: usize = 13;
-pub const S_CRACKLE: usize = 14;
-pub const S_LAMP_HUM: usize = 15;
-pub const S_SERVER_HUM: usize = 16;
-pub const S_AMBIENT: usize = 17;
-pub const S_CHASE: usize = 18;
-pub const S_HEARTBEAT: usize = 19;
+pub const S_EXIT_OPEN: usize = 11;
+pub const S_ELEVATOR: usize = 12;
+pub const S_CRACKLE: usize = 13;
+pub const S_LAMP_HUM: usize = 14;
+pub const S_SERVER_HUM: usize = 15;
+pub const S_AMBIENT: usize = 16;
+pub const S_CHASE: usize = 17;
+pub const S_HEARTBEAT: usize = 18;
 /// The first of the `HURT_BREATHS`.
-pub const S_HURT_BREATH: usize = 20;
-pub const S_FLASHLIGHT: usize = 21;
-pub const S_PICKUP: usize = 22;
-pub const S_PHONE: usize = 23;
-pub const S_VIBRATE: usize = 24;
-pub const S_SPOTTED: usize = 25;
-pub const S_CAUGHT: usize = 26;
-pub const S_HELD: usize = 27;
+pub const S_HURT_BREATH: usize = 19;
+pub const S_FLASHLIGHT: usize = 20;
+pub const S_PICKUP: usize = 21;
+pub const S_PHONE: usize = 22;
+pub const S_VIBRATE: usize = 23;
+pub const S_SPOTTED: usize = 24;
+pub const S_CAUGHT: usize = 25;
+pub const S_HELD: usize = 26;
 /// As mãos no teclado, enquanto o rollback se prepara e se confirma.
-pub const S_TYPING: usize = 28;
-pub const S_ROLLBACK_DONE: usize = 29;
-pub const S_SWITCH: usize = 30;
-pub const S_MEETING_OFF: usize = 31;
+pub const S_TYPING: usize = 27;
+pub const S_ROLLBACK_DONE: usize = 28;
+pub const S_SWITCH: usize = 29;
+pub const S_MEETING_OFF: usize = 30;
 /// Three murmurs, from the shortest to the longest.
 /// A lâmina do monstro: o raspado do aviso, a ponta no piso e ela se soltando. Feitos por `rust/sounds/generate.py`.
-pub const S_BLADE_UP: usize = 33;
-pub const S_BLADE_DOWN: usize = 34;
-pub const S_BLADE_FREE: usize = 35;
-pub const S_VOICE: usize = 36;
+pub const S_BLADE_UP: usize = 32;
+pub const S_BLADE_DOWN: usize = 33;
+pub const S_BLADE_FREE: usize = 34;
+pub const S_VOICE: usize = 35;
 pub const MURMURS: usize = 3;
 
 // After the voices, second players of the same files, each with its own place.
-pub const S_SERVER_EAST: usize = 39;
-pub const S_VENDING: usize = 40;
-pub const S_DENIED_NEAR: usize = 41;
-pub const S_LAMP_HUM_2: usize = 42;
-pub const S_LAMP_HUM_3: usize = 43;
-pub const S_CRACKLE_2: usize = 44;
-pub const S_CRACKLE_3: usize = 45;
+pub const S_SERVER_EAST: usize = 38;
+pub const S_VENDING: usize = 39;
+pub const S_DENIED_NEAR: usize = 40;
+pub const S_LAMP_HUM_2: usize = 41;
+pub const S_LAMP_HUM_3: usize = 42;
+pub const S_CRACKLE_2: usize = 43;
+pub const S_CRACKLE_3: usize = 44;
 
 // Only in the Rust version: `rust/sounds`.
-pub const S_MUG: usize = 46;
-pub const S_STAPLER: usize = 47;
-pub const S_SHOT: usize = 48;
-pub const S_SHOT_HIT: usize = 49;
-pub const S_BODY_FALL: usize = 50;
-pub const S_VICTORY: usize = 51;
-pub const S_FIRE: usize = 52;
-pub const S_SPRAY: usize = 53;
-pub const S_GULP: usize = 54;
+pub const S_MUG: usize = 45;
+pub const S_STAPLER: usize = 46;
+pub const S_SHOT: usize = 47;
+pub const S_SHOT_HIT: usize = 48;
+pub const S_BODY_FALL: usize = 49;
+pub const S_VICTORY: usize = 50;
+pub const S_GULP: usize = 51;
 /// A fechadura que cedeu à chave.
-pub const S_LOCK_DONE: usize = 55;
+pub const S_LOCK_DONE: usize = 52;
 
 /// One mouth for the recorded lines: the recording changes with the line.
-pub const S_SAID: usize = 62;
+pub const S_SAID: usize = 58;
 
 /// The music of the safe rooms.
-pub const S_SAFE: usize = 60;
+pub const S_SAFE: usize = 56;
 
 /// The hiss of the phone while he is near.
-pub const S_STATIC: usize = 63;
+pub const S_STATIC: usize = 59;
 
 /// O que as mãos fazem, em `acts.rs`: enquanto dura e no fim. Feitos por `tools/audios_acoes.py`.
-pub const S_BREW: usize = 64;
-pub const S_BREW_DONE: usize = 65;
-pub const S_CARD_WORK: usize = 66;
-pub const S_CARD_DONE: usize = 67;
-pub const S_KEY_WORK: usize = 68;
-pub const S_BAR_WORK: usize = 69;
-pub const S_BAR_DONE: usize = 70;
-pub const S_LEVER_WORK: usize = 71;
-pub const S_LEVER_DONE: usize = 72;
-pub const S_FUSE_WORK: usize = 73;
-pub const S_FUSE_DONE: usize = 74;
-pub const S_DRAWER_WORK: usize = 75;
-pub const S_DRAWER_DONE: usize = 76;
-pub const S_PRY_WORK: usize = 77;
-pub const S_PRY_DONE: usize = 78;
-pub const S_SEARCH_WORK: usize = 79;
-pub const S_PRINT_WORK: usize = 80;
-pub const S_PRINT_DONE: usize = 81;
+pub const S_BREW: usize = 60;
+pub const S_BREW_DONE: usize = 61;
+pub const S_CARD_WORK: usize = 62;
+pub const S_CARD_DONE: usize = 63;
+pub const S_KEY_WORK: usize = 64;
+pub const S_BAR_WORK: usize = 65;
+pub const S_BAR_DONE: usize = 66;
+pub const S_LEVER_WORK: usize = 67;
+pub const S_LEVER_DONE: usize = 68;
+pub const S_FUSE_WORK: usize = 69;
+pub const S_FUSE_DONE: usize = 70;
+pub const S_DRAWER_WORK: usize = 71;
+pub const S_DRAWER_DONE: usize = 72;
+pub const S_PRY_WORK: usize = 73;
+pub const S_PRY_DONE: usize = 74;
+pub const S_SEARCH_WORK: usize = 75;
+pub const S_PRINT_WORK: usize = 76;
+pub const S_PRINT_DONE: usize = 77;
 
-/// O que diz o que o HUD não conta mais: o café acabando e o calor do fogo. Do mesmo script.
-pub const S_COFFEE_BREATH: usize = 82;
-pub const S_COFFEE_END: usize = 83;
-pub const COUGHS: [usize; 3] = [84, 85, 86];
+/// O que diz o que o HUD não conta mais: o café acabando. Do mesmo script.
+pub const S_COFFEE_BREATH: usize = 78;
+pub const S_COFFEE_END: usize = 79;
 
 /// As peças dos painéis em close, e o que se ouve ao acertar e ao errar.
-pub const S_PANEL_KEY: usize = 87;
-pub const S_PANEL_LEVER: usize = 88;
-pub const S_PANEL_PLUG: usize = 89;
-pub const S_PANEL_UNPLUG: usize = 90;
-pub const S_PANEL_RIGHT: usize = 91;
-pub const S_PANEL_WRONG: usize = 92;
+pub const S_PANEL_KEY: usize = 80;
+pub const S_PANEL_LEVER: usize = 81;
+pub const S_PANEL_PLUG: usize = 82;
+pub const S_PANEL_UNPLUG: usize = 83;
+pub const S_PANEL_RIGHT: usize = 84;
+pub const S_PANEL_WRONG: usize = 85;
 
 /// As gavetas de aço e as portas de madeira do cenário. Feitos por `rust/sounds/generate.py`.
-pub const S_DRAWER_OPEN: usize = 93;
-pub const S_DRAWER_SHUT: usize = 94;
-pub const S_CUPBOARD_OPEN: usize = 95;
-pub const S_CUPBOARD_SHUT: usize = 96;
+pub const S_DRAWER_OPEN: usize = 86;
+pub const S_DRAWER_SHUT: usize = 87;
+pub const S_CUPBOARD_OPEN: usize = 88;
+pub const S_CUPBOARD_SHUT: usize = 89;
 
 /// At the instant the player is hurt.
-pub const S_HURT_GASP: usize = 56;
+pub const S_HURT_GASP: usize = 53;
 /// The breath of whoever is hurt, one after the other so that it does not repeat.
-pub const HURT_BREATHS: [usize; 3] = [S_HURT_BREATH, 57, 58];
-/// The breath of whoever has just stepped into the fire.
-pub const S_FIRE_GASP: usize = 59;
+pub const HURT_BREATHS: [usize; 3] = [S_HURT_BREATH, 54, 55];
 
 /// A rede e a energia que voltam, e o zumbido dos racks que cai com o rollback.
-pub const S_NETWORK_BACK: usize = 97;
-pub const S_POWER_BACK: usize = 98;
-pub const S_RACKS_FALL: usize = 99;
+pub const S_NETWORK_BACK: usize = 90;
+pub const S_POWER_BACK: usize = 91;
+pub const S_RACKS_FALL: usize = 92;
+/// O manto vazio que chega ao chão.
+pub const S_CLOAK_FALLS: usize = 93;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -149,7 +145,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 100] = [
+pub const SOUNDS: [SoundSpec; 94] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -161,8 +157,6 @@ pub const SOUNDS: [SoundSpec; 100] = [
     spec("door_locked", 4.0, 14.0),
     spec("locker", 4.0, 16.0),
     spec("reader_denied", 5.0, 24.0),
-    // Uma batida do alarme de incêndio: quem as conta é `fire.rs`.
-    spec("alarm_beat", 0.0, 0.0),
     spec("exit_open", 8.0, 45.0),
     spec("elevator", 12.0, 60.0),
     spec("lamp_flicker", 3.5, 18.0),
@@ -203,14 +197,11 @@ pub const SOUNDS: [SoundSpec; 100] = [
     spec("gun_hit", 9.0, 40.0),
     spec("body_fall", 9.0, 40.0),
     spec("victory", 0.0, 0.0),
-    spec("fire", 6.0, 26.0),
-    spec("spray_loop", 4.0, 16.0),
     spec("gulp", 0.0, 0.0),
     spec("lock_done", 4.0, 16.0),
     spec("hurt_gasp", 0.0, 0.0),
     spec("hurt_breath_2", 0.0, 0.0),
     spec("hurt_breath_3", 0.0, 0.0),
-    spec("fire_gasp", 0.0, 0.0),
     spec("save_room", 0.0, 0.0),
     // O lugar da voz que o monstro tinha.
     spec("murmur_1a", 0.0, 0.0),
@@ -237,9 +228,6 @@ pub const SOUNDS: [SoundSpec; 100] = [
     spec("print_done", 4.0, 14.0),
     spec("coffee_breath", 0.0, 0.0),
     spec("coffee_end", 0.0, 0.0),
-    spec("cough_1", 0.0, 0.0),
-    spec("cough_2", 0.0, 0.0),
-    spec("cough_3", 0.0, 0.0),
     spec("panel_key", 3.0, 12.0),
     spec("panel_lever", 4.0, 18.0),
     spec("panel_plug", 3.0, 12.0),
@@ -253,6 +241,7 @@ pub const SOUNDS: [SoundSpec; 100] = [
     spec("network_back", 9.0, 45.0),
     spec("power_back", 14.0, 70.0),
     spec("racks_fall", 12.0, 60.0),
+    spec("cloak_falls", 5.0, 22.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -318,7 +307,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "hurt_breath_1",
             "hurt_breath_2",
             "hurt_breath_3",
-            "fire_gasp",
             "phone_static",
             "brew",
             "brew_done",
@@ -339,13 +327,8 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "search_work",
             "print_work",
             "print_done",
-            "spray_loop",
-            "alarm_beat",
             "coffee_breath",
             "coffee_end",
-            "cough_1",
-            "cough_2",
-            "cough_3",
         ]
         "../../../assets/sounds/": [
             "elevator",
@@ -364,7 +347,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "murmur_1a",
             "murmur_1b",
             "murmur_1c",
-            "fire",
             "gulp",
             "panel_key",
             "panel_lever",
@@ -379,6 +361,7 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "network_back",
             "power_back",
             "racks_fall",
+            "cloak_falls",
         ]
     }
 }

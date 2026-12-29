@@ -108,16 +108,8 @@ impl Office {
         self.solids[self.exit.solid].layer = 0;
         self.sound(S_EXIT_OPEN, EXIT_AT.add(v3(0.0, 1.2, 0.2)), 2.0);
         if self.rollback_confirmed && self.villain.active {
-            self.unmake()
+            self.undo_him()
         }
-    }
-
-    /// O último tranco, com o rollback confirmado: o que estava atrás dele não se refaz mais.
-    fn unmake(&mut self) {
-        self.sound(S_RACKS_FALL, self.villain.at.add(Vec3::Y), 0.0);
-        self.villain.active = false;
-        self.villain.velocity = Vec3::ZERO;
-        self.with_villain = false
     }
 
     /// De um salvamento ou do ponto de controle.

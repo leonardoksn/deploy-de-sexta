@@ -258,7 +258,7 @@ impl Office {
         self.shuts[i].was_opened = true;
         match c.holds {
             Holds::Thing(thing) => {
-                self.loose.push(LooseSpot { thing, at: c.inside(), yaw: c.stand.yaw + 35.0, thrown: false, charge: 1.0 })
+                self.loose.push(LooseSpot { thing, at: c.inside(), yaw: c.stand.yaw + 35.0, thrown: false })
             }
             Holds::Batteries => {
                 if let Some(pickup) = self.shuts[i].pickup {

@@ -209,6 +209,8 @@ pub struct Office {
     pub showdown: Showdown,
     pub exit: Exit,
     pub rollback: Rollback,
+    /// O monstro que se desfaz diante da porta, no fim de quem fez o rollback.
+    pub undoing: Option<Undoing>,
     /// O rollback opcional foi confirmado. O que isso faz ao monstro é com as regras dele.
     pub rollback_confirmed: bool,
     pub player: Player,
@@ -362,6 +364,7 @@ impl Office {
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
             rollback: Rollback::default(),
+            undoing: None,
             rollback_confirmed: false,
             // A porta ficou para trás; diante dele, a recepção e a planta no chão.
             player: Player { yaw: yaw_of(PLAN_AT.sub(START_AT)), ..Player::new(START_AT) },
@@ -435,7 +438,9 @@ impl Office {
             return;
         }
         self.tick_breath(delta);
-        let controls = if self.helpless_left > 0.0 {
+        let controls = if self.tick_undoing(delta) {
+            Controls::default()
+        } else if self.helpless_left > 0.0 {
             self.helpless_left = (self.helpless_left - delta).max(0.0);
             self.push_back(delta);
             Controls::default()

@@ -1,6 +1,6 @@
 use crate::prelude::*;
 
-const CLICK: Controls = Controls { fire_pressed: true, fire_held: true, ..NOTHING };
+const CLICK: Controls = Controls { fire_pressed: true, ..NOTHING };
 const NOTHING: Controls = Controls {
     right: 0.0,
     ahead: 0.0,
@@ -17,7 +17,6 @@ const NOTHING: Controls = Controls {
     light_pressed: false,
     throw_pressed: false,
     fire_pressed: false,
-    fire_held: false,
     slam_pressed: false,
     phone_pressed: false,
     pack_pressed: false,
@@ -35,7 +34,7 @@ fn go_on(o: &mut Office, seconds: f32, c: Controls) {
 }
 
 fn give(o: &mut Office, thing: Thing) -> Option<usize> {
-    o.stow(Carried { thing, charge: 1.0 })
+    o.stow(Carried { thing })
 }
 
 #[test]
@@ -87,12 +86,11 @@ fn pack_what_is_put_down_can_always_be_taken_again() {
             continue;
         }
         o.hold_only(thing);
-        o.pack.slots[0].as_mut().unwrap().charge = 0.4;
         o.put_down(0);
         assert!(o.pack.count() == 0 && o.loose.len() == 1);
         assert!(can_be_picked_up(&mut o), "{thing:?} do ponto {n} ficou em {:?}", o.loose[0].at);
         o.pick_up(0);
-        assert!(o.pack.slots[0] == Some(Carried { thing, charge: 0.4 }));
+        assert!(o.pack.slots[0] == Some(Carried { thing }));
     }
 }
 
@@ -229,22 +227,6 @@ fn pack_a_fuse_brings_the_light_of_its_sector_back_for_good() {
         o.use_breaker(i);
         assert!(o.is_dark_at(at));
     }
-}
-
-#[test]
-fn pack_the_extinguisher_makes_its_cloud_and_runs_out() {
-    let mut o = quiet_office(3);
-    o.player.at = v3(7.4, 0.0, -20.0);
-    o.hold_only(Thing::Extinguisher);
-    let held = Controls { fire_pressed: false, ..CLICK };
-    go_on(&mut o, 1.0, held);
-    assert!(!o.pack.foam.is_empty());
-    let charge = o.pack.slots[0].unwrap().charge;
-    assert!(charge > 0.5 && charge < 0.95, "{charge}");
-    go_on(&mut o, SPRAY_SECONDS, held);
-    assert!(o.pack.slots[0].unwrap().charge == 0.0);
-    go_on(&mut o, 1.0, held);
-    assert!(o.pack.foam.is_empty() && o.held() == Some(Thing::Extinguisher), "empty, it is still there");
 }
 
 /// The hand never jumps, and there is one thing in it at a time.

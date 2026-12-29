@@ -165,7 +165,7 @@ impl Screens {
         }
     }
 
-    /// A lanterna que rolou pelo chão e, no facho, as pontas das lâminas.
+    /// A lanterna que rolou pelo chão e, no facho, a barra do manto; acima dela, a fenda.
     fn draw_torch_on_the_floor(&self, time: f32) {
         if time <= 0.0 {
             return;
@@ -190,21 +190,35 @@ impl Screens {
         ui.fill(x - 24.0, y - 5.0, 26.0, 10.0, ink(0.06, 0.06, 0.065, 1.0));
         ui.fill(x + 2.0, y - 7.0, 7.0, 14.0, ink(0.09, 0.09, 0.095, 1.0));
         ui.fill(x + 8.0, y - 5.0, 2.0, 10.0, ink(1.0, 0.95, 0.8, 1.0));
-        // Três pontas, uma depois da outra, vindas de cima.
-        for (i, (at, length)) in [(166.0, 96.0), (186.0, 80.0), (211.0, 104.0)].into_iter().enumerate() {
-            let into = ((time - 1.1 - 0.45 * i as f32) / 0.5).clamp(0.0, 1.0);
-            let tip = 58.0 + length * into * into * (3.0 - 2.0 * into) - 20.0;
-            for k in 0..60 {
-                let up = 2.0 * k as f32;
-                let wide = (0.6 + up * 0.075).min(6.5);
-                if into <= 0.0 || tip - up < 34.0 {
-                    break;
-                }
-                let left = at + up * 0.16;
-                ui.fill(left, tip - up, wide, 2.0, ink(0.012, 0.011, 0.011, 1.0));
-                // O fio, do lado de onde vem a luz.
-                ui.fill(left, tip - up, 1.0, 2.0, ink(0.55, 0.46, 0.32, 0.8))
+        // A barra do manto entra pela direita, devagar, e para no facho.
+        let into = ((time - 1.0) / 1.5).clamp(0.0, 1.0);
+        let into = into * into * (3.0 - 2.0 * into);
+        let edge = 306.0 - 116.0 * into;
+        let ragged = |i: i32| (hash(i / 2, 3, 41) * 11.0 + hash(i, 7, 41) * 5.0).round();
+        for i in 0..40 {
+            let left = edge + STRIP * i as f32;
+            if into <= 0.0 || left > 312.0 {
+                break;
             }
+            let far = ((left - x - 8.0) / 234.0).clamp(0.0, 1.0);
+            let half = 3.0 + 40.0 * far;
+            let hem = y + half * 0.55 - ragged(i);
+            // Acima do facho não há luz: o manto tapa o que houver atrás.
+            ui.fill(left, y - 60.0, STRIP, hem - y + 60.0, ink(0.0, 0.0, 0.0, 1.0));
+            // As dobras, e um fio do forro na barra.
+            let fold = 0.35 + 0.65 * (i as f32 * 0.9 + hash(i / 3, 1, 43) * 3.0).sin().abs();
+            let light = 0.17 * fold * (1.0 - far * 0.55) * if i == 0 { 1.9 } else { 1.0 };
+            ui.fill(left, y - half, STRIP, hem - y + half, ink(light * 0.62, light * 0.52, light * 0.5, 1.0));
+            ui.fill(left, hem - 2.0, STRIP, 2.0, ink(light * 1.5, light * 0.2, light * 0.16, 1.0))
+        }
+        // No escuro, acima, a fenda desce até perto.
+        let near = ((time - 2.3) / 1.5).clamp(0.0, 1.0);
+        if near > 0.0 {
+            let near = near * near * (3.0 - 2.0 * near);
+            let (top, long, wide) = (40.0 + 6.0 * near, 9.0 + 21.0 * near, 1.0 + 2.0 * near);
+            let at = 226.0 - wide * 0.5;
+            ui.fill(at - 2.0, top - 1.0, wide + 4.0, long + 2.0, ink(0.1, 0.004, 0.003, 1.0));
+            ui.fill(at, top, wide, long, ink(0.95, 0.09, 0.05, 1.0))
         }
     }
 

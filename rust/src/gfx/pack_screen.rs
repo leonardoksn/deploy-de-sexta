@@ -74,9 +74,6 @@ impl Interface {
                     // Um canto aceso: é o que está na mão.
                     self.fill(a.x + a.width - 7.0, a.z + 2.0, 5.0, 5.0, ink(0.45, 0.78, 0.5, 1.0))
                 }
-                if let Some(Carried { thing: Thing::Extinguisher, charge }) = pack.slots[i] {
-                    self.fill(a.x + 3.0, a.z + a.depth - 5.0, (a.width - 6.0) * charge, 2.0, ink(0.9, 0.3, 0.2, 1.0))
-                }
             }
             if row == Tier::Pockets && items.is_empty() {
                 self.text("nada que se examine", 10.0, cell_area(row, 0).z + 8.0, 0.0, Anchor::Left, 1.0, ink(0.4, 0.42, 0.4, 1.0));
@@ -150,9 +147,6 @@ impl Interface {
                 let chosen = here && slot == chest.cursor;
                 self.fill(left, y, 136.0, 12.0, if chosen { ink(0.24, 0.25, 0.2, 1.0) } else { ink(0.09, 0.1, 0.1, 1.0) });
                 let (text, color) = match carried {
-                    Some(c) if c.thing == Thing::Extinguisher => {
-                        (format!("Extintor {}", tank_left(c.charge)), if chosen { yellow } else { pale })
-                    }
                     Some(c) => (capital(c.thing.name()), if chosen { yellow } else { pale }),
                     None => ("-".to_string(), ink(0.4, 0.4, 0.38, 1.0)),
                 };
@@ -187,9 +181,6 @@ impl Interface {
             Some(Carried { thing: thing @ (Thing::Mug | Thing::Stapler), .. }) => {
                 format!("{}: [R] arremessa", capital(thing.name()))
             }
-            Some(Carried { thing: Thing::Extinguisher, charge }) => {
-                format!("Extintor {}: Espaço apaga", tank_left(charge))
-            }
             Some(Carried { thing: Thing::Coffee, .. }) => "Café: Espaço bebe".to_string(),
             Some(Carried { thing: Thing::Fuse, .. }) => "Fusível: [E] no disjuntor".to_string(),
             Some(Carried { thing: Thing::Key, .. }) => "Chave: [E] na porta".to_string(),
@@ -198,15 +189,5 @@ impl Interface {
         };
         let left = 312.0 - self.width_of(&text) + sway;
         self.text(&text, left, 220.0, 0.0, Anchor::Left, 1.0, ink(0.86, 0.86, 0.8, 1.0));
-    }
-}
-
-/// Quanto resta no extintor, como quem o balança: sem número.
-fn tank_left(charge: f32) -> &'static str {
-    match charge {
-        c if c <= 0.0 => "vazio",
-        c if c < 0.25 => "no fim",
-        c if c < 0.7 => "pela metade",
-        _ => "cheio",
     }
 }

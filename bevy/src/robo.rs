@@ -101,8 +101,8 @@ impl Keys {
 
 /// Só o que segue apertado: os toques valem uma vez.
 fn still_down(c: Controls) -> Controls {
-    let Controls { right, ahead, run, crouch, aim, use_held, fire_held, .. } = c;
-    Controls { right, ahead, run, crouch, aim, use_held, fire_held, ..Controls::default() }
+    let Controls { right, ahead, run, crouch, aim, use_held, .. } = c;
+    Controls { right, ahead, run, crouch, aim, use_held, ..Controls::default() }
 }
 
 /// Se há alguém no teclado. Uma condição pode ser lida em qualquer linha de execução, e por isso não olha `Keys`.

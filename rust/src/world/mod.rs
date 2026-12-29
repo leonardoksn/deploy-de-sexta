@@ -147,6 +147,7 @@ mod tricks;
 mod tricks_tests;
 mod voices;
 mod walls;
+mod undoing;
 mod way_out;
 
 pub use acts::*;
@@ -205,6 +206,7 @@ pub use strike::*;
 pub use tricks::*;
 pub use voices::*;
 pub use walls::*;
+pub use undoing::*;
 pub use way_out::*;
 
 /// The tests share their helpers.

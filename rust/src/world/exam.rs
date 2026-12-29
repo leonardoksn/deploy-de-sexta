@@ -231,10 +231,6 @@ impl Kept {
             Kept::Carried(Thing::Stapler) => {
                 ("Grampeador. Faz menos barulho, e dá para pegar de volta.", "Embaixo, a etiqueta de patrimônio descascou.")
             }
-            Kept::Carried(Thing::Extinguisher) => (
-                "Extintor de pó. Uma nuvem branca, por uns segundos.",
-                "Atrás, a ficha de inspeção. A última assinatura tem dois anos.",
-            ),
             Kept::Carried(Thing::Fuse) => {
                 ("Fusível de vidro. Religa as luzes de um setor.", "Do outro lado, o filamento inteiro. Este ainda serve.")
             }

@@ -472,7 +472,7 @@ fn of_two_things_side_by_side_the_one_ahead_is_used() {
     o.solids.clear();
     o.player.at = v3(0.0, 0.0, 200.0);
     let face = |o: &mut Office, at: Vec3| o.player.yaw = yaw_of(at.sub(o.player.at));
-    let spot = |x: f32| LooseSpot { thing: Thing::Stapler, at: v3(x, 0.8, 199.2), yaw: 0.0, thrown: false, charge: 1.0 };
+    let spot = |x: f32| LooseSpot { thing: Thing::Stapler, at: v3(x, 0.8, 199.2), yaw: 0.0, thrown: false };
     o.loose = vec![spot(-0.35), spot(0.35)];
     for (i, x) in [(0, -0.35), (1, 0.35)] {
         face(&mut o, v3(x, 0.0, 199.2));

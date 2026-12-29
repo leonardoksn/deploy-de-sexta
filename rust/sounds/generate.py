@@ -115,38 +115,6 @@ def victory() -> list[float]:
     return out
 
 
-def fire() -> list[float]:
-    """Um ronco grave que ondula e estalos por cima; o fim se emenda com o começo."""
-    rng = random.Random(31)
-    count, blend = int(RATE * 3.0), int(RATE * 0.3)
-    raw, low, lower = [], 0.0, 0.0
-    for i in range(count + blend):
-        low += (rng.uniform(-1, 1) - low) * 0.09
-        lower += (low - lower) * 0.05
-        raw.append((1.5 * low + 3.0 * lower) * (0.8 + 0.2 * math.sin(math.tau * i / RATE)))
-    out = raw[:count]
-    for i in range(blend):
-        out[i] = raw[i] * i / blend + raw[count + i] * (1 - i / blend)
-    for _ in range(46):
-        start, loud, fall = rng.randrange(count), rng.uniform(0.15, 0.8), rng.uniform(150, 700)
-        for i in range(int(RATE * 0.03)):
-            out[(start + i) % count] += loud * rng.uniform(-1, 1) * math.exp(-i / RATE * fall)
-    return out
-
-
-# As vogais, pelos três primeiros picos da voz, em hertz.
-VOWELS = {"a": (730, 1250, 2500), "e": (480, 1900, 2550), "i": (300, 2250, 3000), "o": (480, 880, 2450), "u": (320, 760, 2300)}
-# De cada um: altura da voz, tamanho da boca, sílabas por segundo, quanto a altura sobe e desce e quanto sopra.
-SPEAKERS = [
-    (74, 0.82, 4.2, 0.10, 0.10),  # O vilão, grave e devagar
-    (128, 1.0, 6.4, 0.16, 0.05),  # The player
-    (112, 0.97, 4.8, 0.08, 0.05),  # Gabriel, calmo
-    (140, 1.04, 6.0, 0.26, 0.05),  # Michel, animado
-    (98, 0.93, 5.0, 0.30, 0.05),  # Ben Hur, cantado
-    (152, 1.07, 7.0, 0.18, 0.06),  # Brian, apressado
-]
-
-
 def murmur(speaker: tuple, seconds: float, seed: int) -> list[float]:
     """Um resmungo com a melodia de uma fala, sem palavras: a legenda diz quais são."""
     pitch, mouth, rate, swing, breath = speaker
@@ -176,18 +144,6 @@ def murmur(speaker: tuple, seconds: float, seed: int) -> list[float]:
                 sound = sound * t / 0.16 + 0.5 * rng.uniform(-1, 1) * (1 - t / 0.16)
             out[start + i] += loud * shape * sound
         at += long + (rng.uniform(0.12, 0.25) if rng.random() < 0.13 else 0.0)
-    return out
-
-
-def spray() -> list[float]:
-    """O sopro do extintor: ar que chia, com começo e fim macios para um emendar no outro."""
-    rng, low, out = random.Random(41), 0.0, []
-    count = int(RATE * 0.5)
-    for i in range(count):
-        t = i / count
-        noise = rng.uniform(-1, 1)
-        low += 0.35 * (noise - low)
-        out.append((noise - low) * min(1.0, t * 9, (1 - t) * 6) * (0.8 + 0.2 * math.sin(math.tau * 31 * t)))
     return out
 
 
@@ -418,7 +374,22 @@ def racks_fall() -> list[float]:
     return out
 
 
-RESTORED = (network_back, power_back, racks_fall)
+def cloak_falls() -> list[float]:
+    """Um pano grande e pesado que cai vazio: o ar que ele empurra, duas dobras e a barra que assenta."""
+    rng, out = random.Random(75), [0.0] * int(RATE * 1.0)
+    low = lower = 0.0
+    for i in range(len(out)):
+        t = i / RATE
+        gust = min(t / 0.42, 1.0) ** 2 * math.exp(-max(0.0, t - 0.42) * 9)
+        low += (rng.uniform(-1, 1) - low) * (0.05 + 0.11 * gust)
+        lower += (low - lower) * 0.02
+        out[i] = 2.2 * gust * (low - lower) * (0.75 + 0.25 * math.sin(math.tau * 13 * t))
+    for at, loud in ((0.4, 0.5), (0.52, 0.28), (0.68, 0.14)):
+        thud(out, rng, at, loud, (62, 97), 34, 0.35)
+    return out
+
+
+RESTORED = (network_back, power_back, racks_fall, cloak_falls)
 
 
 def blade_up() -> list[float]:
@@ -466,7 +437,6 @@ if __name__ == "__main__":
     for make in PANELS + CUPBOARDS + RESTORED + BLADE:
         save(make.__name__, make())
     save("psst", psst())
-    save("spray", spray())
     save("gulp", gulp())
     save("key", key())
     # O 0 era a voz do monstro, que hoje é mudo.
@@ -479,4 +449,3 @@ if __name__ == "__main__":
     save("gun_hit", hit())
     save("body_fall", fall())
     save("victory", victory())
-    save("fire", fire(), loops=True)

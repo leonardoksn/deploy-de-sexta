@@ -430,7 +430,6 @@ impl Session {
             use_pressed: c.use_pressed || enter,
             list_step: c.list_step + input.side,
             fire_pressed: c.fire_pressed && !input.click,
-            fire_held: c.fire_held && !input.drag,
             ..c
         }
     }
@@ -467,7 +466,7 @@ impl Session {
         // O toque que resolveu não vira outra coisa na mão de quem ficou de pé.
         let is_open = self.office.panel.is_some();
         let confirms = is_open && (c.use_pressed || input.confirm);
-        Controls { use_pressed: confirms, slot_pressed: None, fire_pressed: false, fire_held: false, ..c }
+        Controls { use_pressed: confirms, slot_pressed: None, fire_pressed: false, ..c }
     }
 
     pub fn use_menu(&mut self, input: Input) {

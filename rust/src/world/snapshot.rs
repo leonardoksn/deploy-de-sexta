@@ -15,14 +15,14 @@ impl Office {
         let mut loose: Vec<SavedLoose> = self
             .loose
             .iter()
-            .map(|l| SavedLoose { thing: l.thing, at: [l.at.x, l.at.y, l.at.z], yaw: l.yaw, thrown: l.thrown, charge: l.charge })
+            .map(|l| SavedLoose { thing: l.thing, at: [l.at.x, l.at.y, l.at.z], yaw: l.yaw, thrown: l.thrown })
             .collect();
         // A stapler in the air is on the floor when the game comes back; a mug breaks either way.
         if let Some(flight) = self.flight
             && flight.thing == Thing::Stapler
         {
             let at = [flight.at.x, 0.0, flight.at.z];
-            loose.push(SavedLoose { thing: flight.thing, at, yaw: 0.0, thrown: true, charge: 1.0 })
+            loose.push(SavedLoose { thing: flight.thing, at, yaw: 0.0, thrown: true })
         }
         let (marks, doors_seen, last_throw) = self.memory.saved();
         Snapshot {
@@ -142,7 +142,7 @@ impl Office {
         o.loose = s
             .loose
             .iter()
-            .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, thrown: l.thrown, charge: l.charge })
+            .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, thrown: l.thrown })
             .collect();
         o.pack.slots = s.pack;
         o.pack.hand = s.hand.filter(|slot| s.pack.get(*slot).is_some_and(Option::is_some));

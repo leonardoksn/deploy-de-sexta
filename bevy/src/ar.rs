@@ -1,4 +1,4 @@
-//! O ar: a poeira que se vê perto dos olhos e a espuma do extintor.
+//! O ar: a poeira que se vê perto dos olhos e o vapor do café.
 //!
 //! Nada disto é simulado: o programa da placa põe cada partícula pelo número dela e pela hora, e por isso uma
 //! partida gravada tem sempre o mesmo ar.
@@ -22,8 +22,8 @@ const MOTES: u32 = 700;
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Component)]
 pub enum Kind {
     Dust,
-    /// A espuma do extintor. Esta tem lugar próprio, dado pelas regras.
-    Foam,
+    /// O vapor do café. Este tem lugar próprio, dado pelas regras.
+    Steam,
 }
 
 #[derive(Clone, Copy, ShaderType, Default)]
@@ -60,7 +60,7 @@ impl Material for Air {
     }
 
     fn alpha_mode(&self) -> AlphaMode {
-        if self.state.kind == Kind::Foam as u32 { AlphaMode::Blend } else { AlphaMode::Add }
+        if self.state.kind == Kind::Steam as u32 { AlphaMode::Blend } else { AlphaMode::Add }
     }
 
     fn enable_prepass() -> bool {
@@ -102,7 +102,7 @@ fn raise(
     mut airs: ResMut<Assets<Air>>,
 ) {
     let clouds = images.add(cloud_picture());
-    for (kind, count) in [(Kind::Dust, MOTES), (Kind::Foam, 1)] {
+    for (kind, count) in [(Kind::Dust, MOTES), (Kind::Steam, 1)] {
         let state = AirState { kind: kind as u32, ..default() };
         commands.spawn((
             kind,
@@ -142,17 +142,16 @@ pub fn blow(
         state.light_color[i] = vec(l.color).extend(l.decay)
     }
     // As mais distantes primeiro: elas se misturam por cima umas das outras.
-    let mut foam: Vec<Vec4> = now.office().pack.foam.iter().map(|p| vec(p.at).extend(0.07 + 0.42 * p.age)).collect();
-    foam.extend(now.office().steam().into_iter().map(|(at, size)| vec(at).extend(size)));
-    foam.sort_by(|a, b| b.truncate().distance(eye).total_cmp(&a.truncate().distance(eye)));
+    let mut steam: Vec<Vec4> = now.office().steam().into_iter().map(|(at, size)| vec(at).extend(size)).collect();
+    steam.sort_by(|a, b| b.truncate().distance(eye).total_cmp(&a.truncate().distance(eye)));
     for (kind, air, mesh, mut seen) in &mut kinds {
         let is_seen = match kind {
             Kind::Dust => true,
-            Kind::Foam => !foam.is_empty(),
+            Kind::Steam => !steam.is_empty(),
         };
-        if *kind == Kind::Foam && is_seen {
+        if *kind == Kind::Steam && is_seen {
             // A malha existe enquanto esta entidade existir.
-            let _ = meshes.insert(&mesh.0, squares(foam.len() as u32, &foam));
+            let _ = meshes.insert(&mesh.0, squares(steam.len() as u32, &steam));
         }
         *seen = if is_seen { Visibility::Inherited } else { Visibility::Hidden };
         if is_seen && let Some(mut air) = airs.get_mut(&air.0) {

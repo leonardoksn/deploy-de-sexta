@@ -21,7 +21,7 @@ struct Air {
 @group(constants::MATERIAL_BIND_GROUP) @binding(2) var clouds_sampler: sampler;
 
 const DUST = 0u;
-const FOAM = 1u;
+const STEAM = 1u;
 
 struct Speck {
     @builtin(position) clip: vec4<f32>,
@@ -48,7 +48,7 @@ fn vertex(@location(0) corner: vec3<f32>, @location(5) own: vec4<f32>) -> Speck 
     var age = 0.0;
     var at: vec3<f32>;
     var size: f32;
-    if air.kind == FOAM {
+    if air.kind == STEAM {
         at = own.xyz;
         size = own.w;
         age = clamp((own.w - 0.07) / 0.42, 0.0, 1.0);

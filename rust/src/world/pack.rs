@@ -8,14 +8,8 @@ pub const PACK_SLOTS: usize = 4;
 const RAISE_SECONDS: f32 = 0.3;
 const LOWER_SECONDS: f32 = 0.2;
 pub const DRINK_SECONDS: f32 = 1.4;
-/// How long the extinguisher sprays.
-pub const SPRAY_SECONDS: f32 = 6.0;
 /// How long the screen tells what is in the hand, after it changes.
 pub const TOLD_SECONDS: f32 = 3.5;
-/// With less than this in the extinguisher, the jet fails.
-pub const LAST_OF_TANK: f32 = 0.25;
-/// How many small clouds there may be in the air.
-const PUFFS: usize = 28;
 
 /// The room that asks for the key: room 1. Nothing of the mission
 /// is in it. By their places in `DOORS` and in `ZONES`.
@@ -25,16 +19,6 @@ pub const KEY_DOORS: [(usize, usize); 1] = [(D_ROOM_1, Z_ROOM_1)];
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Carried {
     pub thing: Thing,
-    /// Of the extinguisher, from 1 to 0.
-    pub charge: f32,
-}
-
-/// Foam in the air.
-#[derive(Clone, Copy)]
-pub struct Puff {
-    pub at: Vec3,
-    velocity: Vec3,
-    pub age: f32,
 }
 
 #[derive(Default)]
@@ -50,9 +34,6 @@ pub struct Pack {
     pub raise: f32,
     /// Seconds of coffee still to drink.
     pub drinking: f32,
-    pub is_spraying: bool,
-    pub spray_clock: f32,
-    pub foam: Vec<Puff>,
     /// What the hand and the bag had when that was last told on the screen, and for how much longer it is.
     pub told: (Option<usize>, [Option<Thing>; PACK_SLOTS]),
     pub told_left: f32,
@@ -94,7 +75,7 @@ impl Office {
     /// A bag with nothing else, for the tests and the pictures.
     pub fn hold_only(&mut self, thing: Thing) {
         self.pack = Pack { shown: Some(thing), raise: 1.0, ..Pack::default() };
-        self.stow(Carried { thing, charge: 1.0 });
+        self.stow(Carried { thing });
     }
 
     /// Takes the thing out of the hand for good.
@@ -116,9 +97,9 @@ impl Office {
             self.take_find(Find::OfficeKey);
             return;
         }
-        let LooseSpot { thing, charge, .. } = self.loose[i];
+        let LooseSpot { thing, .. } = self.loose[i];
         // When it does not fit, what the key does already says so.
-        if self.stow(Carried { thing, charge }).is_some() {
+        if self.stow(Carried { thing }).is_some() {
             self.loose.remove(i);
             self.sting(S_PICKUP, -4.0)
         }
@@ -135,12 +116,12 @@ impl Office {
     /// On the floor beside the player, where it can be taken again.
     pub fn put_down(&mut self, slot: usize) {
         let ahead = forward_of(self.player.yaw);
-        let Some(Carried { thing, charge }) = self.drop_from_slot(slot) else { return };
+        let Some(Carried { thing }) = self.drop_from_slot(slot) else { return };
         let from = self.player.at.add(v3(0.0, 0.3, 0.0));
         let to = from.add(ahead.scale(0.55));
         let at = if line_clear(&self.solids, from, to, BLOCKS_BODY) { to } else { from };
         let at = self.within_reach(v3(at.x, 0.0, at.z));
-        self.loose.push(LooseSpot { thing, at, yaw: degrees_of(self.player.yaw), thrown: false, charge });
+        self.loose.push(LooseSpot { thing, at, yaw: degrees_of(self.player.yaw), thrown: false });
         self.sting(S_PICKUP, -10.0)
     }
 
@@ -188,8 +169,6 @@ impl Office {
         if self.pack.drinking > 0.0 {
             self.tick_drinking(delta)
         }
-        let sprays = is_free && c.fire_held && self.held() == Some(Thing::Extinguisher) && self.pack.raise > 0.7;
-        self.tick_spray(delta, sprays);
         let wanted = if is_free { self.held() } else { None };
         let pack = &mut self.pack;
         if pack.shown != wanted {
@@ -227,66 +206,6 @@ impl Office {
         self.life.heal(self.life.tuning.coffee_heal)
     }
 
-    fn tick_spray(&mut self, delta: f32, sprays: bool) {
-        for p in &mut self.pack.foam {
-            p.age += delta;
-            p.velocity = p.velocity.scale(1.0 - 1.8 * delta).add(v3(0.0, -1.2 * delta, 0.0));
-            p.at = p.at.add(p.velocity.scale(delta));
-            p.at.y = p.at.y.max(0.05)
-        }
-        self.pack.foam.retain(|p| p.age < 0.9);
-        let Some(slot) = self.pack.hand.filter(|_| sprays) else {
-            if std::mem::replace(&mut self.pack.is_spraying, false) {
-                self.hush_spray()
-            }
-            return;
-        };
-        let Some(Some(held)) = self.pack.slots.get_mut(slot) else { return };
-        if held.charge <= 0.0 {
-            if !std::mem::replace(&mut self.pack.is_spraying, true) {
-                self.sting(S_DENIED, -14.0)
-            }
-            return;
-        }
-        held.charge = (held.charge - delta / SPRAY_SECONDS).max(0.0);
-        let is_last = held.charge <= 0.0;
-        let gap = if held.charge < LAST_OF_TANK { 0.16 } else { 0.05 };
-        if !self.pack.is_spraying {
-            self.pack.is_spraying = true;
-            self.pack.spray_clock = 0.0
-        }
-        let before = self.pack.spray_clock;
-        self.pack.spray_clock += delta;
-        let every = |seconds: f32| before == 0.0 || (before / seconds) as usize != ((before + delta) / seconds) as usize;
-        let gaze = self.player.gaze();
-        if every(0.4) {
-            self.make_noise(self.player.at, 5.0)
-        }
-        self.cues.push(Cue::Keep { id: S_SPRAY, at: self.eye().add(gaze.scale(0.5)), db: 0.0 });
-        if is_last {
-            self.hush_spray()
-        }
-        if every(gap) && self.pack.foam.len() < PUFFS {
-            let right = v3(-forward_of(self.player.yaw).z, 0.0, forward_of(self.player.yaw).x);
-            let mut stray = || self.rng.range_f32(-0.6, 0.6);
-            let stray = v3(stray(), stray(), stray());
-            let at = if self.assisted {
-                // Do bico, na mão esquerda.
-                self.player.at.add(forward_of(self.player.yaw).scale(0.72)).sub(right.scale(0.15)).add(v3(0.0, 1.06, 0.0))
-            } else {
-                self.eye().add(gaze.scale(0.6)).add(right.scale(0.14)).sub(v3(0.0, 0.14, 0.0))
-            };
-            let velocity = gaze.scale(6.5).add(stray);
-            self.pack.foam.push(Puff { at, velocity, age: 0.0 })
-        }
-    }
-
-    /// O jato para e a válvula estala.
-    fn hush_spray(&mut self) {
-        self.cues.push(Cue::Stop(S_SPRAY));
-        self.sting(S_SWITCH, -8.0)
-    }
-
     // --- The keys
     /// Whether the point is in a room that the player cannot get into.
     pub fn is_shut_away(&self, at: Vec3) -> bool {
@@ -318,9 +237,6 @@ impl Plan {
     /// The new things. The keys are places for the only one of each match.
     pub fn useful_things(&mut self) {
         for (thing, x, y, z) in [
-            (Thing::Extinguisher, 6.4, 0.0, -52.0),
-            (Thing::Extinguisher, -13.0, 0.0, -52.5),
-            (Thing::Extinguisher, 15.5, 0.0, -12.4),
             (Thing::Fuse, 9.4, 0.87, -9.4),
             (Thing::Fuse, 0.5, 0.77, -50.6),
             (Thing::Coffee, -10.0, 0.77, -50.8),
@@ -332,13 +248,12 @@ impl Plan {
             (Thing::Key, 3.2, 0.77, -17.4),
             (Thing::Crowbar, 12.4, 0.0, -28.2),
         ] {
-            self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false, charge: 1.0 })
+            self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false })
         }
     }
 }
 
 const CHINA_BLUE: Look = Look { tint: v3(0.35, 0.5, 0.85), glow: WHITE, energy: 0.03, ..PAINT };
-const SAFETY_RED: Look = Look { tint: v3(0.85, 0.08, 0.06), glow: WHITE, energy: 0.05, ..PAINT };
 
 impl Mesh {
     /// Resting where it stands, around the origin.
@@ -351,18 +266,6 @@ impl Mesh {
                 self.turned(HERE, &[(0.045, 0.106), (0.001, 0.107)], 12, stuff(T_PLAIN, v3(0.42, 0.2, 0.08), 1.0));
                 let handle = [(0.048, 0.1, 0.0), (0.085, 0.095, 0.0), (0.09, 0.05, 0.0), (0.048, 0.03, 0.0)];
                 self.wire(HERE, &handle, 0.008, 6, CHINA_BLUE)
-            }
-            Thing::Extinguisher => {
-                let body = [(0.066, 0.0), (0.072, 0.02), (0.072, 0.33), (0.055, 0.385), (0.024, 0.41), (0.02, 0.44)];
-                self.turned(HERE, &body, 14, SAFETY_RED);
-                self.turned(HERE, &[(0.0735, 0.13), (0.0735, 0.25)], 14, stuff(T_PLAIN, v3(0.95, 0.92, 0.8), 2.0));
-                self.box_of(HERE, v3(0.03, 0.03, 0.05), v3(0.0, 0.45, 0.0), IRON);
-                self.block(HERE, v3(0.022, 0.012, 0.15), v3(0.0, 0.462, 0.05), WHITE, IRON, v3(-6.0, 0.0, 0.0));
-                self.block(HERE, v3(0.022, 0.01, 0.15), v3(0.0, 0.5, 0.05), v3(0.9, 0.1, 0.08), PAINT, v3(-18.0, 0.0, 0.0));
-                let hose = [(0.0, 0.45, -0.02), (-0.05, 0.44, -0.07), (-0.095, 0.34, -0.05), (-0.1, 0.2, -0.02)];
-                self.wire(HERE, &hose, 0.011, 6, PLASTIC_DARK);
-                let horn = placed(v3(-0.1, 0.1, -0.02), NO_TURN);
-                self.turned(horn, &[(0.026, 0.0), (0.012, 0.1), (0.001, 0.101)], 10, PLASTIC_DARK)
             }
             Thing::Fuse => {
                 let glass = Look { tint: v3(0.95, 0.85, 0.6), glow: WHITE, energy: 0.12, ..PAINT };
@@ -387,10 +290,5 @@ impl Mesh {
                 self.block(HERE, v3(0.05, 0.004, 0.075), v3(-0.03, 0.003, 0.12), v3(0.9, 0.2, 0.15), PAINT, v3(0.0, 25.0, 0.0))
             }
         }
-    }
-
-    /// One unit across, to be stretched.
-    pub fn puff(&mut self) {
-        self.ball(HERE, v3(0.5, 0.5, 0.5), 7, Look { tint: v3(1.0, 1.0, 1.0), glow: WHITE, energy: 0.1, ..PAINT })
     }
 }

@@ -75,7 +75,6 @@ JOGADOR = {
     "hurt_breath_1": (RESPIRA, 9.5, 12.6, 0.92, 1.4, 4500, 0.08, 0.45, "breath"),
     "hurt_breath_2": (RESPIRA, 14.35, 17.3, 0.92, 1.4, 4500, 0.08, 0.45, "breath"),
     "hurt_breath_3": (RESPIRA, 1.3, 3.9, 0.92, 1.3, 4500, 0.08, 0.4, "breath"),
-    "fire_gasp": (RESPIRA, 4.7, 6.6, 0.92, 1.15, 5000, 0.03, 0.25, "breath"),
 }
 
 

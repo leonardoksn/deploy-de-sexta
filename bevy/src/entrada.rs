@@ -44,7 +44,6 @@ pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>, m
         light_pressed: keys.just_pressed(KeyF),
         throw_pressed: keys.just_pressed(KeyR),
         fire_pressed: keys.just_pressed(Space) || mouse.just_pressed(MouseButton::Left),
-        fire_held: keys.pressed(Space) || mouse.pressed(MouseButton::Left),
         slam_pressed: keys.just_pressed(KeyQ),
         phone_pressed: keys.just_pressed(Tab),
         pack_pressed: keys.just_pressed(KeyB),
@@ -188,7 +187,7 @@ mod tests {
     fn g_aims_and_space_fires_like_the_buttons_of_the_mouse() {
         assert!(with(&[KeyCode::KeyG], &[]).aim && with(&[], &[MouseButton::Right]).aim);
         let c = with(&[KeyCode::Space], &[]);
-        assert!(c.fire_pressed && c.fire_held && !c.aim)
+        assert!(c.fire_pressed && !c.aim)
     }
 
     #[test]

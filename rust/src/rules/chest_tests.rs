@@ -2,24 +2,24 @@
 
 use crate::prelude::*;
 
-fn thing(thing: Thing, charge: f32) -> Option<Carried> {
-    Some(Carried { thing, charge })
+fn thing(thing: Thing) -> Option<Carried> {
+    Some(Carried { thing })
 }
 
 #[test]
 fn chest_a_thing_goes_to_the_first_free_slot_of_the_other_side() {
-    let mut from = [thing(Thing::Extinguisher, 0.4), None];
-    let mut to = [thing(Thing::Mug, 1.0), None, None];
+    let mut from = [thing(Thing::Stapler), None];
+    let mut to = [thing(Thing::Mug), None, None];
     assert_eq!(transfer(&mut from, 0, &mut to), Moved::Done);
-    assert!(from[0].is_none() && to[1] == thing(Thing::Extinguisher, 0.4));
+    assert!(from[0].is_none() && to[1] == thing(Thing::Stapler));
 }
 
 #[test]
 fn chest_nothing_is_lost_when_the_other_side_is_full_or_the_slot_is_empty() {
-    let mut from = [thing(Thing::Fuse, 1.0), None];
-    let mut to = [thing(Thing::Mug, 1.0)];
+    let mut from = [thing(Thing::Fuse), None];
+    let mut to = [thing(Thing::Mug)];
     assert_eq!(transfer(&mut from, 0, &mut to), Moved::Full);
-    assert!(from[0] == thing(Thing::Fuse, 1.0) && to[0] == thing(Thing::Mug, 1.0));
+    assert!(from[0] == thing(Thing::Fuse) && to[0] == thing(Thing::Mug));
     assert_eq!(transfer(&mut from, 1, &mut to), Moved::Nothing);
     assert_eq!(transfer(&mut from, 9, &mut to), Moved::Nothing);
 }

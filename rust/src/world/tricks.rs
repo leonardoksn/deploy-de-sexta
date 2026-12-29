@@ -9,8 +9,6 @@ pub enum Thing {
     Mug,
     /// Not as loud, but it can be picked up and thrown again.
     Stapler,
-    /// Puts out a piece of the fire, a few times.
-    Extinguisher,
     /// Brings the light of a sector back.
     Fuse,
     /// Devolve vida e apressa. O copo não sobra para arremessar.
@@ -21,15 +19,14 @@ pub enum Thing {
     Crowbar,
 }
 
-pub const THINGS: [Thing; 7] =
-    [Thing::Mug, Thing::Stapler, Thing::Extinguisher, Thing::Fuse, Thing::Coffee, Thing::Key, Thing::Crowbar];
+pub const THINGS: [Thing; 6] =
+    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Coffee, Thing::Key, Thing::Crowbar];
 
 impl Thing {
     pub fn name(self) -> &'static str {
         match self {
             Thing::Mug => "caneca",
             Thing::Stapler => "grampeador",
-            Thing::Extinguisher => "extintor",
             Thing::Fuse => "fusível",
             Thing::Coffee => "café",
             Thing::Key => "chave",
@@ -45,8 +42,6 @@ pub struct LooseSpot {
     pub yaw: f32,
     /// It was thrown there, and did not come with the floor.
     pub thrown: bool,
-    /// Of the extinguisher, from 1 to 0.
-    pub charge: f32,
 }
 
 /// Something in the air.
@@ -77,7 +72,7 @@ impl Plan {
             (Thing::Stapler, v3(1.5, 0.77, -65.5)),
             (Thing::Mug, v3(-14.0, 0.77, -78.4)),
         ] {
-            self.loose.push(LooseSpot { thing, at, yaw: at.x * 40.0, thrown: false, charge: 1.0 })
+            self.loose.push(LooseSpot { thing, at, yaw: at.x * 40.0, thrown: false })
         }
     }
 }
@@ -89,7 +84,7 @@ impl Office {
         if !matches!(self.held(), Some(Thing::Mug | Thing::Stapler)) {
             return;
         }
-        let Some(Carried { thing, .. }) = self.spend_held() else {
+        let Some(Carried { thing }) = self.spend_held() else {
             return;
         };
         let gaze = self.player.gaze();
@@ -189,7 +184,7 @@ impl Office {
         }
         if f.thing == Thing::Stapler {
             let at = self.within_reach(f.at.sub(v3(0.0, 0.02, 0.0)));
-            self.loose.push(LooseSpot { thing: f.thing, at, yaw: f.at.x * 90.0, thrown: true, charge: 1.0 })
+            self.loose.push(LooseSpot { thing: f.thing, at, yaw: f.at.x * 90.0, thrown: true })
         }
     }
 

@@ -164,8 +164,6 @@ pub fn show(
     let showcase = &mut *showcase;
     let o = now.office();
     let mut all = jogo::shown(o, &mut showcase.scene, &papers.all);
-    // A espuma do extintor é desenhada com a fumaça.
-    all.retain(|one| one.shape != Shape::Puff);
     all.extend(stains(&him, &cast, o));
     let mut armed = Vec::new();
     let mut flash = None;

@@ -18,7 +18,6 @@ pub enum Shape {
     Badge,
     Thing(usize),
     Fist,
-    Puff,
     Gun,
     Phone,
     GunShutter,
@@ -133,7 +132,6 @@ impl Shape {
             LockerFront,
             Badge,
             Fist,
-            Puff,
             Gun,
             Phone,
             GunShutter,
@@ -178,7 +176,6 @@ impl Shape {
             Shape::Badge => m.badge(here),
             Shape::Thing(i) => m.thing_of(THINGS[i]),
             Shape::Fist => m.hand_that_holds(),
-            Shape::Puff => m.puff(),
             Shape::Gun => m.pistol(here),
             Shape::Phone => m.phone_in_hand(),
             Shape::GunShutter => m.gun_shutter(here),
@@ -249,6 +246,8 @@ pub struct Foe {
     pub pose: Pose,
     /// Quantos tiros já o acertaram.
     pub wounds: usize,
+    /// O que ainda há dele, enquanto se desfaz no fim.
+    pub undoing: Option<Undoing>,
 }
 
 impl Foe {
@@ -269,7 +268,12 @@ pub const STAINS: [f32; 6] = [0.1, 0.12, 0.09, 0.13, 0.1, 0.17];
 
 /// Os inimigos que estão no andar.
 pub fn foes(o: &Office) -> Vec<Foe> {
-    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits };
+    if let Some(undoing) = o.undoing {
+        let stance = if undoing.raises_claw() { Stance::Raise } else { Stance::Walk };
+        let pose = Pose { at: undoing.at, yaw: undoing.yaw, stance, ..Pose::default() };
+        return vec![Foe { id: 0, pose, wounds: 0, undoing: Some(undoing) }];
+    }
+    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits, undoing: None };
     o.arrived.then_some(villain).into_iter().collect()
 }
 
@@ -344,10 +348,6 @@ fn loose_things(o: &Office, all: &mut Vec<Shown>) {
     if let Some(f) = o.flight {
         let spin = o.elapsed * 700.0;
         all.push(one(Shape::Thing(f.thing as usize), placed(f.at, v3(spin, spin * 0.3, 0.0))))
-    }
-    for p in &o.pack.foam {
-        let size = (0.05 + 0.55 * p.age) * (1.0 - (p.age / 0.9).powi(4));
-        all.push(one(Shape::Puff, stretched(p.at, v3(size, size, size))))
     }
 }
 

@@ -73,7 +73,7 @@ fn handset_a_click_on_the_phone_never_fires() {
     let mut s = with_phone_out();
     s.office.take_gun();
     let rounds = s.office.showdown.rounds;
-    let click = Controls { fire_pressed: true, fire_held: true, ..Default::default() };
+    let click = Controls { fire_pressed: true, ..Default::default() };
     s.advance(STEP, Input { controls: click, click: true, drag: true, ..over(app_area(0), (0.0, 0.0)) });
     let hand = s.office.player.handset;
     assert!(hand.is_out && hand.page == PhonePage::Objectives && s.office.showdown.rounds == rounds);
@@ -203,7 +203,7 @@ fn handset_the_arrow_in_the_corner_scrolls_for_who_is_hidden() {
         let over = Input { pointer_x: at.0, pointer_y: at.1, pointer_moved: true, margin, ..Default::default() };
         s.advance(STEP, over);
         assert_eq!(s.office.phone_hover(margin), Some(PhoneSpot::Down), "{window:?}");
-        let click = Controls { fire_pressed: true, fire_held: true, ..Default::default() };
+        let click = Controls { fire_pressed: true, ..Default::default() };
         s.advance(STEP, Input { controls: click, click: true, drag: true, ..over });
         assert!(s.office.player.handset.scroll == 1 && s.office.player.spot.is_some(), "{window:?}");
     }

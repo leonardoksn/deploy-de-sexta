@@ -30,7 +30,6 @@ pub struct Controls {
     /// Takes the phone out, or puts it away.
     pub phone_pressed: bool,
     /// With the button kept down.
-    pub fire_held: bool,
     /// Opens and closes the backpack.
     pub pack_pressed: bool,
     /// Of the backpack, by the keys of the numbers.
@@ -66,7 +65,6 @@ impl Default for Controls {
             fire_pressed: false,
             slam_pressed: false,
             phone_pressed: false,
-            fire_held: false,
             pack_pressed: false,
             slot_pressed: None,
             step: 0,

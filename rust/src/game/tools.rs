@@ -988,8 +988,8 @@ impl Shots<'_> {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_villain();
         self.wait(20);
-        for thing in [Thing::Mug, Thing::Extinguisher, Thing::Stapler] {
-            self.office().stow(Carried { thing, charge: 0.7 });
+        for thing in [Thing::Mug, Thing::Fuse, Thing::Stapler] {
+            self.office().stow(Carried { thing });
         }
         for find in [Find::StorageKey, Find::OfficeKey, Find::Card] {
             self.office().pockets.take(find)
@@ -1166,7 +1166,7 @@ impl Shots<'_> {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_villain();
         self.wait(20);
-        self.office().stow(Carried { thing: Thing::Extinguisher, charge: 0.7 });
+        self.office().stow(Carried { thing: Thing::Crowbar });
         self.office().pockets.take(Find::StorageKey);
         for clue in [Clue::Email, Clue::Card, Clue::Receipt] {
             self.office().read_clue(clue);
@@ -1318,8 +1318,8 @@ impl Shots<'_> {
         }
         let pack = &mut self.office().pack;
         *pack = Pack { is_open: true, cursor: 1, ..Pack::default() };
-        for thing in [Thing::Extinguisher, Thing::Key, Thing::Coffee, Thing::Fuse] {
-            self.office().stow(Carried { thing, charge: 0.6 });
+        for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+            self.office().stow(Carried { thing });
         }
         self.save("87-mochila");
         self.receive(name_of(FROM_THE_DOORMAN), line_of(FROM_THE_DOORMAN, 0));
@@ -1327,8 +1327,8 @@ impl Shots<'_> {
         self.save("87-mochila-com-mensagem");
         self.session().hud = Hud::default();
         self.office().pack = Pack { is_open: true, ..Pack::default() };
-        self.office().stow(Carried { thing: Thing::Stapler, charge: 1.0 });
-        self.office().stow(Carried { thing: Thing::Mug, charge: 1.0 });
+        self.office().stow(Carried { thing: Thing::Stapler });
+        self.office().stow(Carried { thing: Thing::Mug });
         self.save("87-mochila-meio-vazia");
         self.office().pack = Pack::default();
         for (name, fused) in [("88-setor-antes", false), ("88-setor-com-fusivel", true)] {
@@ -1532,11 +1532,11 @@ impl Shots<'_> {
         let o = self.office();
         o.without_villain();
         o.open_chest();
-        for (slot, thing) in [(0, Thing::Extinguisher), (1, Thing::Coffee)] {
-            o.pack.slots[slot] = Some(Carried { thing, charge: 1.0 });
+        for (slot, thing) in [(0, Thing::Crowbar), (1, Thing::Coffee)] {
+            o.pack.slots[slot] = Some(Carried { thing });
         }
         for (slot, thing) in [(0, Thing::Fuse), (1, Thing::Key), (2, Thing::Stapler)] {
-            o.chest.slots[slot] = Some(Carried { thing, charge: 1.0 });
+            o.chest.slots[slot] = Some(Carried { thing });
         }
         self.save("97-bau-aberto");
         self.session().saved = Some(Snapshot::default());
@@ -1668,8 +1668,8 @@ impl Shots<'_> {
         let o = self.office();
         o.without_villain();
         o.assisted = true;
-        o.stow(Carried { thing: Thing::Crowbar, charge: 1.0 });
-        o.stow(Carried { thing: Thing::Coffee, charge: 1.0 });
+        o.stow(Carried { thing: Thing::Crowbar });
+        o.stow(Carried { thing: Thing::Coffee });
         o.player.coffee_left = 9.0;
         self.wait(10);
         self.session().hud = Hud::default();
@@ -1734,16 +1734,6 @@ impl Shots<'_> {
                 self.save(&format!("x-{name}-{part}"));
             }
         }
-        // Com o extintor.
-        self.pose(v3(-3.0, 0.0, -34.5), v3(-6.0, 1.3, -34.5), true);
-        self.office().without_villain();
-        self.office().assisted = true;
-        self.office().hold_only(Thing::Extinguisher);
-        for _ in 0..60 {
-            self.office().tick(TICK, Controls { fire_held: true, ..Controls::default() });
-        }
-        self.session().hud = Hud::default();
-        self.save("x-extintor");
     }
 
     /// Os armários e as gavetas do cenário, fechados e abertos, e a tela sem os avisos de abrir e pegar.
@@ -2019,7 +2009,7 @@ impl Shots<'_> {
             o.without_villain();
             o.assisted = true;
             o.pickups.clear();
-            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true, charge: 1.0 }];
+            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true }];
             (o.player.at, o.player.pitch) = (at, 0.0);
             o.player.yaw = yaw_of(v3(thing.x - at.x, 0.0, thing.z - at.z)) + turned;
             Shots::work_light(o);
@@ -2286,8 +2276,8 @@ impl Game {
         }
         if name == "mochila" {
             o.pack.is_open = true;
-            for thing in [Thing::Extinguisher, Thing::Key, Thing::Coffee, Thing::Fuse] {
-                o.stow(Carried { thing, charge: 1.0 });
+            for thing in [Thing::Crowbar, Thing::Key, Thing::Coffee, Thing::Fuse] {
+                o.stow(Carried { thing });
             }
         }
         let mut pilot = Pilot { scene, left: seconds, bot: Bot::default(), goal: 0, times: Vec::with_capacity(8192) };

@@ -146,10 +146,6 @@ pub fn hand_pose(p: &Pack, sway: (f32, f32)) -> Transform {
         at = at.lerp(v3(0.085, -0.075, -0.2), near);
         turn = turn.add(v3(62.0 * ease((done - 0.2) / 0.4) * near, 0.0, 0.0))
     }
-    if p.is_spraying {
-        at = at.add(v3(-0.03, 0.03, 0.02));
-        turn.y += 4.0
-    }
     placed(at, turn)
 }
 
@@ -158,7 +154,6 @@ pub fn grip_of(thing: Thing) -> Transform {
     match thing {
         Thing::Mug | Thing::Coffee => placed(v3(-0.082, -0.062, 0.0), NO_TURN),
         Thing::Stapler => placed(v3(0.0, -0.02, -0.075), v3(8.0, 0.0, 0.0)),
-        Thing::Extinguisher => placed(v3(0.0, -0.48, -0.06), v3(0.0, 0.0, 0.0)),
         Thing::Fuse => placed(v3(-0.004, 0.015, -0.012), v3(-12.0, 0.0, 6.0)),
         Thing::Key => placed(v3(-0.004, 0.04, -0.07), v3(14.0, 0.0, 0.0)),
         Thing::Crowbar => placed(v3(0.0, -0.02, -0.06), v3(62.0, 0.0, 0.0)),

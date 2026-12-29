@@ -19,7 +19,6 @@ const NOTHING: Controls = Controls {
     light_pressed: false,
     throw_pressed: false,
     fire_pressed: false,
-    fire_held: false,
     slam_pressed: false,
     phone_pressed: false,
     pack_pressed: false,
@@ -80,7 +79,7 @@ fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
 #[test]
 fn exam_the_turn_goes_in_steps_and_stops_at_its_limits() {
     let mut o = quiet_office(3);
-    o.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+    o.stow(Carried { thing: Thing::Mug });
     o.tick(STEP, OPEN);
     o.tick(STEP, USE);
     let pose = |o: &Office| o.exam().map(|exam| (exam.yaw, exam.pitch, exam.zoom)).expect("há um item diante dos olhos");
@@ -181,7 +180,7 @@ fn exam_what_is_written_behind_only_counts_after_the_paper_is_turned() {
 #[test]
 fn exam_the_game_does_not_wait_for_the_inventory_nor_for_the_item() {
     let mut o = new_office(3);
-    o.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+    o.stow(Carried { thing: Thing::Mug });
     o.read_clue(Clue::Email);
     let clock = o.elapsed;
     let at = o.player.at;
@@ -203,8 +202,8 @@ fn exam_the_game_does_not_wait_for_the_inventory_nor_for_the_item() {
 #[test]
 fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     let mut o = quiet_office(3);
-    o.stow(Carried { thing: Thing::Mug, charge: 1.0 });
-    o.stow(Carried { thing: Thing::Stapler, charge: 1.0 });
+    o.stow(Carried { thing: Thing::Mug });
+    o.stow(Carried { thing: Thing::Stapler });
     o.puzzles.read_clue(Clue::Email);
     o.tick(STEP, OPEN);
     assert!(o.wants_cursor());
@@ -317,7 +316,7 @@ fn exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it() {
 #[test]
 fn exam_the_phone_and_the_inventory_do_not_fight_over_the_keys() {
     let mut o = quiet_office(3);
-    o.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+    o.stow(Carried { thing: Thing::Mug });
     o.puzzles.read_clue(Clue::Email);
     o.take_phone_out();
     for _ in 0..40 {
@@ -350,7 +349,7 @@ fn sounds(o: &Office) -> usize {
 fn examining(item: Kept) -> Office {
     let mut o = quiet_office(3);
     if let Kept::Carried(thing) = item {
-        o.stow(Carried { thing, charge: 1.0 });
+        o.stow(Carried { thing });
     }
     if let Kept::Paper(clue) = item {
         o.read_clue(clue);
@@ -482,8 +481,8 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
     let fits = |a: Area| a.x >= 2.0 && a.z >= 2.0 && a.x + a.width <= 318.0 && a.z + a.depth <= 238.0;
     let full = || {
         let mut o = quiet_office(3);
-        for thing in [Thing::Mug, Thing::Stapler, Thing::Extinguisher, Thing::Key] {
-            o.stow(Carried { thing, charge: 1.0 });
+        for thing in [Thing::Mug, Thing::Stapler, Thing::Crowbar, Thing::Key] {
+            o.stow(Carried { thing });
         }
         for find in FINDS {
             o.pockets.take(find)
@@ -594,7 +593,7 @@ fn exam_the_drag_turns_the_item_from_any_point_of_the_whole_screen() {
                 let arrives_moving = (column + row) % 2 == 0;
                 let mut s = playing_session();
                 s.office.without_villain();
-                s.office.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+                s.office.stow(Carried { thing: Thing::Mug });
                 s.office.pack.is_open = true;
                 s.office.examine(Kept::Carried(Thing::Mug), false);
                 for (n, frame) in pace.iter().cycle().take(3).enumerate() {

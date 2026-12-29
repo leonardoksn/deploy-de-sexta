@@ -29,7 +29,6 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 | `hurt_breath_1` | Jogador ferido: respiração 1 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
 | `hurt_breath_2` | Jogador ferido: respiração 2 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
 | `hurt_breath_3` | Jogador ferido: respiração 3 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
-| `fire_gasp` | Jogador entrando no fogo | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
 | `lamp_flicker` | Lâmpada falhando | `sfx/objetos_e_interface/Light Failing 2 143915__scotchio__flickeringlight.wav` | [scotchio](https://freesound.org/s/143915/) | CC0 | nome e forma de onda |
 | `step_player_1` | Passo do jogador 1 | `sfx/passos_e_movimento/IndoorMan_B_2.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
 | `step_player_2` | Passo do jogador 2 | `sfx/passos_e_movimento/IndoorMan_B_3.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
@@ -56,11 +55,10 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 
 ## A voz do jogador
 
-Antes havia um só som, `breath` (uma respiração de **cavalo**), para o ferido e para o fogo. Agora:
+Antes havia um só som, `breath` (uma respiração de **cavalo**), para o ferido e para o fogo que havia. Agora:
 
 - No golpe toca `hurt_gasp`; a primeira respiração de ferido espera 1,2 s.
 - Ferido (meia vida ou menos), `hurt_breath_1`, `2` e `3` se revezam a cada 2,4 s, junto do coração, a -8 dB.
-- Ao pisar no fogo toca `fire_gasp`.
 
 As quatro respirações saem da mesma gravação, um pouco mais grave e mais rápida (tabela `JOGADOR` em `tools/audios_novos.py`).
 
@@ -68,7 +66,7 @@ Se o `hurt_gasp` tiver de sair antes de publicar, dá para fazer o grito com um 
 
 ## Ações que levam tempo (2026-12-27)
 
-Gerados por `python3 tools/audios_acoes.py <pasta audios>`: o som que toca enquanto a ação dura (`_work`, `brew`, `spray_loop`) e o do fim (`_done`). Largar a ação corta o primeiro na hora e o segundo não toca. As licenças foram lidas nas páginas do freesound em 27/12/2026. **Ninguém ouviu**: os trechos foram escolhidos por nome, forma de onda e espectro.
+Gerados por `python3 tools/audios_acoes.py <pasta audios>`: o som que toca enquanto a ação dura (`_work`, `brew`) e o do fim (`_done`). Largar a ação corta o primeiro na hora e o segundo não toca. As licenças foram lidas nas páginas do freesound em 27/12/2026. **Ninguém ouviu**: os trechos foram escolhidos por nome, forma de onda e espectro.
 
 | Som | No jogo | Arquivos de origem (em `audios/`) | Origem | Licença |
 | --- | --- | --- | --- | --- |
@@ -91,15 +89,12 @@ Gerados por `python3 tools/audios_acoes.py <pasta audios>`: o som que toca enqua
 | `search_work` | Revistando o corpo | `sfx/passos_e_movimento/Change Clothes 263039__tee-hee-tummy-tums__zipper.wav`<br>calculado no script | [Tee_Hee_Tummy_Tums](https://freesound.org/s/263039/)<br>projeto | CC0<br>do projeto |
 | `print_work` | Impressora puxando o papel (salvar) | `sfx/objetos_e_interface/Projector 60453__nemodaedalus__8mmprojector-start-run-stop-18fps.wav`<br>`sfx/madeira_vidro_metal/Button Metal Press 254713__greekirish__projector-button-push.wav`<br>calculado no script | [NemoDaedalus](https://freesound.org/s/60453/)<br>[greekirish](https://freesound.org/s/254713/)<br>projeto | CC BY 4.0<br>CC0<br>do projeto |
 | `print_done` | Folha pronta (salvar) | `sfx/objetos_e_interface/Turn page 63318__flag2__page-turn-please-turn-over-pto-paper-turn-over.wav`<br>calculado no script | [flag2](https://freesound.org/s/63318/)<br>projeto | CC BY 4.0<br>do projeto |
-| `spray_loop` | Extintor (enquanto se segura) | calculado no script | projeto | do projeto |
-| `alarm_beat` | Uma batida do alarme de incêndio (as duas notas do antigo `reader_alarm`) | calculado no script | projeto | do projeto |
 | `coffee_breath` | Fôlego curto: o café está acabando | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 |
 | `coffee_end` | Suspiro: o café acabou | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 |
-| `cough_1`, `cough_2`, `cough_3` | Tosse no calor do fogo | calculado no script | projeto | do projeto |
 
-Não há tosse na pasta de áudios, por isso ela é sintetizada: **é a que mais precisa de ouvido**. O `reader_alarm` saiu das versões em Rust e Bevy.
+Os sons do incêndio e do extintor (`fire`, `fire_gasp`, `alarm_beat`, `cough_*`, `spray_loop`) foram apagados com eles. O `reader_alarm` saiu das versões em Rust e Bevy.
 
-`key` e `spray` saíram das versões em Rust e Bevy, no lugar deles tocam `key_work` com `lock_done` e `spray_loop`. Os arquivos ficaram.
+`key` saiu das versões em Rust e Bevy; no lugar dele tocam `key_work` com `lock_done`. O arquivo ficou.
 
 ## Falas que dizem um nome
 
@@ -135,10 +130,10 @@ Todos gerados pelos scripts do repositório.
 | `panel_lever` | Alavanca do quadro geral | não há alavanca |
 | `panel_plug`, `panel_unplug` | Cabo de rede que entra e que sai | não há conector |
 | `panel_right`, `panel_wrong` | Painel que aceita e que recusa | não há bipe |
-| `fire` | Fogo (sem uso: não há mais fogo) | não há fogo |
 | `network_back` | A rede volta e os racks aceleram | os racks do material têm um zumbido só |
 | `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
-| `racks_fall` | Os racks param: rollback confirmado, e o fim do monstro | é o avesso do `network_back` |
+| `racks_fall` | Os racks param: rollback confirmado, e a fenda do monstro que apaga no final | é o avesso do `network_back` |
+| `cloak_falls` | O manto vazio cai no chão, no final com rollback | nenhum pano pesado no material |
 | `gulp` | Gole de café | não há gole |
 | `blade_up`, `blade_down`, `blade_free` | Lâmina do monstro: o aviso, a ponta no piso e ela se soltando | feitos para o golpe |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |

@@ -24,7 +24,6 @@ const fn still() -> Controls {
         light_pressed: false,
         throw_pressed: false,
         fire_pressed: false,
-        fire_held: false,
         slam_pressed: false,
         phone_pressed: false,
         pack_pressed: false,

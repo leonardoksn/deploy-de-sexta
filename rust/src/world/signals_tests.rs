@@ -22,8 +22,8 @@ fn times_of(o: &mut Office, seconds: f32, ids: &[usize]) -> Vec<(f32, usize, f32
 #[test]
 fn signals_the_hand_is_told_when_it_changes_and_not_while_he_works() {
     let mut o = quiet_office(3);
-    o.stow(Carried { thing: Thing::Stapler, charge: 1.0 });
-    o.stow(Carried { thing: Thing::Mug, charge: 1.0 });
+    o.stow(Carried { thing: Thing::Stapler });
+    o.stow(Carried { thing: Thing::Mug });
     stay(&mut o, 0.1);
     assert!(o.tells_hand());
     stay(&mut o, TOLD_SECONDS);
@@ -37,7 +37,7 @@ fn signals_the_hand_is_told_when_it_changes_and_not_while_he_works() {
     o.acting.now = None;
     stay(&mut o, TOLD_SECONDS + 0.1);
     assert!(!o.tells_hand());
-    o.stow(Carried { thing: Thing::Fuse, charge: 1.0 });
+    o.stow(Carried { thing: Thing::Fuse });
     stay(&mut o, 0.1);
     assert!(o.tells_hand())
 }
