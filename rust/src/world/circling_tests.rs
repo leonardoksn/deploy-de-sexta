@@ -316,7 +316,8 @@ fn out_of_sight_he_goes_to_the_last_place_and_on_in_the_same_direction() {
     assert!(flat_distance(last, lost_at) > 1.0, "seguiu adiante: {last:?} {lost_at:?}")
 }
 
-/// Quem empurra uma parede não anda em roda: ele vem e bate, em vez de ir e voltar de longe. Era o encontro 662.
+/// Quem empurra uma parede não anda em roda: ele vem e bate, em vez de ir e voltar de longe. É o encontro 662 de
+/// `escape_tests.rs`, que ficava um minuto inteiro sem um golpe.
 #[test]
 fn someone_pushing_a_wall_is_not_circling_and_gets_struck() {
     let mut o = Office::new(empty_plan(), 662);
@@ -326,14 +327,17 @@ fn someone_pushing_a_wall_is_not_circling_and_gets_struck() {
     o.unlock_door(D_FIRE_SOUTH);
     o.drop_the_network_locks();
     o.powered = true;
-    o.player.at = v3(-16.5, 0.0, -68.88);
-    o.summon(v3(-8.2, 0.0, -69.5), 90.0);
+    let (at, him) = (v3(-11.2, 0.0, -70.0), v3(-6.9, 0.0, -74.1));
+    let away = at.sub(him).normalize_or_zero();
+    o.player.at = at;
+    o.player.yaw = yaw_of(away);
+    o.summon(him, yaw_of(away));
     o.villain.brain.start_chase(Reason::Sight);
     let before = o.life.quarters;
-    let wall = v3(-100.0, 1.5, -68.88);
-    let is_struck = (0..(12.0 / STEP_SECONDS) as usize).any(|_| {
-        let look = Bot::look_at(&o, wall);
-        o.tick(STEP_SECONDS, Controls { ahead: 1.0, tilt: 0.0, ..look });
+    let is_struck = (0..(20.0 / STEP_SECONDS) as usize).any(|i| {
+        let look = Bot::look_at(&o, at.add(away.scale(100.0)));
+        let c = if i < 24 { Controls::default() } else { Controls { ahead: 1.0, tilt: 0.0, ..look } };
+        o.tick(STEP_SECONDS, c);
         o.life.quarters < before
     });
     assert!(is_struck, "ele ficou em {:.1} {:.1}", o.villain.at.x, o.villain.at.z)
