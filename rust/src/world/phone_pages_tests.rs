@@ -145,8 +145,13 @@ fn phone_counts_the_unread_messages_until_their_page_is_seen() {
 #[test]
 fn phone_lists_scroll_one_entry_at_a_time_and_stop_at_the_ends() {
     let mut o = with_phone();
-    o.player.handset.page = PhonePage::Objectives;
-    let last = o.page_entries(PhonePage::Objectives).len() - 1;
+    for text in ["Primeira", "Segunda", "Terceira"] {
+        o.send("Portaria", text);
+        stay(&mut o, 12.0);
+    }
+    o.player.handset.page = PhonePage::Messages;
+    let last = o.page_entries(PhonePage::Messages).len() - 1;
+    assert!(last > 1);
     let step = |o: &mut Office, list_step| press(o, Controls { list_step, ..Controls::default() });
     step(&mut o, -1);
     assert!(o.player.handset.scroll == 0);
@@ -164,14 +169,18 @@ fn phone_lists_scroll_one_entry_at_a_time_and_stop_at_the_ends() {
     assert!(o.player.handset.page == PhonePage::Home && o.player.handset.scroll == 0);
 }
 
+/// Só o passo de agora: o que já se fez some e o que vem depois não se anuncia.
 #[test]
-fn phone_objectives_say_what_is_left_in_plain_words() {
+fn phone_shows_only_the_step_of_now() {
     let mut o = night();
-    let entries = o.page_entries(PhonePage::Objectives);
-    assert!(entries[0].heading == "Agora" && entries[0].text.contains(&*o.objective().trim_end_matches('.').to_string()));
-    assert!(entries.iter().filter(|e| e.tone != Tone::Done).count() > JOBS_IN_ORDER.len());
-    o.finish_job(Job::Power);
-    assert!(o.page_entries(PhonePage::Objectives).iter().any(|e| e.tone == Tone::Done));
+    let mut said = Vec::new();
+    for job in [None, Some(Job::Network), Some(Job::Power)] {
+        job.into_iter().for_each(|job| o.finish_job(job));
+        let entries = o.page_entries(PhonePage::Objectives);
+        assert!(entries.len() == 1 && entries[0].heading == "Agora" && entries[0].text == o.objective());
+        said.push(entries[0].text.clone())
+    }
+    assert!(said[0] != said[1] && said[1] != said[2]);
 }
 
 fn read_everything(o: &mut Office) {
@@ -216,7 +225,6 @@ fn phone_tells_no_place_before_anything_is_read() {
     }
     let pages = [PhonePage::Objectives, PhonePage::Messages];
     let all: Vec<Entry> = pages.into_iter().flat_map(|p| o.page_entries(p)).collect();
-    assert!(all.iter().any(|e| e.text == "Achar um jeito de abrir o depósito."));
     for e in &all {
         let said = format!("{} {}", e.heading, e.text).to_lowercase();
         for word in ["gaveta", "jurídico", "estante", "armário", "mesa comprida", "balcão", "mural", "a procurar"] {

@@ -254,7 +254,7 @@ fn the_floor_each_chunk_fits_in_16_bit_indices() {
 #[test]
 fn map_no_sector_desk_or_equipment_is_named_on_the_scenery() {
     let written = &empty_plan().written;
-    assert!(written.len() > 8);
+    assert!(!written.is_empty());
     let labels = ["QUADRO GERAL", "REDE", "PONTO", "DISJUNTOR", "MERCADINHO", "ATENDIMENTO"];
     for text in written {
         // Line breaks are only how it fits on the wall.
@@ -427,28 +427,12 @@ fn map_the_words_of_the_televisions_are_on_their_screens() {
     }
 }
 
-/// Everything written on the scenery: the company's name and what the screens show. A new sign or poster
-/// has to be asked for, and then listed here. The exit signs are pictures, not writing.
+/// Tudo o que se escreve no cenário: só o número de cada sala junto à porta, que as pistas dos papéis citam. As
+/// telas são pontos acesos, e a placa de saída é figura.
 #[test]
-fn map_nothing_is_written_on_the_scenery_but_the_logo_and_the_screens() {
-    let n = names();
-    let (deploy, access) = (&n.deploy_system, &n.access);
-    let mut allowed = vec![
-        n.company_long.clone(),
-        format!("{deploy} 500"),
-        "Sala 3\nMarco 1: atrasado\nMarco 2: atrasado\nMarco 3: sexta".to_string(),
-        "sem rede".to_string(),
-        "sem rede".to_string(),
-        "rolling".to_string(),
-        format!("{deploy}\nsem conexão"),
-        "sessão\nencerrada".to_string(),
-        "sessão\nencerrada".to_string(),
-        format!("{access}\nsem conexão"),
-    ];
-    // E o número de cada sala de vidro junto à porta, que as pistas dos papéis citam.
-    allowed.extend((1..=GLASS_ROOMS.len()).map(|n| n.to_string()));
-    // An empty one is a screen of code.
-    let mut written: Vec<String> = empty_plan().written.iter().filter(|t| !t.is_empty()).cloned().collect();
+fn map_nothing_is_written_on_the_scenery_but_the_number_of_each_room() {
+    let mut allowed: Vec<String> = (1..=GLASS_ROOMS.len()).map(|n| n.to_string()).collect();
+    let mut written = empty_plan().written.clone();
     allowed.sort();
     written.sort();
     assert_eq!(written, allowed);

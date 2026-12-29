@@ -8,7 +8,6 @@ pub enum Tone {
     Plain,
     /// O que ainda falta ler.
     Gold,
-    Done,
 }
 
 #[derive(Clone, PartialEq, Default)]
@@ -33,11 +32,6 @@ pub fn phone_clock(elapsed: f32) -> String {
 }
 
 impl Office {
-    /// O que fazer agora, em poucas palavras: a lista do que há vai ao lado.
-    pub fn short_objective(&self) -> String {
-        self.objective()
-    }
-
     /// As mensagens que ainda não foram vistas na página delas, as que esperam na fila inclusive.
     pub fn unread_messages(&self) -> usize {
         self.speech.unread()
@@ -78,33 +72,8 @@ impl Office {
         (!told.is_empty()).then(|| Entry { job: Some(job), ..entry("ANOTADO", &told.join("\n"), Tone::Plain) })
     }
 
-    /// As portas em que ele bateu e que continuam fechadas: o que falta, sem dizer com quê.
-    fn shut_out_of(&self) -> Vec<&'static str> {
-        let stuck = |i: usize| self.doors[i].tried && self.doors[i].locked && !self.pockets.opens(bolt_of(i));
-        let what = [
-            (D_STORAGE, "Achar um jeito de abrir o depósito."),
-            (D_FIRE_SOUTH, "Achar um jeito de passar da porta corta-fogo."),
-            (D_PANTRY, "Achar um jeito de abrir a despensa."),
-        ];
-        what.into_iter().filter(|(i, _)| stuck(*i)).map(|(_, text)| text).collect()
-    }
-
+    /// Só o passo de agora: nem o que já foi, nem o que vem depois.
     fn objective_entries(&self) -> Vec<Entry> {
-        let mut all = vec![entry("Agora", &self.short_objective(), Tone::Gold)];
-        all.extend(self.shut_out_of().into_iter().map(|text| entry("Porta trancada", text, Tone::Gold)));
-        for job in JOBS_IN_ORDER {
-            let done = self.sabotage.is_done(job);
-            let status = self.job_status(job);
-            let (name, state) = status.split_once(": ").unwrap_or((status.as_str(), ""));
-            all.push(entry(name, state, if done { Tone::Done } else { Tone::Plain }))
-        }
-        // O que ele veio fazer. Não é preciso para sair, e o celular não diz isso nem o contrário.
-        let state = match () {
-            () if self.rollback_confirmed => "concluído",
-            () if self.is_prepared() => "falta confirmar no servidor antigo",
-            () => "pendente",
-        };
-        all.push(entry("Rollback", state, if self.rollback_confirmed { Tone::Done } else { Tone::Plain }));
-        all
+        vec![entry("Agora", &self.objective(), Tone::Gold)]
     }
 }

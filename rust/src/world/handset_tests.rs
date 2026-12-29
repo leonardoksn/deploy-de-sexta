@@ -198,7 +198,10 @@ fn handset_the_arrow_in_the_corner_scrolls_for_who_is_hidden() {
         let mut s = playing_session();
         s.office.without_villain();
         s.office.enter_hiding(0);
-        s.office.player.handset = Handset { page: PhonePage::Objectives, ..Handset::held(1.0) };
+        for text in ["Primeira", "Segunda"] {
+            s.office.speech.read.push(("Portaria".to_string(), text.to_string()))
+        }
+        s.office.player.handset = Handset { page: PhonePage::Messages, ..Handset::held(1.0) };
         let a = PHONE_DOWN;
         let (at, margin) = in_window(&s.office, window, (a.x + a.width - 0.5, a.z + a.depth - 0.5));
         let over = Input { pointer_x: at.0, pointer_y: at.1, pointer_moved: true, margin, ..Default::default() };

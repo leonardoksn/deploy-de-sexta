@@ -92,7 +92,6 @@ impl Screens {
         let red = ink(0.86, 0.22, 0.17, 1.0);
         let pale = ink(0.86, 0.86, 0.8, 1.0);
         let grey = ink(0.6, 0.6, 0.56, 1.0);
-        let green = ink(0.6, 0.85, 0.65, 1.0);
         let title = |text: &str, y, color| ui.text(text, 160.0, y, 0.0, Anchor::Middle, 2.0, color);
         let line = |text: &str, y, limit, color| ui.text(text, 160.0, y, limit, Anchor::Middle, 1.0, color);
         if s.in_options {
@@ -112,10 +111,9 @@ impl Screens {
                 line(KEYS, 176.0, 0.0, grey);
             }
             Screen::Playing => {}
+            // Sem os objetivos: o passo de agora fica no celular.
             Screen::Paused => {
                 title("PAUSA", 50.0, pale);
-                line(&s.jobs_text(), 142.0, 312.0, grey);
-                line(&s.office.short_objective(), 204.0, 296.0, green);
             }
             Screen::Caught => {
                 self.draw_torch_on_the_floor(s.shown_for - FALLS);

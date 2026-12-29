@@ -223,7 +223,7 @@ fn capture_before_any_sabotage_starts_the_next_match_from_nothing() {
     assert!(s.screen == Screen::Playing && s.play_time == 0.0);
     let o = &s.office;
     assert!(o.puzzles.flipped == 0 && !o.puzzles.knows(Job::Screen));
-    assert!(s.hud.objective.ends_with(&o.objective()) && s.jobs_text().lines().count() == JOBS_IN_ORDER.len());
+    assert!(s.hud.objective.ends_with(&o.objective()));
 }
 
 #[test]

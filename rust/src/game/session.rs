@@ -677,11 +677,6 @@ impl Session {
         self.shown_fight = fights;
         self.hud.show_objective(&self.office.objective())
     }
-
-    /// O que falta em cada painel.
-    pub fn jobs_text(&self) -> String {
-        JOBS_IN_ORDER.map(|job| self.office.job_status(job)).join("\n")
-    }
 }
 
 /// Minutes and seconds.

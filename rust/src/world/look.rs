@@ -80,8 +80,7 @@ pub const FIRE_RED: Look = stuff(T_METAL, v3(1.15, 0.22, 0.16), 1.2);
 /// Glass that lets no shape through, between its metal profiles.
 pub const FROSTED: Look =
     Look { glow: Vec3 { x: 0.72, y: 0.8, z: 0.9 }, energy: 0.02, ..walls(T_FROSTED, WHITE) };
-/// The lit face of the spot over the sign, and the display of a coffee machine.
-pub const SIGN_SPOT: Look = Look { glow: Vec3 { x: 0.55, y: 0.7, z: 1.0 }, energy: 1.2, ..stuff(T_PLAIN, WHITE, 1.0) };
+/// The display of a coffee machine.
 pub const COFFEE_DISPLAY: Look =
     Look { glow: Vec3 { x: 1.0, y: 0.62, z: 0.25 }, energy: 1.0, ..stuff(T_PLAIN, v3(0.3, 0.2, 0.1), 1.0) };
 /// Shut blinds behind the glass.

@@ -945,20 +945,12 @@ impl Shots<'_> {
         }
         self.office().player.handset = Handset { relight: true, ..held(PhonePage::Lamp) };
         self.save("c-lanterna-acesa");
-        self.office().player.handset = held(PhonePage::Objectives);
-        self.point_at_phone(PHONE_DOWN);
-        self.save("c-fazer-mouse-na-seta");
-        // Com a noite andada: portas em que ele bateu, um painel feito e mensagens velhas e novas.
-        for door in [D_STORAGE, D_PANTRY] {
-            (self.office().doors[door].tried, self.office().doors[door].locked) = (true, true);
-        }
-        self.office().finish_job(Job::Mail);
+        // Com a noite andada: outro passo, e mensagens velhas e novas.
+        self.office().finish_job(Job::Network);
         self.pass_cues();
         self.session().hud = Hud::default();
-        for screen in [0, 2, 4] {
-            self.office().player.handset = Handset { scroll: screen, ..held(PhonePage::Objectives) };
-            self.save(&format!("c-fazer-{screen}"));
-        }
+        self.office().player.handset = held(PhonePage::Objectives);
+        self.save("c-fazer-depois-da-rede");
         // As mensagens da noite, postas direto na lista: duas já vistas e uma que acabou de chegar.
         for (sender, text, minute) in
             [

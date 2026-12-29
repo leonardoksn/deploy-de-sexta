@@ -103,7 +103,11 @@ pub fn build_catalogue(p: &Plan, detail: u8) -> Vec<Mesh> {
         build(&mut m);
         all.push(m)
     };
-    add(&|m| m.panel(HERE, 9.6, 2.3, BIG_SCREEN));
+    add(&|m| {
+        m.panel(HERE, 9.6, 2.3, BIG_SCREEN);
+        let dots = Dots { color: SCREEN_PALE, red: 24, size: 0.1, seed: 751 };
+        m.lit_dots(placed_yaw(v3(0.0, 0.0, 0.012), 0.0), 9.6, 2.3, dots)
+    });
     add(&|m| m.ball(HERE, v3(0.05, 0.045, 0.02), 9, Look { tint: v3(0.7, 0.98, 1.35), ..TUBE }));
     add(&|m| m.ball(HERE, v3(0.045, 0.026, 0.018), 8, Look { tint: v3(1.0, 0.25, 0.15), ..BULB }));
     for which in 0..2 {
@@ -229,28 +233,10 @@ pub fn glow_at(at: Vec3, color: Vec3, energy: f32, reach: f32, layers: u32) -> L
 }
 
 // --- Texts
-/// Between two lines of each log.
-const LOG_SECONDS: f32 = 1.7;
-const TV_SECONDS: f32 = 1.4;
-
-/// So many lines of a log that rolls without end.
-pub fn rolling(lines: &[&str], count: usize, seconds: f32, elapsed: f32) -> String {
-    let first = (elapsed / seconds) as usize;
-    let mut shown = String::new();
-    for i in 0..count {
-        shown = format!("{shown}{}{}", if i == 0 { "" } else { "\n" }, lines[(first + i) % lines.len()]);
-    }
-    shown
-}
-
 impl Office {
     /// Changes only when some text of the boards does.
-    pub fn board_state(&self) -> [usize; 6] {
-        let round = |seconds: f32| (self.elapsed / seconds) as usize;
+    pub fn board_state(&self) -> [usize; 3] {
         [
-            round(LOG_SECONDS),
-            round(TV_SECONDS),
-            usize::from(self.sabotage.is_done(Job::Screen)),
             usize::from(self.sabotage.is_done(Job::Network)),
             usize::from(self.has_power()) * 4 + usize::from(self.sabotage.is_done(Job::Version)) + usize::from(self.is_prepared()) + usize::from(self.rollback_confirmed),
             // A tela velha: parada, ou uma linha por segundo.
@@ -258,63 +244,15 @@ impl Office {
         ]
     }
 
-    /// Always the same ones in the same order; an empty text is a screen that is off.
+    /// As duas únicas telas do andar que se leem, sempre na mesma ordem; um texto vazio é uma tela apagada.
     pub fn boards(&self) -> Vec<Board> {
         let green = v3(0.55, 1.0, 0.65);
-        let red = v3(1.0, 0.42, 0.36);
-        let pale = v3(0.75, 0.92, 1.0);
-        let t = self.elapsed;
-        let on = !self.sabotage.is_done(Job::Screen);
-        let n = names();
-        let log = rolling(
-            &["> tabela travada", "> sem conexão", "> tentando de novo", "> sem conexão"],
-            2,
-            LOG_SECONDS,
-            t,
-        );
-        let tv = rolling(&[&n.access, "  sem rede", &n.deploy_system, "  sem rede"], 4, TV_SECONDS, t);
         vec![
-            Board {
-                how: Lettering {
-                    at: WALL_SCREEN.point(v3(-4.3, 2.5, 0.09)),
-                    yaw: WALL_SCREEN.yaw,
-                    pixel: 0.1,
-                    color: red,
-                    centered: false,
-                    limit: 0.0,
-                    layers: 2,
-                },
-                text: if on { format!("{} CAIU", names().deploy_system) } else { "".to_string() },
-            },
-            Board {
-                how: Lettering {
-                    at: WALL_SCREEN.point(v3(-4.3, 1.55, 0.09)),
-                    yaw: WALL_SCREEN.yaw,
-                    pixel: 0.05,
-                    color: green,
-                    centered: false,
-                    limit: 0.0,
-                    layers: 2,
-                },
-                text: if on { log } else { "".to_string() },
-            },
-            Board {
-                how: Lettering {
-                    at: ROOM_TV.point(v3(-0.74, 1.68, 0.0)),
-                    yaw: ROOM_TV.yaw,
-                    pixel: 0.0142,
-                    color: pale,
-                    centered: false,
-                    limit: 0.0,
-                    layers: 2,
-                },
-                text: tv,
-            },
             Board {
                 how: Lettering {
                     at: TERMINAL.point(v3(-0.25, 1.21, -0.105)),
                     yaw: TERMINAL.yaw,
-                    pixel: 0.0068,
+                    pixel: 0.0062,
                     color: green,
                     centered: false,
                     limit: 0.0,

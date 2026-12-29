@@ -201,7 +201,8 @@ impl Plan {
         }
         for (x, y) in [(-23.25_f32, 1.1), (-21.75, 1.1), (-23.25, 2.0), (-21.75, 2.0)] {
             self.thing("televisão", 1, placed_yaw(v3(x, y, -30.1), 0.0), L_IT, Mesh::small_television);
-            self.panel(1.3, 0.72, v3(x, y, -30.062), SCREEN_BLANK, 0.0, L_IT)
+            let dots = Dots { color: SCREEN_GREEN, red: 12, size: 0.026, seed: (x * -100.0 + y * 7.0) as u64 };
+            self.lit_screen((1.3, 0.72), v3(x, y, -30.062), 0.0, dots, L_IT)
         }
         self.light(v3(-22.5, 1.6, -29.1), v3(0.5, 0.75, 0.9), 0.8, 3.6, L_IT);
         let rack = v3(-29.5, 0.0, -20.5);
@@ -364,7 +365,8 @@ impl Plan {
                 // The wall between the two rooms of the row.
                 let between = ZONES[Z_ROOM_1 + i + 1].area.x;
                 self.thing("televisão", 0, placed_yaw(v3(between + side * 0.105, 1.5, z), side * 90.0), L_OPEN, Mesh::television);
-                self.panel(1.6, 0.9, v3(between + side * 0.145, 1.5, z), SCREEN_BLANK, side * 90.0, L_OPEN)
+                let dots = Dots { color: SCREEN_PALE, red: 12, size: 0.032, seed: (z * -10.0 + side * 3.0) as u64 };
+                self.lit_screen((1.6, 0.9), v3(between + side * 0.145, 1.5, z), side * 90.0, dots, L_OPEN)
             }
         }
         let a = ZONES[Z_ROOM_5].area;

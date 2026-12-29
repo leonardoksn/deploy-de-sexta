@@ -424,6 +424,7 @@ impl Mesh {
         self.soft(HERE, v3(0.14, 0.03, 0.12), v3(0.16, 0.93, 0.05), 0.012, stuff(T_PLASTIC, v3(0.4, 0.8, 1.6), 1.0));
         self.wire(HERE, &[(-0.1, 0.9, -0.1), (-0.16, 0.5, -0.12), (-0.13, 0.04, -0.14)], 0.01, 4, PLASTIC_DARK);
         self.face_with(at_point(HERE, 0.0, 1.26, 0.004), 0.58, 0.52, SCREEN_BLANK);
+        self.lit_dots(at_point(HERE, 0.0, 1.26, 0.008), 0.58, 0.52, Dots { color: SCREEN_PALE, red: 0, size: 0.018, seed: 733 });
         self.border(at_point(HERE, 0.0, 1.26, 0.002), (0.59, 0.53), 0.009, PLASTIC_DARK);
         self.corner_screws(at_point(HERE, 0.0, 0.5, 0.02), (0.2, 0.93), 0.025, 0.007);
         self.keys(placed(v3(-0.02, 0.93, 0.02), v3(-30.0, 0.0, 0.0)), (0.12, 0.09), (3, 4), stuff(T_KEYS, grey(1.8), 1.0))

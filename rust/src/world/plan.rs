@@ -595,96 +595,87 @@ impl Mesh {
     }
 }
 
-/// The desks where the computer is still on, in the order of their texts.
+/// The desks where the computer is still on.
 pub const LIT_SLOTS: [Slot; 8] =
     [slot(0, 3, 1), slot(1, 1, -1), slot(2, 5, -1), slot(3, 0, -1), slot(1, 5, 1), slot(4, 1, 1), slot(5, 2, 1), slot(7, 0, 1)];
 
-/// The wall with the company's name, between the reception and the main corridor, on the corridor side.
-pub const LOGO: Stand = Stand { at: Vec3 { x: 6.11, y: 0.0, z: -39.5 }, yaw: 90.0 };
+/// Como uma tela acende sem dizer nada: a cor de quase todos os pontos e quantos deles, em cem, são vermelhos.
+#[derive(Clone, Copy)]
+pub struct Dots {
+    pub color: Vec3,
+    pub red: usize,
+    /// O lado de um ponto, em metros.
+    pub size: f32,
+    pub seed: u64,
+}
+
+/// O brilho de uma tela por trás dos pontos.
+pub const SCREEN_GREEN: Vec3 = v3(0.42, 0.95, 0.68);
+pub const SCREEN_PALE: Vec3 = v3(0.62, 0.86, 1.0);
+
+impl Mesh {
+    /// Pontos acesos numa tela de `width` por `height`, em fileiras curtas que não formam letra nenhuma: uma ou
+    /// duas linhas de pontos, cheias de buracos, e faixas inteiras apagadas.
+    pub fn lit_dots(&mut self, place: Transform, width: f32, height: f32, dots: Dots) {
+        let mut rng = Rng::seeded(dots.seed);
+        let (columns, rows) = ((width / dots.size) as usize - 2, (height / dots.size) as usize - 2);
+        let look = |red: bool| Look { tint: if red { v3(1.0, 0.24, 0.16) } else { dots.color }, energy: 1.5, finish: Finish::Beacon, ..PAINT };
+        let mut row = 0;
+        while row < rows {
+            // Um bloco de linhas parecidas, e um vão.
+            let (tall, indent) = (rng.range(2, 6), rng.range(0, columns / 3));
+            let red = rng.below(100) < dots.red;
+            for line in row..(row + tall * 2).min(rows) {
+                if (line - row) % 2 == 1 {
+                    continue;
+                }
+                let end = indent + rng.range(columns / 6, columns - indent);
+                let mut column = indent;
+                while column < end {
+                    let long = rng.range(1, 6).min(end - column);
+                    let at = v3(
+                        (column as f32 + 1.0 + long as f32 * 0.5) * dots.size - width * 0.5,
+                        height * 0.5 - (line as f32 + 1.5) * dots.size,
+                        0.0,
+                    );
+                    if rng.below(100) < 72 {
+                        self.panel(place.mul(placed_yaw(at, 0.0)), long as f32 * dots.size, dots.size * 0.8, look(red))
+                    }
+                    column += long + rng.range(1, 4)
+                }
+            }
+            row += tall * 2 + rng.range(1, 5)
+        }
+    }
+}
 
 impl Plan {
-    /// Few and short: they have to be read at 320x240. No desk or sector is named on the floor, and what
-    /// sounds like one is said only by the screens.
+    /// Nada no andar tem palavra: o que se lê são a tela do servidor antigo e a do notebook do rollback, que mudam
+    /// com a partida (`Office::boards`), e o número de cada sala na plaquinha.
     pub fn texts(&mut self) {
-        let pale = v3(0.75, 0.92, 1.0);
-        let red = v3(1.0, 0.42, 0.36);
-        let n = names();
         let plain =
-            Lettering { at: Vec3::ZERO, yaw: 0.0, pixel: 0.0095, color: pale, centered: true, limit: 0.0, layers: L_OPEN };
+            Lettering { at: Vec3::ZERO, yaw: 0.0, pixel: 0.0095, color: SCREEN_PALE, centered: true, limit: 0.0, layers: L_OPEN };
         self.room_numbers(plain);
-        // On the screens of two of the glass rooms.
-        self.write(
-            &format!("{} 500", n.deploy_system),
-            Lettering {
-                at: ROOM_TV.point(v3(-0.74, 1.88, 0.0)),
-                yaw: ROOM_TV.yaw,
-                pixel: 0.0142,
-                color: red,
-                centered: false,
-                ..plain
-            },
-        );
-        self.write(
-            &format!("Sala {}\nMarco 1: atrasado\nMarco 2: atrasado\nMarco 3: sexta", zone_number(Z_ROOM_3)),
-            Lettering {
-                at: PLAN_TV.point(v3(-0.74, 1.9, 0.0)),
-                yaw: PLAN_TV.yaw,
-                pixel: 0.0142,
-                color: pale,
-                centered: false,
-                ..plain
-            },
-        );
-        // Big, with a light of its own to be read through the fog.
-        self.write(
-            &n.company_long,
-            Lettering { at: LOGO.point(v3(0.0, 1.55, 0.0)), yaw: LOGO.yaw, pixel: 0.11, color: pale, ..plain },
-        );
-        // The spot over the sign, hung from the ceiling: its shade and the lit face under it.
-        let (head, rod) = (LOGO.point(v3(0.0, 3.06, 1.4)), HEIGHT - 3.12);
-        self.case(v3(0.03, rod, 0.03), v3(head.x, 3.12 + rod * 0.5, head.z), METAL, L_OPEN);
-        self.case(v3(0.34, 0.12, 0.34), head, METAL, L_OPEN);
-        self.case(v3(0.26, 0.03, 0.26), head.sub(v3(0.0, 0.075, 0.0)), SIGN_SPOT, L_OPEN);
-        self.light(LOGO.point(v3(0.0, 2.9, 1.4)), v3(0.55, 0.7, 1.0), 1.0, 5.5, L_OPEN);
-        // Lit monitors; an empty text is a screen of code, and only some give light.
-        let monitors: [(String, bool); 8] = [
-            ("sem rede".to_string(), true),
-            ("rolling".to_string(), true),
-            (format!("{}\nsem conexão", n.deploy_system), true),
-            ("sem rede".to_string(), true),
-            ("sessão\nencerrada".to_string(), false),
-            ("".to_string(), true),
-            (format!("{}\nsem conexão", n.access), false),
-            ("sessão\nencerrada".to_string(), true),
-        ];
-        for (slot, (text, gives_light)) in LIT_SLOTS.into_iter().zip(monitors) {
+        for (i, slot) in LIT_SLOTS.into_iter().enumerate() {
             let place = slot_place(slot);
             let yaw: f32 = if slot.side > 0 { 0.0 } else { 180.0 };
             let layers = bank_layer(slot.bank);
-            self.panel(
-                0.55,
-                0.32,
-                place.transform_point3(v3(0.0, 1.07, -0.112)),
-                if text.is_empty() { SCREEN } else { SCREEN_BLANK },
-                yaw,
-                layers,
-            );
-            if gives_light {
+            let at = place.transform_point3(v3(0.0, 1.07, -0.112));
+            let color = if i % 3 == 0 { SCREEN_PALE } else { SCREEN_GREEN };
+            self.lit_screen((0.55, 0.32), at, yaw, Dots { color, red: 8, size: 0.0125, seed: 700 + i as u64 }, layers);
+            // Só algumas chegam a iluminar a mesa.
+            if !matches!(i, 4 | 6) {
                 self.light(place.transform_point3(v3(0.0, 1.1, 0.3)), v3(0.45, 0.8, 0.75), 0.9, 2.8, layers)
             }
-            self.write(
-                &text,
-                Lettering {
-                    at: place.transform_point3(v3(0.0, 1.07, -0.105)),
-                    yaw,
-                    pixel: 0.0066,
-                    color: pale,
-                    limit: 0.52,
-                    layers,
-                    ..plain
-                },
-            )
         }
+    }
+
+    /// Uma tela ligada, com o fundo escuro e os pontos por cima.
+    pub fn lit_screen(&mut self, (width, height): (f32, f32), at: Vec3, yaw: f32, dots: Dots, layers: u32) {
+        self.panel(width, height, at, SCREEN_BLANK, yaw, layers);
+        let chunk = self.chunk(layers, at, Reach::Guide);
+        let face = placed_yaw(at, yaw).mul(placed_yaw(v3(0.0, 0.0, 0.004), 0.0));
+        self.chunks[chunk].mesh.lit_dots(face, width, height, dots)
     }
 }
 
@@ -755,9 +746,9 @@ impl Plan {
     }
 }
 
-/// The screen of room 1, where the systems complain, by its face. See `glass_room_props`.
+/// The screen of room 1, by its face. See `glass_room_props`.
 pub const ROOM_TV: Stand = Stand { at: Vec3 { x: -4.65, y: 0.0, z: -52.0 }, yaw: -90.0 };
-/// The one of room 3, with what is late.
+/// The one of room 3.
 pub const PLAN_TV: Stand = Stand { at: Vec3 { x: -3.15, y: 0.0, z: -64.0 }, yaw: -90.0 };
 
 impl Area {

@@ -30,20 +30,24 @@ fn count_lights(o: &Office) -> usize {
 #[test]
 fn scenery_the_keypad_turns_off_the_projectors_the_screen_and_its_light() {
     let mut o = joined_office(3, false);
-    assert!(shows(&o, P_BIG_SCREEN) && shows(&o, P_LENS) && board_texts(&o).contains("CAIU"));
+    assert!(shows(&o, P_BIG_SCREEN) && shows(&o, P_LENS));
     let before = count_lights(&o);
     o.finish_job(Job::Screen);
-    assert!(!shows(&o, P_BIG_SCREEN) && !board_texts(&o).contains("CAIU"));
+    assert!(!shows(&o, P_BIG_SCREEN));
     assert!(!shows(&o, P_LENS) && !shows(&o, P_SWITCH_LAMP) && count_lights(&o) == before - 1);
 }
 
+/// Só duas telas do andar têm palavra: o notebook do rollback e o servidor antigo.
 #[test]
-fn scenery_a_log_rolls_one_line_at_a_time_and_comes_around() {
-    let lines = ["a", "b", "c"];
-    assert!(rolling(&lines, 2, 1.0, 0.5) == "a\nb");
-    assert!(rolling(&lines, 2, 1.0, 1.5) == "b\nc");
-    assert!(rolling(&lines, 2, 1.0, 2.5) == "c\na");
-    assert!(rolling(&lines, 2, 1.0, 3.5) == "a\nb");
+fn scenery_only_the_notebook_and_the_old_server_can_be_read() {
+    let mut o = joined_office(3, false);
+    o.powered = false;
+    let places = |o: &Office| o.boards().iter().map(|b| b.how.at).collect::<Vec<_>>();
+    let near = |at: Vec3, stand: Stand| flat_distance(at, stand.at) < 0.8;
+    assert!(matches!(places(&o)[..], [a, b] if near(a, TERMINAL) && near(b, OLD_SERVER)));
+    assert!(o.boards()[0].text.is_empty() && o.boards()[1].text.contains("resposta"));
+    o.finish_job(Job::Power);
+    assert!(o.boards()[0].text.contains("ROLLBACK"));
 }
 
 #[test]

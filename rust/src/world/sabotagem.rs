@@ -235,20 +235,7 @@ impl Office {
     }
 
     // --- O que a tela conta
-    /// Como está cada coisa, sem contar quanto falta.
-    pub fn job_status(&self, job: Job) -> String {
-        let done = self.sabotage.is_done(job);
-        let say = |name: &str, on: &str, off: &str| format!("{name}: {}.", if done { on } else { off });
-        match job {
-            Job::Network => say("Rede", "no ar", "fora do ar"),
-            Job::Power => say("Energia", "ligada", "desligada"),
-            Job::Mail if done && !self.pockets.has(Find::Card) => "Crachá: na bandeja do ponto.".to_string(),
-            Job::Mail => say("Crachá", "segunda via no bolso", "ficou em casa"),
-            Job::Screen => say("Telão", "desligado", "ligado"),
-            Job::Version => say("Rollback", "versão escolhida", "falta escolher a versão"),
-        }
-    }
-
+    /// O passo de agora, em poucas palavras.
     pub fn objective(&self) -> String {
         let i = match self.goal() {
             Goal::Network => 0,

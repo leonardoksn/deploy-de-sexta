@@ -41,9 +41,8 @@ fn all_texts() -> String {
     let mut o = joined_office(3, false);
     let mut all = format!("{}|{}|{}", board_texts(&o), subtitles(&o), o.objective());
     for job in JOBS {
-        all += &format!("|{}", o.job_status(job));
         o.finish_job(job);
-        all += &format!("|{}|{}", o.job_status(job), board_texts(&o));
+        all += &format!("|{}", board_texts(&o));
     }
     all += &format!("|{}", o.objective());
     for pool in every_pool() {

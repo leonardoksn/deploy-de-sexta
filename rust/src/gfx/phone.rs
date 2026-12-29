@@ -387,7 +387,7 @@ impl Look {
         }
     }
 
-    /// A lista do que fazer: uma caixinha por linha, e o passo de agora em amarelo.
+    /// O passo de agora, com a caixinha ao lado.
     fn tasks(&self, c: &mut Canvas) -> Option<bool> {
         let (left, limit) = (22, WIDTH - 22 - 5);
         let mut y = BODY_TOP;
@@ -399,12 +399,8 @@ impl Look {
             }
             c.fill((8, y + 3, 9, 9), BLACK);
             c.fill((7, y + 2, 9, 9), PALE);
-            c.fill((9, y + 4, 5, 5), if e.tone == Tone::Done { GREEN } else { 0x18323f });
-            let (head, body) = match e.tone {
-                Tone::Gold => (GOLD, PALE),
-                Tone::Plain => (CYAN, SOFT),
-                Tone::Done => (GREEN, DIM),
-            };
+            c.fill((9, y + 4, 5, 5), 0x18323f);
+            let (head, body) = if e.tone == Tone::Gold { (GOLD, PALE) } else { (CYAN, SOFT) };
             c.text(&e.heading, (left, y), limit, 1, head);
             c.text(&e.text, (left, y + 12), limit, 1, body);
             y += tall + 6;
