@@ -128,5 +128,5 @@ fn save_of_who_played_in_first_person_opens() {
     let read = Snapshot::parse(&text).expect("o arquivo abre");
     assert_eq!(read.player[3], -1.2);
     // E o olhar volta ao nível em frente: `terceira::steer`.
-    assert!(Office::restore(&empty_plan(), &read, true).running);
+    assert!(Office::restore(empty_plan(), &read, true).running);
 }

@@ -424,12 +424,12 @@ fn thrown_the_stapler_always_ends_where_somebody_can_get_it() {
 /// The same, from anywhere around it.
 fn hand_gets_it(o: &mut Office) -> bool {
     let at = o.loose[0].at;
-    let cells = (0..o.grid.open.len()).filter(|&c| o.grid.open[c] && flat_distance(o.grid.center(c), at) < 1.9);
-    let found = cells.map(|c| o.grid.center(c)).collect::<Vec<_>>().into_iter().any(|stand| {
+    let stands: Vec<Vec3> =
+        (0..o.grid.open.len()).filter(|c| o.grid.open[*c]).map(|c| o.grid.center(c)).filter(|p| flat_distance(*p, at) < 1.9).collect();
+    stands.into_iter().any(|stand| {
         o.player.at = stand;
         o.within_hand().iter().any(|(t, _)| *t == Target::Loose(0))
-    });
-    found
+    })
 }
 
 /// Against the front of a closed desk and on top of the panel, E was always for them.

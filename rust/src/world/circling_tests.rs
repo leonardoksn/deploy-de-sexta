@@ -193,12 +193,18 @@ fn medida_de_por_que_ele_solta() {
     let ends = ends.lock().unwrap();
     for why in ["tempo", "chegou", "travou"] {
         let mine: Vec<_> = ends.iter().filter(|e| e.0 == why).collect();
-        let mid = |f: &dyn Fn(&(&'static str, f32, f32, f32)) -> f32| {
-            let mut all: Vec<f32> = mine.iter().map(|e| f(e)).collect();
+        let mid = |mut all: Vec<f32>| {
             all.sort_by(f32::total_cmp);
             all.get(all.len() / 2).copied().unwrap_or(0.0)
         };
-        eprintln!("MEDIDA solta por {why}: {} de {}; sem ver há {:.1} s, perseguição de {:.1} s, a {:.1} m (medianas)", mine.len(), ends.len(), mid(&|e| e.1), mid(&|e| e.2), mid(&|e| e.3));
+        let unseen = mid(mine.iter().map(|e| e.1).collect());
+        let lasted = mid(mine.iter().map(|e| e.2).collect());
+        let far = mid(mine.iter().map(|e| e.3).collect());
+        eprintln!(
+            "MEDIDA solta por {why}: {} de {}; sem ver há {unseen:.1} s, perseguição de {lasted:.1} s, a {far:.1} m (medianas)",
+            mine.len(),
+            ends.len()
+        );
     }
 }
 

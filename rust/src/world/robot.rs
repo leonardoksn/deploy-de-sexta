@@ -1066,6 +1066,12 @@ impl Gunslinger {
         (self.rng.range_f32(-most, most) + self.rng.range_f32(-most, most)) * 0.5
     }
 
+    /// Sem mouse o corpo vira pelas teclas, em oito direções. Quem não sabe mirar com `G` atira na mais próxima dele, e
+    /// erra por até metade do passo entre duas: o tiro perdoa menos do que isso.
+    fn miss_sideways(&mut self) -> f32 {
+        if self.kind == Fighter::Clumsy { self.rng.range_f32(-PI / 8.0, PI / 8.0) } else { self.miss() }
+    }
+
     /// To a box when there is little left, or just away from him.
     fn choose(&mut self, o: &Office) {
         let him = o.villain.at;
@@ -1111,7 +1117,7 @@ impl Gunslinger {
             let steady = aimed.turn.abs() < 0.05;
             if self.settle <= 0.0 && steady && o.showdown.cooldown <= 0.0 {
                 let fire = Controls { fire_pressed: true, ..aimed };
-                self.error = (self.miss(), self.miss());
+                self.error = (self.miss_sideways(), self.miss());
                 self.settle = if self.kind == Fighter::Clumsy { 0.35 } else { 0.15 };
                 return fire;
             }
