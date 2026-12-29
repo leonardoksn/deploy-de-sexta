@@ -312,7 +312,7 @@ mod tests {
         o.villain.brain.mood = jogo::Mood::Chase;
         o.villain.brain.state_time = 1.0;
         o.grace = GRACE;
-        assert!(!o.may_warn() && !o.blade_hits());
+        assert!(!o.may_warn() && !o.claw_hits());
         o.grace = 0.0;
         assert!(o.may_warn())
     }

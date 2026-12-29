@@ -117,8 +117,8 @@ fn reach_wherever_the_player_fits_his_way_ends_within_arm_s_length_with_nothing_
     let mut missed: usize = 0;
     for &p in &places {
         let end = end_of_way(g, &reached, p);
-        // He stops up to 15 cm short of the end.
-        let near = flat_distance(end, p) <= StrikeTuning::default().start_distance - 0.15;
+        // Só com o braço: um móvel no meio não deixa dar o passo. He stops up to 15 cm short of the end.
+        let near = flat_distance(end, p) <= StrikeTuning::default().arm + o.player.tuning.radius - 0.15;
         if near && line_clear(&o.solids, end.add(v3(0.0, 1.9, 0.0)), p.add(v3(0.0, 1.58, 0.0)), BLOCKS_BODY) {
             continue;
         }

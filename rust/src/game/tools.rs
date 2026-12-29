@@ -289,7 +289,7 @@ impl Shots<'_> {
         self.pose(v3(7.5, 0.0, -20.0), v3(7.5, 1.6, -14.0), true);
         self.office().summon(v3(7.5, 0.0, -14.0), 0.0);
         self.office().villain.brain.start_chase(Reason::Sight);
-        // O primeiro golpe: o aviso, a lâmina que desce, o empurrão e como a imagem fica depois.
+        // O primeiro golpe: o aviso, a garra que desce, o empurrão e como a imagem fica depois.
         for _ in 0..900 {
             if self.office().villain.strike.is_warning() {
                 break;
@@ -335,7 +335,9 @@ impl Shots<'_> {
             ("cai", Stance::Fallen, 1.0),
             ("ergue", Stance::Raise, 0.0),
             ("golpeia", Stance::Strike, 0.0),
-            ("presa", Stance::Stuck, 0.0),
+            ("arma", Stance::Draw, 0.0),
+            ("estoca", Stance::Thrust, 0.0),
+            ("erra", Stance::Missed, 0.0),
             ("levanta", Stance::Rise, 0.0),
         ] {
             for (side, yaw) in [("frente", 0.0), ("lado", 100.0)] {

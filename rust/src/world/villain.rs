@@ -13,10 +13,15 @@ pub enum Stance {
     Kneel,
     /// On his back; `stride` goes from 0, standing, to 1.
     Fallen,
-    /// O aviso do golpe, com a lâmina erguida; ela descendo; e a ponta cravada no piso.
+    /// O aviso do golpe, com a garra erguida; e ela descendo.
     Raise,
     Strike,
-    Stuck,
+    /// Os mesmos dois no vão de uma porta, em que o braço erguido não cabe: a garra recuada à altura do peito e a
+    /// estocada para a frente.
+    Draw,
+    Thrust,
+    /// Errou: desequilibrado para a frente, com a garra lá embaixo.
+    Missed,
     /// Do chão para de pé: para a fase em que ele se levanta.
     Rise,
 }
@@ -338,7 +343,7 @@ impl Office {
                 BrainEvent::Mood { from, to } => {
                     // Quem está escondido por ali precisa saber que ele vem abrir.
                     if to == Mood::Inspect {
-                        self.sound(S_BLADE_UP, self.villain.at.add(v3(0.0, 1.0, 0.0)), -4.0)
+                        self.sound(S_CLAW_UP, self.villain.at.add(v3(0.0, 1.0, 0.0)), -4.0)
                     }
                     if to == Mood::Chase {
                         self.sting(S_SPOTTED, -5.0)

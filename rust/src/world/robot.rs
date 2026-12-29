@@ -89,7 +89,7 @@ pub fn order_for(_seed: usize) -> Vec<Job> {
     vec![Job::Mail, Job::Network, Job::Power]
 }
 
-/// Quanto quem está atento demora para reagir à lâmina que sobe.
+/// Quanto quem está atento demora para reagir à garra que sobe.
 pub const DODGE_DELAY: f32 = 0.3;
 /// Radianos por segundo de um giro às pressas.
 const DODGE_TURN: f32 = 7.0;
@@ -128,7 +128,7 @@ impl Robot {
     }
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
-        // Diante da lâmina erguida, sair da frente vem antes de tudo.
+        // Diante da garra erguida, sair da frente vem antes de tudo.
         let c = match dodge(o, DODGE_DELAY) {
             Some(way) => {
                 o.close_panel();

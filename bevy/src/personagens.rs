@@ -56,7 +56,9 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
         Stance::Fallen => FALL,
         Stance::Raise => "erguendo",
         Stance::Strike => "golpeando",
-        Stance::Stuck => "presa",
+        Stance::Draw => "armando",
+        Stance::Thrust => "estocando",
+        Stance::Missed => "desequilibrado",
         Stance::Rise => "levantando",
     }
 }
@@ -67,7 +69,9 @@ fn stand_in(clip: &str) -> Option<(&'static str, f32)> {
     match clip {
         "erguendo" => Some(("agarrando", 14.0)),
         "golpeando" => Some(("agarrando", -30.0)),
-        "presa" => Some((IDLE, -34.0)),
+        "armando" => Some((IDLE, 8.0)),
+        "estocando" => Some(("agarrando", -22.0)),
+        "desequilibrado" => Some((IDLE, -34.0)),
         "levantando" => Some((IDLE, -20.0)),
         _ => None,
     }
@@ -214,7 +218,7 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         let clip = clip_of(foe.pose.stance, foe.pose.moving);
         // Quem tem a animação da queda cai por ela, e não como uma tábua.
         let root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
-        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0 }
+        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: o.blow_shown(foe.pose.stance), under: 0.0 }
     });
     foes.collect()
 }

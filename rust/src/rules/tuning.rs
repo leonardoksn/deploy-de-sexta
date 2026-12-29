@@ -55,7 +55,7 @@ pub struct ManagerTuning {
     /// Chance of looking inside a hiding place after losing the player near it.
     pub inspect_chance: f32,
     pub inspect_radius: f32,
-    /// Stops, with a scrape of the blade, before walking to it.
+    /// Stops, with a crack of the fingers, before walking to it.
     pub inspect_warning: f32,
     pub inspect_speed: f32,
     pub inspect_open_time: f32,
@@ -482,10 +482,10 @@ impl Default for LifeTuning {
     }
 }
 
-/// O golpe do monstro, do aviso à lâmina solta. Medido pelos robôs de `escape_tests.rs`.
+/// O golpe do monstro, do aviso à garra recolhida. Medido pelos robôs de `escape_tests.rs`.
 #[derive(Clone, Copy)]
 pub struct StrikeTuning {
-    /// Daqui para perto, em perseguição e sem nada no meio, ele ergue a lâmina.
+    /// Daqui para perto, em perseguição e sem nada no meio, ele ergue a garra.
     pub start_distance: f32,
     /// Com quanta antecedência ele julga o passo de quem joga: para quem vem correndo na direção dele, ergue antes.
     pub foresight_seconds: f32,
@@ -500,8 +500,14 @@ pub struct StrikeTuning {
     /// O mesmo, no confronto: atirando nele, quem corre não ganha distância nenhuma com o aviso.
     pub fight_lunge_seconds: f32,
     pub lunge_after: f32,
-    pub reach: f32,
-    /// Em graus, à frente dele.
+    /// Do meio dele até a ponta da garra, medido na pose do modelo.
+    pub arm: f32,
+    /// O passo à frente no fim do aviso, já com a direção travada: é o corpo que leva a garra até quem joga.
+    pub step: f32,
+    /// Atrás de quem corria, ele não freia para golpear; no confronto, é um bote.
+    pub running_step: f32,
+    pub fight_step: f32,
+    /// Em graus, à frente de onde ele travou a direção.
     pub arc: f32,
     /// Em quartos da vida.
     pub damage: u8,
@@ -510,19 +516,34 @@ pub struct StrikeTuning {
     pub push_speed: f32,
     /// Parado depois de acertar.
     pub landed_seconds: f32,
-    /// Com a ponta cravada no piso depois de errar.
-    pub stuck_seconds: f32,
+    /// Desequilibrado, com a garra lá embaixo, depois de errar.
+    pub missed_seconds: f32,
     /// De um acerto até poder avisar de novo.
     pub rest_seconds: f32,
     /// Sem levar outro dano, de ninguém.
     pub protection_seconds: f32,
-    /// Quanto a lâmina que desceu fica à vista antes de ele mudar de postura.
+    /// Quanto a garra que desceu fica à vista antes de ele mudar de postura.
     pub swing_seconds: f32,
     /// Do golpe que mata até o chão.
     pub fall_seconds: f32,
     /// Depois do rollback, de quanto em quanto ele trava, e por quanto tempo.
     pub stall_every: f32,
     pub stall_seconds: f32,
+}
+
+impl StrikeTuning {
+    pub fn step_of(&self, on_the_heels: bool, in_the_fight: bool) -> f32 {
+        match (on_the_heels, in_the_fight) {
+            (false, _) => self.step,
+            (true, false) => self.running_step,
+            (true, true) => self.fight_step,
+        }
+    }
+
+    /// Contra quem está parado, até onde o golpe chega, de onde ele travou a direção até o meio de um corpo deste raio.
+    pub fn reach(&self, radius: f32) -> f32 {
+        self.arm + self.step + radius
+    }
 }
 
 impl Default for StrikeTuning {
@@ -536,13 +557,16 @@ impl Default for StrikeTuning {
             lunge_seconds: 0.3,
             fight_lunge_seconds: 0.6,
             lunge_after: 1.0,
-            reach: 2.2,
+            arm: 1.23,
+            step: 0.69,
+            running_step: 0.95,
+            fight_step: 1.5,
             arc: 60.0,
             damage: 2,
             helpless_seconds: 0.4,
             push_speed: 2.0,
             landed_seconds: 2.0,
-            stuck_seconds: 0.9,
+            missed_seconds: 0.9,
             rest_seconds: 3.5,
             protection_seconds: 1.0,
             swing_seconds: 0.35,

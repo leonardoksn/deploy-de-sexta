@@ -23,7 +23,7 @@ enum Conduct {
     WalksStraight,
     /// The same, running: a straight line must not be a way out by itself.
     RunsStraight,
-    /// Parado até ver o aviso; 0,3 s depois sai da frente da lâmina, e para de novo.
+    /// Parado até ver o aviso; 0,3 s depois sai da frente da garra, e para de novo.
     BacksOff,
     /// O mesmo, com a demora de gente: de 0,2 a 0,4 s, outra a cada golpe.
     BacksOffLikePeople,
@@ -265,7 +265,7 @@ struct Score {
     where_caught: std::collections::BTreeMap<&'static str, usize>,
     /// Got away by getting into a safe room.
     sheltered: usize,
-    /// Quantas vezes ele ergueu a lâmina, em quantos encontros, e em quantos o primeiro golpe acertou.
+    /// Quantas vezes ele ergueu a garra, em quantos encontros, e em quantos o primeiro golpe acertou.
     warnings: usize,
     warned: usize,
     hit_at_first: usize,
@@ -286,7 +286,7 @@ struct End {
     end: Option<Reason>,
     after: f32,
     safe: bool,
-    /// Quantas vezes ele ergueu a lâmina.
+    /// Quantas vezes ele ergueu a garra.
     warnings: usize,
 }
 
@@ -465,7 +465,7 @@ fn escape_running_in_a_straight_line_is_not_a_way_out() {
 /// O aviso é honesto: quem reage a ele evita entre metade e dois terços dos golpes.
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
-fn escape_backing_off_from_the_raised_blade_works_more_often_than_not() {
+fn escape_backing_off_from_the_raised_claw_works_more_often_than_not() {
     let avoided = told("agora", new_balance(), Conduct::BacksOffLikePeople).avoided();
     assert!((0.5..0.7).contains(&avoided), "{avoided}");
     // Quem reage sempre em 0,3 s escapa mais, mas ficar ali aparando golpes ainda acaba mal.

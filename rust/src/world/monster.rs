@@ -20,7 +20,7 @@ struct Posture {
     stride: f32,
     /// How long the steps are; 0 stands still.
     pace: f32,
-    /// 1 has the free arm stretched ahead; the second is the arm of the phone.
+    /// 1 has the free arm stretched ahead; the second is the other one.
     reach: f32,
     offer: f32,
     /// How far the trunk bends ahead, in degrees, and how much lower and farther back the hips are.
@@ -33,7 +33,7 @@ struct Posture {
     limp: f32,
     /// Where the ankles are, when not under him: left and right.
     feet: Option<[Vec3; 2]>,
-    /// Where the wrists are: the free hand and the one with the phone.
+    /// Where the wrists are: the claw and the other hand.
     hands: Option<[Vec3; 2]>,
 }
 
@@ -56,7 +56,7 @@ pub const FALLEN_LIFT: f32 = 0.18;
 
 /// How many poses a pair of steps has.
 pub const STEPS: usize = 8;
-pub const STANCES: [Stance; 11] = [
+pub const STANCES: [Stance; 13] = [
     Stance::Walk,
     Stance::Chase,
     Stance::Reach,
@@ -66,7 +66,9 @@ pub const STANCES: [Stance; 11] = [
     Stance::Fallen,
     Stance::Raise,
     Stance::Strike,
-    Stance::Stuck,
+    Stance::Draw,
+    Stance::Thrust,
+    Stance::Missed,
     Stance::Rise,
 ];
 
@@ -138,7 +140,23 @@ fn posture(stance: Stance, step: usize) -> Posture {
             hands: Some([v3(-0.16, 0.7, -1.0), v3(0.5, 0.95, -0.2)]),
             ..UPRIGHT
         },
-        Stance::Stuck => Posture {
+        // No vão da porta: o cotovelo para trás, na altura do peito, e depois o braço esticado.
+        Stance::Draw => Posture {
+            bend: 4.0,
+            nod: 6.0,
+            feet: Some([v3(-0.18, 0.085, 0.3), v3(0.18, 0.085, -0.26)]),
+            hands: Some([v3(-0.34, 1.35, 0.1), v3(0.4, 1.1, -0.3)]),
+            ..UPRIGHT
+        },
+        Stance::Thrust => Posture {
+            bend: 24.0,
+            drop: 0.1,
+            nod: 22.0,
+            feet: Some([v3(-0.18, 0.085, -0.4), v3(0.18, 0.085, 0.4)]),
+            hands: Some([v3(-0.12, 1.4, -1.1), v3(0.4, 1.0, -0.1)]),
+            ..UPRIGHT
+        },
+        Stance::Missed => Posture {
             bend: 52.0,
             drop: 0.26,
             back: 0.2,
@@ -166,27 +184,8 @@ fn posture(stance: Stance, step: usize) -> Posture {
     }
 }
 
-/// Where the light of the phone comes from in each stance, from his feet: he lights his own face.
-pub fn phone_spot(stance: Stance) -> Vec3 {
-    match stance {
-        Stance::Walk | Stance::Reach => v3(0.28, 1.5, -0.45),
-        Stance::Chase => v3(0.28, 1.5, -1.0),
-        Stance::Stoop => v3(0.3, 0.6, -0.4),
-        Stance::Hurt => v3(0.55, 1.5, -0.2),
-        Stance::Kneel => v3(0.4, 0.85, -0.5),
-        Stance::Raise => v3(0.5, 1.12, -0.28),
-        Stance::Strike => v3(0.5, 0.95, -0.2),
-        Stance::Stuck => v3(0.46, 0.7, -0.3),
-        Stance::Rise => v3(0.42, 0.6, -0.5),
-        // Face up beside him.
-        Stance::Fallen => v3(0.56, 0.3, 0.9),
-    }
-}
-
 pub struct Body {
     pub mesh: Mesh,
-    /// Where the light of the phone comes from.
-    pub phone: Vec3,
     /// Where each bullet bleeds, with its Z out of the chest.
     pub wounds: [Transform; 6],
 }
@@ -552,7 +551,6 @@ impl Body {
         f.panel(tag.mul(placed(v3(0.0, 0.0, 0.0045), Vec3::ZERO)), 0.1, 0.142, BADGE);
 
         // --- Arms: they reach below the knees, and out of the sleeves.
-        let mut phone = Vec3::ZERO;
         for side in [-1.0, 1.0] {
             let holds = side > 0.0;
             let shoulder = up(lean + side * 0.238, 1.715, -0.09);
@@ -603,13 +601,6 @@ impl Body {
                 SKIN,
             );
             if holds {
-                // The screen looks up at his own face.
-                let up_there = if p.hands.is_some() { undo_way(&tip, v3(-0.03, 0.13, -0.065)) } else { v3(-0.03, 0.13, -0.065) };
-                let held = placed(wrist.add(up_there.lerp(v3(0.0, 0.06, -0.13), ahead)), v3(-42.0 + 20.0 * ahead, 198.0, 0.0));
-                f.rounded(held, v3(0.078, 0.16, 0.011), 0.005, stuff(T_PLASTIC, grey(0.2), 3.0));
-                let light = shining(stuff(T_SHIRT, v3(0.75, 1.05, 1.35), 1.0), 2.4);
-                f.panel(held.mul(placed(v3(0.0, 0.0, 0.0063), Vec3::ZERO)), 0.07, 0.148, light);
-                phone = held.transform_point3(v3(0.0, 0.02, 0.09));
                 let way = v3(-0.12, 0.8, -0.7).lerp(v3(-0.1, 0.35, -1.0), ahead);
                 let way = if p.hands.is_some() { undo_way(&tip, way) } else { way };
                 hand(&mut f, wrist, way, v3(-0.75, 0.0, 0.3), v3(-0.2, 0.35, 0.9), 0.6)
@@ -700,6 +691,6 @@ impl Body {
             }
         }
         f.measure();
-        Body { mesh: f, phone: tip.transform_point3(phone), wounds }
+        Body { mesh: f, wounds }
     }
 }

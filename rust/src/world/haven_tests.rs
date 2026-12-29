@@ -105,7 +105,7 @@ fn haven_he_does_not_strike_from_the_doorway_nor_open_the_door() {
     o.summon(v3(8.6, 0.0, -29.0), 0.0);
     o.villain.brain.start_chase(Reason::Sight);
     o.villain.brain.found_in_hiding = true;
-    assert!(!o.may_warn() && !o.blade_hits());
+    assert!(!o.may_warn() && !o.claw_hits());
     stay(&mut o, 1.0);
     assert!(o.running && o.life.is_full());
 }

@@ -305,7 +305,7 @@ impl Office {
         if self.showdown.hits == 1 {
             self.chat(Speaker::Player, PLAYER_FIGHT, 1)
         }
-        // A lâmina erguida não desce.
+        // A garra erguida não desce.
         self.cancel_warning();
         let kneels = self.showdown.is_kneeling_hit();
         self.showdown.kneels = kneels || (self.showdown.kneels && self.showdown.stun_left > 0.0);

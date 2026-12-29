@@ -43,10 +43,10 @@ pub const S_ROLLBACK_DONE: usize = 29;
 pub const S_SWITCH: usize = 30;
 pub const S_MEETING_OFF: usize = 31;
 /// Three murmurs, from the shortest to the longest.
-/// A lâmina do monstro: o raspado do aviso, a ponta no piso e ela se soltando. Feitos por `rust/sounds/generate.py`.
-pub const S_BLADE_UP: usize = 33;
-pub const S_BLADE_DOWN: usize = 34;
-pub const S_BLADE_FREE: usize = 35;
+/// A garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida. Feitos por `rust/sounds/generate.py`.
+pub const S_CLAW_UP: usize = 33;
+pub const S_CLAW_DOWN: usize = 34;
+pub const S_CLAW_BACK: usize = 35;
 pub const S_VOICE: usize = 36;
 pub const MURMURS: usize = 3;
 
@@ -178,9 +178,9 @@ pub const SOUNDS: [SoundSpec; 97] = [
     spec("switch_off", 5.0, 24.0),
     spec("meeting_off", 12.0, 55.0),
     spec("phone_call", 3.0, 12.0),
-    spec("blade_up", 7.0, 32.0),
-    spec("blade_down", 8.0, 36.0),
-    spec("blade_free", 5.0, 24.0),
+    spec("claw_up", 7.0, 32.0),
+    spec("claw_down", 8.0, 36.0),
+    spec("claw_back", 5.0, 24.0),
     spec("murmur_1a", 0.0, 0.0),
     spec("murmur_1b", 0.0, 0.0),
     spec("murmur_1c", 0.0, 0.0),
@@ -349,9 +349,9 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "typing",
         ]
         "../../sounds/": [
-            "blade_up",
-            "blade_down",
-            "blade_free",
+            "claw_up",
+            "claw_down",
+            "claw_back",
             "murmur_1a",
             "murmur_1b",
             "murmur_1c",

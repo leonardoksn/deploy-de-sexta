@@ -33,7 +33,7 @@ fn senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player
 #[test]
 fn glass_he_sees_through_it_does_not_catch_through_it_and_walks_around_by_the_door() {
     let mut o = face_off(v3(9.38, 0.0, -42.5), v3(8.45, 0.0, -42.5), -PI * 0.5);
-    assert!(o.villain.at.distance(o.player.at) < StrikeTuning::default().reach);
+    assert!(o.villain.at.distance(o.player.at) < StrikeTuning::default().reach(o.player.tuning.radius));
     assert!(wait_for(&mut o, 3.0, |x| x.villain.brain.mood == Mood::Chase));
     stay(&mut o, 0.7);
     assert!(o.running);
@@ -188,8 +188,8 @@ fn inspection_he_stops_warns_and_whoever_stays_inside_is_pulled_out_after_four_s
         assert!(wait_for(&mut o, 10.0, |x| x.villain.brain.mood == Mood::Inspect));
         assert!(o.villain.at.distance(o.hideouts[case.0].place.entrance) > 1.2);
         stay(&mut o, 0.1);
-        // Mudo, avisa com a lâmina no chão.
-        assert!(o.cues.iter().any(|c| matches!(c, Cue::Sound { id: S_BLADE_UP, .. })));
+        // Mudo, avisa com o manto e os dedos.
+        assert!(o.cues.iter().any(|c| matches!(c, Cue::Sound { id: S_CLAW_UP, .. })));
         let started = o.elapsed;
         assert!(wait_for(&mut o, 20.0, |x| !x.running));
         assert_eq!(caught_by(&o), Some(Reason::Inspection));
