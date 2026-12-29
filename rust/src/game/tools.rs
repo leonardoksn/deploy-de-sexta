@@ -604,6 +604,106 @@ impl Shots<'_> {
         self.office().close_panel()
     }
 
+    /// A partida com o monstro nela, na ordem em que se joga; o fim de quem fez o rollback é jogado de verdade.
+    fn night_with_him(&mut self) {
+        type Set<'a> = &'a mut dyn FnMut(&mut Office);
+        let mut shot = |name: &str, at: Vec3, look: Vec3, torch: bool, him: Option<(Vec3, Stance, f32)>, set: Set| {
+            self.pose(at, look, torch);
+            self.office().without_villain();
+            set(self.office());
+            self.wait(40);
+            self.look(look);
+            self.pass_cues();
+            self.session().hud = Hud::default();
+            if let Some((to, stance, stride)) = him {
+                let o = self.office();
+                (o.villain.active, o.arrived, o.villain.at) = (true, true, to);
+                let yaw = yaw_of(at.sub(to));
+                o.villain.pose = Pose { at: to, yaw, stance, stride, moving: stride > 0.0 };
+                self.game.renderer.settle(&mut self.game.session.office)
+            }
+            self.save(&format!("j-{name}"))
+        };
+        let nothing: Set = &mut |_| {};
+        let head = |at: Vec3| at.add(v3(0.0, 1.5, 0.0));
+        shot("01-escada", START_AT, EXIT.point(v3(0.2, 1.3, 0.0)), true, None, nothing);
+        let screen = OLD_SERVER.point(v3(0.0, 1.4, 0.35));
+        shot("02-sem-resposta", OLD_SERVER.point(v3(0.1, 0.0, 1.1)), screen, false, None, nothing);
+        // A primeira vez que se dá com ele: a porta dos servidores aberta, e ele que vem de entre os racks.
+        let network: Set = &mut |o| {
+            o.finish_job(Job::Network);
+            if !o.doors[D_SERVERS].is_open {
+                o.doors[D_SERVERS].locked = false;
+                o.use_door(D_SERVERS)
+            }
+        };
+        let way = v3(DOORS[D_SERVERS].0, 0.0, DOORS[D_SERVERS].1);
+        for (name, torch, near) in [("03-aparece-escuro", false, 0.5), ("03-aparece", true, 0.5), ("03-sai-da-sala", true, -0.6)] {
+            let him = way.add(v3(0.0, 0.0, -near));
+            shot(name, way.add(v3(-1.2, 0.0, 3.0)), head(him), torch, Some((him, Stance::Walk, 0.6)), network)
+        }
+        let clock = Job::Mail.stand();
+        let badge: Set = &mut |o| {
+            o.finish_job(Job::Network);
+            o.finish_job(Job::Power);
+            o.finish_job(Job::Mail)
+        };
+        shot("04-cracha", clock.at, clock.at.add(forward_of(clock.yaw)).add(v3(0.0, 1.3, 0.0)), true, None, badge);
+        let hall = v3(7.5, 0.0, -22.0);
+        shot("05-persegue", v3(7.2, 0.0, -16.0), head(hall), true, Some((hall, Stance::Chase, 0.3)), badge);
+        let stand = EXIT.point(v3(0.2, 0.0, 0.8));
+        for tugs in 0..TUGS {
+            let set: Set = &mut |o| {
+                o.finish_job(Job::Power);
+                o.latch_again((Lock::Stuck, tugs));
+                o.acting.now = Some(Doing { act: Act::Tug, target: Target::Reader, done: 0.6 });
+            };
+            shot(&format!("06-tranco-{}", tugs + 1), stand, EXIT.point(v3(0.0, 1.2, 0.0)), true, None, set)
+        }
+        let near = v3(-9.4, 0.0, -34.8);
+        shot("06-ele-vem", stand, head(near), true, Some((near, Stance::Chase, 0.8)), badge);
+        // A segunda via, na mão.
+        self.pose(clock.at, clock.at.add(forward_of(clock.yaw)), true);
+        self.office().without_villain();
+        self.office().pockets.take(Find::Card);
+        self.wait(20);
+        self.office().pack.is_open = true;
+        self.office().examine(Kept::Pocket(Find::Card), false);
+        self.wait(2);
+        self.session().hud = Hud::default();
+        self.save("j-04-segunda-via");
+        self.office().pack.exam = None;
+        self.office().pack.is_open = false;
+        // Do último tranco até a escada.
+        self.pose(stand, EXIT.point(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        for job in JOBS_IN_ORDER {
+            o.finish_job(job)
+        }
+        o.finish_job(Job::Version);
+        o.confirm_rollback();
+        o.pockets.take(Find::Card);
+        o.latch_again((Lock::Stuck, TUGS - 1));
+        o.with_villain = true;
+        o.summon(v3(7.4, 0.0, -12.0), 0.0);
+        let mut last = 0;
+        for _ in 0..1200 {
+            if self.office().undoing.is_none() {
+                self.office().hold_exit(TICK)
+            }
+            self.session().play(TICK, Controls::default());
+            let time = self.office().undoing.map_or(0.0, |undoing| undoing.time);
+            let moments = [0.6, 1.4, 1.9, 2.7, 3.4, 4.2];
+            if last < moments.len() && time >= moments[last] {
+                self.session().hud = Hud::default();
+                self.game.renderer.settle(&mut self.game.session.office);
+                self.save(&format!("j-07-final-b-{last}"));
+                last += 1
+            }
+        }
+        self.all_saved &= last == 6
+    }
+
     /// As três telas do fim, em alguns momentos de cada uma.
     fn endings(&mut self) {
         for (name, rolled_back) in [("a", false), ("b", true)] {
@@ -2216,6 +2316,7 @@ impl Game {
         shots.warnings();
         shots.showdown();
         shots.night();
+        shots.night_with_him();
         shots.endings();
         shots.plan();
         shots.phone();

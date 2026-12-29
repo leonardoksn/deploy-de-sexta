@@ -8,6 +8,8 @@ const GAP: f32 = 1.0;
 /// Com que pressa quem joga se vira para ele, e quanto ergue os olhos: ele é mais alto.
 const TURN: f32 = 7.0;
 const PITCH: f32 = 0.24;
+/// E quanto baixa os olhos, com o manto que cai.
+const PITCH_DOWN: f32 = -0.62;
 /// Os segundos de cada parte: a garra sobe, a fenda apaga, o corpo some, o manto começa a cair e chega ao chão, e quem
 /// joga pode descer.
 const CLAW_UP: f32 = 0.7;
@@ -16,8 +18,6 @@ const BODY_GONE: f32 = 2.1;
 const CLOAK_FALLS: f32 = 3.1;
 const CLOAK_DOWN: f32 = 3.6;
 const OVER: f32 = 4.4;
-/// O que sobra da altura do manto no chão.
-const HEAP: f32 = 0.05;
 
 /// Dura até quem joga sair, e não vai para o salvamento: o último tranco também não vai.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -40,10 +40,10 @@ impl Undoing {
         self.time >= CLAW_UP
     }
 
-    /// A altura do manto, de 1, de pé, ao que resta dele no chão.
-    pub fn cloak(&self) -> f32 {
+    /// Quanto o manto já caiu: 0, de pé; 1, estendido no chão.
+    pub fn fallen(&self) -> f32 {
         let part = ((self.time - CLOAK_FALLS) / (CLOAK_DOWN - CLOAK_FALLS)).clamp(0.0, 1.0);
-        1.0f32.lerp(HEAP, part * part)
+        part * part
     }
 }
 
@@ -57,17 +57,18 @@ impl Office {
         self.undoing = Some(Undoing { at, yaw: yaw_of(self.player.at.sub(at)), time: 0.0 })
     }
 
-    /// A um metro de quem joga, do lado de dentro da porta, onde ele cabe.
+    /// A um metro de quem joga, onde ele cabe: ao lado da porta, e não diante dela. Quem joga se vira para ele, e a
+    /// câmera, que vem atrás, continua no salão em vez de sair pela porta aberta.
     fn beside_player(&self) -> Vec3 {
         let from = self.player.at;
-        let inside = v3(1.0, 0.0, 0.0);
-        let mut spots: Vec<Vec3> = (0..16).map(|i| turn_y(inside, i as f32 * TAU / 16.0)).collect();
-        spots.sort_by(|a, b| b.dot(inside).total_cmp(&a.dot(inside)));
+        let beside = v3(0.35, 0.0, 1.0).normalize_or_zero();
+        let mut spots: Vec<Vec3> = (0..16).map(|i| turn_y(beside, i as f32 * TAU / 16.0)).collect();
+        spots.sort_by(|a, b| b.dot(beside).abs().total_cmp(&a.dot(beside).abs()));
         let fits = |way: &Vec3| {
             let to = from.add(way.scale(GAP));
             line_clear(&self.solids, from.add(Vec3::Y), to.add(Vec3::Y), BLOCKS_BODY) && flat_distance(self.grid.nearest_point(to), to) < 0.3
         };
-        from.add(spots.iter().copied().find(fits).unwrap_or(inside).scale(GAP))
+        from.add(spots.iter().copied().find(fits).unwrap_or(beside).scale(GAP))
     }
 
     /// True enquanto a cena segura quem joga.
@@ -91,7 +92,8 @@ impl Office {
         let turn = 1.0 - (-TURN * delta).exp();
         let to_him = yaw_of(now.at.sub(self.player.at));
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
-        self.player.pitch += (PITCH - self.player.pitch) * turn;
+        let pitch = if now.time < CLOAK_FALLS { PITCH } else { PITCH_DOWN };
+        self.player.pitch += (pitch - self.player.pitch) * turn;
         true
     }
 }

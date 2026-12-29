@@ -32,6 +32,8 @@ const SELF_LIT: f32 = 0.1;
 const EMBER: f32 = 1.0;
 /// O nome do material do manto no arquivo: é o que sobra dele no fim.
 const CLOAK: &str = "manto";
+/// Quanto o manto vazio tomba, em radianos: a barra ainda fica um pouco no ar.
+const LIES: f32 = 1.42;
 /// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
 const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
@@ -242,9 +244,14 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         // Quem tem a animação da queda cai por ela, e não como uma tábua.
         let mut root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
         if let Some(undoing) = foe.undoing {
-            // Vazio, o manto desaba e se espalha.
-            let height = undoing.cloak();
-            root.scale = Vec3::new(1.25 - 0.25 * height, height, 1.25 - 0.25 * height)
+            // Vazio, o manto desaba para longe de quem joga e se estende, com o forro para cima.
+            let fallen = undoing.fallen();
+            let facing = root.rotation;
+            let toward = jogo::forward_of(undoing.yaw);
+            let over = Vec3::Y.cross(Vec3::new(-toward.x, 0.0, -toward.z)).normalize_or_zero();
+            root.rotation = Quat::from_axis_angle(over, fallen * LIES) * facing;
+            root.scale = Vec3::new(1.0 + 0.2 * fallen, 1.0 - 0.4 * fallen, 1.0 - 0.9 * fallen);
+            root.translation.y += 0.13 * fallen
         }
         Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0, undoing: foe.undoing }
     });

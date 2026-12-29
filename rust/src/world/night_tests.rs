@@ -152,7 +152,7 @@ fn night_he_raises_the_claw_and_only_the_cloak_is_left() {
     for _ in 0..(4.0 / STEP) as usize {
         o.tick(STEP, ahead);
         let now = o.undoing.unwrap();
-        let state = (now.raises_claw(), now.has_slit(), now.has_body(), now.cloak() == 1.0);
+        let state = (now.raises_claw(), now.has_slit(), now.has_body(), now.fallen() == 0.0);
         if seen.last() != Some(&state) {
             seen.push(state)
         }
