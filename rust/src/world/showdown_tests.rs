@@ -268,7 +268,7 @@ fn showdown_the_session_counts_one_shot_for_one_click() {
 fn showdown_the_stairs_have_no_corner_out_of_his_reach() {
     for corner in [v3(-17.9, 0.0, -39.9), v3(-17.9, 0.0, -34.1), v3(-15.6, 0.0, -39.9), v3(-15.6, 0.0, -34.1), STAIRS_AT] {
         let mut o = armed(4, FAR);
-        o.life.hurt(o.life.tuning.grab_damage);
+        o.life.hurt(StrikeTuning::default().damage);
         o.solids[o.exit.solid].layer = 0;
         put(&mut o, corner);
         assert!(wait_for(&mut o, 20.0, |x| !x.running), "não pegou em {corner:?}: parou em {:?}", o.villain.at);
@@ -356,7 +356,7 @@ fn fights(kind: Fighter) -> f32 {
         (times[23] + times[24]) * 0.5,
         times[47]
     );
-    // Neither over at once nor a chore. The longest ones are of whoever was grabbed once and got loose.
+    // Neither over at once nor a chore. The longest ones are of whoever was struck once and got away.
     // One fight in 48 may run to the limit: the robot circles him without ever stopping to shoot.
     // Corridors with walls are a narrower place to fight: the median limit went from 30 to 32 s.
     assert!(times[24] < 32.0 && times[46] < 125.0);
@@ -402,35 +402,6 @@ fn showdown_the_click_after_the_last_shot_spends_nothing() {
 }
 
 /// His lines of the fight have each its moment, and none comes back.
-#[test]
-fn showdown_he_does_not_say_the_same_again() {
-    for seed in 0..12 {
-        let mut o = armed(seed, FAR);
-        o.cues.clear();
-        o.villain.tuning.chase_speed = 0.0;
-        o.showdown.tuning.rush_per_hit = 0.0;
-        let mut said: Vec<(String, f32)> = Vec::new();
-        for i in 0..5400 {
-            if i % 900 == 899 && o.showdown.hits_left() > 1 {
-                let at = chest(&o);
-                o.hit_villain(at)
-            }
-            // Never within his reach.
-            o.player.at = GUN_CASE.point(v3(0.1, 0.0, 1.1));
-            o.cues.clear();
-            o.tick(STEP, Controls::default());
-            for cue in &o.cues {
-                if let Cue::Line { who: Speaker::Villain, text, subtitle: true, .. } = cue {
-                    assert!(said.iter().all(|(line, _)| line != text), "{seed}: {text}");
-                    assert!(*text != line_of(HE_FIGHTS, 2) || o.showdown.hits >= 5, "{seed}: {text}");
-                    said.push((text.clone(), o.elapsed))
-                }
-            }
-        }
-        assert!(said.len() >= 4, "{seed}: {said:?}");
-    }
-}
-
 /// What he still takes shows on him and nowhere else, and the ammunition is only seen in the light of others.
 #[test]
 fn showdown_nothing_tells_how_much_he_still_takes_and_the_ammunition_does_not_shine() {

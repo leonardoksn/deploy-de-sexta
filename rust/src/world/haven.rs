@@ -109,7 +109,7 @@ impl Office {
     }
 
     pub fn can_save(&self) -> bool {
-        self.showdown.stage == Stage::Peace
+        self.showdown.stage == Stage::Peace && self.downed.is_none()
     }
 
     pub fn open_chest(&mut self) {

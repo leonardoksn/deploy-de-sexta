@@ -21,6 +21,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         elapsed,
         doors,
         life,
+        rollback_confirmed,
         brewers,
         pickups,
         loose,
@@ -73,13 +74,11 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         showdown: _,
         exit,
         rollback,
-        rollback_confirmed,
         // Never saved: lasts a few seconds, and he comes back patrolling.
         chore: _,
         grace: _,
-        grabbed_left: _,
-        stagger_left: _,
-        grip: _,
+        helpless_left: _,
+        downed: _,
         breath_left: _,
         working: _,
         acting: _,
@@ -102,7 +101,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         crouch_toggle: _,
         with_villain: _,
         rng: _,
-        grips: _,
         // Never saved: its patience starts again, resting.
         director: _,
         #[cfg(test)]
@@ -217,6 +215,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         flicker_left: _,
         step_left: _,
         bob: _,
+        // Never saved: volta a contar.
+        still_time: _,
     } = player;
     let Battery { charge, is_on, tuning: _ } = battery;
     saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, coffee_left, charge, is_on);

@@ -13,6 +13,12 @@ pub enum Stance {
     Kneel,
     /// On his back; `stride` goes from 0, standing, to 1.
     Fallen,
+    /// O aviso do golpe, com a lâmina erguida; ela descendo; e a ponta cravada no piso.
+    Raise,
+    Strike,
+    Stuck,
+    /// Do chão para de pé: para a fase em que ele se levanta.
+    Rise,
 }
 
 /// What is drawn: few poses per second, detached from the smooth body.
@@ -71,6 +77,8 @@ pub struct Villain {
     pub sees_player: bool,
     /// Quantas sabotagens depois da primeira.
     pub anger: usize,
+    /// O golpe em curso: veja `strike.rs`.
+    pub strike: Strike,
     pub arrived: bool,
     /// The next corner is the last one.
     pub path: Vec<Vec3>,
@@ -81,7 +89,6 @@ pub struct Villain {
     pub stuck_time: f32,
     pub step_left: f32,
     pub stride: f32,
-    pub voice_left: f32,
     pub occlusion_left: f32,
     pub look_time: f32,
     pub look_yaw: f32,
@@ -114,6 +121,7 @@ impl Villain {
             sight: Sight::default(),
             sees_player: false,
             anger: 0,
+            strike: Strike::default(),
             arrived: false,
             path: Vec::new(),
             path_target: None,
@@ -123,7 +131,6 @@ impl Villain {
             stuck_time: 0.0,
             step_left: 0.0,
             stride: 0.0,
-            voice_left: 1.5,
             occlusion_left: 0.0,
             look_time: 0.0,
             look_yaw: 0.0,
@@ -157,27 +164,12 @@ impl Villain {
     }
 }
 
-/// The struggles that are drawn, from the front and from behind. Each is a clip of both models.
-pub const GRIPS_IN_FRONT: [&str; 3] = ["agarrao_peito", "agarrao_pescoco", "agarrao_ombro"];
-pub const GRIPS_BEHIND: [&str; 3] = ["agarrao_costas", "agarrao_mata_leao", "agarrao_giro"];
-
-/// Where the two of them struggle: the clips start from the player's feet, looking along `yaw`.
-#[derive(Clone, Copy)]
-pub struct Grip {
-    pub clip: &'static str,
-    pub at: Vec3,
-    pub yaw: f32,
-}
-
 impl Office {
     pub fn tick_villain(&mut self, delta: f32) {
         if !self.villain.active {
             return;
         }
-        if self.stagger_left > 0.0 {
-            self.villain.velocity = Vec3::ZERO;
-            let stance = if self.grabbed_left > 0.0 { Stance::Reach } else { Stance::Hurt };
-            self.villain.animate(delta, stance);
+        if self.tick_stall(delta) || self.tick_strike(delta) {
             return;
         }
         if self.showdown.stun_left > 0.0 {
@@ -211,20 +203,9 @@ impl Office {
             self.villain.occlusion_left = 0.15;
             self.villain.is_occluded = !line_clear(&self.solids, self.villain.eye(), self.eye(), BLOCKS_BODY);
         }
-        self.villain.voice_left -= delta;
-        // While inspecting he spoke when he stopped; now he listens.
-        if self.villain.voice_left <= 0.0 && self.villain.brain.mood != Mood::Inspect {
-            self.say(self.villain.brain.mood, false)
-        }
         self.villain.animate(delta, self.stance());
-        if self.can_catch() && self.life.hurt(self.life.tuning.grab_damage) {
-            self.grab()
-        } else if self.can_catch() {
-            self.villain.active = false;
-            self.running = false;
-            self.face_each_other();
-            self.cut_in(Speaker::Villain, HE_CATCHES, spoken(HE_CATCHES));
-            self.cues.push(Cue::Caught(self.villain.brain.reason))
+        if self.may_warn() {
+            self.warn()
         }
     }
 
@@ -276,20 +257,35 @@ impl Office {
         self.player.at.add(v3(0.0, self.player.height * 0.55, 0.0))
     }
 
+    /// Tudo o que faz quem joga ser visto de mais longe ou de mais perto.
+    pub fn exposure(&self) -> Exposure {
+        let p = &self.player;
+        Exposure {
+            chasing: self.villain.active && self.villain.brain.mood == Mood::Chase,
+            flashlight_on: p.battery.is_on,
+            phone_only: p.battery.is_empty(),
+            running: p.running,
+            crouching: p.crouching,
+            lit: p.lit,
+            dark: p.dark,
+            still: p.still_time >= self.villain.tuning.still_seconds,
+        }
+    }
+
+    /// Conta há quanto tempo quem joga não se mexe. As mãos ocupadas e a tela do celular também entregam.
+    pub fn tick_stillness(&mut self, delta: f32) {
+        let p = &self.player;
+        let moves = v3(p.velocity.x, 0.0, p.velocity.z).length() >= STILL_SPEED || p.passage.is_some();
+        let busy = self.working.is_some() || self.reaching.is_some() || self.panel.is_some() || p.handset.is_in_hand();
+        self.player.still_time = if moves || busy { 0.0 } else { p.still_time + delta }
+    }
+
     /// How the player is seen from the villain's eyes.
     pub fn sense(&mut self) -> Senses {
         let tuning = self.villain.tuning;
         let eye = self.villain.eye();
         let player_eye = self.eye();
-        let how = Exposure {
-            chasing: self.villain.brain.mood == Mood::Chase,
-            flashlight_on: self.player.battery.is_on,
-            phone_only: self.player.battery.is_empty(),
-            running: self.player.running,
-            crouching: self.player.crouching,
-            lit: self.player.lit,
-            dark: self.player.dark,
-        };
+        let how = self.exposure();
         let Sight { reachable, head, waist, .. } = self.villain.sight;
         let distance = eye.distance(player_eye);
         let mut seen = false;
@@ -321,7 +317,7 @@ impl Office {
             player_distance: distance,
             sight_range: sight_range(tuning, how),
             at_slammed_door: self.is_at_slammed_door(),
-            too_close: !safe && self.player.spot.is_none() && reachable && is_too_close(tuning, eye, self.player.at),
+            too_close: !safe && self.player.spot.is_none() && reachable && is_too_close(tuning, eye, self.player.at, how),
             flashlight_gave_away: seen && !under_desk && distance > sight_range(tuning, Exposure { flashlight_on: false, ..how }),
             region_center: self.villain.region_center,
             own_position: Some(self.villain.at),
@@ -334,14 +330,15 @@ impl Office {
         }
     }
 
-    /// Turns what changed in the brain into voice, sounds and doors of lockers.
+    /// Turns what changed in the brain into sounds and doors of lockers. He has no voice.
     pub fn follow_brain(&mut self) {
         let events = std::mem::take(&mut self.villain.brain.events);
         for e in events {
             match e {
                 BrainEvent::Mood { from, to } => {
-                    if to != Mood::Patrol {
-                        self.say(to, true)
+                    // Quem está escondido por ali precisa saber que ele vem abrir.
+                    if to == Mood::Inspect {
+                        self.sound(S_BLADE_UP, self.villain.at.add(v3(0.0, 1.0, 0.0)), -4.0)
                     }
                     if to == Mood::Chase {
                         self.sting(S_SPOTTED, -5.0)
@@ -366,58 +363,6 @@ impl Office {
         }
     }
 
-    /// `begins` when he has just changed his mind. Only seeing the player makes him cut somebody short;
-    /// otherwise he waits for his turn.
-    pub fn say(&mut self, mood: Mood, begins: bool) {
-        let who = Speaker::Villain;
-        if mood == Mood::Chase && begins {
-            self.cut_in(who, HE_SPOTS, spoken(HE_SPOTS));
-            self.has_spoken();
-            return;
-        }
-        let near = self.villain.at.distance(self.player.at) <= self.villain.tuning.subtitle_distance;
-        if near && !self.speech.is_quiet() {
-            self.villain.voice_left = 1.0;
-            return;
-        }
-        let (pool, lines): (Pool, &[usize]) = match mood {
-            // About the rollback only while there is one to stop.
-            Mood::Chase if self.sabotage.is_done(Job::Network) => (HE_CHASES, &[0, 1]),
-            Mood::Chase => (HE_CHASES, spoken(HE_CHASES)),
-            Mood::Patrol => (HE_ROAMS, &[1, 3]),
-            Mood::Investigate | Mood::Search | Mood::Inspect => (HE_SEARCHES, spoken(HE_SEARCHES)),
-        };
-        // Far away, just after another line or with nothing new to say there is only the voice.
-        if !(near && self.speech.may_have_words() && self.chat_one_of(who, pool, lines)) {
-            self.murmur()
-        }
-        self.has_spoken()
-    }
-
-    /// His voice from where he is, without words.
-    fn murmur(&mut self) {
-        let seconds = 2.0;
-        self.cues.push(Cue::Line { who: Speaker::Villain, seconds, text: String::new(), subtitle: false })
-    }
-
-    fn has_spoken(&mut self) {
-        let t = self.villain.tuning;
-        self.villain.voice_left = self.rng.range_f32(t.voice_interval_min, t.voice_interval_max);
-        self.give_sign(self.director.tuning.voice_sign_distance)
-    }
-
-    /// Complains about the last sabotage, for the whole floor to hear.
-    pub fn vent(&mut self) {
-        if !self.villain.active || self.villain.anger == 0 || self.villain.brain.mood == Mood::Chase {
-            return;
-        }
-        // Quem fez isso, e depois onde está o agente.
-        if !self.chat_one_of(Speaker::Villain, HE_ROAMS, &[4]) && !self.chat_one_of(Speaker::Villain, HE_ROAMS, &[5]) {
-            self.murmur()
-        }
-        self.has_spoken()
-    }
-
     pub fn stance(&self) -> Stance {
         if self.villain.brain.mood == Mood::Chase {
             return Stance::Chase;
@@ -429,79 +374,6 @@ impl Office {
             return if self.hideouts[i].place.low { Stance::Stoop } else { Stance::Reach };
         }
         Stance::Walk
-    }
-
-    pub fn can_catch(&self) -> bool {
-        let tuning = self.villain.tuning;
-        if self.grace > 0.0 || self.is_safe() {
-            return false;
-        }
-        if self.villain.brain.found_in_hiding {
-            return true;
-        }
-        if self.villain.brain.mood != Mood::Chase {
-            return false;
-        }
-        if self.player.spot.is_some() {
-            return self.villain.brain.hiding_place_known
-                && self.villain.arrived
-                && flat_distance(self.villain.at, self.villain.brain.target) <= tuning.catch_distance;
-        }
-        flat_distance(self.villain.at, self.player.at) <= tuning.catch_distance
-            && line_clear(&self.solids, self.villain.eye(), self.eye(), BLOCKS_BODY)
-    }
-
-    /// He grabs, the player pushes him away and gets loose: with less life, a few steps ahead and with him
-    /// still knowing where to go.
-    pub fn grab(&mut self) {
-        let t = self.life.tuning;
-        let lit = self.player.battery.is_on;
-        // Pulled out of a hiding place, they are always face to face.
-        let was_hidden = self.player.spot.is_some() || self.player.passage.is_some();
-        self.player.passage = None;
-        self.leave_hiding(true);
-        let to_him = self.villain.at.sub(self.player.at);
-        let behind = !was_hidden && forward_of(self.player.yaw).dot(v3(to_him.x, 0.0, to_him.z)) < 0.0;
-        let clips = if behind { GRIPS_BEHIND } else { GRIPS_IN_FRONT };
-        let toward = yaw_of(to_him);
-        self.grip = Some(Grip {
-            clip: clips[self.grips.below(clips.len())],
-            at: self.player.at,
-            yaw: if behind { toward + PI } else { toward },
-        });
-        self.face_each_other();
-        self.player.battery.is_on = lit;
-        self.player.velocity = Vec3::ZERO;
-        self.pack.is_open = false;
-        self.drop_act();
-        self.villain.velocity = Vec3::ZERO;
-        self.villain.brain.found_in_hiding = false;
-        self.villain.brain.hiding_place_known = false;
-        self.villain.brain.start_chase(self.villain.brain.reason);
-        self.grace = t.no_grab_seconds;
-        self.grabbed_left = t.grab_seconds;
-        self.stagger_left = t.grab_seconds + t.stagger_seconds;
-        self.sting(S_SPOTTED, 0.0);
-        self.sting(S_BODY_FALL, -2.0);
-        self.sting(S_HURT_GASP, 0.0);
-        self.breath_left = FIRST_HURT_BREATH_SECONDS;
-        self.notice("Ferido. Outro agarrão é o fim: café cura.");
-        self.cues.push(Cue::Grabbed)
-    }
-
-    /// The last thing the player sees.
-    pub fn face_each_other(&mut self) {
-        self.villain.yaw = yaw_of(self.player.at.sub(self.villain.at));
-        self.villain.pose.at = self.villain.at;
-        self.villain.pose.yaw = self.villain.yaw;
-        let to_him = self.villain.eye().sub(self.eye());
-        self.player.yaw = yaw_of(to_him);
-        self.player.pitch = to_him.y.atan2(to_him.x.hypot(to_him.z));
-        self.player.battery.turn_off();
-        // In the hand, it would cover half of him.
-        self.player.handset = Handset::default();
-        self.player.paper = PaperMap::default();
-        self.close_panel()
     }
 }
 
@@ -606,11 +478,7 @@ impl Office {
     fn pound(&mut self, i: usize) {
         let d = &self.doors[i];
         if d.is_slammed && d.held_left > 0.0 && (d.held_left / 0.7).fract() > (d.held_left / 0.7 + 0.024).fract() {
-            self.sound(S_DOOR_LOCKED, d.spot.at.add(v3(0.0, 1.1, 0.0)), 4.0);
-            if self.speech.is_quiet() {
-                self.chat_any(Speaker::Villain, HE_KNOCKS);
-                self.has_spoken()
-            }
+            self.sound(S_DOOR_LOCKED, d.spot.at.add(v3(0.0, 1.1, 0.0)), 4.0)
         }
     }
 

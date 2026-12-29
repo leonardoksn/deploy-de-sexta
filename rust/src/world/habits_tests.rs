@@ -168,7 +168,7 @@ fn habits_he_remembers_where_he_pulled_the_player_out_of() {
     o.summon(place.entrance, 0.0);
     o.enter_hiding(4);
     o.villain.brain.found_in_hiding = true;
-    stay(&mut o, 0.1);
+    stay(&mut o, 0.8);
     assert!(o.player.spot.is_none() && o.memory.is_marked(4));
 }
 

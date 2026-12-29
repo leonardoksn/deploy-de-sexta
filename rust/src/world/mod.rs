@@ -41,7 +41,7 @@ mod floor_tests;
 mod forms;
 mod furniture;
 #[cfg(test)]
-mod grab_tests;
+mod strike_tests;
 mod habits;
 #[cfg(test)]
 mod habits_tests;
@@ -139,6 +139,7 @@ mod snapshot;
 mod snapshot_tests;
 mod sounds;
 mod speech;
+mod strike;
 #[cfg(test)]
 mod speech_tests;
 mod tricks;
@@ -200,6 +201,7 @@ pub use script::*;
 pub use showdown::*;
 pub use sounds::*;
 pub use speech::*;
+pub use strike::*;
 pub use tricks::*;
 pub use voices::*;
 pub use walls::*;
@@ -209,5 +211,5 @@ pub use way_out::*;
 #[cfg(test)]
 pub use {
     mesh_tests::*, mission_tests::*, noise_tests::*, office_tests::*, plan_tests::*, puzzles_tests::*, reach_tests::*, scenery_tests::*,
-    showdown_tests::*, speech_tests::*, tricks_tests::*,
+    showdown_tests::*, speech_tests::*, strike_tests::*, tricks_tests::*,
 };

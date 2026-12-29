@@ -19,15 +19,6 @@ pub fn every_pool() -> Vec<Pool> {
         PLAYER_LACKS,
         PLAYER_AT_THE_EXIT,
         PLAYER_ROLLS_BACK,
-        HE_ARRIVES,
-        HE_ROAMS,
-        HE_SPOTS,
-        HE_CHASES,
-        HE_SEARCHES,
-        HE_KNOCKS,
-        HE_CATCHES,
-        HE_FIGHTS,
-        HE_FALLS,
         FROM_THE_SYSTEM,
         FROM_THE_DOORMAN,
         FROM_THE_TASK,
@@ -48,10 +39,9 @@ fn script_every_moment_is_in_the_file_with_all_its_lines() {
 fn script_every_line_fits_in_two_rows_and_has_every_letter() {
     let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
     let one = font.layout("A", 0.0, false).height;
-    let speakers = [Speaker::Player.name(), Speaker::Villain.name()];
-    for pool in every_pool().into_iter().filter(|pool| pool.0 < speakers.len()) {
+    for pool in every_pool().into_iter().filter(|pool| pool.0 == PLAYER_START.0) {
         for line in lines_of(pool) {
-            let text = format!("{}: {line}", speakers[pool.0]);
+            let text = format!("{}: {line}", Speaker::Player.name());
             let height = font.layout(&text, SUBTITLE_WIDTH, true).height;
             assert!(height <= one * 2.0 + 0.1, "{text}");
             let known = font.layout(&text, 0.0, false).letters.len();
@@ -175,26 +165,13 @@ fn phone_what_an_urgent_message_covers_comes_back() {
     assert!(all.starts_with("a: primeira|b: urgente|a: primeira|"), "{all}");
 }
 
-#[test]
-fn villain_asks_for_his_agent_only_once() {
-    let mut o = quiet_office(5);
-    o.villain.active = true;
-    o.villain.anger = 2;
-    for _ in 0..4 {
-        o.vent();
-        stay(&mut o, 6.0)
-    }
-    let said = subtitles(&o);
-    assert!((4..=5).all(|i| said.matches(line_of(HE_ROAMS, i)).count() == 1), "{said}");
-}
-
 /// Quem tem gravação é ouvido até o fim; a fala que ainda é só texto fica o tempo de ler.
 #[test]
 fn voices_each_recording_has_its_line_and_the_subtitle_outlasts_it() {
     for (pool, takes) in TAKES {
         let lines = lines_of(*pool);
         assert!(takes.len() <= lines.len(), "{pool:?}: gravação sem fala");
-        let who = [Speaker::Player, Speaker::Villain][pool.0];
+        let who = Speaker::Player;
         for line in &lines[..takes.len()] {
             let clip = recording_of(who, line).unwrap_or_else(|| panic!("{line}"));
             let heard = clip.len() as f32 / SAMPLE_RATE as f32;

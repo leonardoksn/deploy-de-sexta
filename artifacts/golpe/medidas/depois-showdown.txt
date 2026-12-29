@@ -1,0 +1,32 @@
+
+running 23 tests
+test world::showdown_tests::showdown_nothing_tells_how_much_he_still_takes_and_the_ammunition_does_not_shine ... ok
+test world::showdown_tests::showdown_the_blood_is_few_squares_that_settle ... ok
+test world::showdown_tests::showdown_the_gun_only_shows_with_the_case_open_and_the_exit_stays_locked ... ok
+test world::showdown_tests::showdown_the_boxes_come_back_so_missing_everything_is_not_the_end ... ok
+test world::showdown_tests::showdown_whoever_stands_there_is_caught_and_no_hiding_place_helps ... ok
+test world::showdown_tests::showdown_walls_doors_and_bad_aim_waste_the_shot ... ok
+test world::showdown_tests::showdown_the_click_after_the_last_shot_spends_nothing ... ok
+test world::showdown_tests::showdown_a_click_inside_a_hiding_place_says_why_nothing_comes_out ... ok
+test world::showdown_tests::showdown_the_badge_is_in_his_pocket_opens_the_exit_and_going_out_is_the_victory ... ok
+test world::showdown_tests::showdown_with_the_gun_he_comes_from_anywhere_after_a_head_start ... ok
+test world::showdown_tests::showdown_without_the_gun_a_click_throws_and_with_it_r_still_does ... ok
+test world::showdown_tests::showdown_six_hits_with_one_reload_fell_him_and_that_is_the_victory ... ok
+test world::showdown_tests::showdown_the_session_tells_the_choice_and_ends_in_a_screen_of_its_own ... ok
+test world::showdown_tests::showdown_the_stairs_have_no_corner_out_of_his_reach ... ok
+test world::showdown_tests::showdown_with_the_gun_taken_no_badge_ends_up_behind_a_locked_door ... ok
+test world::showdown_tests::showdown_without_room_to_fall_the_badge_slips_out_of_the_pocket ... ok
+test world::showdown_tests::showdown_no_shot_goes_through_a_shut_door_he_leans_on ... ok
+test world::showdown_tests::showdown_he_falls_where_there_is_room ... ok
+Stands: vence 0% de 48 (48 pegos), 4.0 tiros; dura 13.4 s em média, 13.5 s de mediana e 15.7 s no máximo
+test world::showdown_tests::showdown_standing_and_shooting_never_wins ... ok
+test world::showdown_tests::showdown_between_chairs_and_desks_the_fire_still_begins ... ok
+Moves: vence 100% de 48 (0 pegos), 7.6 tiros; dura 11.7 s em média, 9.8 s de mediana e 33.3 s no máximo
+test world::showdown_tests::showdown_whoever_shoots_and_runs_usually_wins_but_not_always ... ok
+63558 quedas; em 0 o crachá saiu do bolso; em 252 parte dele entrou em algo, até 0.37 m
+test world::showdown_tests::showdown_the_badge_can_be_taken_wherever_he_falls ... ok
+Clumsy: vence 69% de 48 (15 pegos), 8.7 tiros; dura 23.1 s em média, 19.9 s de mediana e 62.3 s no máximo
+test world::showdown_tests::showdown_clumsy_hands_still_have_a_chance ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 571 filtered out; finished in 38.72s
+

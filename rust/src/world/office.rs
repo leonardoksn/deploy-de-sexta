@@ -5,11 +5,8 @@ use crate::prelude::*;
 
 /// Between two heavy breaths.
 const HURT_BREATH_SECONDS: f32 = 2.4;
-/// The first one waits for the cry of the grab to be over.
+/// The first one waits for the cry of the blow to be over.
 pub const FIRST_HURT_BREATH_SECONDS: f32 = 1.2;
-/// The push that gets the player loose: in the last part of the struggle, away from him.
-const SHOVE_SECONDS: f32 = 0.5;
-const SHOVE_SPEED: f32 = 1.2;
 
 pub enum Cue {
     Sound {
@@ -49,8 +46,8 @@ pub enum Cue {
     },
     /// The printer of a safe room was used.
     Save,
-    /// He grabbed and the player got loose, with less life.
-    Grabbed,
+    /// A lâmina acertou, e quem joga continua, com menos vida.
+    Struck,
     /// Out of the building, with the villain on the floor.
     Won,
 }
@@ -172,14 +169,10 @@ pub struct Office {
     /// Seconds in which he still cannot catch anybody: just after going through a door.
     pub grace: f32,
     pub life: Life,
-    /// Seconds left of the struggle: nobody is at the controls.
-    pub grabbed_left: f32,
-    /// Seconds he still stands there, the struggle included.
-    pub stagger_left: f32,
-    /// How the last grab looks. Good while `stagger_left` runs.
-    pub grip: Option<Grip>,
-    /// Draws which one: apart from `rng`, so a seed plays the same night as before.
-    pub grips: Rng,
+    /// Atingido, quanto falta para quem joga ter o controle de volta.
+    pub helpless_left: f32,
+    /// Há quanto tempo quem joga começou a cair do golpe que mata.
+    pub downed: Option<f32>,
     /// Until the next heavy breath of whoever is hurt.
     pub breath_left: f32,
     /// How many of them were heard, to take turns among the recordings.
@@ -339,10 +332,8 @@ impl Office {
             reaching: None,
             grace: 0.0,
             life: Life::new(LifeTuning::default()),
-            grabbed_left: 0.0,
-            stagger_left: 0.0,
-            grip: None,
-            grips: Rng::seeded((seed + 29).try_into().unwrap()),
+            helpless_left: 0.0,
+            downed: None,
             breath_left: 0.0,
             breaths: 0,
             brewers: Brewers::default(),
@@ -440,17 +431,20 @@ impl Office {
         }
         self.elapsed += delta;
         self.grace = (self.grace - delta).max(0.0);
-        self.stagger_left = (self.stagger_left - delta).max(0.0);
+        if self.tick_downed(delta) {
+            return;
+        }
         self.tick_breath(delta);
-        let controls = if self.grabbed_left > 0.0 {
-            self.grabbed_left = (self.grabbed_left - delta).max(0.0);
-            self.shove(delta);
+        let controls = if self.helpless_left > 0.0 {
+            self.helpless_left = (self.helpless_left - delta).max(0.0);
+            self.push_back(delta);
             Controls::default()
         } else {
             controls
         };
         let was = self.player.at;
         self.tick_player(delta, controls);
+        self.tick_stillness(delta);
         self.tick_marks(was, delta);
         if let Some(zone) = zone_of(self.player.at) {
             self.visited[zone] = true;
@@ -501,21 +495,6 @@ impl Office {
             self.breaths += 1;
             self.sting(S_HEARTBEAT, -4.0)
         }
-    }
-
-    /// Getting loose throws the player a few steps back, as far as the walls let.
-    fn shove(&mut self, delta: f32) {
-        if self.grabbed_left > SHOVE_SECONDS {
-            return;
-        }
-        let away = self.player.at.sub(self.villain.at);
-        let away = v3(away.x, 0.0, away.z);
-        if away.length() < 0.01 {
-            return;
-        }
-        let motion = away.scale(SHOVE_SPEED * delta / away.length());
-        let p = &self.player;
-        self.player.at = slide(&self.solids, p.at, motion, p.tuning.radius, p.height, BLOCKS_BODY)
     }
 
     /// Played inside the player's head.
@@ -811,13 +790,13 @@ impl Office {
         }
     }
 
-    /// The racks drown his steps and his voice, except for whoever hides in the locker: from there one
+    /// The racks drown his steps, except for whoever hides in the locker: from there one
     /// has to hear him leave.
     pub fn is_in_server_room(&self) -> bool {
         self.player.spot.is_none() && SERVERS.holds(self.player.at)
     }
 
-    /// Of his steps and his voice, by what is between him and the player.
+    /// Of his steps, by what is between him and the player.
     pub fn villain_volume_db(&self) -> f32 {
         let wall = if self.villain.is_occluded { self.villain.tuning.occluded_volume_db } else { 0.0 };
         if self.is_in_server_room() { wall + self.tuning.server_mask_db } else { wall }

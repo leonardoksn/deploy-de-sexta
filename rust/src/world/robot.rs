@@ -90,6 +90,29 @@ pub fn order_for(_seed: usize) -> Vec<Job> {
     JOBS_IN_ORDER.to_vec()
 }
 
+/// Quanto quem está atento demora para reagir à lâmina que sobe.
+pub const DODGE_DELAY: f32 = 0.3;
+/// Radianos por segundo de um giro às pressas.
+const DODGE_TURN: f32 = 7.0;
+
+/// Os controles de quem viu ou ouviu o aviso: para onde der mais distância dele, sem esperar o corpo virar.
+pub fn dodge(o: &Office, delay: f32) -> Option<Controls> {
+    let strike = &o.villain.strike;
+    if !strike.is_warning() || strike.time < delay || o.player.spot.is_some() || o.player.passage.is_some() {
+        return None;
+    }
+    let p = &o.player;
+    let reached = |way: Vec3| {
+        (0..6).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY))
+    };
+    let ways = (0..16).map(|i| turn_y(Vec3::Z, i as f32 * TAU / 16.0));
+    let far = |way: &Vec3| flat_distance(reached(*way), o.villain.at);
+    let best = ways.max_by(|a, b| far(a).total_cmp(&far(b)))?;
+    let forward = forward_of(p.yaw);
+    let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-DODGE_TURN * STEP_SECONDS, DODGE_TURN * STEP_SECONDS);
+    Some(Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() })
+}
+
 impl Robot {
     /// Plays until the end, a capture or the time limit.
     pub fn play(&mut self, o: &mut Office, seconds: f32) {
@@ -108,6 +131,14 @@ impl Robot {
     }
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
+        // Diante da lâmina erguida, sair da frente vem antes de tudo.
+        let c = match dodge(o, DODGE_DELAY) {
+            Some(way) => {
+                o.close_panel();
+                way
+            }
+            None => c,
+        };
         match &mut self.clock {
             Some(clock) => clock(o, c),
             None => o.tick(STEP_SECONDS, c),

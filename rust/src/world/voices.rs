@@ -20,22 +20,12 @@ pub const TAKES: &[(Pool, &[&[u8]])] = &[
     (PLAYER_LACKS, takes!("player_lacks": 0 1)),
     (PLAYER_AT_THE_EXIT, takes!("player_exit": 0 1 2)),
     (PLAYER_ROLLS_BACK, takes!("player_rollback": 0 1 2)),
-    (HE_ARRIVES, takes!("villain_arrives": 0 1 2)),
-    (HE_ROAMS, takes!("villain_roams": 0 1 2 3 4 5)),
-    (HE_SPOTS, takes!("villain_spots": 0 1 2)),
-    (HE_CHASES, takes!("villain_chases": 0 1 2 3)),
-    (HE_SEARCHES, takes!("villain_searches": 0 1 2)),
-    (HE_KNOCKS, takes!("villain_knocks": 0 1)),
-    (HE_CATCHES, takes!("villain_catches": 0 1 2)),
-    (HE_FIGHTS, takes!("villain_fights": 0 1 2)),
-    (HE_FALLS, takes!("villain_falls": 0 1)),
 ];
 
 /// The recording of what somebody says, found by the words of the subtitle.
 pub fn recording_of(who: Speaker, text: &str) -> Option<Clip> {
     let character = match who {
         Speaker::Player => 0,
-        Speaker::Villain => 1,
     };
     let file = TAKES
         .iter()

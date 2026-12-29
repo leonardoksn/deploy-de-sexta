@@ -1,0 +1,21 @@
+
+running 7 tests
+agora, RunsStraight: escapa em 1% de 186 (185 pegos, 0 em revista; perde de vista em 6.2 s; pego em 3.8 s) {"aberto": 68, "corredor": 33, "mesas": 28, "sala": 56}
+test world::escape_tests::escape_running_in_a_straight_line_is_not_a_way_out ... ok
+agora, Stands: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 2.4 s) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+agora, WalksStraight: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 3.3 s) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+test world::escape_tests::escape_standing_still_or_walking_straight_is_always_caught ... ok
+antes, OnlyRuns: escapa em 66% de 186 (64 pegos, 0 em revista; perde de vista em 8.6 s; pego em 10.4 s) {"aberto": 17, "corredor": 9, "mesas": 14, "sala": 24}
+agora, SlamsDoors: escapa em 67% de 186 (62 pegos, 2 em revista; perde de vista em 6.1 s; pego em 7.8 s) {"aberto": 19, "corredor": 10, "mesas": 9, "sala": 24}
+test world::escape_tests::escape_slamming_the_doors_is_no_formality_either ... ok
+agora, OnlyRuns: escapa em 56% de 186 (82 pegos, 0 em revista; perde de vista em 7.2 s; pego em 9.2 s) {"aberto": 26, "corredor": 16, "mesas": 13, "sala": 27}
+test world::escape_tests::escape_running_out_of_sight_works_without_any_hiding_place ... ok
+agora, Flees: escapa em 56% de 186 (81 pegos, 2 em revista; perde de vista em 7.1 s; pego em 9.4 s) {"aberto": 24, "corredor": 16, "mesas": 13, "sala": 28}
+test world::escape_tests::escape_those_who_react_get_away_but_not_always ... ok
+agora, OnlyRuns: escapa em 56% de 186 (82 pegos, 0 em revista; perde de vista em 7.2 s; pego em 9.2 s) {"aberto": 26, "corredor": 16, "mesas": 13, "sala": 27}
+test world::escape_tests::escape_at_the_old_speed_running_would_be_too_much ... ok
+com café, Flees: escapa em 73% de 186 (51 pegos, 0 em revista; perde de vista em 4.9 s; pego em 7.5 s) {"aberto": 12, "corredor": 10, "mesas": 12, "sala": 17}
+test world::escape_tests::escape_with_a_coffee_is_easier ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 582 filtered out; finished in 61.72s
+

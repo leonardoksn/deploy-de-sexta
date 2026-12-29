@@ -43,9 +43,9 @@ impl Screens {
                 ui.draw_chest(o, &s.hud)
             }
             ui.draw_hud(&s.hud, o, s.screen == Screen::Paused);
-            // Agarrado, a imagem fica vermelha e volta ao normal enquanto ele se solta.
-            if s.screen == Screen::Playing && o.grabbed_left > 0.0 {
-                ui.cover(ink(0.5, 0.0, 0.0, 0.12 * o.grabbed_left / o.life.tuning.grab_seconds))
+            // Atingido, a imagem fica vermelha, e volta ao normal com o controle.
+            if s.screen == Screen::Playing && o.helpless_left > 0.0 {
+                ui.cover(ink(0.5, 0.0, 0.0, 0.1 * o.helpless_left / o.villain.strike.tuning.helpless_seconds))
             }
             if s.screen == Screen::Playing && s.hud.fade > 0.0 {
                 ui.cover(ink(0.0, 0.0, 0.0, s.hud.fade))

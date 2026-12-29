@@ -129,7 +129,7 @@ O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, f
 
 ## O vilão por estágios
 
-Ele muda com a rede e com a energia de volta (o crachá e o rollback não contam), e nenhum costume some.
+Ele muda com a rede e com a energia de volta (o crachá e o rollback não contam), e nenhum costume some. Nada anuncia um estágio: percebe-se pelo que ele faz.
 
 | Depois de | Ele passa a |
 | --- | --- |
@@ -140,14 +140,34 @@ Nada disso vale numa perseguição. Voltar ao ponto de controle devolve o que el
 
 Com ele a menos de 15 m, o celular chia, no bolso ou na mão, através das paredes; a 4 m é o mais alto. O chiado não diz a direção, o vilão não o ouve e ele para quando o vilão cai. Os números ficam em `StageTuning` (`src/rules/tuning.rs`), e as regras em `src/rules/estagios.rs`.
 
+## O golpe
+
+O monstro não agarra: ergue a lâmina, avisa e golpeia. Só golpeia quem está perseguindo, e nada na tela avisa: é o raspado da lâmina e o corpo dele.
+
+| Momento | Como é |
+| --- | --- |
+| Aviso | 0,6 s com a lâmina no alto. Começa a 1,8 m, sem nada no meio, ou antes se o jogador vem correndo na direção dele (ele conta com 0,5 s do passo). Contra quem está parado, ele se planta; atrás de quem corre, ainda avança nos primeiros 0,3 s (no confronto, no aviso inteiro) |
+| Direção | acompanha o jogador por 0,4 s e trava nos últimos 0,2 s |
+| Acerto | até 2,2 m, num arco de 60 graus. Tira metade da vida, empurra e deixa sem controle por 0,4 s. Ele fica parado por 2 s e só avisa de novo 3,5 s depois |
+| Erro | a ponta fica presa no piso por 0,9 s |
+| O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), a sala segura e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
+| No esconderijo | só golpeia se viu o jogador entrar ou se abriu para revistar; o jogador é tirado de lá, e o esconderijo não quebra |
+
+Parado há 0,5 s e com a luz apagada, fora de uma perseguição, o jogador só é achado a 1 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
+
+O monstro é mudo: não fala nem manda mensagem. Ouvem-se os passos, a lâmina e as portas em que ele bate; antes de revistar um esconderijo, a lâmina raspa.
+
+Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Se a lâmina estiver no alto, o golpe só atrasa.
+
+As regras estão em `src/world/strike.rs` e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
+
 ## A vida
 
 O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respira pesado e a imagem perde parte da cor. Ela não volta sozinha.
 
 | O quê | Como é |
 | --- | --- |
-| Agarrão | o vilão agarra, o jogador o empurra e se solta em 1,5 s, com metade da vida a menos. O vilão fica parado por mais 2,5 s e só pode agarrar de novo 5 s depois do agarrão. Sem vida, é a captura de sempre |
-| No esconderijo | ser arrancado de lá conta como agarrão, e o jogador fica do lado de fora |
+| Golpe | tira metade: dois matam. O segundo derruba o jogador, e a noite acaba quando ele chega ao chão |
 | Café | cada um devolve metade da vida |
 | Máquinas de café | uma no balcão da recepção e uma na cozinha: segurar `E` por 8 s deixa um café no balcão. O vilão ouve a 15 m, e a máquina só volta a funcionar depois de 4 minutos |
 
@@ -161,7 +181,7 @@ São quatro espaços. Lanterna, celular e o que é da missão ficam nos bolsos. 
 | --- | --- | --- |
 | Extintor | borrifa; sem incêndio no jogo, por enquanto não muda nada | 6 s de carga |
 | Fusível | no disjuntor, religa as luzes do setor: você enxerga sem lanterna, e o vilão enxerga você melhor | uma vez |
-| Café | devolve metade da vida, deixa 18% mais rápido por 10 s; não sobra caneca | 1,4 s para beber; são quatro no andar |
+| Café | devolve metade da vida, deixa 12% mais rápido por 10 s; não sobra caneca | 1,4 s para beber; são quatro no andar |
 | Chave | abre a sala 1; vai direto para o bolso | não se gasta |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
 | Caneca e grampeador | arremessar | ver abaixo |
@@ -178,7 +198,7 @@ O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento de uma ve
 
 ## As falas
 
-As falas vêm de `docs/roteiro.json`, por personagem e momento. As mensagens chegam no celular. Nem tudo o que está no arquivo é dito: `SPOKEN` (`src/world/script.rs`) escolhem as falas do jogo, e cada uma sai no máximo uma vez por partida. Quando as do vilão acabam, fica só a voz dele, sem legenda, que ainda diz de onde ele vem. As da Portaria e as convocações aparecem na hora, mesmo com alguém falando; as outras esperam, e somem se o assunto já passou. As legendas trazem o nome de quem fala. As vozes são murmúrios gerados.
+As falas vêm de `docs/roteiro.json`, por personagem e momento. As mensagens chegam no celular. Nem tudo o que está no arquivo é dito: `SPOKEN` (`src/world/script.rs`) escolhem as falas do jogo, e cada uma sai no máximo uma vez por partida. Só o jogador fala. As da Portaria aparecem na hora, mesmo com alguém falando; as outras esperam, e somem se o assunto já passou. As legendas trazem o nome de quem fala. As vozes são murmúrios gerados.
 
 ## Portas de vidro
 
@@ -200,9 +220,9 @@ Fora desta fase: a caixa da arma não abre em jogo, e as regras abaixo só rodam
 | --- | --- |
 | Vilão | espera 2 s e vem de onde estiver, sempre sabendo onde você está, também nos esconderijos e na escada. Cada acerto o para por 0,45 s e o deixa mais rápido |
 | Tiro | 4 tiros por carga, um a cada 0,7 s; paredes, vidros e portas param a bala. Não há mira na tela: em terceira pessoa o tiro vai no alvo travado ou, sem mirar, perdoa 12 graus |
-| Vida dele | nada na tela mostra. Vê-se nele: sangra, fala, corre mais e, a certa altura, cai de joelhos por 2 s, a hora de recarregar |
+| Vida dele | nada na tela mostra. Vê-se nele: sangra, corre mais e, a certa altura, cai de joelhos por 2 s, a hora de recarregar |
 | Recarga | 7 caixas de munição pelo andar, que não brilham: a tela diz a distância da mais próxima quando a arma está vazia. Basta passar por cima. Voltam depois de 15 s |
-| Ser pego | vale a vida, como no resto da noite: o primeiro agarrão tira metade |
+| Ser atingido | vale a vida, como no resto da noite: o primeiro golpe tira metade |
 
 O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo showdown_ -- --include-ignored --nocapture` mostra quantas lutas os robôs vencem.
 
@@ -226,6 +246,6 @@ O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTun
 
 ## Números do vilão e da luz
 
-- **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
+- **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 4,2 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
 - **Lanterna:** com ela, o vilão vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
 - **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.

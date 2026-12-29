@@ -13,7 +13,7 @@ Sexta, 21:47. Você volta ao escritório para desfazer um deploy, e a porta da e
 
 As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações. Desfazer o deploy é possível, e ninguém obriga: a noite acaba de outro jeito.
 
-O que está no andar vê, ouve e revista esconderijos. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
+O que está no andar vê, ouve, revista esconderijos e golpeia: a garra erguida é o único aviso. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
 
 As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 

@@ -116,6 +116,8 @@ pub struct Player {
     pub flicker_left: f32,
     pub step_left: f32,
     pub bob: f32,
+    /// Há quanto tempo não se mexe.
+    pub still_time: f32,
 }
 
 impl Player {
@@ -146,6 +148,7 @@ impl Player {
             flicker_left: 0.0,
             step_left: 1.35,
             bob: 0.0,
+            still_time: 0.0,
         }
     }
 
@@ -170,7 +173,7 @@ impl Office {
             return self.hideouts[i].place.view;
         }
         let height = step_at(self.player.at) + self.player.height - self.player.tuning.eye_offset;
-        self.player.at.add(v3(0.0, height, 0.0))
+        self.player.at.add(v3(0.0, self.eyes_lowered(height), 0.0))
     }
 
     /// How far the villain would see the player from right now, in metres.
@@ -179,16 +182,7 @@ impl Office {
         if let Some(i) = self.player.spot {
             return if self.hideouts[i].place.open { self.tuning.open_desk_sight } else { 0.0 };
         }
-        let how = Exposure {
-            chasing: self.villain.active && self.villain.brain.mood == Mood::Chase,
-            flashlight_on: self.player.battery.is_on,
-            phone_only: self.player.battery.is_empty(),
-            running: self.player.running,
-            crouching: self.player.crouching,
-            lit: self.player.lit,
-            dark: self.player.dark,
-        };
-        sight_range(self.villain.tuning, how)
+        sight_range(self.villain.tuning, self.exposure())
     }
 
     /// The villain hears it if it reaches him.

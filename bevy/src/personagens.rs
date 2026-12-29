@@ -54,6 +54,22 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
         Stance::Hurt => "ferido",
         Stance::Kneel => "ajoelhando",
         Stance::Fallen => FALL,
+        Stance::Raise => "erguendo",
+        Stance::Strike => "golpeando",
+        Stance::Stuck => "presa",
+        Stance::Rise => "levantando",
+    }
+}
+
+/// O que faz as vezes de uma postura do golpe que o arquivo ainda não tem: outra animação e quantos graus o corpo pende,
+/// para trás ou para a frente. Com a animação própria no arquivo, nada disto conta.
+fn stand_in(clip: &str) -> Option<(&'static str, f32)> {
+    match clip {
+        "erguendo" => Some(("agarrando", 14.0)),
+        "golpeando" => Some(("agarrando", -30.0)),
+        "presa" => Some((IDLE, -34.0)),
+        "levantando" => Some((IDLE, -20.0)),
+        _ => None,
     }
 }
 
@@ -180,7 +196,7 @@ struct Cue {
     root: Transform,
     clip: &'static str,
     stride: f32,
-    /// No agarrão: o segundo da animação em par, contado pelas regras.
+    /// O segundo da animação, quando são as regras que o contam.
     held: Option<f32>,
     /// Quanto do caminho para baixo da mesa já foi feito, de 0 a 1.
     under: f32,
@@ -211,8 +227,9 @@ fn player_cue(o: &jogo::Office) -> Cue {
     let hideout = p.spot.or_else(|| p.passage.map(|way| way.place));
     let crouching = hideout.map_or(p.crouching, |i| o.hideouts[i].place.low);
     let clip = match () {
-        // Agarrado, ele se encolhe: ainda não há animação própria da luta.
-        () if o.grabbed_left > 0.0 => "agachado",
+        () if o.downed.is_some() => FALL,
+        // Atingido, ele se encolhe: ainda não há animação própria disso.
+        () if o.helpless_left > 0.0 => "agachado",
         () if crouching && speed < 0.15 => "agachado",
         () if crouching => "agachado_andando",
         () if speed < 0.15 => IDLE,
@@ -224,33 +241,15 @@ fn player_cue(o: &jogo::Office) -> Cue {
     // O jogo olha para -Z com o giro zero, e os arquivos também.
     let ahead = jogo::forward_of(figure.yaw);
     let root = Transform::from_translation(at).looking_to(Vec3::new(ahead.x, 0.0, ahead.z), Vec3::Y);
-    Cue { role: Role::Player, id: 0, root, clip, stride: 0.0, held: None, under: figure.under }
+    Cue { role: Role::Player, id: 0, root, clip, stride: o.fallen_part(), held: None, under: figure.under }
 }
 
-const GRIP: &str = "agarrao_";
 /// De agachado até encolhido embaixo de uma mesa: fica no ponto que as regras pedem.
 const HIDE: &str = "esconder";
 /// Já lá embaixo, parado: respira, em volta.
 const HIDDEN: &str = "escondido";
 
-/// No agarrão os dois partem do mesmo ponto, e a animação em par os põe um diante do outro. O vilão segue nela
-/// enquanto está parado; quem joga, só até se soltar.
-fn hold(o: &jogo::Office, cue: &mut Cue) {
-    let t = o.life.tuning;
-    let elapsed = match cue.role {
-        Role::Player if o.grabbed_left > 0.0 => t.grab_seconds - o.grabbed_left,
-        Role::Manager if o.stagger_left > 0.0 => t.grab_seconds + t.stagger_seconds - o.stagger_left,
-        _ => return,
-    };
-    let Some(grip) = o.grip else { return };
-    let at = vec(grip.at) + Vec3::Y * jogo::step_at(grip.at);
-    let ahead = jogo::forward_of(grip.yaw);
-    cue.root = Transform::from_translation(at).looking_to(Vec3::new(ahead.x, 0.0, ahead.z), Vec3::Y);
-    cue.clip = grip.clip;
-    cue.held = Some(elapsed);
-}
-
-/// O segundo mostrado de uma animação em par: em degraus, e parada na última pose em vez de recomeçar.
+/// O segundo mostrado de uma animação que as regras contam: em degraus, e parada na última pose em vez de recomeçar.
 fn held_at(elapsed: f32, seconds: f32) -> f32 {
     ((elapsed * POSES).floor() / POSES).clamp(0.0, (seconds - 0.001).max(0.0))
 }
@@ -276,10 +275,11 @@ pub fn direct(
     }
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
     for cue in &mut cues {
-        // Um modelo sem a animação em par (um arquivo trocado) fica com as de antes.
-        let has = |clip: &str| cast.ready[&cue.role].clips.contains_key(clip);
-        if now.office().grip.is_some_and(|grip| has(grip.clip)) {
-            hold(now.office(), cue)
+        if !cast.ready[&cue.role].clips.contains_key(cue.clip)
+            && let Some((clip, tilt)) = stand_in(cue.clip)
+        {
+            cue.clip = clip;
+            cue.root.rotate_local_x(tilt.to_radians());
         }
         if cue.held.is_none()
             && cue.under > 0.0
@@ -479,7 +479,7 @@ pub fn direct(
 
 /// As animações do corpo inteiro que ficam num ponto pedido pelas regras.
 fn is_whole(clip: &str) -> bool {
-    clip.starts_with(GRIP) || clip == HIDE || clip == HIDDEN
+    clip == HIDE || clip == HIDDEN
 }
 
 /// Tira dos passos os grupos de ossos que um gesto vai usar, e devolve os que ele largou.

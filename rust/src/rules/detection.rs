@@ -15,6 +15,13 @@ pub struct Exposure {
     pub lit: bool,
     /// Where a breaker put the lights out. The flashlight undoes it.
     pub dark: bool,
+    /// Imóvel há um instante. Só conta com a luz apagada e fora de uma perseguição.
+    pub still: bool,
+}
+
+/// Parado no escuro, fora de uma perseguição: só esbarrando nele.
+fn is_unnoticed(how: Exposure) -> bool {
+    how.still && !how.flashlight_on && !how.chasing
 }
 
 pub fn sight_range(tuning: ManagerTuning, how: Exposure) -> f32 {
@@ -35,7 +42,7 @@ pub fn sight_range(tuning: ManagerTuning, how: Exposure) -> f32 {
     if how.dark && !how.flashlight_on {
         reach *= tuning.dark_range_factor;
     }
-    reach
+    if is_unnoticed(how) { reach.min(tuning.still_range) } else { reach }
 }
 
 /// Vision cone on the horizontal plane.
@@ -63,7 +70,7 @@ pub fn can_see(
     if !line_clear {
         return false;
     }
-    if reachable && is_too_close(tuning, eye, target) {
+    if reachable && is_too_close(tuning, eye, target, how) {
         return true;
     }
     if eye.distance(target) > sight_range(tuning, how) {
@@ -72,8 +79,8 @@ pub fn can_see(
     in_cone(eye, forward, target, if how.chasing { tuning.chase_vision_angle } else { tuning.vision_angle })
 }
 
-pub fn is_too_close(tuning: ManagerTuning, eye: Vec3, target: Vec3) -> bool {
-    flat_distance(eye, target) <= tuning.proximity_range
+pub fn is_too_close(tuning: ManagerTuning, eye: Vec3, target: Vec3, how: Exposure) -> bool {
+    flat_distance(eye, target) <= if is_unnoticed(how) { tuning.still_range } else { tuning.proximity_range }
 }
 
 /// Seconds of continuous sight needed to be sure of what he is seeing.

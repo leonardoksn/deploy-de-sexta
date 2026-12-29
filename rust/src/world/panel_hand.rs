@@ -249,9 +249,9 @@ impl Office {
     }
 
     pub(crate) fn tick_hand(&mut self, delta: f32) {
-        // Agarrado, ou com outra coisa nas mãos, não há despedida.
+        // Atingido, ou com outra coisa nas mãos, não há despedida.
         let is_busy =
-            self.grabbed_left > 0.0 || self.shows_plan() || self.shows_phone() || self.pack.is_open || self.chest.is_open;
+            self.helpless_left > 0.0 || self.shows_plan() || self.shows_phone() || self.pack.is_open || self.chest.is_open;
         self.hand.farewell =
             self.hand.farewell.map(|(job, left)| (job, left - delta)).filter(|(_, left)| *left > 0.0 && !is_busy);
         self.hand.pushed = self.hand.pushed.map(|(part, left)| (part, left - delta)).filter(|(_, left)| *left > 0.0);

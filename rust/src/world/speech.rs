@@ -7,15 +7,11 @@ use std::collections::VecDeque;
 const PAUSE: f32 = 0.25;
 /// A line that waited longer than this is about something that is over.
 const STALE: f32 = 7.0;
-/// Between two of the villain's lines with words.
-const HIS_REST: f32 = 35.0;
 
 struct Waiting {
     who: Speaker,
     text: String,
     since: f32,
-    /// Never gets old: it waits for the end of the conversation.
-    keeps: bool,
 }
 
 /// What a message is about: once that is over, nobody gets it any more.
@@ -65,8 +61,6 @@ pub struct Speech {
     pub read_at: Vec<f32>,
     /// Quantas delas já foram vistas na página de mensagens.
     seen: usize,
-    /// Until the villain's words can come again.
-    rest: f32,
     hidden_for: f32,
     was_chased: bool,
     /// He gave up the chase, and nothing was said about it yet.
@@ -87,7 +81,6 @@ impl Speech {
             read: Vec::new(),
             read_at: Vec::new(),
             seen: 0,
-            rest: 0.0,
             hidden_for: 0.0,
             was_chased: false,
             escaped: false,
@@ -133,22 +126,6 @@ impl Speech {
         debug_assert!(spoken(pool).contains(&i), "{pool:?} {i} was cut");
         self.said.push((pool, i))
     }
-
-    /// Whether it is time for more of the villain's words, and not only for his voice.
-    pub fn may_have_words(&mut self) -> bool {
-        let may = self.rest <= 0.0;
-        if may {
-            self.rest = HIS_REST;
-        }
-        may
-    }
-
-    /// The last line that was put to wait does it for as long as it takes.
-    pub fn keep_last(&mut self) {
-        if let Some(w) = self.waiting.back_mut() {
-            w.keeps = true
-        }
-    }
 }
 
 impl Office {
@@ -167,7 +144,7 @@ impl Office {
     pub fn chat_one_of(&mut self, who: Speaker, pool: Pool, from: &[usize]) -> bool {
         let Some(i) = self.speech.pick(pool, from) else { return false };
         let text = line_of(pool, i).to_string();
-        self.speech.waiting.push_back(Waiting { who, text, since: self.elapsed, keeps: false });
+        self.speech.waiting.push_back(Waiting { who, text, since: self.elapsed });
         true
     }
 
@@ -191,11 +168,10 @@ impl Office {
     // --- Every step
     pub fn tick_speech(&mut self, delta: f32) {
         self.speech.busy = (self.speech.busy - delta).max(0.0);
-        self.speech.rest = (self.speech.rest - delta).max(0.0);
         self.tick_remarks(delta);
         if self.speech.busy <= 0.0 {
             let now = self.elapsed;
-            self.speech.waiting.retain(|w| w.keeps || now - w.since < STALE);
+            self.speech.waiting.retain(|w| now - w.since < STALE);
             if let Some(w) = self.speech.waiting.pop_front() {
                 self.utter(w.who, w.text)
             }

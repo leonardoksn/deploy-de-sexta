@@ -203,8 +203,7 @@ pub fn follow(
     let (ahead, right) = (vec(flat.ahead()), vec(flat.right()));
     // No caminho, os olhos abaixam e giram: nada disso é da câmera.
     flat.pitch = if o.player.passage.is_some() { 0.0 } else { now.camera.pitch };
-    // Na luta do agarrão a câmera fecha nos dois, como ao mirar.
-    let aiming = if o.player.aiming || o.grabbed_left > 0.0 { 1.0 } else { 0.0 };
+    let aiming = if o.player.aiming { 1.0 } else { 0.0 };
     chase.aim += (aiming - chase.aim) * (1.0 - (-PULL * 2.0 * delta).exp());
     let working = if o.doing().is_some() { 1.0 } else { 0.0 };
     chase.work += (working - chase.work) * if chase.instant { 1.0 } else { 1.0 - (-PULL * 1.6 * delta).exp() };
@@ -239,9 +238,9 @@ pub fn follow(
         at = at.lerp(at.lerp(vec(chest), 0.5), chase.aim);
     }
 
-    // Mirando e no agarrão, volta às costas: é preciso ver os dois.
+    // Mirando, volta às costas: é preciso ver os dois.
     let long = o.doing().is_some_and(|now| o.act_seconds(now.act, now.target) >= WORTH_A_CUT);
-    let still = chase.fixed.step(o).filter(|_| !o.player.aiming && o.grabbed_left <= 0.0 && !long);
+    let still = chase.fixed.step(o).filter(|_| !o.player.aiming && !long);
     chase.reach_of_shot = still.map_or(0.0, |still| still.reach);
     chase.half_of_shot = still.map_or(0.0, |still| still.half);
     chase.door_of_shot = still.and_then(|still| still.door).map(vec);

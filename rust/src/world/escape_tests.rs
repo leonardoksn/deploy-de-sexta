@@ -23,12 +23,17 @@ enum Conduct {
     WalksStraight,
     /// The same, running: a straight line must not be a way out by itself.
     RunsStraight,
+    /// Parado até ver o aviso; 0,3 s depois sai da frente da lâmina, e para de novo.
+    BacksOff,
+    /// O mesmo, com a demora de gente: de 0,2 a 0,4 s, outra a cada golpe.
+    BacksOffLikePeople,
 }
 
 #[derive(Clone, Copy)]
 struct Balance {
     manager: ManagerTuning,
     player: PlayerTuning,
+    strike: StrikeTuning,
     /// Has just drunk a coffee.
     coffee: bool,
 }
@@ -63,6 +68,8 @@ fn is_dead_end(at: Vec3) -> bool {
 
 struct Runaway {
     plan: Conduct,
+    /// Quanto demora para reagir ao próximo aviso.
+    delay: f32,
     way: Vec<Vec3>,
     spot: Option<usize>,
     rethink: f32,
@@ -168,6 +175,9 @@ impl Runaway {
     }
 
     fn controls(&mut self, o: &Office, time: f32) -> Controls {
+        if matches!(self.plan, Conduct::BacksOff | Conduct::BacksOffLikePeople) {
+            return dodge(o, self.delay).unwrap_or_default();
+        }
         if self.plan == Conduct::Stands || time < REACTION {
             return Controls::default();
         }
@@ -255,16 +265,33 @@ struct Score {
     where_caught: std::collections::BTreeMap<&'static str, usize>,
     /// Got away by getting into a safe room.
     sheltered: usize,
+    /// Quantas vezes ele ergueu a lâmina, em quantos encontros, e em quantos o primeiro golpe acertou.
+    warnings: usize,
+    warned: usize,
+    hit_at_first: usize,
 }
 
 impl Score {
     fn escapes(&self) -> f32 {
         1.0 - self.caught as f32 / self.chases as f32
     }
+
+    /// Dos golpes que ele começou, quantos não acertaram.
+    fn avoided(&self) -> f32 {
+        1.0 - self.caught as f32 / self.warnings.max(1) as f32
+    }
+}
+
+struct End {
+    end: Option<Reason>,
+    after: f32,
+    safe: bool,
+    /// Quantas vezes ele ergueu a lâmina.
+    warnings: usize,
 }
 
 /// How it ended, after how long, and whether in a safe room.
-fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) -> (Option<Reason>, f32, bool) {
+fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) -> End {
     let mut o = Office::new(plan, seed);
     o.without_villain();
     o.begin();
@@ -276,41 +303,53 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     // Com as luzes de volta, que é quando ele enxerga como sempre enxergou. No escuro, fugir é mais fácil.
     o.powered = true;
     o.player.at = m.player;
-    // One grab from the end: what is measured is being reached, as before there was any life.
-    o.life.hurt(o.life.tuning.grab_damage);
+    // One blow from the end: what is measured is being struck, as before there was any life.
+    o.life.hurt(StrikeTuning::default().damage);
     o.player.tuning = balance.player;
     o.player.coffee_left = if balance.coffee { balance.player.coffee_seconds } else { 0.0 };
     // Walking, with his back to him or not: the way the player looks is not what matters.
     o.player.yaw = yaw_of(m.player.sub(m.villain));
     o.summon(m.villain, yaw_of(m.player.sub(m.villain)));
     o.villain.tuning = balance.manager;
+    o.villain.strike.tuning = balance.strike;
     o.villain.brain.retune(balance.manager, DirectorTuning::default());
     o.villain.brain.start_chase(Reason::Sight);
-    let mut r = Runaway { plan: what, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
+    let mut r = Runaway { plan: what, delay: DODGE_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
+    let (mut warnings, mut was) = (0, false);
+    let mut pace = Rng::seeded(seed as u64 + 7000);
     // Back to his patrol, he gave up: whatever comes next is another meeting.
     while o.running && o.elapsed < FOLLOWED && o.villain.brain.mood != Mood::Patrol {
         let c = Controls { slam_pressed: r.slams(&o), ..r.controls(&o, o.elapsed) };
         o.tick(STEP, c);
+        let warns = o.villain.strike.is_warning();
+        if warns && !was {
+            warnings += 1;
+            if what == Conduct::BacksOffLikePeople {
+                r.delay = pace.range_f32(0.2, 0.4)
+            }
+        }
+        was = warns;
         if lost == FOLLOWED && o.villain.brain.mood != Mood::Chase {
             lost = o.elapsed;
         }
     }
-    (caught_by(&o), if caught_by(&o).is_some() { o.elapsed } else { lost }, o.is_safe())
+    let end = caught_by(&o);
+    End { end, after: if end.is_some() { o.elapsed } else { lost }, safe: o.is_safe(), warnings }
 }
 
-/// Every meeting, shared by the two cores of the machine.
+/// Every meeting, shared by some cores of the machine.
 fn measure(balance: Balance, what: Conduct) -> Score {
     let plan = &empty_plan();
     let all = &meetings(&Office::new(plan, 1));
-    let ends: Vec<(Meeting, Option<Reason>, f32, bool)> = std::thread::scope(|threads| {
-        let halves: Vec<_> = (0..2)
+    let cores = 6;
+    let ends: Vec<(Meeting, End)> = std::thread::scope(|threads| {
+        let halves: Vec<_> = (0..cores)
             .map(|half| {
                 threads.spawn(move || {
-                    let mine = all.iter().enumerate().skip(half).step_by(2);
+                    let mine = all.iter().enumerate().skip(half).step_by(cores);
                     mine.map(|(i, m)| {
-                        let (end, after, safe) = chase(plan, balance, *m, what, 500 + i);
-                        (*m, end, after, safe)
+                        (*m, chase(plan, balance, *m, what, 500 + i))
                     })
                     .collect::<Vec<_>>()
                 })
@@ -319,7 +358,10 @@ fn measure(balance: Balance, what: Conduct) -> Score {
         halves.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
     let mut s = Score { chases: ends.len(), ..Default::default() };
-    for (m, end, after, safe) in ends {
+    for (m, End { end, after, safe, warnings }) in ends {
+        s.warnings += warnings;
+        s.warned += usize::from(warnings > 0);
+        s.hit_at_first += usize::from(warnings == 1 && end.is_some());
         s.sheltered += usize::from(end.is_none() && safe);
         if let Some(reason) = end {
             s.caught += 1;
@@ -353,19 +395,28 @@ fn old_balance() -> Balance {
 }
 
 fn new_balance() -> Balance {
-    Balance { manager: ManagerTuning::default(), player: PlayerTuning::default(), coffee: false }
+    Balance {
+        manager: ManagerTuning::default(),
+        player: PlayerTuning::default(),
+        strike: StrikeTuning::default(),
+        coffee: false,
+    }
 }
 
 /// `cargo test escape_ -- --include-ignored --nocapture` tells the numbers.
 fn tell(name: &str, s: &Score) {
     eprintln!(
-        "{name}: escapa em {:.0}% de {} ({} pegos, {} em revista; perde de vista em {:.1} s; pego em {:.1} s) {:?}",
+        "{name}: escapa em {:.0}% de {} ({} pegos, {} em revista; perde de vista em {:.1} s; pego em {:.1} s; {} golpes em {} encontros, erra {:.0}%, o primeiro {:.0}%) {:?}",
         s.escapes() * 100.0,
         s.chases,
         s.caught,
         s.inspected,
         s.lost_after,
         s.caught_after,
+        s.warnings,
+        s.warned,
+        s.avoided() * 100.0,
+        (1.0 - s.hit_at_first as f32 / s.warned.max(1) as f32) * 100.0,
         s.where_caught
     );
 }
@@ -411,6 +462,17 @@ fn escape_slamming_the_doors_is_no_formality_either() {
 fn escape_running_in_a_straight_line_is_not_a_way_out() {
     let straight = told("agora", new_balance(), Conduct::RunsStraight).escapes();
     assert!(straight < 0.2, "{straight}");
+}
+
+/// O aviso é honesto: quem reage a ele evita entre metade e dois terços dos golpes.
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_backing_off_from_the_raised_blade_works_more_often_than_not() {
+    let avoided = told("agora", new_balance(), Conduct::BacksOffLikePeople).avoided();
+    assert!((0.5..0.7).contains(&avoided), "{avoided}");
+    // Quem reage sempre em 0,3 s escapa mais, mas ficar ali aparando golpes ainda acaba mal.
+    let sharp = told("agora", new_balance(), Conduct::BacksOff);
+    assert!(sharp.avoided() > avoided && sharp.escapes() < 0.1, "{}", sharp.avoided());
 }
 
 /// A coffee is worth keeping for when he shows up.

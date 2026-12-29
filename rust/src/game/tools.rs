@@ -285,23 +285,33 @@ impl Shots<'_> {
         self.office().summon(front, PI * 0.5);
         self.wait(20);
         self.save("10-armario");
-        // Played until he catches, with the phone in the hand.
+        // Played until he strikes, twice.
         self.pose(v3(7.5, 0.0, -20.0), v3(7.5, 1.6, -14.0), true);
-        self.office().take_phone_out();
         self.office().summon(v3(7.5, 0.0, -14.0), 0.0);
-        // The first grab: the struggle, the push and what the picture looks like afterwards.
+        self.office().villain.brain.start_chase(Reason::Sight);
+        // O primeiro golpe: o aviso, a lâmina que desce, o empurrão e como a imagem fica depois.
         for _ in 0..900 {
-            if self.office().grabbed_left > 0.0 {
+            if self.office().villain.strike.is_warning() {
                 break;
             }
             self.session().play(TICK, Controls::default());
         }
-        for (name, steps) in [("11-agarrao-0", 12), ("11-agarrao-1", 50), ("11-agarrao-2", 40), ("11-ferido", 90)] {
+        for (name, steps) in [("11-aviso", 20), ("11-golpe", 18), ("11-empurrao", 14), ("11-ferido", 90)] {
             for _ in 0..steps {
                 self.session().play(TICK, Controls::default());
             }
             self.save(name);
         }
+        for _ in 0..1500 {
+            if self.office().downed.is_some() {
+                break;
+            }
+            self.session().play(TICK, Controls::default());
+        }
+        for _ in 0..40 {
+            self.session().play(TICK, Controls::default());
+        }
+        self.save("11-queda");
         for _ in 0..1500 {
             if self.session().screen == Screen::Playing {
                 self.session().play(TICK, Controls::default());
@@ -323,6 +333,10 @@ impl Shots<'_> {
             ("ferido", Stance::Hurt, 0.0),
             ("ajoelha", Stance::Kneel, 0.0),
             ("cai", Stance::Fallen, 1.0),
+            ("ergue", Stance::Raise, 0.0),
+            ("golpeia", Stance::Strike, 0.0),
+            ("presa", Stance::Stuck, 0.0),
+            ("levanta", Stance::Rise, 0.0),
         ] {
             for (side, yaw) in [("frente", 0.0), ("lado", 100.0)] {
                 self.pose(v3(7.5, 0.0, -29.3), at.add(v3(0.0, 1.0, 0.0)), true);

@@ -95,61 +95,7 @@
    "Uma por segundo. Como era antes."
   ]
  },
- "Vilão": {
-  "Chegando": [
-   "Boa noite, pessoal. Alguém tem um minutinho?",
-   "Vi que teve deploy. Na sexta. Vamos conversar.",
-   "{jogador}? Eu sei que você está online."
-  ],
-  "Rondando": [
-   "Sistematicamente falando, sexta ainda é dia útil.",
-   "A diretoria quer agentes. Agora somos todos agentes. Sem IA.",
-   "Um agente sem IA já teria entregado isso.",
-   "Isso podia ter sido um e-mail. Mas vai ser uma reunião.",
-   "Quem autorizou sair antes de mim?",
-   "Cadê o meu agente, {jogador}?"
-  ],
-  "Te viu": [
-   "{jogador}! Tem um minutinho?",
-   "Achei você. Vamos alinhar.",
-   "Não desliga a câmera na minha cara!"
-  ],
-  "Perseguindo": [
-   "Vamos fazer uma reunião!",
-   "É rapidinho! Só uma hora!",
-   "Esse rollback não está no planejamento!",
-   "Se voltar a versão, o que eu mostro segunda?"
-  ],
-  "Procurando você": [
-   "Status: ausente... por enquanto.",
-   "Debaixo da mesa não conta como home office.",
-   "Eu consigo ver sua bolinha verde."
-  ],
-  "Batendo na porta": [
-   "Isso é reunião de portas abertas.",
-   "Abre. Sistematicamente falando, abre."
-  ],
-  "Ao te pegar": [
-   "Anotei aqui. Vamos alinhar isso... para sempre.",
-   "Você foi promovido. A permanente.",
-   "Pode deixar o crachá. Você não vai mais sair."
-  ],
-  "No confronto": [
-   "Isso vai constar na sua avaliação!",
-   "Eu prometi um agente! EU PROMETI!",
-   "Você... não... tem... aprovação..."
-  ],
-  "Caindo": [
-   "Só... mais... um... minutinho...",
-   "Segunda... a gente... conversa..."
-  ],
-  "Depois da primeira sabotagem": [
-   "Eu anoto tudo, {jogador}. Inclusive onde você gosta de se esconder."
-  ],
-  "Depois da segunda sabotagem": [
-   "Sistematicamente falando, o mesmo truque duas vezes é retrabalho."
-  ]
- },
+ "Vilão": {},
  "Celular": {
   "Alertas do SGL": [
    "Sistema fora do ar desde 21:47. Rollback só no local."

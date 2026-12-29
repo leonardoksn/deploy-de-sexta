@@ -1,0 +1,13 @@
+
+running 4 tests
+test world::showdown_tests::showdown_between_chairs_and_desks_the_fire_still_begins ... ok
+63558 quedas; em 0 o crachá saiu do bolso; em 252 parte dele entrou em algo, até 0.37 m
+test world::showdown_tests::showdown_the_badge_can_be_taken_wherever_he_falls ... ok
+Moves: vence 96% de 48 (2 pegos), 7.7 tiros; dura 14.4 s em média, 10.8 s de mediana e 56.8 s no máximo
+test world::showdown_tests::showdown_whoever_shoots_and_runs_usually_wins_but_not_always ... ok
+test world::showdown_tests::showdown_clumsy_hands_still_have_a_chance has been running for over 60 seconds
+Clumsy: vence 69% de 48 (15 pegos), 8.7 tiros; dura 37.4 s em média, 22.5 s de mediana e 106.5 s no máximo
+test world::showdown_tests::showdown_clumsy_hands_still_have_a_chance ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 585 filtered out; finished in 70.23s
+

@@ -32,16 +32,6 @@ pub const PLAYER_LACKS: Pool = Pool(0, "Painel apagado");
 pub const PLAYER_AT_THE_EXIT: Pool = Pool(0, "Porta da escada");
 pub const PLAYER_ROLLS_BACK: Pool = Pool(0, "Rollback");
 
-pub const HE_ARRIVES: Pool = Pool(1, "Chegando");
-pub const HE_ROAMS: Pool = Pool(1, "Rondando");
-pub const HE_SPOTS: Pool = Pool(1, "Te viu");
-pub const HE_CHASES: Pool = Pool(1, "Perseguindo");
-pub const HE_SEARCHES: Pool = Pool(1, "Procurando");
-pub const HE_KNOCKS: Pool = Pool(1, "Batendo");
-pub const HE_CATCHES: Pool = Pool(1, "Ao te pegar");
-pub const HE_FIGHTS: Pool = Pool(1, "No confronto");
-pub const HE_FALLS: Pool = Pool(1, "Caindo");
-
 pub const FROM_THE_SYSTEM: Pool = Pool(2, "Alertas");
 pub const FROM_THE_DOORMAN: Pool = Pool(2, "Portaria");
 /// O que estava preso na rede.
@@ -122,6 +112,7 @@ fn fill(text: &str, chosen: &Names) -> String {
         .replace("{vilao}", &chosen.manager)
         .replace("{jogador}", &chosen.player)
 }
+
 /// The lines of a moment; none if the file does not have it, which the tests look for.
 pub fn lines_of(pool: Pool) -> &'static [String] {
     let found = script().iter().find(|m| m.character == pool.0 && m.name.starts_with(pool.1));
@@ -145,15 +136,6 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_LACKS, &[0, 1]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
     (PLAYER_ROLLS_BACK, &[0, 1, 2]),
-    (HE_ARRIVES, &[0, 1, 2]),
-    (HE_ROAMS, &[1, 3, 4, 5]),
-    (HE_SPOTS, &[0, 1, 2]),
-    (HE_CHASES, &[0, 1, 3]),
-    (HE_SEARCHES, &[1, 2]),
-    (HE_KNOCKS, &[0]),
-    (HE_CATCHES, &[0, 1, 2]),
-    (HE_FIGHTS, &[0, 1, 2]),
-    (HE_FALLS, &[0, 1]),
     (FROM_THE_SYSTEM, &[0]),
     (FROM_THE_DOORMAN, &[0]),
     (FROM_THE_TASK, &[0]),
@@ -185,16 +167,14 @@ pub fn reading_seconds(text: &str) -> f32 {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Speaker {
-    /// The player.
+    /// The player. O monstro é mudo: não tem voz, nem fala, nem mensagem.
     Player,
-    Villain,
 }
 
 impl Speaker {
     pub fn name(self) -> &'static str {
         match self {
             Speaker::Player => &names().player,
-            Speaker::Villain => &names().manager,
         }
     }
 }

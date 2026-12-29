@@ -1,7 +1,5 @@
 use crate::prelude::*;
 
-const ALL: [Stance; 7] = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen];
-
 #[test]
 fn villain_every_pose_is_sound_stands_on_the_floor_and_fits_under_the_ceiling() {
     for detail in [FINE, PLAIN] {
@@ -16,7 +14,7 @@ fn villain_every_pose_is_sound_stands_on_the_floor_and_fits_under_the_ceiling() 
 #[test]
 fn villain_each_stance_has_its_own_body_and_the_steps_come_around() {
     let of = |stance, stride, moving| body_of(Pose { stance, stride, moving, ..Pose::default() });
-    let first: Vec<usize> = ALL.iter().map(|s| of(*s, 0.0, true)).collect();
+    let first: Vec<usize> = STANCES.iter().map(|s| of(*s, 0.0, true)).collect();
     assert!((1..first.len()).all(|i| !first[..i].contains(&first[i])));
     assert!(of(Stance::Walk, 0.3, true) != of(Stance::Walk, 1.3, true));
     assert!(of(Stance::Walk, 0.3, true) == of(Stance::Walk, 2.3, true));
@@ -27,7 +25,7 @@ fn villain_each_stance_has_its_own_body_and_the_steps_come_around() {
 #[test]
 fn villain_the_light_of_the_phone_comes_from_the_phone() {
     let bodies = build_bodies(PLAIN);
-    for stance in ALL {
+    for stance in STANCES {
         let pose = Pose { stance, stride: 0.0, moving: true, ..Pose::default() };
         let mut phone = bodies[body_of(pose)].phone;
         if stance == Stance::Fallen {

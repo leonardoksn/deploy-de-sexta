@@ -27,8 +27,8 @@ impl Office {
     /// O ponto para onde a cabeça se vira, dado o de antes.
     pub fn interest(&self, before: Option<Interest>) -> Option<(Interest, Vec3)> {
         let p = &self.player;
-        // Os gestos que já mexem a cabeça, o agarrão, o esconderijo e a mira mandam nela.
-        let busy = p.aiming || p.spot.is_some() || p.passage.is_some() || self.grabbed_left > 0.0;
+        // Os gestos que já mexem a cabeça, o golpe levado, o esconderijo e a mira mandam nela.
+        let busy = p.aiming || p.spot.is_some() || p.passage.is_some() || self.helpless_left > 0.0;
         if busy || p.handset.raise > 0.0 || self.pack.drinking > 0.0 {
             return None;
         }

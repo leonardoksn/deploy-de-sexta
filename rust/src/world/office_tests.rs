@@ -61,18 +61,20 @@ pub fn caught_by(o: &Office) -> Option<Reason> {
 fn slice_standing_in_front_of_him_he_sees_chases_and_catches() {
     let mut o = new_office(5);
     o.player.at = v3(7.4, 0.0, -20.0);
+    o.player.battery.is_on = true;
     o.summon(v3(7.4, 0.0, -14.0), 0.0);
-    stay(&mut o, 10.0);
-    assert!(caught_by(&o) == Some(Reason::Sight));
+    stay(&mut o, 20.0);
+    assert_eq!(caught_by(&o), Some(Reason::Flashlight));
     assert!(!o.running);
 }
 
 #[test]
 fn slice_hiding_in_his_sight_does_not_work_hiding_unseen_does() {
     let mut seen = new_office(5);
-    // Already grabbed once tonight.
-    seen.life.hurt(seen.life.tuning.grab_damage);
+    // Already struck once tonight.
+    seen.life.hurt(StrikeTuning::default().damage);
     seen.player.at = v3(-28.7, 0.0, -58.0);
+    seen.player.battery.is_on = true;
     seen.summon(v3(-23.5, 0.0, -58.0), PI * 0.5);
     for _ in 0..300 {
         if seen.villain.brain.mood == Mood::Chase {
@@ -84,7 +86,7 @@ fn slice_hiding_in_his_sight_does_not_work_hiding_unseen_does() {
     finish_passage(&mut seen);
     assert!(seen.player.spot.is_some());
     stay(&mut seen, 15.0);
-    assert!(caught_by(&seen) == Some(Reason::Hiding));
+    assert_eq!(caught_by(&seen), Some(Reason::Hiding));
     let mut unseen = new_office(5);
     unseen.player.at = v3(-28.7, 0.0, -58.0);
     use_at(&mut unseen, v3(-29.6, 1.4, -58.0));
