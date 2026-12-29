@@ -372,8 +372,9 @@ fn follow_from(chase: &mut Chase, o: &jogo::Office, still: &Still, head: Vec3, c
 }
 
 /// Onde a lente fica na derrota, a partir de quem caiu: para trás, para o lado e a altura. E a altura do vilão que ela olha.
-const DOWNED: Vec3 = Vec3::new(1.0, 0.75, 0.55);
-const DOWNED_LOOK: f32 = 0.95;
+/// Longe o bastante para caberem no quadro o corpo no chão e o rosto de quem se curva sobre ele.
+const DOWNED: Vec3 = Vec3::new(0.95, 1.45, 2.9);
+const DOWNED_LOOK: f32 = 0.6;
 
 /// De onde e para onde se olha a derrota: do lado em que couber melhor.
 fn defeat_shot(o: &jogo::Office) -> (Vec3, Vec3) {

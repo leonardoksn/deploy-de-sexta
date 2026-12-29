@@ -31,6 +31,9 @@ const THROW: f32 = 1.1;
 const NARROW: f32 = 2.0 / 3.0;
 /// Alcance abaixo disto nas regras é a luz do celular.
 const PHONE_REACH: f32 = 10.0;
+/// Quem cai na derrota cai de costas: o meio do corpo fica isto atrás de onde ele estava. E quanta luz ele recebe.
+const FALLEN_BACK: f32 = 0.9;
+const FALLEN_LIGHT: f32 = 550.0;
 
 /// Um derramado fraco em volta do facho, curto: o chão entre os pés e onde o facho toca acende aos poucos.
 /// Sai do celular, como o facho: nada que ilumina fica preso ao corpo de quem joga.
@@ -55,7 +58,7 @@ const PHONE_NEAR: f32 = 0.1;
 const WALL_CLEAR: f32 = 0.18;
 /// Olhando para dentro de uma gaveta ou de um armário, a lanterna aponta para lá, de cima, e fraca: de tão perto, a de
 /// sempre estouraria em branco.
-const INTERIOR_GAIN: f32 = 0.1;
+const INTERIOR_GAIN: f32 = 0.05;
 #[derive(Component)]
 pub struct Torch;
 
@@ -230,6 +233,17 @@ pub fn point_torch(
         pull(&mut spill.1);
         pull(&mut beam.1)
     }
+    // Na derrota, a luz fraca do celular cai sobre quem caiu: de roupa escura no chão escuro, ele sumia.
+    let o = now.office();
+    if third && let Some(time) = o.downed {
+        let toward = (vec(o.villain.at) - vec(o.player.at)).with_y(0.0).normalize_or(Vec3::NEG_Z);
+        let body = vec(o.player.at) - toward * FALLEN_BACK;
+        spill.0.intensity = FALLEN_LIGHT * ((time - 0.5) / 0.8).clamp(0.0, 1.0);
+        spill.0.range = 4.0;
+        spill.0.outer_angle = 0.75;
+        *spill.1 = Transform::from_translation(body + Vec3::Y * 1.9).looking_to(Vec3::NEG_Y, toward);
+        return;
+    }
     if chase.interior {
         let inward = |light: &mut SpotLight, place: &mut Transform| {
             light.intensity *= INTERIOR_GAIN;
@@ -402,6 +416,28 @@ mod tests {
         let casting = chosen(&mut all, Vec3::ZERO, Vec3::NEG_Z, 8);
         assert!(casting == 8 && all.len() == 21);
         assert!(all[..casting].iter().all(|l| l.at.x < 8.0 && l.reach > SMALL))
+    }
+
+    /// Encostado numa parede, o celular a atravessa: a luz tem de nascer do lado de quem o segura.
+    #[test]
+    fn the_flashlight_never_starts_on_the_other_side_of_a_wall() {
+        let o = jogo::Office::new(&jogo::Plan::build(jogo::Font { glyphs: Vec::new() }), 1);
+        let (mut near, mut through) = (0, 0);
+        for i in 0..4000 {
+            let around = i as f32 * 2.399;
+            let eye = Vec3::new(-16.0 + (i % 40) as f32 * 0.8, 1.6, -4.0 - (i / 40) as f32 * 0.75);
+            let from = eye + Vec3::new(around.cos(), -0.15, around.sin()) * 0.7;
+            let point = |at: Vec3| jogo::v3(at.x, at.y, at.z);
+            let crosses = |to: Vec3| {
+                o.solids.iter().filter(|s| s.layer & crate::planos::WALLS != 0).any(|s| s.hit(point(eye), point(to)).is_some())
+            };
+            if !crosses(from) {
+                continue;
+            }
+            near += 1;
+            through += usize::from(crosses(eye.lerp(from, this_side(&o, eye, from) * 0.999)))
+        }
+        assert!(near > 50 && through == 0, "{through} de {near}")
     }
 
     #[test]

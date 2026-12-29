@@ -291,7 +291,10 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     if std::env::var_os("DEPLOY_CONTA").is_some() {
         app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
     }
-    app.init_resource::<terceira::Chase>().init_resource::<gestos::Lamp>().init_resource::<olhar::Look>();
+    app.init_resource::<personagens::Pale>()
+        .init_resource::<terceira::Chase>()
+        .init_resource::<gestos::Lamp>()
+        .init_resource::<olhar::Look>();
     app.add_systems(PreUpdate, olhar::restore)
         .add_systems(PostUpdate, olhar::turn.after(bevy::app::AnimationSystems).before(TransformSystems::Propagate));
     app.init_resource::<alcance::Reacher>().add_systems(PreUpdate, alcance::restore).add_systems(
@@ -305,6 +308,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     app.configure_sets(Update, (Turn::Read, Turn::Play, Turn::Show).chain())
         .add_systems(Startup, (luzes::raise, interface::raise, spawn_floor).after(camera::raise))
         .add_systems(PreUpdate, (receive_stock, personagens::receive_files))
+        .add_systems(Update, personagens::keep_the_skin.in_set(Turn::Show))
         .add_systems(
             Update,
             (

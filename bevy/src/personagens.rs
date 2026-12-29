@@ -451,7 +451,8 @@ pub fn direct(
         let is_new_pose = actor.tick != Some(tick);
         if actor.role == Role::Player {
             // Com a câmera encostada numa parede, o corpo taparia a tela inteira.
-            let close = chase.eye.distance(crate::materiais::vec(now.camera.eye)) < 0.9;
+            // Na derrota ela fica rente a quem caiu de propósito: é ele que se quer ver.
+            let close = now.office().downed.is_none() && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < 0.9;
             commands.entity(entity).insert(if close { Visibility::Hidden } else { Visibility::Inherited });
             let p = &now.office().player;
             let figure = now.office().figure();
@@ -649,6 +650,42 @@ pub fn direct(
     }
 }
 
+/// A cor da pele do vilão como veio do arquivo, para escurecê-la de perto.
+#[derive(Resource, Default)]
+pub struct Pale(bevy::platform::collections::HashMap<AssetId<StandardMaterial>, (Handle<StandardMaterial>, LinearRgba)>, u32);
+
+/// A lanterna cai com o quadrado da distância: daqui para perto, a pele clara dele viraria um borrão branco.
+const PALE_FROM: f32 = 4.0;
+const PALE_LEAST: f32 = 0.1;
+/// Em quantos degraus ela escurece: escrever num material o manda de novo à placa.
+const PALE_STEPS: f32 = 16.0;
+
+/// Quanto da cor da pele fica com a lanterna a esta distância.
+fn paleness(distance: f32) -> f32 {
+    (distance / PALE_FROM).powi(2).clamp(PALE_LEAST, 1.0)
+}
+
+/// De perto, a pele dele escurece o que a lanterna cresce: a forma e a sujeira continuam à vista. O cenário não muda.
+pub fn keep_the_skin(now: Res<Match>, mut pale: ResMut<Pale>, mut materials: ResMut<Assets<StandardMaterial>>) {
+    let o = now.office();
+    let lit = now.camera.torch > 0.0;
+    let part = if lit { paleness(jogo::flat_distance(o.player.at, o.villain.pose.at)) } else { 1.0 };
+    let step = (part * PALE_STEPS).ceil() as u32;
+    let known = pale.0.len() as u32;
+    let mark = step * 100 + known;
+    if pale.1 == mark {
+        return;
+    }
+    pale.1 = mark;
+    for (handle, own) in pale.0.values() {
+        if let Some(mut material) = materials.get_mut(handle) {
+            let part = step as f32 / PALE_STEPS;
+            material.base_color =
+                LinearRgba { red: own.red * part, green: own.green * part, blue: own.blue * part, alpha: own.alpha }.into()
+        }
+    }
+}
+
 /// As animações do corpo inteiro que ficam num ponto pedido pelas regras.
 fn is_whole(clip: &str) -> bool {
     clip == HIDE || clip == HIDDEN
@@ -683,6 +720,7 @@ fn find_player(
     mut graphs: ResMut<Assets<AnimationGraph>>,
     mut look: ResMut<crate::olhar::Look>,
     mut reacher: ResMut<crate::alcance::Reacher>,
+    mut pale: ResMut<Pale>,
 ) {
     let (mut flesh, mut slit) = (Vec::new(), Vec::new());
     for part in children.iter_descendants(ready.entity) {
@@ -711,6 +749,7 @@ fn find_player(
         // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro.
         if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
             own.reflectance = 0.0;
+            pale.0.entry(material.0.id()).or_insert((material.0.clone(), own.base_color.to_linear()));
             if own.emissive.red > EMBER {
                 own.fog_enabled = false;
                 let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: EMBER_SEEN, use_aabb: false };
@@ -1144,5 +1183,12 @@ mod tests {
         assert_eq!(held_at(0.0, 1.5), 0.0);
         assert_eq!(held_at(0.55, 1.5), 0.5);
         assert!(held_at(9.0, 1.5) < 1.5 && held_at(9.0, 1.5) > 1.49)
+    }
+
+    /// A lanterna dobra a cada passo que ele dá: de perto a pele escurece, de longe é a do arquivo.
+    #[test]
+    fn his_skin_darkens_only_up_close_and_never_goes_black() {
+        assert!(paleness(PALE_FROM) == 1.0 && paleness(12.0) == 1.0);
+        assert!(paleness(2.0) < 0.5 && paleness(0.0) >= PALE_LEAST && paleness(1.0) <= paleness(2.0))
     }
 }
