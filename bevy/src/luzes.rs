@@ -3,7 +3,7 @@
 //! O jogo diz quais luzes estão acesas; aqui elas ganham a queda com o quadrado da distância, que é a do
 //! Bevy, e se escolhe quem faz sombra. Só quem faz sombra respeita as paredes.
 
-use crate::camera::Grade;
+use crate::camera::{Grade, is_off};
 use crate::materiais::vec;
 use crate::partida::Match;
 use bevy::asset::RenderAssetUsages;
@@ -51,6 +51,11 @@ const CHASE_GAIN: f32 = 0.9;
 /// de quem joga não faz sombra (`personagens.rs`).
 const PHONE_CLEAR: f32 = 0.06;
 const PHONE_NEAR: f32 = 0.1;
+/// Quanto a luz fica de uma parede.
+const WALL_CLEAR: f32 = 0.18;
+/// Olhando para dentro de uma gaveta ou de um armário, a lanterna aponta para lá, de cima, e fraca: de tão perto, a de
+/// sempre estouraria em branco.
+const INTERIOR_GAIN: f32 = 0.1;
 #[derive(Component)]
 pub struct Torch;
 
@@ -102,7 +107,29 @@ pub fn raise(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     ));
     let beam = SpotLight { color: TORCH_COLOR, intensity: 0.0, shadow_maps_enabled: true, ..default() };
     commands.spawn((Beam, beam, VolumetricLight));
-    commands.spawn((Spill, SpotLight { color: TORCH_COLOR, intensity: 0.0, range: SPILL_RANGE, ..default() }));
+    let spill = SpotLight {
+        color: TORCH_COLOR,
+        intensity: 0.0,
+        range: SPILL_RANGE,
+        // Sem sombra ela acendia o que está atrás de paredes, estantes e divisórias.
+        shadow_maps_enabled: !is_off("derramada"),
+        shadow_map_near_z: PHONE_NEAR,
+        ..default()
+    };
+    commands.spawn((Spill, spill));
+}
+
+/// Que parte do caminho dos olhos até a lanterna está do lado de cá das paredes. Encostado numa, o celular a atravessa,
+/// e a luz nasceria do outro lado.
+fn this_side(o: &jogo::Office, eye: Vec3, from: Vec3) -> f32 {
+    let way = from - eye;
+    let long = way.length().max(0.01);
+    // Um pouco além, para a luz não sair colada na parede.
+    let end = eye + way * (1.0 + WALL_CLEAR / long);
+    let point = |at: Vec3| jogo::v3(at.x, at.y, at.z);
+    let hits = o.solids.iter().filter(|s| s.layer & crate::planos::WALLS != 0).filter_map(|s| s.hit(point(eye), point(end)));
+    let free = hits.fold(1.0_f32, f32::min) * (1.0 + WALL_CLEAR / long);
+    if free < 1.0 + WALL_CLEAR / long { (free - WALL_CLEAR / long).clamp(0.0, 1.0) } else { 1.0 }
 }
 
 /// O desenho do facho: miolo forte, borda macia e um anel mais escuro.
@@ -194,6 +221,26 @@ pub fn point_torch(
         let (light, place) = &mut *spill;
         carry(light, place);
         torch.0.shadow_map_near_z = torch.0.shadow_map_near_z.lerp(PHONE_NEAR, lamp.weight);
+    }
+    if third && !is_off("recuo") {
+        let pull = |place: &mut Transform| {
+            place.translation = eye.lerp(place.translation, this_side(now.office(), eye, place.translation))
+        };
+        pull(&mut torch.1);
+        pull(&mut spill.1);
+        pull(&mut beam.1)
+    }
+    if chase.interior {
+        let inward = |light: &mut SpotLight, place: &mut Transform| {
+            light.intensity *= INTERIOR_GAIN;
+            light.outer_angle = light.outer_angle.max(0.6);
+            *place = Transform::from_translation(chase.eye + Vec3::Y * 0.1).looking_to(chase.ahead, Vec3::Y)
+        };
+        let (light, place) = &mut *torch;
+        inward(light, place);
+        let (light, place) = &mut *spill;
+        inward(light, place);
+        beam.0.intensity = 0.0
     }
 }
 
