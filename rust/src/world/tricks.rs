@@ -181,10 +181,18 @@ impl Office {
     /// furniture, on top of a tall one or in the thickness of a wall.
     pub fn within_reach(&self, at: Vec3) -> Vec3 {
         let (row, column) = (self.grid.row_of(at.z), self.grid.column_of(at.x));
+        // At the foot of a door E is for the door.
+        let at_a_door = |p: Vec3| {
+            self.doors.iter().any(|d| {
+                let local = turn_y(p.sub(d.spot.at), -radians(d.spot.yaw));
+                local.x.abs() < DOOR_WIDTH * 0.5 + 0.2 && local.z.abs() < 0.35
+            })
+        };
         // Beside a closed desk, E would always be for it; on a save printer too.
         let taken = |p: Vec3| {
             let closed = (0..self.closed_hideouts).map(|i| self.closed_hideout_box(i));
-            closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).any(|b| p.x > b.lo.x && p.x < b.hi.x && p.z > b.lo.z && p.z < b.hi.z)
+            let inside = |b: Solid| p.x > b.lo.x && p.x < b.hi.x && p.z > b.lo.z && p.z < b.hi.z;
+            at_a_door(p) || closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).any(inside)
         };
         // And on top of something still waiting to be picked up, for that.
         let is_on_pickup = self.pickups.iter().any(|p| {
@@ -196,12 +204,15 @@ impl Office {
             self.solids.iter().any(|s| s.layer & BLOCKS_BODY != 0 && s.contains(p))
         };
         let in_slit = (near(-0.12, 0.0) && near(0.12, 0.0)) || (near(0.0, -0.12) && near(0.0, 0.12));
-        // At the foot of a door E is for the door.
-        let at_a_door = self.doors.iter().any(|d| {
-            let local = turn_y(at.sub(d.spot.at), -radians(d.spot.yaw));
-            local.x.abs() < DOOR_WIDTH * 0.5 + 0.2 && local.z.abs() < 0.35
-        });
-        let is_taken = taken(at) || is_on_pickup || in_slit || at_a_door;
+        let is_taken = taken(at) || is_on_pickup || in_slit;
+        // Nem onde um armário está sempre mais perto da mão: `E` seria dele.
+        let hides_nearer = |stand: Vec3, eye: Vec3, gap: f32| {
+            let mut closed = (0..self.closed_hideouts).filter(|i| flat_distance(self.hideouts[*i].place.at, at) < 3.0);
+            closed.any(|i| {
+                let b = self.closed_hideout_box(i);
+                self.near_from(stand, eye, b.lo, b.hi, crate::world::assist::NEAR).is_some_and(|other| other <= gap)
+            })
+        };
         // Two metres around, in cells.
         let around = 10;
         let mut beside: Option<Vec3> = None;
@@ -226,7 +237,9 @@ impl Office {
                     if !is_taken
                         && eye.distance(aim) < how.use_reach
                         && line_clear(&self.solids, eye, aim, BLOCKS_BODY)
-                        && self.near_from(stand, eye, case.lo, case.hi, crate::world::assist::ITEM_REACH).is_some()
+                        && self
+                            .near_from(stand, eye, case.lo, case.hi, crate::world::assist::ITEM_REACH)
+                            .is_some_and(|gap| !hides_nearer(stand, eye, gap))
                     {
                         stands += 1;
                         if stands >= 6 {
