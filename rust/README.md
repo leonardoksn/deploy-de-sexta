@@ -142,22 +142,25 @@ Com ele a menos de 15 m, o celular chia, no bolso ou na mão, através das pared
 
 ## O golpe
 
-O monstro não agarra: ergue a lâmina, avisa e golpeia. Só golpeia quem está perseguindo, e nada na tela avisa: é o raspado da lâmina e o corpo dele.
+O monstro não agarra: ergue a garra, avisa, dá um passo à frente e golpeia. Só golpeia quem está perseguindo, e nada na tela avisa: é o manto que sobe, os dedos que estalam e o corpo dele.
 
 | Momento | Como é |
 | --- | --- |
-| Aviso | 0,6 s com a lâmina no alto. Começa a 1,8 m, sem nada no meio, ou antes se o jogador vem correndo na direção dele (ele conta com 0,5 s do passo). Contra quem está parado, ele se planta; atrás de quem corre, ainda avança nos primeiros 0,3 s (no confronto, no aviso inteiro) |
+| Aviso | 0,6 s com a garra no alto. Começa a 1,8 m, sem nada no meio, ou antes se o jogador vem correndo na direção dele (ele conta com 0,5 s do passo). Contra quem está parado, ele se planta; atrás de quem corre, ainda avança nos primeiros 0,3 s (no confronto, 0,4 s) |
 | Direção | acompanha o jogador por 0,4 s e trava nos últimos 0,2 s |
-| Acerto | até 2,2 m, num arco de 60 graus. Tira metade da vida, empurra e deixa sem controle por 0,4 s. Ele fica parado por 2 s e só avisa de novo 3,5 s depois |
-| Erro | a ponta fica presa no piso por 0,9 s |
-| O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), a sala segura e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
+| Passo | nesses 0,2 s o corpo anda até 0,69 m na direção travada, ou até a garra chegar ao jogador. Atrás de quem corria ele não freia, e o passo vai a 0,95 m; no confronto é um bote de até 1,5 m |
+| Alcance | a garra chega a 1,23 m do meio dele, e pega o corpo do jogador a 1,51 m. Com o passo, 2,2 m, num arco de 60 graus |
+| Acerto | tira metade da vida, empurra e deixa sem controle por 0,4 s. Ele fica parado por 2 s e só avisa de novo 3,5 s depois |
+| Erro | fica desequilibrado, com a garra lá embaixo, por 0,9 s |
+| No vão de uma porta | o braço erguido não cabe: com o mesmo aviso, a garra recua à altura do peito e sai numa estocada. Vale quando ele está no vão ou quando há um vão entre ele e o jogador |
+| O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), um móvel que impeça o passo dele (ele dá a volta), a sala segura e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
 | No esconderijo | só golpeia se viu o jogador entrar ou se abriu para revistar; o jogador é tirado de lá, e o esconderijo não quebra |
 
 Parado há 0,5 s e com a luz apagada, fora de uma perseguição, o jogador só é achado a 1 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
-O monstro é mudo: não fala nem manda mensagem. Ouvem-se os passos, a lâmina e as portas em que ele bate; antes de revistar um esconderijo, a lâmina raspa.
+O monstro é mudo: não fala nem manda mensagem. Ouvem-se os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
 
-Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Se a lâmina estiver no alto, o golpe só atrasa.
+Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Se a garra estiver no alto, o golpe só atrasa.
 
 As regras estão em `src/world/strike.rs` e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 

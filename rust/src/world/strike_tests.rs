@@ -35,18 +35,22 @@ fn struck(seed: usize) -> Office {
 }
 
 #[test]
-fn strike_he_warns_first_and_the_blade_comes_down_when_the_warning_is_over() {
+fn strike_he_warns_first_and_the_claw_comes_down_when_the_warning_is_over() {
     let mut o = faced(5);
     until_warned(&mut o);
     let t = o.villain.strike.tuning;
-    assert!(flat_distance(o.villain.at, o.player.at) <= t.start_distance && sounds_of(&o, S_BLADE_UP) == 1);
+    assert!(flat_distance(o.villain.at, o.player.at) <= t.start_distance && sounds_of(&o, S_CLAW_UP) == 1);
     let (at, was) = (o.villain.at, o.elapsed);
-    stay(&mut o, t.warning_seconds - 0.05);
-    // Plantado, com a lâmina à vista, e nada ainda.
-    assert!(o.life.is_full() && o.villain.pose.stance == Stance::Raise && sounds_of(&o, S_BLADE_DOWN) == 0);
+    stay(&mut o, t.warning_seconds - t.lock_seconds - 0.05);
+    // Plantado, com a garra à vista, e nada ainda.
     assert!(flat_distance(at, o.villain.at) < 0.01);
+    stay(&mut o, t.lock_seconds);
+    assert!(o.life.is_full() && o.villain.pose.stance == Stance::Raise && sounds_of(&o, S_CLAW_DOWN) == 0);
     assert!(wait_for(&mut o, 0.2, |o| strikes(o) == 1));
-    assert!(o.elapsed - was >= t.warning_seconds - STEP && sounds_of(&o, S_BLADE_DOWN) == 1);
+    // Foi o corpo que levou a garra até lá: ela alcança o peito de quem joga, e não mais do que isso.
+    let (gap, walked) = (flat_distance(o.villain.at, o.player.at), flat_distance(at, o.villain.at));
+    assert!(gap <= t.arm + o.player.tuning.radius && walked > 0.3 && walked <= t.step + 0.01, "{gap} {walked}");
+    assert!(o.elapsed - was >= t.warning_seconds - STEP && sounds_of(&o, S_CLAW_DOWN) == 1);
     assert_eq!(o.life.quarters, o.life.tuning.full - t.damage);
     assert!(o.running && caught_by(&o).is_none() && o.villain.pose.stance == Stance::Strike)
 }
@@ -76,13 +80,13 @@ fn strike_hits_once_then_he_stands_and_only_warns_again_after_the_rest() {
     assert!(flat_distance(o.villain.at, he_was) < 0.01 && strikes(&o) == 1);
     // Ele volta a andar antes, e mesmo ao lado não avisa antes da hora.
     stay(&mut o, t.rest_seconds - t.landed_seconds - 0.05);
-    assert!(o.running && strikes(&o) == 1 && sounds_of(&o, S_BLADE_UP) == 1);
+    assert!(o.running && strikes(&o) == 1 && sounds_of(&o, S_CLAW_UP) == 1);
     until_warned(&mut o)
 }
 
-/// Quem anda para trás assim que vê o aviso sai do alcance, e a ponta fica presa.
+/// Quem anda para trás assim que vê o aviso sai do alcance, e ele se desequilibra.
 #[test]
-fn strike_misses_whoever_backs_off_and_the_tip_stays_in_the_floor() {
+fn strike_misses_whoever_backs_off_and_loses_his_balance() {
     let mut o = faced(5);
     o.player.yaw = PI;
     until_warned(&mut o);
@@ -91,15 +95,15 @@ fn strike_misses_whoever_backs_off_and_the_tip_stays_in_the_floor() {
     for _ in 0..((t.warning_seconds - DELAY) / STEP) as usize + 2 {
         o.tick(STEP, Controls { ahead: -1.0, ..Default::default() })
     }
-    assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Stuck), "{:?}", o.villain.strike.blow);
+    assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Missed), "{:?}", o.villain.strike.blow);
     let he_was = o.villain.at;
     stay(&mut o, 0.6);
-    assert!(o.villain.pose.stance == Stance::Stuck);
-    stay(&mut o, t.stuck_seconds - 0.7);
+    assert!(o.villain.pose.stance == Stance::Missed);
+    stay(&mut o, t.missed_seconds - 0.7);
     assert!(flat_distance(o.villain.at, he_was) < 0.01 && o.villain.strike.blow.is_some());
     stay(&mut o, 0.2);
     assert!(o.villain.strike.blow.is_none() || o.villain.strike.is_warning());
-    assert_eq!(sounds_of(&o, S_BLADE_FREE), 1)
+    assert_eq!(sounds_of(&o, S_CLAW_BACK), 1)
 }
 
 /// Até os últimos instantes ele acompanha; depois, quem passa para o lado dele escapa.
@@ -120,7 +124,7 @@ fn strike_follows_the_player_and_then_keeps_its_direction() {
     stay(&mut late, t.warning_seconds - t.lock_seconds + 0.02);
     late.player.at = around(&late, 45.0);
     stay(&mut late, t.lock_seconds + 0.05);
-    assert!(strikes(&late) == 0 && late.villain.strike.blow == Some(Blow::Stuck))
+    assert!(strikes(&late) == 0 && late.villain.strike.blow == Some(Blow::Missed))
 }
 
 /// Nem a luz apagada nem agachar tiram ninguém da frente.
@@ -150,19 +154,64 @@ fn strike_a_shut_door_in_between_stops_it() {
         o.grace = 0.0;
     };
     face(&mut o);
-    assert!(!o.may_warn() && !o.blade_hits());
+    assert!(!o.may_warn() && !o.claw_hits());
     o.set_door(door, true);
     face(&mut o);
-    assert!(o.may_warn() && o.blade_hits());
+    assert!(o.may_warn() && o.claw_hits());
     // Batida durante o aviso, é ela que leva o golpe.
     o.warn();
     o.set_door(door, false);
     stay(&mut o, StrikeTuning::default().warning_seconds + 0.05);
-    assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Stuck))
+    assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Missed))
+}
+
+/// O braço erguido não cabe no vão: ali, com o mesmo aviso, a garra vai para a frente. Longe das portas, desce do alto.
+#[test]
+fn strike_in_a_doorway_it_is_a_thrust_with_the_same_warning() {
+    let door = ROOM_DOORS.start;
+    for (from, to) in [(0.9, -0.8), (0.1, -1.5), (-0.7, 0.9)] {
+        let mut o = quiet_office(5);
+        o.set_door(door, true);
+        let spot = placed_yaw(o.doors[door].spot.at, o.doors[door].spot.yaw);
+        let [him, player] = [from, to].map(|z| spot.transform_point3(v3(0.0, 0.0, z)));
+        o.player.at = v3(player.x, 0.0, player.z);
+        o.summon(v3(him.x, 0.0, him.z), yaw_of(player.sub(him)));
+        o.villain.brain.start_chase(Reason::Sight);
+        o.villain.brain.state_time = 1.0;
+        o.grace = 0.0;
+        until_warned(&mut o);
+        let was = o.elapsed;
+        assert!(o.villain.strike.is_thrust, "{from}");
+        stay(&mut o, 0.2);
+        assert!(o.villain.pose.stance == Stance::Draw && o.blow_shown(Stance::Draw).is_some());
+        assert!(wait_for(&mut o, 1.0, |o| strikes(o) == 1), "{from}");
+        assert!((o.elapsed - was - o.villain.strike.tuning.warning_seconds).abs() < 0.03);
+        stay(&mut o, STEP);
+        assert!(o.villain.pose.stance == Stance::Thrust)
+    }
+    assert!(!struck(5).villain.strike.is_thrust)
+}
+
+/// Com um móvel no meio o passo não cabe: ele não golpeia o ar, dá a volta.
+#[test]
+fn strike_he_does_not_warn_over_furniture_he_cannot_step_through() {
+    let mut o = quiet_office(5);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.summon(v3(7.4, 0.0, -18.3), 0.0);
+    o.villain.brain.start_chase(Reason::Sight);
+    o.villain.brain.state_time = 1.0;
+    o.grace = 0.0;
+    assert!(o.may_warn());
+    let table = Solid { lo: v3(6.0, 0.0, -19.2), hi: v3(9.0, 0.75, -18.65), layer: ON_WORLD };
+    o.solids.push(table);
+    assert!(!o.may_warn());
+    // Ao alcance do braço, por cima dela, sim.
+    o.player.at.z = -19.7;
+    assert!(o.may_warn())
 }
 
 #[test]
-fn strike_a_shot_that_hits_takes_the_blade_down() {
+fn strike_a_shot_that_hits_takes_the_claw_down() {
     let mut o = faced(5);
     until_warned(&mut o);
     o.showdown.stage = Stage::Fight;
@@ -170,7 +219,7 @@ fn strike_a_shot_that_hits_takes_the_blade_down() {
     o.hit_villain(at);
     assert!(!o.villain.strike.is_warning());
     stay(&mut o, 0.3);
-    assert!(strikes(&o) == 0 && sounds_of(&o, S_BLADE_DOWN) == 0)
+    assert!(strikes(&o) == 0 && sounds_of(&o, S_CLAW_DOWN) == 0)
 }
 
 #[test]
@@ -235,7 +284,7 @@ fn strike_pulls_the_player_out_of_the_hiding_place_he_saw_them_get_into() {
     assert_eq!(o.life.quarters, 2)
 }
 
-/// Aberto por acaso, na revista, também: mas quem está lá dentro ainda ouve a lâmina subir.
+/// Aberto por acaso, na revista, também: mas quem está lá dentro ainda ouve a garra subir.
 #[test]
 fn strike_in_a_hiding_place_he_opened_comes_after_the_warning_too() {
     let mut o = quiet_office(3);
@@ -250,9 +299,9 @@ fn strike_in_a_hiding_place_he_opened_comes_after_the_warning_too() {
     assert!(strikes(&o) == 1 && o.player.spot.is_none())
 }
 
-/// Depois do rollback ele trava de tempos em tempos, até com a lâmina no alto: atrasa, e não perde o golpe.
+/// Depois do rollback ele trava de tempos em tempos, até com a garra no alto: atrasa, e não perde o golpe.
 #[test]
-fn strike_after_the_rollback_he_stalls_and_a_raised_blade_waits() {
+fn strike_after_the_rollback_he_stalls_and_a_raised_claw_waits() {
     let mut o = faced(5);
     o.rollback_confirmed = true;
     until_warned(&mut o);

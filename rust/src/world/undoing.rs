@@ -78,7 +78,7 @@ impl Office {
         self.undoing = Some(now);
         let starts = |moment: f32| was.time < moment && now.time >= moment;
         if starts(CLAW_UP) {
-            self.sound(S_BLADE_UP, now.at.add(v3(0.0, 1.8, 0.0)), 2.0)
+            self.sound(S_CLAW_UP, now.at.add(v3(0.0, 1.8, 0.0)), 2.0)
         }
         if starts(SLIT_OUT) {
             self.sound(S_RACKS_FALL, now.at.add(Vec3::Y), 0.0)

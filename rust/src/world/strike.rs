@@ -1,27 +1,34 @@
-//! O golpe do monstro: ele se planta e ergue a lâmina, acompanha quem joga, trava a direção e golpeia. A regra manda
-//! no tempo; o corpo só mostra em que parte dele se está. Os números estão em `StrikeTuning`.
+//! O golpe do monstro: ele se planta e ergue a garra, acompanha quem joga, trava a direção, dá um passo à frente e
+//! golpeia. A regra manda no tempo; o corpo só mostra em que parte dele se está. Os números estão em `StrikeTuning`.
 
 use crate::prelude::*;
 
-/// Mais perto do que isto não há lado: a lâmina desce em cima.
+/// Mais perto do que isto não há lado: a garra desce em cima.
 const TOUCHING: f32 = 0.5;
-/// Com que pressa ele se vira para quem joga enquanto ergue a lâmina.
+/// Com que pressa ele se vira para quem joga enquanto ergue a garra.
 const TRACKING: f32 = 14.0;
 /// Quem cai vira o rosto para ele, com esta pressa, e olha para cima.
 const FALL_TURN: f32 = 6.0;
 const FALL_PITCH: f32 = 0.35;
 /// A altura dos olhos de quem está no chão.
 const EYES_DOWN: f32 = 0.3;
+/// O corpo dele, para andar no golpe. O passo é conferido aos pedaços: de uma vez, saltaria uma folha de porta.
+const BODY: (f32, f32) = (0.28, 2.0);
+const PIECE: f32 = 0.1;
+/// Quanto do passo um móvel pode comer sem que ele desista de golpear dali.
+const SPARE: f32 = 0.05;
+/// O que conta como estar no vão de uma porta, para os lados e através dela: ali a garra erguida bate na travessa.
+const DOORWAY: (f32, f32) = (0.75, 0.35);
 
 /// Em que parte do golpe ele está.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Blow {
-    /// Com a lâmina erguida: ainda dá para sair da frente.
+    /// Com a garra erguida: ainda dá para sair da frente.
     Warning,
     /// Acertou, e fica parado.
     Landed,
-    /// Errou, e a ponta está cravada no piso.
-    Stuck,
+    /// Errou, e está desequilibrado para a frente.
+    Missed,
 }
 
 /// O golpe em curso. Dura menos de três segundos e não vai para o salvamento.
@@ -31,9 +38,13 @@ pub struct Strike {
     pub blow: Option<Blow>,
     /// Há quanto tempo esta parte começou.
     pub time: f32,
-    /// Quem joga corria quando a lâmina subiu: ele ainda avança.
+    /// Quem joga corria quando a garra subiu: ele ainda avança.
     pub on_the_heels: bool,
-    /// Até poder erguer a lâmina de novo.
+    /// Há um vão de porta no caminho da garra: em vez de descer do alto, ela vai para a frente.
+    pub is_thrust: bool,
+    /// Onde ele travou a direção: o passo e o arco contam daqui.
+    pub planted: Option<Vec3>,
+    /// Até poder erguer a garra de novo.
     pub rest_left: f32,
     /// Depois do rollback: até o próximo tranco e o que falta deste.
     pub stall_clock: f32,
@@ -54,7 +65,7 @@ impl Strike {
         match self.blow {
             Some(Blow::Warning) => t.warning_seconds,
             Some(Blow::Landed) => t.landed_seconds,
-            Some(Blow::Stuck) => t.stuck_seconds,
+            Some(Blow::Missed) => t.missed_seconds,
             None => 0.0,
         }
     }
@@ -66,11 +77,16 @@ impl Strike {
 
     fn stance(&self) -> Stance {
         match self.blow {
+            Some(Blow::Warning) if self.is_thrust => Stance::Draw,
             Some(Blow::Warning) => Stance::Raise,
-            Some(_) if self.time < self.tuning.swing_seconds => Stance::Strike,
-            Some(Blow::Stuck) => Stance::Stuck,
+            Some(_) if self.time < self.tuning.swing_seconds => self.down(),
+            Some(Blow::Missed) => Stance::Missed,
             _ => Stance::Walk,
         }
+    }
+
+    fn down(&self) -> Stance {
+        if self.is_thrust { Stance::Thrust } else { Stance::Strike }
     }
 }
 
@@ -99,10 +115,13 @@ impl Office {
         self.keep_watching(delta);
         self.villain.velocity = Vec3::ZERO;
         if blow == Blow::Warning {
+            self.mind_the_doorway();
             if time < t.warning_seconds - t.lock_seconds {
                 self.face_the_struck(delta)
+            } else {
+                self.step_in(delta)
             }
-            if time < if self.showdown.is_on() { t.fight_lunge_seconds } else { t.lunge_seconds } {
+            if self.villain.strike.planted.is_none() && time < if self.showdown.is_on() { t.fight_lunge_seconds } else { t.lunge_seconds } {
                 self.lunge(delta)
             }
         }
@@ -110,9 +129,9 @@ impl Office {
             match blow {
                 Blow::Warning => self.swing(),
                 Blow::Landed => self.villain.strike.blow = None,
-                Blow::Stuck => {
+                Blow::Missed => {
                     self.villain.strike.blow = None;
-                    self.sound(S_BLADE_FREE, self.villain.at.add(v3(0.0, 0.3, 0.0)), 0.0)
+                    self.sound(S_CLAW_BACK, self.villain.at.add(v3(0.0, 0.3, 0.0)), 0.0)
                 }
             }
         }
@@ -140,7 +159,7 @@ impl Office {
         self.villain.look_yaw = self.villain.yaw
     }
 
-    /// Ainda avança enquanto ergue a lâmina, sem passar por cima de quem está na frente.
+    /// Ainda avança enquanto ergue a garra, sem passar por cima de quem está na frente.
     fn lunge(&mut self, delta: f32) {
         let gap = flat_distance(self.villain.at, self.player.at) - self.villain.tuning.arrive_distance;
         if !self.villain.strike.on_the_heels || self.player.spot.is_some() || gap <= 0.0 {
@@ -148,7 +167,70 @@ impl Office {
         }
         let before = self.villain.at;
         let step = forward_of(self.villain.yaw).scale((self.villain.tuning.chase_speed * delta).min(gap));
-        self.villain.at = kept_out(before, slide(&self.solids, before, step, 0.28, 2.0, BLOCKS_WALKER))
+        self.villain.at = kept_out(before, slide(&self.solids, before, step, BODY.0, BODY.1, BLOCKS_WALKER))
+    }
+
+    /// O passo do golpe: para a frente, na direção travada, até a garra chegar a quem joga ou o passo acabar.
+    fn step_in(&mut self, delta: f32) {
+        let t = self.villain.strike.tuning;
+        let (at, ahead) = (self.villain.at, forward_of(self.villain.yaw));
+        let planted = *self.villain.strike.planted.get_or_insert(at);
+        if self.player.spot.is_some() {
+            return;
+        }
+        let step = t.step_of(self.villain.strike.on_the_heels, self.showdown.is_on());
+        let left = (step - flat_distance(planted, at)).min(self.player.at.sub(at).dot(ahead) - t.arm);
+        if left > 0.0 {
+            self.villain.at = self.walked(at, ahead, (step / t.lock_seconds * delta).min(left))
+        }
+    }
+
+    /// Aonde ele chega andando em linha reta, com o que houver no caminho.
+    fn walked(&self, from: Vec3, way: Vec3, long: f32) -> Vec3 {
+        let pieces = (long / PIECE).ceil().max(1.0);
+        (0..pieces as usize).fold(from, |at, _| {
+            kept_out(at, slide(&self.solids, at, way.scale(long / pieces), BODY.0, BODY.1, BLOCKS_WALKER))
+        })
+    }
+
+    /// Se dali o passo põe quem joga ao alcance da garra. Com um móvel no meio, ele dá a volta em vez de golpear o ar.
+    fn can_step_in(&self) -> bool {
+        let t = self.villain.strike.tuning;
+        let way = self.player.at.sub(self.villain.at);
+        let way = v3(way.x, 0.0, way.z);
+        let needed = (way.length() - t.arm - self.player.tuning.radius).clamp(0.0, t.step);
+        needed == 0.0 || flat_distance(self.walked(self.villain.at, way.normalize_or_zero(), needed), self.villain.at) >= needed - SPARE
+    }
+
+    /// Com um vão de porta entre ele e quem joga, a garra não sobe. Uma vez recuada, fica assim até o fim do golpe.
+    fn mind_the_doorway(&mut self) {
+        if self.villain.strike.is_thrust || self.player.spot.is_some() {
+            return;
+        }
+        let (at, to) = (self.villain.at, self.player.at.sub(self.villain.at));
+        let long = to.length().min(self.villain.strike.tuning.reach(self.player.tuning.radius));
+        let way = to.normalize_or_zero();
+        let is_in = |p: Vec3| {
+            self.doors.iter().any(|door| {
+                let here = door.local(p);
+                here.x.abs() < DOORWAY.0 && here.z.abs() < DOORWAY.1
+            })
+        };
+        if (0..=(long / 0.2) as usize).any(|i| is_in(at.add(way.scale(i as f32 * 0.2)))) {
+            self.villain.strike.is_thrust = true;
+            self.villain.pose_clock = 1.0
+        }
+    }
+
+    /// O segundo do golpe que o corpo mostra numa postura dele. `None` se a postura não é do golpe em curso.
+    pub fn blow_shown(&self, stance: Stance) -> Option<f32> {
+        let strike = &self.villain.strike;
+        match (stance, strike.blow) {
+            (Stance::Raise | Stance::Draw, Some(Blow::Warning)) => Some(strike.time),
+            (Stance::Strike | Stance::Thrust, Some(Blow::Landed | Blow::Missed)) => Some(strike.time),
+            (Stance::Missed, Some(Blow::Missed)) => Some((strike.time - strike.tuning.swing_seconds).max(0.0)),
+            _ => None,
+        }
     }
 
     /// Diante do esconderijo em que viu quem joga entrar, ou que acabou de abrir com ele dentro.
@@ -159,7 +241,7 @@ impl Office {
             && flat_distance(self.villain.at, self.villain.brain.target) <= self.villain.strike.tuning.hideout_distance
     }
 
-    /// Se ele começa a erguer a lâmina agora.
+    /// Se ele começa a erguer a garra agora.
     pub fn may_warn(&self) -> bool {
         let strike = &self.villain.strike;
         if strike.blow.is_some() || strike.rest_left > 0.0 || self.grace > 0.0 || self.is_safe() {
@@ -176,15 +258,15 @@ impl Office {
         if self.player.spot.is_some() {
             return self.is_at_known_hideout();
         }
-        // Quem vem correndo na direção dele encontra a lâmina já no alto.
+        // Quem vem correndo na direção dele encontra a garra já no alto.
         let p = &self.player;
         let soon = p.at.add(v3(p.velocity.x, 0.0, p.velocity.z).scale(strike.tuning.foresight_seconds));
         let gap = flat_distance(self.villain.at, p.at).min(flat_distance(self.villain.at, soon));
-        gap <= strike.tuning.start_distance && self.is_way_clear()
+        gap <= strike.tuning.start_distance && self.is_way_clear() && self.can_step_in()
     }
 
-    /// Nem parede, nem vidro, nem porta fechada entre os dois. Um móvel não protege: a lâmina passa por cima e vai até o
-    /// chão.
+    /// Nem parede, nem vidro, nem porta fechada entre os dois. Por cima de um móvel a garra passa,
+    /// mas o corpo não: ali só o braço alcança.
     fn is_way_clear(&self) -> bool {
         let height = v3(0.0, 1.45, 0.0);
         line_clear(&self.solids, self.villain.at.add(height), self.player.at.add(height), BLOCKS_BODY)
@@ -202,11 +284,14 @@ impl Office {
         }
         self.villain.velocity = Vec3::ZERO;
         self.villain.strike.begin(Blow::Warning);
+        self.villain.strike.is_thrust = false;
+        self.villain.strike.planted = None;
+        self.mind_the_doorway();
         let pace = v3(self.player.velocity.x, 0.0, self.player.velocity.z).length();
         self.villain.strike.on_the_heels = pace > self.villain.strike.tuning.lunge_after;
-        // A lâmina sobe já na próxima pose.
+        // A garra sobe já na próxima pose.
         self.villain.pose_clock = 1.0;
-        self.sound(S_BLADE_UP, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0)
+        self.sound(S_CLAW_UP, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0)
     }
 
     /// Um tiro que acerta durante o aviso.
@@ -216,8 +301,8 @@ impl Office {
         }
     }
 
-    /// Se a lâmina que desce agora pega quem joga.
-    pub fn blade_hits(&self) -> bool {
+    /// Se a garra que desce agora pega quem joga.
+    pub fn claw_hits(&self) -> bool {
         if self.grace > 0.0 || self.is_safe() {
             return false;
         }
@@ -226,21 +311,22 @@ impl Office {
         }
         let t = self.villain.strike.tuning;
         let gap = flat_distance(self.villain.at, self.player.at);
-        gap <= t.reach
-            && (gap < TOUCHING || in_cone(self.villain.at, forward_of(self.villain.yaw), self.player.at, t.arc))
+        let from = self.villain.strike.planted.unwrap_or(self.villain.at);
+        gap <= t.arm + self.player.tuning.radius
+            && (gap < TOUCHING || in_cone(from, forward_of(self.villain.yaw), self.player.at, t.arc))
             && self.is_way_clear()
     }
 
     fn swing(&mut self) {
-        let point = self.villain.at.add(forward_of(self.villain.yaw).scale(self.villain.strike.tuning.start_distance));
+        let point = self.villain.at.add(forward_of(self.villain.yaw).scale(self.villain.strike.tuning.arm));
         self.villain.pose_clock = 1.0;
-        if !self.blade_hits() {
-            self.villain.strike.begin(Blow::Stuck);
-            self.sound(S_BLADE_DOWN, point, 4.0);
+        if !self.claw_hits() {
+            self.villain.strike.begin(Blow::Missed);
+            self.sound(S_CLAW_DOWN, point, 4.0);
             return;
         }
         self.villain.strike.begin(Blow::Landed);
-        self.sound(S_BLADE_DOWN, point, 0.0);
+        self.sound(S_CLAW_DOWN, point, 0.0);
         self.sting(S_BODY_FALL, -2.0);
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();
@@ -306,8 +392,9 @@ impl Office {
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
         self.player.pitch += (FALL_PITCH - self.player.pitch) * turn;
         self.villain.strike.time += delta;
-        // A lâmina fica onde parou.
-        self.villain.animate(delta, Stance::Strike);
+        // A garra fica onde parou.
+        let stance = self.villain.strike.down();
+        self.villain.animate(delta, stance);
         self.tick_lamps(delta);
         if time + delta >= self.villain.strike.tuning.fall_seconds {
             self.villain.active = false;

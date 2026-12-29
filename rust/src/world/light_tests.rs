@@ -145,3 +145,16 @@ fn light_without_batteries_the_phone_still_shows_the_way() {
     o.take(0);
     assert!(!o.player.battery.is_empty() && o.player.light_level() > 0.3);
 }
+
+/// O monstro não carrega luz: perto dele o escuro é o mesmo.
+#[test]
+fn light_he_brings_none_with_him() {
+    let mut o = dark_office(3);
+    let at = v3(7.4, 1.2, -20.0);
+    o.arrived = false;
+    let before = o.light_at(at);
+    o.summon(v3(7.4, 0.0, -20.8), 0.0);
+    o.arrived = true;
+    o.villain.pose.at = o.villain.at;
+    assert_eq!(o.light_at(at), before)
+}

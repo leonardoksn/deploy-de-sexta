@@ -46,7 +46,7 @@ pub enum Cue {
     },
     /// The printer of a safe room was used.
     Save,
-    /// A lâmina acertou, e quem joga continua, com menos vida.
+    /// A garra acertou, e quem joga continua, com menos vida.
     Struck,
     /// Out of the building, with the villain on the floor.
     Won,

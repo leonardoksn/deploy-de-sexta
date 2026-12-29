@@ -392,49 +392,59 @@ def cloak_falls() -> list[float]:
 RESTORED = (network_back, power_back, racks_fall, cloak_falls)
 
 
-def blade_up() -> list[float]:
-    """O aviso do golpe: a lâmina se arranca do piso e sobe raspando, com um metal fino que cresce até parar seco."""
+def cloth(out: list[float], rng: random.Random, start: float, long: float, loud: float, low: float, high: float, flap: float) -> None:
+    """Pano pesado que se mexe: sopro abafado que cresce e cai, batendo devagar e sem compasso certo."""
+    first, one, two, beat = int(RATE * start), 0.0, 0.0, 0.0
+    for i in range(min(int(RATE * long), len(out) - first)):
+        part = i / (RATE * long)
+        cut = min(1.0, math.tau * (low + (high - low) * math.sin(math.pi * part)) / RATE)
+        one += cut * (rng.uniform(-1, 1) - one)
+        two += cut * (one - two)
+        beat += math.tau * flap * (0.7 + 0.6 * part) / RATE
+        out[first + i] += loud * two * math.sin(math.pi * part) ** 0.7 * (0.65 + 0.35 * math.sin(beat))
+
+
+def crack(out: list[float], rng: random.Random, start: float, loud: float) -> None:
+    """Um dedo comprido que estala: osso seco, sem nada que fique soando."""
+    thud(out, rng, start, loud, (rng.uniform(380, 620), rng.uniform(900, 1300)), 190, 1.1)
+
+
+def claw_up() -> list[float]:
+    """O aviso do golpe: o manto que sobe com o braço, e os dedos que se abrem estalando um a um."""
     rng, out = random.Random(71), [0.0] * int(RATE * 0.62)
-    thud(out, rng, 0.0, 0.7, (150, 610, 1720), 60, 1.2)
-    rasp(out, rng, 0.02, 0.4, 1.6, 700, 5200, 27)
-    phases = [0.0, 0.0, 0.0]
-    for i in range(int(RATE * 0.5)):
-        t = i / RATE
-        shape = min(1.0, t / 0.36) ** 2 * (1.0 if t < 0.38 else math.exp(-(t - 0.38) * 24))
-        for k, tone in enumerate((1180, 1913, 2787)):
-            phases[k] += tone * (1 + 0.35 * t + 0.012 * math.sin(math.tau * 37 * t)) / RATE
-            out[int(RATE * 0.02) + i] += 0.2 / (k + 1) * shape * math.sin(math.tau * phases[k])
+    cloth(out, rng, 0.0, 0.56, 5.5, 500, 2300, 11)
+    for k, start in enumerate((0.02, 0.1, 0.16, 0.25, 0.31)):
+        crack(out, rng, start, 0.75 - 0.08 * k)
     return out
 
 
-def blade_down() -> list[float]:
-    """O golpe: o ar cortado, a ponta que bate no piso e o metal que fica vibrando."""
-    rng, out = random.Random(72), [0.0] * int(RATE * 0.9)
-    rasp(out, rng, 0.0, 0.07, 0.9, 5200, 1400, 0)
-    thud(out, rng, 0.06, 1.3, (58, 131, 420), 19, 1.4)
-    thud(out, rng, 0.065, 0.35, (873, 1460, 2350), 9, 0.0)
-    for _ in range(14):
-        thud(out, rng, 0.08 + abs(rng.gauss(0.0, 0.12)), rng.uniform(0.04, 0.16), (rng.uniform(900, 3200),), 110, 1.0)
+def claw_down() -> list[float]:
+    """O golpe: o ar que passa entre os dedos, quatro rasgos quase juntos e o peso do corpo no passo."""
+    rng, out = random.Random(72), [0.0] * int(RATE * 0.75)
+    cloth(out, rng, 0.0, 0.16, 5.0, 900, 3400, 0)
+    for k in range(4):
+        rasp(out, rng, 0.07 + 0.013 * k, 0.12, 1.1, 2600, 800, 95 + 17 * k)
+    thud(out, rng, 0.09, 1.2, (52, 97), 21, 0.5)
+    cloth(out, rng, 0.16, 0.5, 2.6, 300, 1100, 7)
     return out
 
 
-def blade_free() -> list[float]:
-    """A ponta que se solta do piso: range, cede e respinga caco."""
-    rng, out = random.Random(73), [0.0] * int(RATE * 0.5)
-    rasp(out, rng, 0.0, 0.2, 0.9, 500, 1700, 33)
-    thud(out, rng, 0.2, 0.9, (190, 720, 1650), 48, 1.3)
-    for _ in range(6):
-        thud(out, rng, 0.24 + rng.uniform(0.0, 0.16), rng.uniform(0.05, 0.15), (rng.uniform(1200, 3600),), 130, 0.8)
+def claw_back() -> list[float]:
+    """A garra recolhida depois do erro: o manto que se arrasta e assenta, e dois dedos que estalam."""
+    rng, out = random.Random(73), [0.0] * int(RATE * 0.55)
+    cloth(out, rng, 0.0, 0.5, 4.0, 300, 1300, 6)
+    crack(out, rng, 0.12, 0.3)
+    crack(out, rng, 0.21, 0.22)
     return out
 
 
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
-BLADE = (blade_up, blade_down, blade_free)
+CLAW = (claw_up, claw_down, claw_back)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + BLADE:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW:
         save(make.__name__, make())
     save("psst", psst())
     save("gulp", gulp())

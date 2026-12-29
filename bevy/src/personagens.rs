@@ -65,7 +65,9 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
         Stance::Fallen => FALL,
         Stance::Raise => "erguendo",
         Stance::Strike => "golpeando",
-        Stance::Stuck => "presa",
+        Stance::Draw => "armando",
+        Stance::Thrust => "estocando",
+        Stance::Missed => "desequilibrado",
         Stance::Rise => "levantando",
     }
 }
@@ -76,7 +78,9 @@ fn stand_in(clip: &str) -> Option<(&'static str, f32)> {
     match clip {
         "erguendo" => Some(("agarrando", 14.0)),
         "golpeando" => Some(("agarrando", -30.0)),
-        "presa" => Some((IDLE, -34.0)),
+        "armando" => Some((IDLE, 8.0)),
+        "estocando" => Some(("agarrando", -22.0)),
+        "desequilibrado" => Some((IDLE, -34.0)),
         "levantando" => Some((IDLE, -20.0)),
         _ => None,
     }
@@ -253,7 +257,16 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             root.scale = Vec3::new(1.0 + 0.2 * fallen, 1.0 - 0.4 * fallen, 1.0 - 0.9 * fallen);
             root.translation.y += 0.13 * fallen
         }
-        Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0, undoing: foe.undoing }
+        Cue {
+            role: Role::Manager,
+            id: foe.id,
+            root,
+            clip,
+            stride: foe.pose.stride,
+            held: if foe.undoing.is_none() { o.blow_shown(foe.pose.stance) } else { None },
+            under: 0.0,
+            undoing: foe.undoing,
+        }
     });
     foes.collect()
 }

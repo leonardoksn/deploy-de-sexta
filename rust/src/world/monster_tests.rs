@@ -22,19 +22,6 @@ fn villain_each_stance_has_its_own_body_and_the_steps_come_around() {
     assert!(of(Stance::Fallen, 0.2, false) == of(Stance::Fallen, 1.0, false));
 }
 
-#[test]
-fn villain_the_light_of_the_phone_comes_from_the_phone() {
-    let bodies = build_bodies(PLAIN);
-    for stance in STANCES {
-        let pose = Pose { stance, stride: 0.0, moving: true, ..Pose::default() };
-        let mut phone = bodies[body_of(pose)].phone;
-        if stance == Stance::Fallen {
-            phone = placed(v3(0.0, FALLEN_LIFT, 0.0), v3(88.0, 0.0, 0.0)).transform_point3(phone);
-        }
-        assert!(phone.distance(phone_spot(stance)) < 0.25, "{stance:?} {phone:?}");
-    }
-}
-
 /// The badge is taken from over his belly, and not from inside it.
 #[test]
 fn villain_on_the_floor_the_badge_lies_on_his_belly() {

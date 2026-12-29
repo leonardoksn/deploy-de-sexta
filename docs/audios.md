@@ -135,7 +135,7 @@ Todos gerados pelos scripts do repositório.
 | `racks_fall` | Os racks param: rollback confirmado, e a fenda do monstro que apaga no final | é o avesso do `network_back` |
 | `cloak_falls` | O manto vazio cai no chão, no final com rollback | nenhum pano pesado no material |
 | `gulp` | Gole de café | não há gole |
-| `blade_up`, `blade_down`, `blade_free` | Lâmina do monstro: o aviso, a ponta no piso e ela se soltando | feitos para o golpe |
+| `claw_up`, `claw_down`, `claw_back` | Garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida depois do erro | feitos para o golpe |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 
 O jogo não tem música de esconderijo; `musica/Hiding Theme 9695__suonho__suonho-scaryscape-01.wav` não foi usado, porque pediria um som novo no código.
