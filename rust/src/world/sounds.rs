@@ -132,8 +132,7 @@ pub const S_SCREECH: usize = 92;
 /// O bipe do PC que aceita a preparação do rollback.
 pub const S_ROLLBACK_READY: usize = 93;
 
-/// Os outros golpes do monstro, o aviso e o golpe de cada um; o que ele faz atingido no meio do aviso; e ele se refazendo
-/// em outro lugar. Feitos por `rust/sounds/generate.py`.
+/// Os outros golpes do monstro, o aviso e o golpe de cada um; e ele se refazendo em outro lugar. Feitos por `rust/sounds/generate.py`.
 pub const S_CHARGE_UP: usize = 94;
 pub const S_CHARGE: usize = 95;
 pub const S_CHARGE_WALL: usize = 96;
@@ -142,10 +141,9 @@ pub const S_SWEEP: usize = 98;
 pub const S_SHARD_UP: usize = 99;
 pub const S_SHARD: usize = 100;
 pub const S_SHARD_HIT: usize = 101;
-pub const S_FLINCH: usize = 102;
-pub const S_REFORM: usize = 103;
+pub const S_REFORM: usize = 102;
 /// Quem joga sem fôlego, uma arfada depois da outra.
-pub const PANTS: [usize; 3] = [104, 105, 106];
+pub const PANTS: [usize; 3] = [103, 104, 105];
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -163,7 +161,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 107] = [
+pub const SOUNDS: [SoundSpec; 106] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -268,7 +266,6 @@ pub const SOUNDS: [SoundSpec; 107] = [
     spec("shard_up", 10.0, 42.0),
     spec("shard", 9.0, 40.0),
     spec("shard_hit", 7.0, 34.0),
-    spec("flinch", 8.0, 36.0),
     spec("reform", 9.0, 34.0),
     spec("pant_1", 0.0, 0.0),
     spec("pant_2", 0.0, 0.0),
@@ -399,7 +396,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "shard_up",
             "shard",
             "shard_hit",
-            "flinch",
             "reform",
             "pant_1",
             "pant_2",

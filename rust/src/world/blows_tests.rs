@@ -1,4 +1,4 @@
-//! A investida, a varredura e o estilhaço; e o que quem joga tem contra eles: o arremesso e o fôlego.
+//! A investida, a varredura e o estilhaço; o arremesso, que não os corta; e o fôlego.
 
 use crate::prelude::*;
 
@@ -225,37 +225,20 @@ fn blows_from_afar_are_never_back_to_back() {
     assert!(o.villain.strike.charge_rest >= o.villain.strike.tuning.between_seconds - STEP)
 }
 
-// --- O arremesso no meio do aviso
+// --- O arremesso
+/// Serve para distrair, e não para se defender: ele sabe de onde veio, e o golpe segue.
 #[test]
-fn throw_at_him_during_the_warning_cancels_the_blow_and_spends_the_item() {
-    for (gap, kind) in [(1.6, BlowKind::Claw), (5.0, BlowKind::Charge), (8.0, BlowKind::Shard)] {
-        for thing in [Thing::Mug, Thing::Stapler] {
-            let mut o = met(gap, kind);
-            o.hold_only(thing);
-            o.loose.clear();
-            o.player.yaw = yaw_of(o.villain.at.sub(o.player.at));
-            o.warn(kind);
-            stay(&mut o, 0.1);
-            o.tick(STEP, Controls { throw_pressed: true, ..Default::default() });
-            assert!(wait_for(&mut o, 0.7, |o| o.villain.strike.blow == Some(Blow::Flinched)), "{kind:?} {thing:?}");
-            assert!(heard(&o, S_FLINCH) == 1 && o.held().is_none() && o.loose.is_empty() && o.flight.is_none());
-            stay(&mut o, 1.0);
-            assert!(o.life.is_full() && o.shard.is_none(), "{kind:?}")
-        }
-    }
-}
-
-/// Fora do aviso continua como era: ele sabe de onde veio, e o grampeador fica no chão.
-#[test]
-fn throw_at_him_without_a_warning_stops_nothing() {
-    let mut o = met(3.0, BlowKind::Claw);
+fn throw_at_him_during_the_warning_stops_nothing() {
+    let mut o = met(1.6, BlowKind::Claw);
     o.hold_only(Thing::Stapler);
     o.loose.clear();
     o.player.yaw = yaw_of(o.villain.at.sub(o.player.at));
-    o.villain.strike.rest_left = 5.0;
+    o.warn(BlowKind::Claw);
+    stay(&mut o, 0.1);
     o.tick(STEP, Controls { throw_pressed: true, ..Default::default() });
-    assert!(wait_for(&mut o, 2.0, |o| !o.loose.is_empty()));
-    assert!(o.villain.strike.blow.is_none() && heard(&o, S_FLINCH) == 0)
+    assert!(wait_for(&mut o, 1.0, |o| !o.life.is_full()));
+    assert!(o.villain.strike.blow == Some(Blow::Landed));
+    assert!(wait_for(&mut o, 2.0, |o| !o.loose.is_empty()), "o grampeador fica no chão")
 }
 
 // --- O fôlego

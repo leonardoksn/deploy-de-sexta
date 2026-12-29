@@ -557,9 +557,6 @@ pub struct StrikeTuning {
     /// Depois do rollback, de quanto em quanto ele trava, e por quanto tempo.
     pub stall_every: f32,
     pub stall_seconds: f32,
-    /// Atingido por um arremesso no meio do aviso: quanto cambaleia, e quanto mais até poder avisar de novo.
-    pub flinch_seconds: f32,
-    pub flinch_rest: f32,
     /// Entre dois golpes de longe, seja qual for o próximo.
     pub between_seconds: f32,
     pub charge: ChargeTuning,
@@ -684,8 +681,6 @@ impl Default for StrikeTuning {
             defeat_seconds: 2.9,
             stall_every: 3.5,
             stall_seconds: 0.4,
-            flinch_seconds: 0.8,
-            flinch_rest: 0.8,
             between_seconds: 3.0,
             charge: ChargeTuning {
                 least: 4.0,

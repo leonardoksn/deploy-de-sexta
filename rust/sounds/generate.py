@@ -646,17 +646,6 @@ def shard_hit() -> list[float]:
     return out
 
 
-def flinch() -> list[float]:
-    """Atingido no meio do aviso: o ar que sai da garganta de uma vez, caindo."""
-    rng, count = random.Random(209), int(RATE * 0.6)
-    out = [0.0] * int(RATE * 0.72)
-    thud(out, rng, 0.0, 0.9, (90, 180), 30, 0.7)
-    layered(out, [150 * math.exp(-i / count * 1.3) + 26 for i in range(count)], ((420, 160, 1.0), (980, 220, 0.8), (2100, 380, 0.4)), rng, 0.02, 1.5,
-            lambda t: min(1.0, t * 14) * (1 - t) ** 1.5)
-    cloth(out, rng, 0.1, 0.55, 2.4, 300, 1400, 10)
-    return out
-
-
 def reform() -> list[float]:
     """Ele se refaz em outro lugar: três segundos de pano que se junta do chão para cima, ossos que voltam ao lugar cada vez
     mais depressa e, no fim, um passo."""
@@ -694,7 +683,7 @@ def pant(seed: int, depth: float) -> list[float]:
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
-BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, flinch, reform)
+BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, reform)
 AID = (gauze, aid_open)
 ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 

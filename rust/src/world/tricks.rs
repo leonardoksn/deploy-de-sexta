@@ -56,9 +56,6 @@ pub struct Flight {
 }
 
 const GRAVITY: f32 = 9.8;
-/// Contra ele no meio de um aviso: até quantos graus da frente vale, e a velocidade.
-const WARNER_AHEAD: f32 = 35.0;
-const WARNER_SPEED: f32 = 15.0;
 
 impl Plan {
     /// Duas por ato, e só estas: cada arremesso é uma escolha. A primeira fica perto de onde a noite começa.
@@ -83,24 +80,11 @@ impl Office {
         self.flight = Some(Flight {
             thing,
             at: self.eye().add(gaze.scale(0.2)),
-            velocity: self.at_the_warner().unwrap_or(gaze.scale(self.tuning.throw_speed).add(v3(0.0, 1.6, 0.0))),
+            velocity: gaze.scale(self.tuning.throw_speed).add(v3(0.0, 1.6, 0.0)),
             from: self.player.at,
             has_landed: false,
         });
         self.sting(S_STEP_PLAYER, -14.0)
-    }
-
-    /// Com ele no meio de um aviso e mais ou menos na frente, a mão acerta o peito dele: não há tempo para mirar.
-    fn at_the_warner(&self) -> Option<Vec3> {
-        let from = self.eye();
-        let to = self.villain.at.add(v3(0.0, 1.4, 0.0)).sub(from);
-        let flat = v3(to.x, 0.0, to.z);
-        let ahead = angle_difference(self.player.yaw, yaw_of(flat)).abs() <= radians(WARNER_AHEAD);
-        if !self.villain.active || !self.villain.strike.is_warning() || !ahead {
-            return None;
-        }
-        let time = (flat.length() / WARNER_SPEED).max(0.05);
-        Some(v3(to.x / time, to.y / time + GRAVITY * time * 0.5, to.z / time))
     }
 
     pub fn tick_flight(&mut self, delta: f32) {
@@ -120,13 +104,6 @@ impl Office {
                 .distance(self.villain.at.add(v3(0.0, f.at.y.min(1.9), 0.0)));
             if gap < 0.35 {
                 self.flight = None;
-                // No meio do aviso o golpe se perde, e o que o acertou também.
-                if self.villain.strike.is_warning() {
-                    self.crash(Flight { at: self.villain.at.add(v3(0.0, f.at.y, 0.0)), ..f });
-                    self.villain.noise = Some(f.from);
-                    self.flinch();
-                    return;
-                }
                 self.land(Flight { at: self.villain.at.add(v3(0.0, 0.02, 0.0)), ..f });
                 self.villain.noise = Some(f.from);
                 return;

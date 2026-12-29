@@ -74,12 +74,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Disjuntor | São 8, um por setor. Apaga as luzes por 25 s, e ele enxerga metade da distância | não vale com a lanterna acesa; descansa 45 s, ou 20 s se o setor tiver fusível; faz barulho a 6 m |
 | Embaixo das mesas | Qualquer mesa serve, agachado | a frente é aberta: a até 2,6 m, de frente e olhando para lá, ele vê você e vai tirá-lo dali |
 
-O que se faz diante de um golpe:
-
-| Defesa | O que faz | Limite |
-| --- | --- | --- |
-| Arremessar nele | acertado durante o aviso, ele perde o golpe | gasta o que foi arremessado, inclusive o grampeador |
-| Sair da frente | a investida e a tira vêm em linha reta: um móvel, uma quina ou uma porta seguram | |
+Diante de um golpe, o que há é sair da frente: a investida e a tira vêm em linha reta, e um móvel, uma quina ou uma porta seguram as duas. Arremessar nele não corta o golpe.
 
 ### O fôlego
 

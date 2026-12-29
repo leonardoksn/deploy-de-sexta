@@ -401,7 +401,7 @@ impl Shots<'_> {
     }
 
     /// Os golpes novos jogados de verdade, um a cada décimo de segundo: a investida que pega e a que acaba na parede, a
-    /// varredura, a tira que acerta, a que crava e o arremesso que corta o aviso.
+    /// varredura, a tira que acerta e a que crava.
     fn blows(&mut self) {
         let (north, south) = (v3(7.5, 0.0, -26.0), v3(7.5, 0.0, -20.0));
         for (name, kind, player, him, shots) in [
@@ -411,7 +411,6 @@ impl Shots<'_> {
             ("estilhaco", BlowKind::Shard, north, north.add(v3(0.0, 0.0, 8.0)), 18),
             ("estilhaco-longe", BlowKind::Shard, north, north.add(v3(0.0, 0.0, 11.8)), 20),
             ("cravada", BlowKind::Shard, north, north.add(v3(0.0, 0.0, 6.0)), 22),
-            ("cortado", BlowKind::Charge, north, north.add(v3(0.0, 0.0, 4.5)), 20),
         ] {
             self.pose(player, him.add(v3(0.0, 1.5, 0.0)), true);
             self.session().hud = Hud::default();
@@ -427,9 +426,6 @@ impl Shots<'_> {
             for i in 0..shots {
                 self.session().hud = Hud::default();
                 self.save(&format!("seq-{name}-{i:02}"));
-                if name == "cortado" && i == 4 {
-                    self.office().flinch()
-                }
                 for _ in 0..6 {
                     // Depois de sair da frente, os olhos voltam para ele.
                     if matches!((name, i), ("parede", 13..) | ("cravada", 14..)) {

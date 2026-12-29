@@ -47,8 +47,6 @@ pub enum Blow {
     Dazed,
     /// Já atirou a tira, e recolhe o braço.
     Thrown,
-    /// Algo que quem joga arremessou o pegou no meio do aviso.
-    Flinched,
 }
 
 /// O golpe em curso. Dura menos de três segundos e não vai para o salvamento.
@@ -106,7 +104,6 @@ impl Strike {
             Some(Blow::Missed) => t.missed_seconds,
             Some(Blow::Dazed) => t.charge.dazed_seconds,
             Some(Blow::Thrown) => t.shard.after_seconds,
-            Some(Blow::Flinched) => t.flinch_seconds,
             None => 0.0,
         }
     }
@@ -134,7 +131,6 @@ impl Strike {
             Some(Blow::Rush) => Stance::Rush,
             Some(Blow::Dazed) => Stance::Dazed,
             Some(Blow::Thrown) => Stance::Hurl,
-            Some(Blow::Flinched) => Stance::Hurt,
             Some(_) if self.time < self.tuning.swing_seconds => self.down(),
             Some(Blow::Missed) if self.kind == BlowKind::Claw => Stance::Missed,
             _ => Stance::Walk,
@@ -221,7 +217,7 @@ impl Office {
         if is_over {
             match blow {
                 Blow::Warning => self.swing(),
-                Blow::Rush | Blow::Landed | Blow::Dazed | Blow::Thrown | Blow::Flinched => self.villain.strike.blow = None,
+                Blow::Rush | Blow::Landed | Blow::Dazed | Blow::Thrown => self.villain.strike.blow = None,
                 Blow::Missed => {
                     self.villain.strike.blow = None;
                     self.sound(S_CLAW_BACK, self.villain.at.add(v3(0.0, 0.3, 0.0)), 0.0)
@@ -524,15 +520,6 @@ impl Office {
             BlowKind::Shard => S_SHARD_UP,
         };
         self.sound(sound, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0)
-    }
-
-    /// O que quem joga arremessou o acerta no meio do aviso: o golpe se perde, e ele leva um instante para se refazer.
-    pub fn flinch(&mut self) {
-        let t = self.villain.strike.tuning;
-        self.villain.strike.begin(Blow::Flinched);
-        self.villain.strike.rest_left = t.flinch_seconds + t.flinch_rest;
-        self.villain.pose_clock = 1.0;
-        self.sound(S_FLINCH, self.villain.at.add(v3(0.0, 1.7, 0.0)), 2.0)
     }
 
     /// Um tiro que acerta durante o aviso.
