@@ -108,7 +108,7 @@ Só a confirmação vale (`Office::rollback_confirmed`), e o ponto de controle a
 ### Os finais
 
 - **Só fugir:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
-- **Rollback e fuga:** o último tranco desfaz o monstro. Na sala vazia, a tela velha volta a andar, uma linha por segundo.
+- **Rollback e fuga:** no último tranco o monstro surge a um metro, ergue a garra e se desfaz: a fenda apaga, o corpo some e o manto cai vazio (4,4 s sem controle e sem dano, em `src/world/undoing.rs`). Na sala vazia, a tela velha volta a andar, uma linha por segundo.
 - **Derrota:** a lanterna no chão, e o que entra no facho. Volta-se ao último salvamento da partida ou, sem nenhum, ao último ponto de controle.
 
 Nenhuma tela chama um final de ruim nem conta que existe outro.

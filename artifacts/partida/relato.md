@@ -1,6 +1,66 @@
+# Junção da fase 1: partida, golpe e demônio
+
+Juntei `leonardoksn/golpe` (até `67d8679`, a garra) e `leonardoksn/monstro` (até `d0fe0a8`). O ajuste da garra já estava em commit quando o juntei; o aviso do coordenador não tinha chegado. O que o agente `golpe` fazia depois disso, ainda sem commit, não entrou.
+
+## Robôs, 48 noites por linha
+
+Tempos em segundos (menor, média, maior), só das noites vencidas.
+
+| Robô | Antes da junção | Agora | Tempo antes | Tempo agora |
+| --- | --- | --- | --- | --- |
+| Sabe o caminho | 43 | **39** | 383, 541, 818 | 376, 550, 828 |
+| Sabe e faz o rollback | 41 | **36** | 512, 718, 982 | 549, 737, 1030 |
+| Perdido | 38 | **37** | 517, 658, 1007 | 528, 685, 1042 |
+| Perdido, sem o monstro | 48 | **48** | 353, 362, 372 | 353, 362, 372 |
+| Correndo com a luz acesa | 2 | **4** | 170, 171, 171 | 168, 170, 170 |
+| Terceira pessoa, sabe | 41 | **37** | 397, 568, 867 | 418, 598, 873 |
+| Terceira pessoa, perdido | 42 | **33** | 538, 715, 911 | 486, 680, 1151 |
+| Terceira pessoa, perdido, sem o monstro | 48 | **48** | 372, 381, 391 | 372, 381, 391 |
+| Terceira pessoa, correndo com a luz | 0 | **2** | | 185, 205, 205 |
+
+A noite ficou mais difícil para quem é cuidadoso, sobretudo perdido em terceira pessoa (42 para 33). Sem o monstro nada mudou, então a diferença vem dele. Os limites dos testes têm folga (16 de 48).
+
+## Fuga, 186 encontros por linha
+
+| Conduta | Partida, com o agarrão | Golpe, com a lâmina | Agora, com a garra | Alvo |
+| --- | --- | --- | --- | --- |
+| Foge de quem o viu | 56% | 66% | **61%** | 50 a 70% |
+| Só corre | 56% | 66% | **61%** | 55 a 75% |
+| Corre em linha reta | 1% | 1% | **1%** | menos de 20% |
+| Fica parado | 0% | 0% | **0%** (sempre atingido) | sempre atingido |
+| Recua ao ver o aviso (golpes evitados) | não havia | 68% | **70%** | metade a dois terços; o teste aceita de 50 a 70% |
+| O mesmo, reação sempre de 0,3 s | não havia | 87% | **91%** | |
+| Bate as portas | 67% | 73% | **70%** | 50 a 75% |
+| Com café | 73% | 77% | **72%** | até 85% |
+| Confronto, atira e corre | | 100% | **100%** | 70% ou mais |
+| Confronto, mãos ruins | | 69% | **69%** | 35 a 75% |
+
+- Nenhum limite foi baixado. Suíte completa: 590 + 74 testes passaram, clippy limpo.
+- **Recuar está no teto do teste (70%) e acima do alvo.** Qualquer ajuste a mais a favor de quem recua derruba o teste. Proposta: se ao jogar parecer fácil, encurtar o aviso, e não mexer no limite.
+
+## O que decidi e fiz
+
+- **Extintor: saiu por inteiro** (andar, mochila, mãos, salvamento, testes). Sem fogo não servia para nada, e como arma seria uma regra nova, fora desta fase. O objeto continua dentro de `jogador.glb`, sempre escondido.
+- **Restos do incêndio: saíram** as três texturas da chama e os sons de alarme, fogo, jato, susto no fogo e as três tosses, com os geradores e os créditos deles.
+- **Final B** (`rust/src/world/undoing.rs`, 4,4 s): no último tranco, com o rollback, ele está a um metro. Ergue a garra, a fenda apaga, o corpo some, o manto fica aberto sem ninguém e tomba no chão, onde fica. Quem joga não é atingido e só depois pode descer. Usa a animação `agarrando` do modelo atual. Ele surge ao lado da porta, não diante dela: de frente, a câmera saía pela porta aberta.
+- **Derrota:** as pontas das lâminas deram lugar à barra do manto, que entra no facho, e à fenda, que desce no escuro.
+- **Som novo:** `cloak_falls`, feito no projeto.
+
+## Pendências
+
+- **Ninguém ouviu** os sons novos (`cloak_falls`, `claw_*`) nem as falas.
+- **Animações do demônio:** erguer, golpear e estocar ainda são `agarrando` com o corpo inclinado, até chegarem as do agente `demonio`.
+- **O nome da empresa e o de quem joga** aparecem no crachá, vindos de `names.cfg`. Conferir antes de publicar.
+
+## Fotos
+
+Em `fotos/`, na ordem da partida: `j-01` a `j-07`, os finais em `n-final-*` e a derrota em `n-derrota-*`. As que acabam em `-pelos-olhos` são em primeira pessoa. As fotos são cenas montadas, menos `j-07`, que é jogada do último tranco até o manto cair.
+
+---
+
 # A partida nova (fase 1 de "O que respondeu")
 
-Branch `leonardoksn/partida`, a partir de `5fd4c89`. Nada foi publicado, e nada desta fase deve sair antes do modelo novo do monstro: o corpo que aparece ainda é o de `vilao.glb`.
+Branch `leonardoksn/partida`, a partir de `5fd4c89`. Nada foi publicado, e nada desta fase deve sair antes do modelo novo do monstro: o corpo que aparecia era o antigo. **A junção com o golpe e o demônio está logo abaixo; o resto é o relato da primeira entrega.**
 
 ## O que mudou
 
@@ -37,7 +97,7 @@ Branch `leonardoksn/partida`, a partir de `5fd4c89`. Nada foi publicado, e nada 
 - No robô do Bevy, boa parte das derrotas vem do barulho dos trancos, que são o clímax pretendido.
 - **Os números *(p)* ficaram como na proposta:** a medida não pediu ajuste. São de robô; o tempo de gente será maior.
 - Nenhum limite de teste foi baixado.
-- As medidas são com o monstro do agarrão. **Refazer depois de juntar o `golpe`.**
+- As medidas são com o monstro do agarrão. Refeitas acima.
 
 ## Defeitos encontrados no caminho
 
@@ -55,22 +115,8 @@ Branch `leonardoksn/partida`, a partir de `5fd4c89`. Nada foi publicado, e nada 
 
 ## Pendências
 
-- **Final B:** a cena em que o monstro ergue a lâmina espera o modelo novo.
 - **Telão, post-it e foto** estão no andar, sem função, até a fase 4. **Arma e confronto** só rodam nos testes, até a fase 2.
-- **Extintor:** sem fogo, borrifa e não muda nada. Decidir se ganha outro uso ou sai.
-- **Restos do incêndio:** textura da chama, sons de alarme, fogo e tosse continuam nos arquivos.
 - **Som sem licença confirmada:** o do tiro, que já estava assim.
-
-## Para juntar com o `golpe`
-
-O branch dele não foi juntado. Haverá conflito; toquei no território dele em:
-
-- `villain.rs` e `office.rs`: `is_shut_to_him`, para ele não esperar uma porta que não abre. Manter.
-- `habits.rs`, `brain.rs`, `speech.rs`, `showdown.rs`: só a retirada da sabotagem, do fogo e do anúncio de estágio.
-- `script.rs`, `voices.rs`, `roteiro.json`, `generate_voices.py`: falas novas do jogador. As falas e vozes dele que sobraram ficam para o `golpe` tirar.
-- `tuning.rs`: números novos da partida; os de combate não mudaram.
-- `save.rs`, `snapshot.rs` e `session.rs`: `rollback_confirmed` existe nos dois lados com o mesmo nome. Fica um só. A versão 3 também coincide.
-- `robot.rs`: ordem nova e o fechamento do papel, em `Robot::play`.
 
 ## Fotos
 

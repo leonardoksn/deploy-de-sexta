@@ -1,4 +1,4 @@
-//! A lanterna, as lâmpadas do teto, as telas e o fogo.
+//! A lanterna, as lâmpadas do teto e as telas.
 //!
 //! O jogo diz quais luzes estão acesas; aqui elas ganham a queda com o quadrado da distância, que é a do
 //! Bevy, e se escolhe quem faz sombra. Só quem faz sombra respeita as paredes.
@@ -70,7 +70,7 @@ pub struct Ceiling;
 /// Metade do cone delas. O pouco que escapa por cima quem ilumina é a pontual, sem sombra e curta.
 const WIDE: f32 = 1.38;
 const HUNG: f32 = 2.0;
-/// Quantas das outras, como o telão e o fogo, fazem sombra para todos os lados.
+/// Quantas das outras, como o telão, fazem sombra para todos os lados.
 const ROUND: usize = 2;
 /// O brilho em volta de uma lâmpada do teto.
 const HALO: f32 = 1.3;

@@ -24,7 +24,7 @@ target/release/deploy-de-sexta-bevy percurso              # uma volta pelo andar
 target/release/deploy-de-sexta-bevy planta [arquivo]      # o andar visto de cima; não pede placa de vídeo
 ```
 
-As cenas são `titulo`, `pausa`, `parado`, `celular`, `mochila`, `vilao`, `confronto` e `fogo`.
+As cenas são `titulo`, `pausa`, `parado`, `celular`, `mochila`, `vilao` e `confronto`.
 
 As opções e a partida salva ficam em `~/.config/deploy-de-sexta-bevy/` (ou em `$XDG_CONFIG_HOME`; no Windows, em `%APPDATA%`). A pasta `deploy-de-sexta-rust`, das versões antigas, não é lida.
 
@@ -58,9 +58,9 @@ O modelo vem em metros, com os pés na origem e olhando para -Z. As animações 
 | De quem | Nomes |
 | --- | --- |
 | os dois | `parado`, `andando` |
-| Vilão | `correndo`, `agarrando`, `abaixando`, `ferido`, `ajoelhando`, `caindo` |
+| Vilão | `correndo`, `agarrando`, `estreito`, `golpe`; ainda faltam no arquivo `erguendo`, `golpeando`, `estocando`, `presa`, `levantando`, `abaixando`, `ferido`, `ajoelhando` e `caindo` |
 
-A que faltar vira `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `correndo`, uma volta da animação são dois passos.
+A que faltar vira a mais parecida ou `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `correndo`, uma volta da animação são dois passos.
 
 ## Câmera
 
