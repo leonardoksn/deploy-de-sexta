@@ -74,7 +74,7 @@ fn paper_every_numbered_room_has_its_number_on_a_wing() {
     let letters = letters();
     let named: Vec<usize> =
         WINGS.iter().flat_map(|wing| PlanLayout::of(&letters, *wing).names.into_iter().map(|name| name.zone)).collect();
-    for zone in (0..ZONES.len()).filter(|zone| !map_labels(*zone).is_empty()) {
+    for zone in (0..GROUND_ZONES).filter(|zone| !map_labels(*zone).is_empty()) {
         assert!(named.contains(&zone), "{} sem nome", ZONES[zone].name);
     }
 }

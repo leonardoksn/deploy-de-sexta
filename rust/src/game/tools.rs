@@ -56,6 +56,59 @@ impl Shots<'_> {
         }
     }
 
+    /// A escada interna e o trecho do andar de cima: quem sobe, a volta lá em cima, quem desce e ele atrás.
+    fn stairs(&mut self) {
+        if !self.wanted.iter().any(|part| part.contains("escada")) {
+            return;
+        }
+        let up = [v3(17.0, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(76.9, 0.0, -13.9), v3(74.6, 0.0, -14.4)];
+        let round = [v3(61.0, 0.0, -14.5), v3(61.5, 0.0, -10.0), v3(70.0, 0.0, -10.5), v3(74.0, 0.0, -14.5)];
+        let down = [v3(76.9, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(14.0, 0.0, -14.0)];
+        for (name, from, goals, every) in [
+            ("escada-sobe", v3(14.0, 0.0, -14.0), &up[..], 40),
+            ("escada-em-cima", v3(74.6, 0.0, -14.4), &round[..], 170),
+            ("escada-desce", v3(74.6, 0.0, -14.4), &down[..], 40),
+        ] {
+            self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
+            self.walk_and_save(name, goals, every, false)
+        }
+        for (name, from, his, goals) in [
+            ("escada-ele-sobe", v3(19.0, 0.0, -11.2), v3(18.6, 0.0, -14.0), &up[2..]),
+            ("escada-ele-desce", v3(77.0, 0.0, -10.8), v3(77.0, 0.0, -14.0), &down[1..]),
+        ] {
+            self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
+            self.office().summon(his, 0.0);
+            self.office().villain.brain.start_chase(Reason::Sight);
+            self.office().villain.brain.target = from;
+            self.walk_and_save(name, goals, 24, true)
+        }
+        // Olhando para baixo do alto do lance, com ele subindo.
+        self.pose(v3(77.0, 0.0, -12.6), v3(77.0, -1.0, -8.5), true);
+        self.office().summon(v3(77.2, 0.0, -9.0), 0.0);
+        self.save("escada-ele-no-patamar");
+    }
+
+    fn walk_and_save(&mut self, name: &str, goals: &[Vec3], every: usize, run: bool) {
+        let mut bot = Bot::default();
+        let mut ticks = 0;
+        for goal in goals {
+            for _ in 0..1500 {
+                if ticks % every == 0 {
+                    self.session().hud = Hud::default();
+                    self.save(&format!("{name}-{:02}", ticks / every))
+                }
+                let o = self.office();
+                if Bot::is_at(o, *goal) || !o.running || o.downed.is_some() {
+                    break;
+                }
+                o.grace = 1.0;
+                let controls = bot.walk_to(o, *goal, run, TICK);
+                o.tick(TICK, controls);
+                ticks += 1
+            }
+        }
+    }
+
     /// Os planos encenados do Bevy (`bevy/src/planos.rs`): dois lugares de cada área.
     fn cameras(&mut self) {
         let places = [
@@ -2289,6 +2342,17 @@ enum Scenario {
     Chased,
     /// The same with the gun in the hand and all the blood there can be.
     Fight,
+    /// De um andar ao outro, sem parar, com ele atrás.
+    Stairs,
+}
+
+const CLIMB: [Vec3; 5] =
+    [v3(18.9, 0.0, -13.9), v3(74.0, 0.0, -14.5), v3(40.0, 0.0, -14.5), v3(74.0, 0.0, -14.5), v3(12.0, 0.0, -14.0)];
+
+fn begin_climb(s: &mut Session) {
+    begin_round(s);
+    s.office.player.at = v3(12.0, 0.0, -14.0);
+    s.office.summon(v3(7.5, 0.0, -20.0), 0.0);
 }
 
 const ROUND: [Vec3; 4] = [v3(4.5, 0.0, -25.5), v3(7.4, 0.0, -28.5), v3(7.4, 0.0, -10.0), v3(4.8, 0.0, -11.5)];
@@ -2337,18 +2401,20 @@ impl Pilot {
         if self.left <= 0.0 {
             return None;
         }
-        if matches!(self.scene, Scenario::Chased | Scenario::Fight) {
+        if matches!(self.scene, Scenario::Chased | Scenario::Fight | Scenario::Stairs) {
+            let round: &[Vec3] = if self.scene == Scenario::Stairs { &CLIMB } else { &ROUND };
             if s.screen != Screen::Playing {
                 match self.scene {
                     Scenario::Fight => begin_fight(s),
+                    Scenario::Stairs => begin_climb(s),
                     _ => begin_round(s),
                 }
                 self.goal = 0;
             }
-            if Bot::is_at(&s.office, ROUND[self.goal]) {
-                self.goal = (self.goal + 1) % ROUND.len();
+            if Bot::is_at(&s.office, round[self.goal]) {
+                self.goal = (self.goal + 1) % round.len();
             }
-            let controls = self.bot.walk_to(&s.office, ROUND[self.goal], false, delta);
+            let controls = self.bot.walk_to(&s.office, round[self.goal], false, delta);
             return Some(Input { controls, ..Input::default() });
         }
         Some(Input::default())
@@ -2402,6 +2468,7 @@ impl Game {
         shots.cupboards();
         shots.strikes();
         shots.standing();
+        shots.stairs();
         shots.all_saved
     }
 
@@ -2414,8 +2481,9 @@ impl Game {
             "celular" | "mochila" => Scenario::Still,
             "vilao" => Scenario::Chased,
             "confronto" => Scenario::Fight,
+            "escada" => Scenario::Stairs,
             _ => {
-                eprintln!("deploy: as cenas são titulo, pausa, parado, celular, mochila, vilao e confronto");
+                eprintln!("deploy: as cenas são titulo, pausa, parado, celular, mochila, vilao, confronto e escada");
                 return false;
             }
         };
@@ -2429,6 +2497,7 @@ impl Game {
             Scenario::Pause | Scenario::Still => self.session.start_attempt(),
             Scenario::Chased => begin_round(&mut self.session),
             Scenario::Fight => begin_fight(&mut self.session),
+            Scenario::Stairs => begin_climb(&mut self.session),
         }
         if scene == Scenario::Pause {
             self.session.go(Screen::Paused);

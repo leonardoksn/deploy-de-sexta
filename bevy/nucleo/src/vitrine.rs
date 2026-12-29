@@ -271,7 +271,9 @@ pub fn foes(o: &Office) -> Vec<Foe> {
         let pose = Pose { at: undoing.at, yaw: undoing.yaw, stance, ..Pose::default() };
         return vec![Foe { id: 0, pose, wounds: 0, undoing: Some(undoing) }];
     }
-    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits, undoing: None };
+    // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
+    let pose = Pose { at: seen_from(o.player.at, lifted(o.villain.pose.at)), ..o.villain.pose };
+    let villain = Foe { id: 0, pose, wounds: o.showdown.hits, undoing: None };
     o.arrived.then_some(villain).into_iter().collect()
 }
 

@@ -91,11 +91,13 @@ impl Office {
         let Some(mut f) = self.flight else {
             return;
         };
+        f.at = crossed_in_the_air(f.at);
         f.velocity.y -= GRAVITY * delta;
         let mut to = f.at.add(f.velocity.scale(delta));
         // The ceiling is not among the solids.
-        if to.y > HEIGHT - 0.08 {
-            to.y = HEIGHT - 0.08;
+        let ceiling = ceiling_at(to) - 0.08;
+        if to.y > ceiling {
+            to.y = ceiling;
             f.velocity.y = 0.0;
         }
         // It hits him: he knows where it came from.
@@ -120,7 +122,7 @@ impl Office {
                 blocked = true;
             }
         }
-        if !blocked && to.y > 0.02 {
+        if !blocked && to.y > rise_at(to) + 0.02 {
             f.at = to;
             self.flight = Some(f);
             return;
@@ -128,7 +130,7 @@ impl Office {
         // Just short of what it touched, so that it does not get inside.
         let stop = (nearest - 0.02 / f.velocity.scale(delta).length().max(0.02)).clamp(0.0, 1.0);
         f.at = f.at.lerp(to, stop);
-        f.at.y = f.at.y.max(0.02);
+        f.at.y = f.at.y.max(rise_at(f.at) + 0.02);
         if !f.has_landed {
             f.has_landed = true;
             self.crash(f);
@@ -139,7 +141,7 @@ impl Office {
         }
         // Falls straight down from there until something holds it.
         let below = f.at.sub(v3(0.0, 0.06, 0.0));
-        let rests = f.at.y <= 0.04 || !line_clear(&self.solids, f.at, below, BLOCKS_BODY | ON_COVER);
+        let rests = f.at.y <= rise_at(f.at) + 0.04 || !line_clear(&self.solids, f.at, below, BLOCKS_BODY | ON_COVER);
         if rests {
             self.flight = None;
             self.land(f)
@@ -172,7 +174,7 @@ impl Office {
             self.crash(f)
         }
         if f.thing == Thing::Stapler {
-            let at = self.within_reach(f.at.sub(v3(0.0, 0.02, 0.0)));
+            let at = self.within_reach(rolled(f.at.sub(v3(0.0, 0.02, 0.0))));
             self.loose.push(LooseSpot { thing: f.thing, at, yaw: f.at.x * 90.0, thrown: true })
         }
     }
@@ -287,7 +289,7 @@ impl Office {
     /// Worth telling on the screen: he is after the player, or near, and on the other side.
     pub fn can_slam_now(&self) -> bool {
         self.villain.active
-            && (self.villain.brain.is_hunting() || self.villain.at.distance(self.player.at) < 10.0)
+            && (self.villain.brain.is_hunting() || self.gap_to_him() < 10.0)
             && self.door_to_slam().is_some_and(|i| self.doors[i].latch_left <= 0.0 && self.is_between(i))
     }
 

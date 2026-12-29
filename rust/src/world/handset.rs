@@ -189,7 +189,7 @@ impl Office {
         if !self.villain.active || self.showdown.has_fallen() || self.is_safe() {
             return 0.0;
         }
-        static_level(StageTuning::default(), self.villain.at.distance(self.player.at))
+        static_level(StageTuning::default(), self.gap_to_him())
     }
 
     /// Whatever needs the hand puts the phone away. Returns what is left to do in this step.

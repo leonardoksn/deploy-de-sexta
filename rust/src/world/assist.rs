@@ -158,7 +158,7 @@ impl Office {
         if !self.assisted || !self.villain.active || self.showdown.has_fallen() {
             return None;
         }
-        let chest = self.villain.at.add(v3(0.0, 1.15, 0.0));
+        let chest = seen_from(self.player.at, lifted(self.villain.at)).add(v3(0.0, 1.15, 0.0));
         let near = flat_distance(self.player.at, chest) < self.showdown.tuning.range;
         (near && line_clear(&self.solids, self.eye(), chest, BLOCKS_BODY)).then_some(chest)
     }

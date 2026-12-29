@@ -38,7 +38,8 @@ const fn zone(
 /// on the paper plan and in the objectives. None of them is written anywhere on the floor.
 /// The ones inside another come before it: the servers and the elevator before the reception, the stage
 /// before the auditorium.
-pub const ZONES: [Zone; 26] = [
+/// O andar de cima vem depois de `GROUND_ZONES`, deslocado como diz `stairs.rs`.
+pub const ZONES: [Zone; 31] = [
     // Ato 1, o bloco sul.
     zone("MESAS DO INÍCIO", (-12.0, -30.5, 18.0, 10.0), CARPET, L_OPEN, WALL_WHITE, false),
     zone("MESAS DO SUL", (-12.0, -20.5, 18.0, 13.0), CARPET, L_OPEN, WALL_WHITE, false),
@@ -68,11 +69,20 @@ pub const ZONES: [Zone; 26] = [
     zone("SALA 4", (-3.0, -68.5, 9.0, 9.0), CARPET, L_OPEN, WALL_WHITE, true),
     zone("SALA 5", (-30.0, -68.5, 14.0, 12.0), CARPET, L_OPEN, WALL_WHITE, true),
     zone("CORREDOR NOROESTE", (-16.0, -68.5, 4.0, 12.0), PLANKS, L_OPEN, WALL_WHITE, false),
+    // A escada interna, embaixo e em cima, e o trecho do andar de cima.
+    zone("ESCADA INTERNA", (16.0, -14.8, 4.0, 7.0), CONCRETE, L_STAIRS, CONCRETE, true),
+    zone("ESCADA INTERNA DE CIMA", (76.0, -14.8, 4.0, 7.0), CONCRETE, L_STAIRS, CONCRETE, true),
+    zone("CORREDOR DA DIRETORIA", (30.0, -16.0, 46.0, 3.0), PARQUET, L_OPEN, WALL_WHITE, false),
+    zone("COPIADORA", (58.0, -13.0, 7.0, 5.5), TILES, L_OPEN, WALL_OFFICE, true),
+    zone("MÓVEIS PARADOS", (65.0, -13.0, 11.0, 5.5), CARPET, L_OPEN, WALL_OFFICE, true),
 ];
+
+/// Quantas de `ZONES` são do andar de baixo, o da planta aprovada e da planta de papel.
+pub const GROUND_ZONES: usize = 26;
 
 // The places of `ZONES` that the code calls by name.
 /// The zones by their numbers. The glass rooms come first, so that room 5 is number 5.
-pub const ORDER: [usize; ZONES.len()] =
+pub const ORDER: [usize; GROUND_ZONES] =
     [20, 21, 22, 23, 24, 5, 6, 7, 8, 11, 13, 14, 12, 16, 15, 17, 18, 19, 10, 0, 1, 2, 3, 4, 9, 25];
 
 /// The number of each zone, on the paper plan and painted by the doors of the glass rooms.
@@ -109,6 +119,12 @@ pub const Z_ROOM_4: usize = 23;
 pub const Z_ROOM_5: usize = 24;
 /// The west corridor beside the glass rooms, wider than the one to the south.
 pub const Z_NORTH_WEST_CORRIDOR: usize = 25;
+
+pub const Z_WELL: usize = 26;
+pub const Z_WELL_ABOVE: usize = 27;
+pub const Z_UPPER_CORRIDOR: usize = 28;
+pub const Z_COPY_ROOM: usize = 29;
+pub const Z_IDLE_FURNITURE: usize = 30;
 
 /// Of `ZONES`: the glass rooms, with their number by the door.
 pub const GLASS_ROOMS: std::ops::Range<usize> = Z_ROOM_1..Z_ROOM_5 + 1;
@@ -162,7 +178,7 @@ pub const STAGE_HEIGHT: f32 = 0.18;
 
 /// How much higher than the floor whoever stands there shows.
 pub fn step_at(at: Vec3) -> f32 {
-    if ZONES[Z_STAGE].area.holds(at) { STAGE_HEIGHT } else { 0.0 }
+    if ZONES[Z_STAGE].area.holds(at) { STAGE_HEIGHT } else { rise_at(at) }
 }
 
 // --- Desks
@@ -260,10 +276,15 @@ pub const D_ROOM_3: usize = 9;
 pub const D_ROOM_4: usize = 10;
 pub const D_ROOM_5: usize = 11;
 pub const D_PANTRY: usize = 12;
+/// As da escada interna, embaixo e em cima, e as três do trecho de cima.
+pub const D_WELL: usize = 23;
+pub const D_WELL_ABOVE: usize = 24;
+/// Quantas de `DOORS` são da planta aprovada.
+pub const APPROVED_DOORS: usize = 23;
 
 /// Where it is, whether its wall runs along Z, the side to which it opens and whether it starts open.
 /// The doors of the stairs and of the elevator have rules of their own.
-pub const DOORS: [(f32, f32, bool, f32, bool); 23] = [
+pub const DOORS: [(f32, f32, bool, f32, bool); 28] = [
     (-15.0, -10.0, true, -1.0, false),
     (9.0, -29.0, true, 1.0, false),
     (9.0, -20.5, true, 1.0, false),
@@ -292,6 +313,13 @@ pub const DOORS: [(f32, f32, bool, f32, bool); 23] = [
     (-17.0, -17.0, false, 1.0, false),
     // From the main corridor to the kitchen.
     (7.5, -68.5, false, 1.0, false),
+    // Da escada interna, sem tranca no protótipo, e as do trecho do andar de cima: três que fecham uma volta.
+    (16.0, -14.0, true, 1.0, false),
+    // Para o corredor: aberta para dentro, a folha taparia a câmera do segundo lance.
+    (76.0, -14.0, true, -1.0, false),
+    (61.5, -13.0, false, 1.0, false),
+    (74.0, -13.0, false, 1.0, false),
+    (65.0, -9.0, true, 1.0, false),
 ];
 
 /// Of `DOORS`, the first of the fire doors; they go up to the ones of the work rooms.
@@ -436,14 +464,16 @@ pub const ELEVATOR_WIDTH: f32 = 1.4;
 impl Plan {
     /// Floors, ceilings, walls and glass.
     pub fn shell(&mut self) {
-        for (i, z) in ZONES.iter().enumerate() {
+        // A escada tem os pisos dela.
+        for (i, z) in ZONES.iter().enumerate().filter(|(i, _)| ![Z_WELL, Z_WELL_ABOVE].contains(i)) {
             for piece in ground_of(i) {
                 self.floor(piece, z.ground, z.layers)
             }
         }
-        for (vertical, line, from, to, kind) in WALLS {
+        for (vertical, line, from, to, kind) in WALLS.into_iter().chain(WALLS_UPSTAIRS) {
             self.raise(vertical, line, from, to, kind)
         }
+        self.stairwells();
         for (at, yaw, half, layers) in [(EXIT_AT, EXIT.yaw, 60, L_STAIRS), (ELEVATOR_AT, ELEVATOR.yaw, 70, L_CABIN)] {
             self.thing("batente de aço", half, placed_yaw(at, yaw), layers | L_OPEN, Mesh::steel_frame)
         }

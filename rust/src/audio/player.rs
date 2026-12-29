@@ -214,7 +214,9 @@ impl Audio {
             Origin::Head => {
                 return Reaching { left: gain, right: gain, ..Default::default() };
             }
-            Origin::Point(at) => at,
+            // Os passos dele atravessam a laje; o resto, só dentro da escada.
+            Origin::Point(at) if villains || !is_apart(o.player.at, at) => stacked(o.player.at, lifted(at)),
+            Origin::Point(_) => return Reaching::default(),
         };
         let to = place.sub(ear.at);
         let loudness = SOUNDS[id].loudness(to.length());

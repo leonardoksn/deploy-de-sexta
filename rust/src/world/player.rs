@@ -190,7 +190,12 @@ impl Office {
         if !self.villain.active || radius <= 0.0 || haven_at(at).is_some() {
             return false;
         }
-        let muffled = !line_clear(&self.solids, self.villain.eye(), at.add(Vec3::Y), BLOCKS_BODY);
+        // De um andar a outro o som só passa pela escada, sempre abafado: conta o caminho por ela.
+        if is_upstairs(self.villain.at) != is_upstairs(at) {
+            return gap_between(self.villain.at, at) <= radius * self.villain.tuning.wall_noise_factor;
+        }
+        let from = self.his_eye();
+        let muffled = !line_clear(&self.solids, from, lifted(at).add(Vec3::Y), BLOCKS_BODY);
         can_hear(self.villain.tuning, self.villain.at, at, radius, muffled)
     }
 

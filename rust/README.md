@@ -127,6 +127,15 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 
 O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
+### A escada interna e o andar de cima (protótipo)
+
+No canto dos armários, ao lado do banheiro, uma porta sem tranca dá para uma escada de dois lances, e por ela se chega a um trecho do andar de cima: o corredor da diretoria e duas salas vazias. Ainda não há o que fazer lá. As regras estão em `src/world/stairs.rs`:
+
+- O andar de cima fica no mesmo plano do de baixo, 60 m a leste, e o bloco da escada existe nos dois, igual. Quem passa do meio do patamar troca de cópia. O andar sai da posição: não há campo novo no salvamento.
+- Ele sobe e desce pela escada atrás de quem joga. Só ronda lá em cima depois que alguém subiu, nunca para a menos de 6 m da porta de cima e não ergue a garra nos degraus.
+- Entre os andares só se vê de dentro da escada. O que ele ouve do outro andar faz o caminho da escada, sempre abafado. Quem joga ouve os passos dele pelo teto; o resto do outro andar, não.
+- O que se arremessa nos degraus rola até o saguão de baixo.
+
 ## O vilão por estágios
 
 Ele muda com a rede e com a energia de volta (o crachá e o rollback não contam), e nenhum costume some. Nada anuncia um estágio: percebe-se pelo que ele faz.

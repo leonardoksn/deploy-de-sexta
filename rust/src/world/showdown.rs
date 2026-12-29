@@ -252,7 +252,7 @@ impl Office {
             }
         }
         // The body, or its picture, which moves a few times per second only.
-        let him = [self.villain.at, self.villain.pose.at].into_iter().filter_map(|at| {
+        let him = [self.villain.at, self.villain.pose.at].map(|at| seen_from(self.player.at, lifted(at))).into_iter().filter_map(|at| {
             let body = Solid::centered(at.add(v3(0.0, BODY.y * 0.5, 0.0)), BODY, 0);
             let inside = (at.x - from.x).abs() < BODY.x * 0.5 && (at.z - from.z).abs() < BODY.z * 0.5;
             let t = if inside { 0.0 } else { body.hit(from, to)? };

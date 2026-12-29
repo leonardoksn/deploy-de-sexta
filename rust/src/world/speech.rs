@@ -266,7 +266,7 @@ impl Office {
             return;
         }
         let player = Speaker::Player;
-        let gap = self.villain.at.distance(self.player.at);
+        let gap = self.gap_to_him();
         if chased {
             self.chat(player, PLAYER_AFRAID, 1);
             return;
@@ -280,7 +280,7 @@ impl Office {
             self.chat_any(player, PLAYER_ESCAPED);
             return;
         }
-        let to = self.villain.eye().sub(self.eye());
+        let to = seen_from(self.player.at, self.his_eye()).sub(self.eye());
         let in_view = gap < 10.0 && !self.villain.is_occluded && self.player.gaze().dot(to.normalize_or_zero()) > 0.6;
         if in_view && self.player.spot.is_none() {
             self.chat(player, PLAYER_AFRAID, 0)

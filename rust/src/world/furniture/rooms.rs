@@ -270,8 +270,7 @@ impl Plan {
         for x in [11.9_f32, 12.65, 13.4, 14.15, 14.9] {
             self.locker(v3(x, 0.0, -14.7), 0.0, L_OPEN)
         }
-        // Closes the nook between the last one and the wall.
-        self.cabinet(v3(15.62, 0.0, -14.65), 0.0, None, L_OPEN)
+        // Between the last one and the wall is the door of the inner stairs.
     }
 
     /// Stalls and sinks under a mirror.

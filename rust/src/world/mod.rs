@@ -139,6 +139,9 @@ mod snapshot;
 mod snapshot_tests;
 mod sounds;
 mod speech;
+mod stairs;
+#[cfg(test)]
+mod stairs_tests;
 mod strike;
 #[cfg(test)]
 mod speech_tests;
@@ -198,6 +201,7 @@ pub use search::*;
 pub use rollback::*;
 pub use sabotagem::*;
 pub use scenery::*;
+pub use stairs::*;
 pub use script::*;
 pub use showdown::*;
 pub use sounds::*;

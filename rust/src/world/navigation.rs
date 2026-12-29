@@ -21,6 +21,8 @@ pub struct NavGrid {
     pub columns: usize,
     pub rows: usize,
     pub open: Vec<bool>,
+    /// De um andar para o outro, no patamar da escada: veja `join_floors`.
+    pub links: Vec<Link>,
 }
 
 pub struct Step {
@@ -55,7 +57,7 @@ impl NavGrid {
     pub fn bake(solids: &[Solid], lo: Vec3, hi: Vec3, beyond: usize) -> NavGrid {
         let columns = ((hi.x - lo.x) / CELL).ceil() as usize;
         let rows = ((hi.z - lo.z) / CELL).ceil() as usize + beyond;
-        let mut g = NavGrid { west: lo.x, north: lo.z, beyond, columns, rows, open: vec![true; columns * rows] };
+        let mut g = NavGrid { west: lo.x, north: lo.z, beyond, columns, rows, open: vec![true; columns * rows], links: Vec::new() };
         for s in solids {
             if s.layer & BLOCKS_WALKER == 0 || s.hi.y < 0.2 || s.lo.y > 2.0 {
                 continue;
@@ -134,8 +136,24 @@ impl NavGrid {
                     waiting.push(next)
                 }
             }
+            for link in self.links.iter().filter(|link| link.cell == cell) {
+                if self.open[link.into] && !reached[link.into] {
+                    reached[link.into] = true;
+                    waiting.push(link.into)
+                }
+            }
         }
         reached
+    }
+
+    /// O mínimo que se anda de um ponto a outro: em linha reta ou, de um andar a outro, passando pelo patamar.
+    fn least_way(&self, from: Vec3, to: Vec3) -> f32 {
+        if is_upstairs(from) == is_upstairs(to) {
+            return flat_distance(from, to);
+        }
+        let ways = self.links.iter().filter(|link| is_upstairs(link.at) == is_upstairs(from));
+        let least = ways.map(|link| flat_distance(from, link.at) + CELL + flat_distance(link.lands, to)).reduce(f32::min);
+        least.unwrap_or_else(|| flat_distance(from, to))
     }
 
     /// Where a body can stand, nearest to the point; the point itself when nothing is open around it.
@@ -158,7 +176,7 @@ impl NavGrid {
         let goal = self.nearest_open(to);
         let end = if let Some(cell) = goal { self.center(cell) } else { to };
         let mut nearest = start;
-        let mut nearest_gap = flat_distance(self.center(start), to);
+        let mut nearest_gap = self.least_way(self.center(start), to);
         let mut cost: Vec<f32> = vec![1000000.0; self.open.len()];
         let mut came: Vec<usize> = vec![start; self.open.len()];
         let mut queue: BinaryHeap<Step> = BinaryHeap::new();
@@ -170,13 +188,13 @@ impl NavGrid {
                 return self.straighten(&came, start, cell, to);
             }
             let here = self.center(cell);
-            let gap = flat_distance(here, to);
+            let gap = self.least_way(here, to);
             if gap < nearest_gap {
                 nearest = cell;
                 nearest_gap = gap;
             }
             // An older entry for a cell that already got cheaper.
-            if step.total > cost[cell] + flat_distance(here, end) + 0.001 {
+            if step.total > cost[cell] + self.least_way(here, end) + 0.001 {
                 continue;
             }
             let row = cell / self.columns;
@@ -204,7 +222,15 @@ impl NavGrid {
                 if total < cost[next] {
                     cost[next] = total;
                     came[next] = cell;
-                    queue.push(Step { total: total + flat_distance(self.center(next), end), cell: next })
+                    queue.push(Step { total: total + self.least_way(self.center(next), end), cell: next })
+                }
+            }
+            for link in self.links.iter().filter(|link| link.cell == cell && self.open[link.into]) {
+                let total = cost[cell] + CELL;
+                if total < cost[link.into] {
+                    cost[link.into] = total;
+                    came[link.into] = cell;
+                    queue.push(Step { total: total + self.least_way(link.lands, end), cell: link.into })
                 }
             }
         }
@@ -229,6 +255,10 @@ impl NavGrid {
 
     /// Whether a body fits all along the straight line.
     pub fn is_straight(&self, a: Vec3, b: Vec3) -> bool {
+        // De um andar a outro passa-se por um canto em cada um.
+        if is_upstairs(a) != is_upstairs(b) {
+            return false;
+        }
         let steps = (flat_distance(a, b) / (CELL * 0.4)).ceil().max(1.0);
         for i in 0..=(steps as usize) {
             if !self.open[self.cell_of(a.lerp(b, (i as f32) / steps))] {

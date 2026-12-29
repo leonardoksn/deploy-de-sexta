@@ -269,13 +269,14 @@ impl Plan {
         p.hang_doors();
         p.clear_loose();
         p.settle_papers();
+        p.lights_upstairs();
         p
     }
 
     /// The navigation covers the whole floor, the elevator and the stairs behind the exit: a corner of
     /// them out of his reach would be a place to shoot him from.
     pub fn navigation(&self) -> NavGrid {
-        let mut grid = NavGrid::bake(&self.solids, v3(-30.4, 0.0, -81.4), v3(24.4, 0.0, -7.1), 0);
+        let mut grid = NavGrid::bake(&self.solids, v3(-30.4, 0.0, -81.4), v3(80.4, 0.0, -7.1), 0);
         // Between the walls that do not touch each other there is only the outside of the building.
         for cell in 0..grid.open.len() {
             let at = grid.center(cell);
@@ -283,6 +284,7 @@ impl Plan {
                 grid.open[cell] = false;
             }
         }
+        join_floors(&mut grid);
         grid
     }
 
