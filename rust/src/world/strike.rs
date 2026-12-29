@@ -10,6 +10,9 @@ const TRACKING: f32 = 14.0;
 /// Quem cai vira o rosto para ele, com esta pressa, e olha para cima.
 const FALL_TURN: f32 = 6.0;
 const FALL_PITCH: f32 = 0.35;
+/// O rosto dele curvado: a altura, quanto vem à frente dos pés, e quanto acima do meio da tela ele fica.
+const BENT_FACE: (f32, f32) = (1.45, 0.4);
+const FACE_ABOVE: f32 = 0.18;
 /// A altura dos olhos de quem está no chão.
 const EYES_DOWN: f32 = 0.3;
 /// O corpo dele, para andar no golpe. O passo é conferido aos pedaços: de uma vez, saltaria uma folha de porta.
@@ -383,6 +386,13 @@ impl Office {
         height.lerp(EYES_DOWN.min(height), self.fallen_part())
     }
 
+    /// Quanto quem caiu ergue os olhos: quanto mais perto ele está, mais, para o rosto não sair do quadro.
+    fn fallen_pitch(&self) -> f32 {
+        let (height, ahead) = BENT_FACE;
+        let gap = (flat_distance(self.villain.at, self.player.at) - ahead).max(0.2);
+        ((height - EYES_DOWN).atan2(gap) - FACE_ABOVE).max(FALL_PITCH)
+    }
+
     /// Enquanto quem joga cai, só os dois se mexem. True se é o caso.
     pub fn tick_downed(&mut self, delta: f32) -> bool {
         let Some(time) = self.downed else { return false };
@@ -391,7 +401,7 @@ impl Office {
         let turn = 1.0 - (-FALL_TURN * delta).exp();
         let to_him = yaw_of(self.villain.at.sub(self.player.at));
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
-        self.player.pitch += (FALL_PITCH - self.player.pitch) * turn;
+        self.player.pitch += (self.fallen_pitch() - self.player.pitch) * turn;
         self.villain.strike.time += delta;
         // Arranca a garra do chão, chega perto e se curva sobre quem caiu.
         let strike = &self.villain.strike;

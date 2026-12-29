@@ -402,3 +402,21 @@ fn senses_still_in_the_dark_only_a_touch_finds_the_player() {
     stay(&mut o, 1.0);
     assert!(!o.exposure().still)
 }
+
+/// Colado ou a dois metros, quem caiu acaba olhando para o rosto dele: ele nunca sai do quadro.
+#[test]
+fn strike_the_fallen_keep_his_face_in_the_frame() {
+    for gap in [0.6, 1.0, 1.5, 2.2] {
+        let mut o = quiet_office(3);
+        o.player.at = v3(7.5, 0.0, -20.0);
+        o.summon(v3(7.5, 0.0, -20.0 - gap), PI);
+        o.downed = Some(1.0);
+        for _ in 0..90 {
+            o.tick_downed(STEP);
+        }
+        let toward = o.villain.at.sub(o.player.at).normalize_or_zero();
+        let face = o.villain.at.sub(toward.scale(0.4)).add(v3(0.0, 1.45, 0.0));
+        let to_face = face.sub(o.eye()).normalize_or_zero();
+        assert!(o.player.gaze().dot(to_face) > 0.9, "a {gap} m: {}", o.player.gaze().dot(to_face))
+    }
+}

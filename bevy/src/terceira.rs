@@ -238,6 +238,15 @@ pub fn follow(
         at = at.lerp(at.lerp(vec(chest), 0.5), chase.aim);
     }
 
+    // A derrota, de baixo, junto da cabeça de quem caiu: corte seco.
+    if o.downed.is_some() {
+        chase.cut.rest();
+        chase.staged = 1.0;
+        (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
+        (chase.eye, chase.ahead) = defeat_shot(o);
+        return;
+    }
+
     // Mirando, volta às costas: é preciso ver os dois.
     let long = o.doing().is_some_and(|now| o.act_seconds(now.act, now.target) >= WORTH_A_CUT);
     let still = chase.fixed.step(o).filter(|_| !o.player.aiming && !long);
@@ -290,6 +299,25 @@ pub fn follow(
     chase.staged = if free < chase.staged { free } else { chase.staged + (free - chase.staged) * (1.0 - (-PULL * step).exp()) };
     chase.eye = head.lerp(eye, chase.staged);
     chase.ahead = (look - chase.eye).normalize_or(ahead)
+}
+
+/// Onde a lente fica na derrota, a partir de quem caiu: para trás, para o lado e a altura. E a altura do vilão que ela olha.
+const DOWNED: Vec3 = Vec3::new(1.0, 0.75, 0.55);
+const DOWNED_LOOK: f32 = 0.95;
+
+/// De onde e para onde se olha a derrota: do lado em que couber melhor.
+fn defeat_shot(o: &jogo::Office) -> (Vec3, Vec3) {
+    let (body, him) = (vec(o.player.at), vec(o.villain.at));
+    let toward = (him - body).with_y(0.0).normalize_or(Vec3::NEG_Z);
+    let from = body + Vec3::Y * DOWNED.y;
+    let spot = |side: f32| {
+        let wanted = from - toward * DOWNED.z + toward.cross(Vec3::Y) * DOWNED.x * side;
+        let free = clear(o, from, wanted);
+        (free, from.lerp(wanted, free))
+    };
+    let (right, left) = (spot(1.0), spot(-1.0));
+    let eye = if left.0 > right.0 { left.1 } else { right.1 };
+    (eye, (him + Vec3::Y * DOWNED_LOOK - eye).normalize_or(toward))
 }
 
 fn point(at: Vec3) -> jogo::Vec3 {
