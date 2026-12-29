@@ -28,8 +28,6 @@ pub struct Look {
     pub kind: u32,
     /// Em passos de 6%: o que pisca não faz um material novo a cada quadro.
     glow: [i16; 3],
-    /// Na mão, com a lanterna acesa ao lado: recebe só um pouco da luz dela.
-    shaded: bool,
 }
 
 const GLOW_STEP: f32 = 0.06;
@@ -37,7 +35,7 @@ const GLOW_STEP: f32 = 0.06;
 impl Look {
     pub fn new(kind: u32, glow: [f32; 3]) -> Look {
         let step = |g: f32| if g < 0.002 { i16::MIN } else { (g.ln() / GLOW_STEP).round() as i16 };
-        Look { kind, glow: glow.map(step), shaded: false }
+        Look { kind, glow: glow.map(step) }
     }
 
     fn glow(self) -> [f32; 3] {
@@ -46,11 +44,7 @@ impl Look {
 
     /// O mesmo com a lâmpada mais forte ou mais fraca.
     pub fn times(self, more: f32) -> Look {
-        Look { shaded: self.shaded, ..Look::new(self.kind, self.glow().map(|g| g * more)) }
-    }
-
-    pub fn shaded(self, shaded: bool) -> Look {
-        Look { shaded, ..self }
+        Look::new(self.kind, self.glow().map(|g| g * more))
     }
 
     pub fn finish(self) -> u32 {
@@ -201,9 +195,6 @@ pub enum Way {
     Relief,
 }
 
-/// A lanterna fica a um palmo do que está na mão, e a luz dela cai com o quadrado da distância.
-const BESIDE_TORCH: f32 = 0.1;
-
 fn ways_of(look: Look) -> &'static [Way] {
     match look.finish() {
         0 if look.tile() == jogo::T_NIGHT_WINDOW => &[Way::Colour, Way::Relief, Way::Lights],
@@ -311,14 +302,8 @@ impl Paint {
                 ..dark
             },
             _ => {
-                let strong = match (look.shaded, tile) {
-                    (false, _) => 1.0,
-                    // O metal da pistola é escuro, e mesmo assim devolve quase toda a luz.
-                    (true, jogo::T_METAL) => BESIDE_TORCH * 0.3,
-                    (true, _) => BESIDE_TORCH,
-                };
                 StandardMaterial {
-                    base_color: Color::linear_rgb(strong, strong, strong),
+                    base_color: Color::WHITE,
                     base_color_texture: own(Way::Colour),
                     normal_map_texture: own(Way::Relief),
                     // Fosco, como no PS1: um brilho de quem segura a lanterna anda junto e se lê como outra luz.

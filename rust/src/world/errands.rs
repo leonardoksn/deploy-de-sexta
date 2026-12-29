@@ -130,8 +130,9 @@ impl Bot {
         if look.turn.abs() > 0.02 || look.tilt.abs() > 0.02 {
             return look;
         }
-        if o.is_groping() && !o.player.battery.is_on {
-            return Controls { light_pressed: true, ..look };
+        // A mão alcança menos do que o olhar: chega junto, até não ser mais a porta do lado.
+        if o.working.is_none() && o.reaching.is_none() && matches!(o.target(), None | Some(Target::Door(_))) {
+            return Controls { ahead: 0.6, ..look };
         }
         self.press_left -= delta;
         if self.press_left > 0.0 {
@@ -140,7 +141,7 @@ impl Bot {
         self.press_left = 0.5;
         // Nas esperas, um toque a mais larga o que se segurava.
         let holds = matches!(e, Errand::Force | Errand::Wait(_));
-        Controls { use_pressed: !holds || (o.assisted && o.working.is_none()), use_held: true, ..look }
+        Controls { use_pressed: !holds || o.working.is_none(), use_held: true, ..look }
     }
 }
 

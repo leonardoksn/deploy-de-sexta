@@ -707,7 +707,7 @@ mod tests {
         {
             let frame = Frame::of(window.x as f32, window.y as f32);
             let (glass, width, height) = jogo::phone_glass(o, frame).expect("o aparelho está na mão");
-            // Com o retrô, em primeira pessoa, o corpo do aparelho vai na imagem pequena do andar; a tela dele, na janela.
+            // O mesmo lugar, seja qual for o tamanho da imagem do andar.
             for picture in [crate::retro::small_size(window), window] {
                 let view = Frame::of(picture.x as f32, picture.y as f32);
                 let lens = hand_lens(view, picture.as_vec2());

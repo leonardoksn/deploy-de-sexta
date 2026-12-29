@@ -3,8 +3,6 @@
 //! enxerga continuam saindo dos olhos de quem joga.
 //!
 //! Em certas áreas, um plano encenado toma o lugar dela (`planos.rs`); `X` a traz de volta para as costas.
-//!
-//! `V` troca entre esta e a primeira pessoa.
 
 use crate::materiais::vec;
 use crate::partida::Match;
@@ -60,16 +58,10 @@ const SNAP: f32 = 14.0;
 const SNAP_SECONDS: f32 = 0.5;
 /// Longe disto, à vista ou não, o vilão não se distingue na névoa.
 const SIGHT: f32 = 30.0;
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
-    Behind,
-    First,
-}
 
 #[derive(Resource)]
 pub struct Chase {
-    pub mode: Mode,
-    /// Falso na primeira pessoa e no título.
+    /// Falso no título e nos finais.
     pub active: bool,
     pub eye: Vec3,
     pub ahead: Vec3,
@@ -118,7 +110,6 @@ pub struct Chase {
 impl Default for Chase {
     fn default() -> Chase {
         Chase {
-            mode: Mode::Behind,
             active: false,
             eye: Vec3::ZERO,
             ahead: Vec3::NEG_Z,
@@ -164,21 +155,13 @@ pub fn watch_from(mut chase: ResMut<Chase>) {
     }
 }
 
-pub fn follow(mut chase: ResMut<Chase>, mut now: ResMut<Match>, keys: Option<Res<ButtonInput<KeyCode>>>, time: Res<Time<Real>>) {
-    // No inventário e no exame de um item, `V` vira o item e `X` o afasta.
+pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<ButtonInput<KeyCode>>>, time: Res<Time<Real>>) {
+    // No inventário e no exame de um item, `X` o afasta.
     let examines = now.session.screen == jogo::Screen::Playing && now.office().wants_cursor();
-    if !examines && keys.as_ref().is_some_and(|keys| keys.just_pressed(KeyCode::KeyV)) {
-        chase.mode = match chase.mode {
-            Mode::Behind => Mode::First,
-            Mode::First => Mode::Behind,
-        }
-    }
-    let wanted_third = chase.mode != Mode::First;
-    now.session.office.assisted = wanted_third;
     let o = now.office();
     let playing = matches!(now.session.screen, jogo::Screen::Playing | jogo::Screen::Paused);
     let was = chase.active;
-    chase.active = wanted_third && playing;
+    chase.active = playing;
     let place = o.player.spot.or_else(|| o.player.passage.map(|way| way.place)).map(|i| o.hideouts[i].place);
     chase.hiding = chase.active && place.is_some();
     if !chase.active {
@@ -440,13 +423,9 @@ pub fn steer(
     mut held: Local<Option<(Vec2, f32)>>,
 ) {
     let o = now.office();
-    if chase.mode == Mode::First {
-        *held = None;
-        return;
-    }
     let c = &mut entered.0.controls;
-    // Em terceira pessoa o mouse não mexe em nada, nem escondido, nem mirando.
-    (c.turn, c.tilt) = (0.0, -o.player.pitch);
+    // O corpo olha em frente.
+    c.tilt = -o.player.pitch;
     if !chase.active || chase.hiding {
         *held = None;
         return;
@@ -483,50 +462,37 @@ mod tests {
     use super::*;
     use crate::entrada::Entered;
 
-    type State = (&'static str, fn(&mut jogo::Office));
-
-    /// O que as regras recebem de um mouse que se mexeu, com quem joga naquele estado.
-    fn moved(mode: Mode, active: bool, state: fn(&mut jogo::Office)) -> (f32, f32) {
+    /// O que as regras recebem com estas teclas de andar, com a câmera olhando para `ahead`.
+    fn steered(active: bool, push: Vec2, ahead: Vec3) -> jogo::Controls {
         let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
         let mut now = Match::new(jogo::Session::new(&plan, 3));
-        now.session.office.player.pitch = 0.2;
-        state(&mut now.session.office);
+        (now.session.office.player.pitch, now.session.office.player.yaw) = (0.2, 0.0);
         let mut entered = Entered::default();
-        (entered.0.controls.turn, entered.0.controls.tilt) = (0.5, 0.5);
+        (entered.0.controls.right, entered.0.controls.ahead) = (push.x, push.y);
+        let mut time = Time::<Real>::default();
+        time.advance_by(std::time::Duration::from_millis(16));
         let mut app = App::new();
-        app.insert_resource(Chase { mode, active, ..Chase::default() })
+        app.insert_resource(Chase { active, ahead, ..Chase::default() })
             .insert_resource(now)
             .insert_resource(entered)
-            .insert_resource(Time::<Real>::default())
+            .insert_resource(time)
             .add_systems(Update, steer);
         app.update();
-        let c = app.world().resource::<Entered>().0.controls;
-        (c.turn, c.tilt)
+        app.world().resource::<Entered>().0.controls
     }
 
     #[test]
-    fn in_third_person_the_mouse_never_turns_nor_tilts_anything() {
-        let states: [State; 8] = [
-            ("parado", |_| {}),
-            ("lanterna", |o| {
-                o.player.battery.toggle();
-            }),
-            ("celular", |o| o.player.handset = jogo::Handset::held(1.0)),
-            ("curativo", |o| o.pack.wrapping = 1.0),
-            ("mirando", |o| o.player.aiming = true),
-            ("ferido", |o| {
-                o.life.hurt(o.life.quarters - 1);
-            }),
-            ("agachado", |o| o.player.crouching = true),
-            ("escondido", |o| o.player.spot = Some(0)),
-        ];
-        for (name, state) in states {
-            // Inclusive no primeiro quadro depois da primeira pessoa, antes de a câmera se armar.
-            for active in [false, true] {
-                assert_eq!(moved(Mode::Behind, active, state), (0.0, -0.2), "{name} {active}")
-            }
-            // Na primeira pessoa o mouse continua olhando.
-            assert_eq!(moved(Mode::First, false, state), (0.5, 0.5), "{name}")
+    fn the_keys_go_where_the_screen_points_and_the_look_stays_level() {
+        for active in [false, true] {
+            let still = steered(active, Vec2::ZERO, Vec3::NEG_Z);
+            assert_eq!((still.turn, still.tilt, still.ahead), (0.0, -0.2, 0.0), "{active}")
         }
+        // Com a câmera olhando para o mesmo lado do corpo, `W` anda em frente, e `D` vira para a direita.
+        let on = steered(true, Vec2::Y, Vec3::NEG_Z);
+        assert!(on.turn.abs() < 1e-4 && on.ahead == 1.0);
+        let right = steered(true, Vec2::X, Vec3::NEG_Z);
+        assert!(right.turn < -0.1 && right.ahead == 1.0 && right.right == 0.0);
+        // Com ela olhando de frente, `W` é meia-volta.
+        assert!(steered(true, Vec2::Y, Vec3::new(0.05, 0.0, 1.0)).turn.abs() > 0.3)
     }
 }

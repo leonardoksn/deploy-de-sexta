@@ -73,9 +73,6 @@ fn saving_the_printer_of_each_room_answers_to_e() {
         o.player.at = o.grid.nearest_point(stand.point(v3(0.0, 0.0, 1.2)));
         o.tick(STEP, Bot::look_at(&o, stand.point(v3(0.0, 0.8, 0.3))));
         assert_eq!(o.target(), Some(Target::SaveSpot(i)));
-        // In third person too.
-        o.assisted = true;
-        assert_eq!(o.near_target(), Some(Target::SaveSpot(i)));
     }
 }
 

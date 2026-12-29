@@ -15,9 +15,7 @@ pub enum Shape {
     LockerFront,
     Badge,
     Thing(usize),
-    Fist,
     Gun,
-    Phone,
     GunShutter,
     AmmoBox,
     BloodDrop,
@@ -130,9 +128,7 @@ impl Shape {
             ElevatorLeaf,
             LockerFront,
             Badge,
-            Fist,
             Gun,
-            Phone,
             GunShutter,
             AmmoBox,
             BloodDrop,
@@ -172,9 +168,7 @@ impl Shape {
             Shape::LockerFront => m.locker_front(here),
             Shape::Badge => m.badge(here),
             Shape::Thing(i) => m.thing_of(THINGS[i]),
-            Shape::Fist => m.hand_that_holds(),
             Shape::Gun => m.pistol(here),
-            Shape::Phone => m.phone_in_hand(),
             Shape::GunShutter => m.gun_shutter(here),
             Shape::AmmoBox => m.ammo_box(here),
             Shape::BloodDrop => m.blood_drop(here),
@@ -404,28 +398,6 @@ fn sway_of(p: &Player) -> (f32, f32) {
     (p.bob.sin() * 2.0 * pace, -(p.bob.sin().abs()) * 2.0 * pace)
 }
 
-/// O que está nas mãos, visto dos olhos: x para a direita, y para cima, -z para a frente.
-pub fn held(o: &Office, frame: Frame) -> Vec<Shown> {
-    let p = &o.player;
-    let mut all = Vec::new();
-    if o.shows_phone() {
-        all.push(one(Shape::Phone, phone_pose(frame, p.handset.raise, sway_of(p))));
-        return all;
-    }
-    if o.showdown.is_on() && p.spot.is_none() && p.passage.is_none() {
-        let kick = o.showdown.recoil();
-        let at = v3(0.15 + p.bob.sin() * 0.006, -0.16 + 0.02 * kick, -0.47 + 0.07 * kick);
-        let held = placed(at, NO_TURN).mul(stretched(Vec3::ZERO, v3(0.8, 0.8, 0.8)));
-        all.push(one(Shape::Gun, held.mul(placed(Vec3::ZERO, v3(14.0 * kick, 3.0, 0.0)))))
-    }
-    if let Some(thing) = o.pack.shown.filter(|_| o.pack.raise > 0.0) {
-        let at = hand_pose(&o.pack, (p.bob.sin(), -p.bob.sin().abs()));
-        all.push(one(Shape::Fist, at));
-        all.push(one(Shape::Thing(thing as usize), at.mul(grip_of(thing))))
-    }
-    all
-}
-
 /// Onde fica a tela do aparelho, vista dos olhos: o meio dela e o tamanho. `None` com ele no bolso.
 pub fn phone_glass(o: &Office, frame: Frame) -> Option<(Transform, f32, f32)> {
     let p = &o.player;
@@ -464,7 +436,7 @@ mod tests {
         }
         for _ in 0..600 {
             s.office.tick(TICK, Controls::default());
-            for one in shown(&s.office, &mut scene, &scattered_papers()).iter().chain(&held(&s.office, Frame::default())) {
+            for one in shown(&s.office, &mut scene, &scattered_papers()).iter() {
                 match one.shape {
                     Shape::Prop(i) => assert!(i < catalogue),
                     shape => assert!(fixed.contains(&shape), "{shape:?} não tem modelo"),
@@ -485,17 +457,14 @@ mod tests {
     }
 
     #[test]
-    fn the_hand_only_shows_what_it_has() {
+    fn the_phone_only_shows_once_it_is_out() {
         let (_, mut s) = session();
         s.start_attempt();
-        assert!(held(&s.office, Frame::default()).is_empty() && phone_glass(&s.office, Frame::default()).is_none());
+        assert!(phone_glass(&s.office, Frame::default()).is_none());
         s.office.take_phone_out();
         for _ in 0..60 {
             s.office.tick(TICK, Controls::default())
         }
-        assert!(
-            held(&s.office, Frame::default()).iter().any(|one| one.shape == Shape::Phone)
-                && phone_glass(&s.office, Frame::default()).is_some()
-        )
+        assert!(phone_glass(&s.office, Frame::default()).is_some())
     }
 }

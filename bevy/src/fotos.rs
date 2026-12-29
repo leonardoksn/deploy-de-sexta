@@ -195,10 +195,6 @@ impl Palco for Studio {
         let still = self.still;
         if let Some(mut chase) = self.world().get_resource_mut::<crate::terceira::Chase>() {
             chase.instant = still;
-            // `DEPLOY_PRIMEIRA=1` tira as fotos pelos olhos de quem joga, como `V`.
-            if still && std::env::var_os("DEPLOY_PRIMEIRA").is_some() {
-                chase.mode = crate::terceira::Mode::First
-            }
         }
         self.lend(session, |studio| {
             for _ in 0..if studio.still { studio.settle } else { 1 } {

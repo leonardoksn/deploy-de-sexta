@@ -41,7 +41,7 @@ fn gun_aim() -> Vec3 {
 pub fn armed(seed: usize, villain: Vec3) -> Office {
     let mut o = before_the_gun(seed, villain);
     use_at(&mut o, gun_aim());
-    assert!(o.showdown.is_on());
+    assert!(o.showdown.is_on(), "{:?}", o.target());
     o
 }
 

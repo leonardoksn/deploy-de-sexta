@@ -216,14 +216,6 @@ impl Interface {
         let column = |wide: f32| text_column(frame, phone, wide);
         // Under all that is told: a panel that was just solved leaves while the game goes on.
         self.draw_close_up(o);
-        // In third person nothing stays in the middle of the picture.
-        if !o.assisted && !phone && o.player.spot.is_none() && o.player.passage.is_none() && o.panel.is_none() {
-            self.in_middle(|| {
-                if !o.showdown.is_on() {
-                    self.fill(159.0 + sway, 119.0, 2.0, 2.0, ink(0.8, 0.8, 0.75, 0.45));
-                }
-            })
-        }
         self.moved((0.0, low), || self.draw_battery(&o.player.battery, sway));
         // What is in the hand does nothing while the hand is on a panel.
         if hand <= 0.0 && o.panel.is_none() && o.tells_hand() {

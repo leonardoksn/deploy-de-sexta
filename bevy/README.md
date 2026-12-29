@@ -40,7 +40,7 @@ cargo fmt -p deploy-de-sexta-bevy
 
 ## Teclas
 
-Estão em [`../rust/README.md`](../rust/README.md#controles). O jogo inteiro se joga sem mouse em terceira pessoa:
+Estão em [`../rust/README.md`](../rust/README.md#controles). O jogo inteiro se joga sem mouse:
 `G` segurado mira e o espaço usa o que está na mão, ou atira. Mirando, a arma trava no vilão se o vê; sem
 alvo, `A` e `D` viram o corpo. Os botões direito e esquerdo do mouse continuam valendo para mirar e atirar.
 
@@ -51,7 +51,7 @@ Um arquivo em `modelos/`, ao lado do programa, troca o corpo feito por código, 
 | Arquivo | Quem |
 | --- | --- |
 | `vilao.glb` | o vilão |
-| `jogador.glb` | o jogador, na terceira pessoa |
+| `jogador.glb` | o jogador |
 
 O modelo vem em metros, com os pés na origem e olhando para -Z. As animações são achadas pelo nome:
 
@@ -64,10 +64,10 @@ A que faltar vira `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `c
 
 ## Câmera
 
-Em terceira pessoa a câmera segue quem joga de longe e do alto; em quatro áreas (entrada, um trecho do
+A câmera segue quem joga de longe e do alto; em quatro áreas (entrada, um trecho do
 corredor principal, SALA 1 e SALA 3) um plano encenado toma o lugar dela. Com o vilão a menos de 14 m, à
 vista ou perseguindo, ela volta a seguir. Nas salas fechadas e nos esconderijos a câmera fica parada e só
-gira. `X` recentra atrás do personagem e `V` troca para a primeira pessoa. Os planos estão em `src/planos.rs`.
+gira. `X` recentra atrás do personagem. Os planos estão em `src/planos.rs`.
 
 Cruzar a porta de uma sala (as de vidro também: a persiana está descida) não escurece nem para nada: o plano da sala fica enquanto quem joga está no vão e a lente o vê, e então corta para o de fora. As regras estão em `src/porta.rs` e `src/planos.rs`.
 

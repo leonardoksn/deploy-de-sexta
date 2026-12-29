@@ -3,9 +3,6 @@
 
 use super::pace::Speed;
 
-pub const MIN_SENSITIVITY: f32 = 0.2;
-pub const MAX_SENSITIVITY: f32 = 3.0;
-
 /// How the player wants the game to look.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Graphics {
@@ -51,7 +48,6 @@ impl Quality {
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Settings {
-    pub mouse_sensitivity: f32,
     /// 0..1, linear, over everything.
     pub volume: f32,
     pub fullscreen: bool,
@@ -70,7 +66,6 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
-            mouse_sensitivity: 1.0,
             volume: 1.0,
             fullscreen: true,
             frame_limit: 30,
@@ -98,9 +93,8 @@ impl Settings {
             let Some(pair) = line.split_once("=") else { continue };
             let key = pair.0.trim();
             let stored = pair.1.trim();
-            if section == "[input]" && key == "mouse_sensitivity" {
-                s.mouse_sensitivity = number(stored, s.mouse_sensitivity, MIN_SENSITIVITY, MAX_SENSITIVITY);
-            } else if section == "[input]" && key == "crouch" {
+            // `mouse_sensitivity`, das versões em primeira pessoa, não vale mais nada, como toda chave desconhecida.
+            if section == "[input]" && key == "crouch" {
                 s.crouch_toggle = stored != "segurar";
             } else if section == "[audio]" && key == "volume" {
                 s.volume = number(stored, s.volume, 0.0, 1.0);
@@ -124,9 +118,8 @@ impl Settings {
 
     pub fn format(&self) -> String {
         format!(
-            "[input]\nmouse_sensitivity={}\ncrouch={}\n[audio]\nvolume={}\n[video]\nscreen={}\nfps={}\n\
+            "[input]\ncrouch={}\n[audio]\nvolume={}\n[video]\nscreen={}\nfps={}\n\
              graphics={}\nquality={}\nhigh_too_heavy={}\nretro={}\n",
-            self.mouse_sensitivity,
             if self.crouch_toggle { "alternar" } else { "segurar" },
             self.volume,
             if self.fullscreen { "cheia" } else { "janela" },

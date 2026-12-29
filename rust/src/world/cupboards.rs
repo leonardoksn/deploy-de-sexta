@@ -189,19 +189,6 @@ impl Office {
         flat_distance(at, v3(at.x.clamp(b.lo.x, b.hi.x), 0.0, at.z.clamp(b.lo.z, b.hi.z)))
     }
 
-    /// O que ele guarda e ainda está lá, se o olhar passa por isso.
-    pub fn kept_in_sight(&self, i: usize, from: Vec3, to: Vec3) -> Option<Target> {
-        if self.shuts[i].out < 1.0 {
-            return None;
-        }
-        let b = match self.kept_in(i) {
-            Some(Target::Loose(k)) => Solid::centered(self.loose[k].at.add(v3(0.0, 0.08, 0.0)), v3(0.3, 0.26, 0.3), 0),
-            Some(Target::Item(k)) => Solid::centered(self.pickups[k].spot.at.add(v3(0.0, 0.12, 0.0)), v3(0.55, 0.4, 0.55), 0),
-            _ => return None,
-        };
-        b.hit(from, to).and(self.kept_in(i))
-    }
-
     /// `E` num deles: abre, ou fecha.
     pub fn use_cupboard(&mut self, i: usize) {
         let c = self.cupboards[i];

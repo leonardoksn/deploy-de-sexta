@@ -209,7 +209,7 @@ impl Office {
             self.player.crouch_latched ^= c.crouch_pressed && is_free;
             c.crouch = self.player.crouch_latched;
         }
-        self.player.aiming = c.aim && self.assisted && is_free && self.showdown.holds_gun() && !self.pack.is_open;
+        self.player.aiming = c.aim && is_free && self.showdown.holds_gun() && !self.pack.is_open;
         if self.player.aiming {
             // Aiming is done standing.
             self.player.crouch_latched = false;
@@ -466,110 +466,6 @@ impl Office {
         Solid::turned(h.at, radians(h.yaw), v3(0.0, 0.42, 0.35), v3(DESK_WIDTH - 0.1, 0.84, 1.36), 0)
     }
 
-    /// The nearest thing within reach along the view, unless something solid comes first, and where the
-    /// view meets it. Whether there is light on it is for `target` to say.
-    pub fn aimed_at(&self) -> Option<(Target, Vec3)> {
-        let from = self.eye();
-        let to = from.add(self.player.gaze().scale(self.player.tuning.use_reach));
-        let mut best: Option<Target> = None;
-        let mut nearest: f32 = 1.0;
-        for s in &self.solids {
-            if s.layer & BLOCKS_BODY != 0
-                && let Some(t) = s.hit(from, to)
-            {
-                nearest = nearest.min(t);
-            }
-        }
-        // The boxes to use stick out of the solid ones.
-        nearest += 0.02;
-        for i in 0..self.doors.len() {
-            let d = self.doors[i].spot;
-            let hinge = d.at.add(turn_y(v3(DOOR_WIDTH * -0.5, 0.0, 0.0), radians(d.yaw)));
-            let leaf = Solid::turned(
-                hinge,
-                radians(d.yaw + self.doors[i].angle),
-                v3(DOOR_WIDTH * 0.5, DOOR_HEIGHT * 0.5, 0.0),
-                v3(DOOR_WIDTH, DOOR_HEIGHT, 0.22),
-                0,
-            );
-            if let Some(t) = leaf.hit(from, to)
-                && t < nearest
-            {
-                nearest = t;
-                best = Some(Target::Door(i));
-            }
-        }
-        for i in 0..self.closed_hideouts {
-            if let Some(t) = self.closed_hideout_box(i).hit(from, to)
-                && t < nearest
-            {
-                nearest = t;
-                best = Some(Target::Place(i));
-            }
-        }
-        for i in 0..self.pickups.len() {
-            if self.pickups[i].taken {
-                continue;
-            }
-            if let Some(t) =
-                Solid::centered(self.pickups[i].spot.at.add(v3(0.0, 0.12, 0.0)), v3(0.55, 0.4, 0.55), 0).hit(from, to)
-                && t < nearest
-            {
-                nearest = t;
-                best = Some(Target::Item(i));
-            }
-        }
-        if self.exit.lock != Lock::Open
-            && let Some(t) = Office::exit_box().hit(from, to)
-            && t < nearest
-        {
-            nearest = t;
-            best = Some(Target::Reader);
-        }
-        for f in self.fixtures_to_use() {
-            if let Some(t) = f.1.hit(from, to)
-                && t < nearest
-            {
-                nearest = t;
-                best = Some(f.0);
-            }
-        }
-        for (i, l) in self.loose.iter().enumerate() {
-            if l.at.distance(from) < self.player.tuning.use_reach + 0.5
-                && let Some(t) = Solid::centered(l.at.add(v3(0.0, 0.08, 0.0)), v3(0.3, 0.26, 0.3), 0).hit(from, to)
-                && t < nearest
-            {
-                nearest = t;
-                best = Some(Target::Loose(i));
-            }
-        }
-        for (i, s) in SECTORS.iter().enumerate() {
-            if let Some(t) = s.breaker.on_wall().case(v3(0.5, 0.75, 0.25), v3(0.0, 1.45, 0.1)).hit(from, to)
-                && t < nearest
-            {
-                nearest = t;
-                best = Some(Target::Breaker(i));
-            }
-        }
-        // Aberto, o que o armário guarda vem antes dele: quem olha para dentro quer pegar.
-        if let Some(Target::Cupboard(i)) = best
-            && let Some(kept) = self.kept_in_sight(i, from, to)
-        {
-            best = Some(kept)
-        }
-        // Any desk will do, but only for whoever is already low; the chair is part of it.
-        if best.is_none() && self.player.crouching {
-            for i in self.closed_hideouts..self.hideouts.len() {
-                let h = self.hideouts[i].place;
-                if h.at.distance(self.player.at) < 3.0 && self.open_desk_box(i).hit(from, to).is_some_and(|t| t < nearest) {
-                    let place = Target::Place(i);
-                    return self.is_unobstructed(place).then_some((place, from.lerp(to, nearest.min(1.0) * 0.6)));
-                }
-            }
-        }
-        best.filter(|target| self.is_unobstructed(*target)).map(|target| (target, from.lerp(to, nearest)))
-    }
-
     /// The boxes of the rescue that answer right now.
     pub fn fixtures_to_use(&self) -> Vec<(Target, Solid)> {
         let mut boxes: Vec<(Target, Solid)> = Vec::new();
@@ -651,9 +547,6 @@ impl Office {
             return;
         }
         let Some(target) = self.target() else {
-            if self.is_groping() {
-                self.notice("Escuro demais. Lanterna: F.")
-            }
             return;
         };
         if self.start_work(target) || self.start_reach(target) {

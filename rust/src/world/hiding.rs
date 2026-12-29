@@ -89,7 +89,7 @@ impl Office {
         }
     }
 
-    /// Walks in facing the locker and turns round inside; comes out the same way, and in the third person ends up
+    /// Walks in facing the locker and turns round inside; comes out the same way, and ends up
     /// looking where it looked when it went in. Under a desk it turns round first and goes in backwards, curling
     /// up before the head gets to the top.
     pub fn figure(&self) -> Figure {
@@ -138,7 +138,7 @@ impl Office {
                 if t > 0.75 {
                     (all.at, all.speed) = walk(stand, out, 0.75, 0.9, LEAVE_SECONDS);
                 }
-                all.yaw = turned(outward, if self.assisted { p.came_yaw } else { outward }, span(t, 0.8, 1.0));
+                all.yaw = turned(outward, p.came_yaw, span(t, 0.8, 1.0));
                 all.under = 1.0 - (1.0 - FACING_OUT) * span(t, 0.0, 0.2) - FACING_OUT * span(t, 0.5, 0.8);
             }
             return all;
@@ -159,7 +159,7 @@ impl Office {
         } else {
             let (go, gone) = (0.3, 0.65);
             (all.at, all.speed) = walk(inside, stand, go, gone, LEAVE_SECONDS);
-            all.yaw = turned(outward, if self.assisted { p.came_yaw } else { outward }, span(t, gone, gone + 0.25));
+            all.yaw = turned(outward, p.came_yaw, span(t, gone, gone + 0.25));
         }
         all
     }
@@ -277,7 +277,7 @@ impl Office {
             self.player.passage = None;
             if p.is_entering {
                 self.settle_in(p.place)
-            } else if self.assisted {
+            } else {
                 // The camera never turned round: the body goes back to looking with it.
                 self.player.yaw = self.player.came_yaw;
                 self.player.pitch = 0.0;

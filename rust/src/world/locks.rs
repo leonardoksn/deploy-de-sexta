@@ -165,7 +165,7 @@ impl Office {
         if self.is_locked_to_player(i) && d.tried {
             let bolt = bolt_of(i);
             return match bolt {
-                _ if d.his_lock => "[E] Segure: destrancar com o crachá".to_string(),
+                _ if d.his_lock => "[E] Destrancar com o crachá".to_string(),
                 Bolt::Electronic => "Trancada: fechadura sem rede".to_string(),
                 Bolt::Bar => "Barrada pelo outro lado".to_string(),
                 _ if self.pockets.opens(bolt) => "[E] Destrancar porta".to_string(),

@@ -14,9 +14,9 @@ fn go_on(o: &mut Office, seconds: f32) {
     }
 }
 
-/// The camera and the view never jump, the body does nothing else and it takes what it says.
+/// His eyes and the view never jump, the body does nothing else and it takes what it says.
 #[test]
-fn hiding_moves_the_camera_smoothly_in_and_out() {
+fn hiding_moves_the_eyes_smoothly_in_and_out() {
     let desk = before(0).closed_hideouts + 4;
     for i in [0, 4, 21, desk] {
         let mut o = before(i);
@@ -41,16 +41,20 @@ fn hiding_moves_the_camera_smoothly_in_and_out() {
         let mut steps = 0;
         while o.player.passage.is_some() {
             o.tick(STEP, Controls { ahead: 1.0, ..Default::default() });
+            // No último passo o corpo já está diante da porta aberta: veja `figure`, no teste seguinte.
+            steps += 1;
+            if o.player.passage.is_none() {
+                break;
+            }
             assert!(o.eye().distance(eye) < 0.12, "{i}: {}", o.eye().distance(eye));
             eye = o.eye();
-            steps += 1;
             assert!(flat_distance(o.player.at, place.entrance) < 0.05, "it only walks after it is out");
         }
         assert!((steps as f32 * STEP - LEAVE_SECONDS).abs() < 0.05);
     }
 }
 
-/// What is seen from outside walks all the way: no jump, and in the third person it ends looking where it
+/// What is seen from outside walks all the way: no jump, and it ends looking where it
 /// looked, so the camera has nothing to turn for.
 #[test]
 fn hiding_the_body_never_jumps_and_comes_out_looking_the_same_way() {
@@ -58,7 +62,6 @@ fn hiding_the_body_never_jumps_and_comes_out_looking_the_same_way() {
     for i in [0, 4, 21, desk] {
         let mut o = before(i);
         o.without_villain();
-        o.assisted = true;
         o.player.yaw = 1.0;
         o.start_hiding(i);
         let mut last = o.figure();

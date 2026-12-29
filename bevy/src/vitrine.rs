@@ -1,7 +1,6 @@
 //! Tudo o que se mexe, aparece ou some: a lista do núcleo, comparada com o que já está no mundo.
 
 use crate::andar::{Floor, Models, Piece, part_of};
-use crate::camera::{Eyes, View};
 use crate::materiais::{Paint, placed, vec};
 use crate::partida::Match;
 use crate::personagens::{Actor, Cast, Role, Sculpted, stains};
@@ -16,7 +15,6 @@ use nucleo::prelude::{Shape, Shown};
 struct Placed {
     at: jogo::Transform,
     glow: f32,
-    shaded: bool,
     root: Entity,
     parts: Vec<Entity>,
 }
@@ -25,8 +23,7 @@ struct Placed {
 pub struct Showcase {
     /// Pelo modelo e pela vez em que ele aparece na lista.
     placed: HashMap<(Shape, usize), Placed>,
-    held: HashMap<(Shape, usize), Placed>,
-    /// A pistola na mão de quem joga, na terceira pessoa.
+    /// A pistola na mão de quem joga.
     armed: HashMap<(Shape, usize), Placed>,
     /// O clarão do tiro, criado na primeira vez.
     flash: Option<Entity>,
@@ -35,8 +32,6 @@ pub struct Showcase {
 
 /// Compara a lista com o mundo, sob uma entidade.
 struct Dresser<'a, 'w, 's> {
-    /// O que está na mão, com a lanterna acesa.
-    shaded: bool,
     commands: &'a mut Commands<'w, 's>,
     models: &'a Models,
     paint: &'a mut Paint,
@@ -69,13 +64,12 @@ impl Dresser<'_, '_, '_> {
             self.commands.entity(known.root).insert(placed(one.at));
             known.at = one.at
         }
-        if known.glow != one.glow || known.shaded != self.shaded {
+        if known.glow != one.glow {
             for (part, piece) in known.parts.iter().zip(model) {
-                let look = self.paint.material(piece.look.times(one.glow).shaded(self.shaded), self.materials);
+                let look = self.paint.material(piece.look.times(one.glow), self.materials);
                 self.commands.entity(*part).insert(MeshMaterial3d(look));
             }
-            known.glow = one.glow;
-            known.shaded = self.shaded
+            known.glow = one.glow
         }
         known
     }
@@ -90,7 +84,7 @@ impl Dresser<'_, '_, '_> {
                 self.commands.entity(*part).insert((NotShadowCaster, NoFrustumCulling));
             }
         }
-        Placed { at: one.at, glow: one.glow, shaded: false, root, parts }
+        Placed { at: one.at, glow: one.glow, root, parts }
     }
 }
 
@@ -137,20 +131,16 @@ pub fn blow_papers(now: Res<Match>, mut papers: ResMut<Papers>) {
 
 #[allow(clippy::too_many_arguments)]
 pub fn show(
-    chase: Res<crate::terceira::Chase>,
     mut commands: Commands,
     now: Res<Match>,
     papers: Res<Papers>,
     models: Res<Models>,
     cast: Res<Cast>,
     him: Res<Sculpted>,
-    view: Res<View>,
-    board: Res<crate::camera::Board>,
     mut paint: ResMut<Paint>,
     mut materials: ResMut<Assets<StandardMaterial>>,
     mut showcase: ResMut<Showcase>,
     floor: Single<Entity, With<Floor>>,
-    eyes: Single<Entity, With<Eyes>>,
     // Juntos, porque um sistema não passa de dezesseis argumentos.
     (hands, actors, children): (Query<(&Name, &GlobalTransform)>, Query<(Entity, &Actor)>, Query<&Children>),
     mut meshes: ResMut<Assets<Mesh>>,
@@ -161,15 +151,18 @@ pub fn show(
     all.extend(stains(&him, &cast, o));
     let mut armed = Vec::new();
     let mut flash = None;
-    // Em terceira pessoa a pistola vai na mão direita de quem joga: erguida ao mirar, baixa ao lado. O gerente
+    // A pistola vai na mão direita de quem joga: erguida ao mirar, baixa ao lado. O gerente
     // também tem um osso `hand_r`: só vale o que está dentro do corpo de quem joga.
-    let hand = (chase.active && o.showdown.holds_gun() && o.player.spot.is_none() && o.player.passage.is_none())
-        .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
-        .flatten()
-        .and_then(|(body, _)| {
-            let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
-            bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
-        });
+    let hand = (now.session.screen != jogo::Screen::Title
+        && o.showdown.holds_gun()
+        && o.player.spot.is_none()
+        && o.player.passage.is_none())
+    .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
+    .flatten()
+    .and_then(|(body, _)| {
+        let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
+        bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
+    });
     if let Some(hand) = hand {
         let ahead = jogo::forward_of(o.player.yaw);
         let ahead = Vec3::new(ahead.x, 0.0, ahead.z);
@@ -194,21 +187,10 @@ pub fn show(
         Some(at) => commands.entity(light).insert((Transform::from_translation(at), Visibility::Inherited)),
         None => commands.entity(light).insert(Visibility::Hidden),
     };
-    let mut dresser =
-        Dresser { shaded: false, commands: &mut commands, models: &models, paint: &mut paint, materials: &mut materials };
+    let mut dresser = Dresser { commands: &mut commands, models: &models, paint: &mut paint, materials: &mut materials };
     dresser.show(&mut showcase.placed, *floor, &all, false);
-    let held = if now.session.screen == jogo::Screen::Title {
-        Vec::new()
-    } else {
-        jogo::held(o, if o.shows_phone() { board.0 } else { view.0 })
-    };
-    dresser.shaded = now.camera.torch > 0.15;
-    let held = if chase.active { Vec::new() } else { held };
     // Sem a sombra da lanterna: a pistola fica com o brilho dela.
-    let shaded = std::mem::replace(&mut dresser.shaded, false);
-    dresser.show(&mut showcase.armed, *floor, &armed, true);
-    dresser.shaded = shaded;
-    dresser.show(&mut showcase.held, *eyes, &held, true)
+    dresser.show(&mut showcase.armed, *floor, &armed, true)
 }
 
 /// Uma estrela de luz na boca do cano e o que ela clareia em volta.

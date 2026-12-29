@@ -43,9 +43,20 @@ pub fn stay(o: &mut Office, seconds: f32) {
     }
 }
 
+/// Olha, aperta `E` e espera a mão chegar.
 pub fn use_at(o: &mut Office, point: Vec3) {
     o.tick(STEP, Bot::look_at(o, point));
-    o.tick(STEP, Controls { use_pressed: true, ..Default::default() })
+    press_e(o)
+}
+
+pub fn press_e(o: &mut Office) {
+    o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
+    for _ in 0..240 {
+        if o.working.is_none() && o.reaching.is_none_or(|now| now.has_grabbed()) {
+            break;
+        }
+        o.tick(STEP, Controls::default())
+    }
 }
 
 pub fn caught_by(o: &Office) -> Option<Reason> {

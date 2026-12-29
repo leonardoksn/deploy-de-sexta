@@ -79,7 +79,7 @@ fn things(o: &mut Office) -> Vec<(Target, Vec3)> {
 }
 
 /// Every place beside a usable thing, on the other side of a wall of it, from which it answers: with the
-/// key in third person (`perto`), with the eyes on it in first person (`mira`) or, a door, by being slammed.
+/// key (`perto`) or, a door, by being slammed.
 fn leaks(doors_open: bool) -> Vec<String> {
     leaks_of(&mut office(doors_open))
 }
@@ -100,11 +100,8 @@ fn leaks_of(o: &mut Office) -> Vec<String> {
                 for crouching in [false, true] {
                     o.player.crouching = crouching;
                     let near = o.within_hand().iter().any(|(t, _)| *t == target);
-                    let to = center.sub(o.eye());
-                    (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-                    let aimed = center.distance(o.eye()) < 3.0 && o.aimed_at().is_some_and(|(t, _)| t == target);
                     let slammed = matches!(target, Target::Door(i) if o.door_to_slam() == Some(i));
-                    for (is_leak, how) in [(near, "perto"), (aimed, "mira"), (slammed, "bate")] {
+                    for (is_leak, how) in [(near, "perto"), (slammed, "bate")] {
                         if is_leak {
                             let from = zone_of(at).map_or("?", |z| ZONES[z].name);
                             let into = zone_of(center).map_or("?", |z| ZONES[z].name);
@@ -144,10 +141,7 @@ fn everything_still_answers_to_whoever_is_on_its_own_side() {
                 return false;
             }
             o.player.at = at;
-            let to = center.sub(o.eye());
-            (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-            // In third person by the hand, or else in first person by the eyes.
-            o.within_hand().iter().any(|(t, _)| *t == target) || o.aimed_at().is_some_and(|(t, _)| t == target)
+            o.within_hand().iter().any(|(t, _)| *t == target)
         });
         if !answers {
             deaf.push(format!("{target:?} em {:.2} {:.2} {:.2}", center.x, center.y, center.z));
@@ -214,30 +208,16 @@ fn walkable(o: &Office) -> Vec<Vec3> {
     found
 }
 
-/// Which of the two cameras get the thing from somewhere one can walk to.
-fn answers(o: &mut Office, floor: &[Vec3], target: Target, center: Vec3) -> (bool, bool) {
-    let (mut hand, mut eyes) = (false, false);
-    for &at in floor.iter().filter(|p| flat_distance(**p, center) < 2.5) {
+/// Whether the hand gets the thing from somewhere one can walk to.
+fn answers(o: &mut Office, floor: &[Vec3], target: Target, center: Vec3) -> bool {
+    floor.iter().filter(|p| flat_distance(**p, center) < 2.5).any(|&at| {
         o.player.at = at;
-        hand = hand || o.within_hand().iter().any(|(t, _)| *t == target);
-        for crouching in [false, true] {
-            o.player.crouching = crouching;
-            o.player.height = if crouching { o.player.tuning.crouch_height } else { o.player.tuning.stand_height };
-            let to = center.sub(o.eye());
-            (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-            eyes = eyes || o.aimed_at().is_some_and(|(t, _)| t == target);
-        }
-        o.player.crouching = false;
-        o.player.height = o.player.tuning.stand_height;
-        if hand && eyes {
-            break;
-        }
-    }
-    (hand, eyes)
+        o.within_hand().iter().any(|(t, _)| *t == target)
+    })
 }
 
 #[test]
-fn every_thing_to_pick_up_answers_to_the_key_in_both_cameras_from_where_one_can_walk() {
+fn every_thing_to_pick_up_answers_to_the_key_from_where_one_can_walk() {
     let mut deaf = std::collections::BTreeSet::new();
     let mut seen = 0;
     let mut floor = Vec::new();
@@ -255,9 +235,8 @@ fn every_thing_to_pick_up_answers_to_the_key_in_both_cameras_from_where_one_can_
             let (at, name) = (spot.at, spot.thing.name());
             o.loose = vec![spot];
             seen += 1;
-            let (hand, eyes) = answers(&mut o, &floor, Target::Loose(0), at.add(v3(0.0, 0.08, 0.0)));
-            if !(hand && eyes) {
-                deaf.insert(format!("{name} em {:.2} {:.2} {:.2}: mão {hand}, olhos {eyes}", at.x, at.y, at.z));
+            if !answers(&mut o, &floor, Target::Loose(0), at.add(v3(0.0, 0.08, 0.0))) {
+                deaf.insert(format!("{name} em {:.2} {:.2} {:.2}", at.x, at.y, at.z));
             }
         }
         o.loose.clear();
@@ -266,9 +245,8 @@ fn every_thing_to_pick_up_answers_to_the_key_in_both_cameras_from_where_one_can_
             let at = item.spot.at;
             o.pickups = vec![item];
             seen += 1;
-            let (hand, eyes) = answers(&mut o, &floor, Target::Item(0), at.add(v3(0.0, 0.12, 0.0)));
-            if !(hand && eyes) {
-                deaf.insert(format!("item em {:.2} {:.2} {:.2}: mão {hand}, olhos {eyes}", at.x, at.y, at.z));
+            if !answers(&mut o, &floor, Target::Item(0), at.add(v3(0.0, 0.12, 0.0))) {
+                deaf.insert(format!("item em {:.2} {:.2} {:.2}", at.x, at.y, at.z));
             }
         }
     }

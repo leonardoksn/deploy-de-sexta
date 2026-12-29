@@ -44,16 +44,17 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 | Tecla | Ação |
 | --- | --- |
-| WASD e mouse | andar e olhar |
+| WASD | andar, em relação à tela: o corpo vira para onde se vai. O mouse não mexe na câmera |
+| X | recentrar a câmera atrás do personagem |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
-| G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
+| G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
 | Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
-| E segurado | forçar a porta da escada, preparar e confirmar o rollback; dá para soltar e retomar |
+| E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada e as duas esperas do rollback retomam de onde pararam |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
 | Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
@@ -97,7 +98,7 @@ A noite começa às 21:47, junto da porta da escada, que bateu e não abre por d
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e o computador acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída e no rollback.
-4. **Saída**: encostar o crachá e forçar a porta segurando `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Soltar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
+4. **Saída**: encostar o crachá e forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
 O relógio de ponto, o computador da TI e o servidor antigo só se usam em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não os acha, e quem se abaixa com um deles aberto sai dele. O quadro de força e o rack não são de teclado, e continuam valendo agachado.
 
@@ -112,8 +113,8 @@ O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de
 É opcional, e o jogo não diz que muda o final. Precisa de energia e do crachá:
 
 1. No computador da TI, escolher a versão que estava no ar antes de a tarefa mudar. A hora em que o ritmo mudou está num papel; a hora de cada versão, em outro.
-2. Preparar, segurando `E` ali: 20 s, que se largam e se retomam.
-3. Confirmar no servidor antigo, segurando `E`: 10 s, também retomáveis.
+2. Preparar, com `E` ali: 20 s, que se largam e se retomam.
+3. Confirmar no servidor antigo, com `E`: 10 s, também retomáveis.
 
 Só a confirmação vale (`Office::rollback_confirmed`), e o ponto de controle a guarda. As regras estão em `src/world/rollback.rs`.
 
@@ -258,7 +259,7 @@ Fora desta fase: a caixa da arma não abre em jogo, e as regras abaixo só rodam
 | No confronto | Como é |
 | --- | --- |
 | Vilão | espera 2 s e vem de onde estiver, sempre sabendo onde você está, também nos esconderijos e na escada. Cada acerto o para por 0,45 s e o deixa mais rápido |
-| Tiro | 4 tiros por carga, um a cada 0,7 s; paredes, vidros e portas param a bala. Não há mira na tela: em terceira pessoa o tiro vai no alvo travado ou, sem mirar, perdoa 12 graus |
+| Tiro | 4 tiros por carga, um a cada 0,7 s; paredes, vidros e portas param a bala. Não há mira na tela: o tiro vai no alvo travado ou, sem mirar, perdoa 12 graus |
 | Vida dele | nada na tela mostra. Vê-se nele: sangra, corre mais e, a certa altura, cai de joelhos por 2 s, a hora de recarregar |
 | Recarga | 7 caixas de munição pelo andar, que não brilham: a tela diz a distância da mais próxima quando a arma está vazia. Basta passar por cima. Voltam depois de 15 s |
 | Ser atingido | vale a vida, como no resto da noite: o primeiro golpe tira metade |

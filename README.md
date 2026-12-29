@@ -27,12 +27,12 @@ Use fones de ouvido.
 
 | Tecla | Ação |
 | --- | --- |
-| WASD e mouse | andar e olhar |
+| WASD | andar, em relação à tela |
 | Shift | correr, enquanto há fôlego |
 | Ctrl ou C | agachar |
 | E | usar, abrir, ler, guardar na mochila |
 | Ctrl ou C + E | entrar embaixo de uma mesa |
-| E segurado | forçar a porta da escada e as duas esperas do rollback; dá para soltar e retomar |
+| E, de novo | largar no meio o que leva tempo; na porta da escada e nas duas esperas do rollback, retoma-se depois |
 | Espaço ou botão esquerdo | usar o que está na mão |
 | R | arremessar a caneca ou o grampeador |
 | Q | bater a porta ao lado |
@@ -40,7 +40,7 @@ Use fones de ouvido.
 | Tab | celular |
 | M | planta de papel do andar, depois de achá-la |
 | B, 1 a 6 | mochila; pôr um item na mão |
-| V, X | trocar entre primeira e terceira pessoa; recentrar a câmera |
+| X | recentrar a câmera |
 | F12 | gravar um print com o estado da partida |
 | Esc | pausa e opções |
 

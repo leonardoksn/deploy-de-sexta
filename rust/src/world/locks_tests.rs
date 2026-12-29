@@ -226,7 +226,7 @@ fn lock_after_the_first_sabotage_he_locks_fire_doors_behind_him() {
     assert_eq!(o.door_prompt(D_FIRE_SOUTH), "[E] Abrir porta");
     press_door(&mut o, D_FIRE_SOUTH, 1.0);
     assert!(o.doors[D_FIRE_SOUTH].his_lock && !o.doors[D_FIRE_SOUTH].is_open);
-    assert!(o.door_prompt(D_FIRE_SOUTH).contains("Segure"));
+    assert!(o.door_prompt(D_FIRE_SOUTH).contains("Destrancar com o crachá"));
     for _ in 0..((UNLOCK_SECONDS / STEP) as usize + 2) {
         o.hold_lock(D_FIRE_SOUTH, STEP)
     }

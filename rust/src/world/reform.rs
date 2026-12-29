@@ -24,7 +24,7 @@ pub struct Reform {
 
 /// As alturas dele que não podem aparecer.
 const HEIGHTS: [f32; 3] = [0.3, 1.2, 2.1];
-/// Quem joga em terceira pessoa vê de trás do corpo, e um passo muda o que se vê de uma quina.
+/// Quem joga vê de trás do corpo, e um passo muda o que se vê de uma quina.
 const AROUND: [f32; 2] = [1.3, 2.6];
 const WAYS: usize = 32;
 const LOOKS_EVERY: f32 = 1.0;

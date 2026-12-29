@@ -1938,7 +1938,6 @@ impl Shots<'_> {
         self.pose(at, at.add(v3(0.0, 1.2, -6.0)), true);
         let o = self.office();
         o.without_villain();
-        o.assisted = true;
         o.stow(Carried { thing: Thing::Crowbar });
         o.stow(Carried { thing: Thing::Bandage });
         self.wait(10);
@@ -1946,7 +1945,7 @@ impl Shots<'_> {
         self.save("y-trocou-de-item");
     }
 
-    /// As ações que levam tempo, na terceira pessoa: cada uma em três momentos e uma largada no meio.
+    /// As ações que levam tempo: cada uma em três momentos e uma largada no meio.
     fn acts(&mut self) {
         type Setup = fn(&mut Office);
         let before = |stand: Stand, back: f32| stand.point(v3(0.0, 0.0, back));
@@ -1985,7 +1984,6 @@ impl Shots<'_> {
             o.without_villain();
             o.stashes = Default::default();
             set(o);
-            o.assisted = true;
             // Com móvel na frente, do lugar mais perto em que se fica de pé.
             o.player.at = o.grid.nearest_point(at);
             o.start_work(target);
@@ -2007,8 +2005,8 @@ impl Shots<'_> {
         let find = |o: &Office, case: Case, holds: Holds| {
             o.cupboards.iter().position(|c| c.case == case && c.holds == holds).expect("há um assim")
         };
-        // De pé a `back` da frente e `side` para o lado, na terceira pessoa ou de perto, pelos olhos.
-        let stand = |shots: &mut Self, i: usize, back: f32, side: f32, third: bool| {
+        // De pé a `back` da frente e `side` para o lado.
+        let stand = |shots: &mut Self, i: usize, back: f32, side: f32| {
             let c = shots.office().cupboards[i];
             let b = c.front();
             let aim = b.lo.add(b.hi).scale(0.5);
@@ -2017,7 +2015,6 @@ impl Shots<'_> {
             shots.pose(at, aim, true);
             let o = shots.office();
             o.without_villain();
-            o.assisted = third;
             aim
         };
         let take = |shots: &mut Self, name: &str, aim: Vec3| {
@@ -2039,7 +2036,7 @@ impl Shots<'_> {
             ),
         ];
         for (name, open, back, side) in rooms {
-            let aim = stand(self, open[0], back, side, true);
+            let aim = stand(self, open[0], back, side);
             take(self, &format!("z-arm-{name}-fechado"), aim);
             for i in open {
                 self.office().finish_cupboard(i)
@@ -2057,7 +2054,7 @@ impl Shots<'_> {
             ("no-escuro-com-pilhas", find(o, Case::Doors, Holds::Batteries), false),
         ];
         for (name, i, torch) in near {
-            let aim = stand(self, i, 0.6, 0.0, true);
+            let aim = stand(self, i, 0.6, 0.0);
             if !torch {
                 self.office().player.battery.toggle()
             }
@@ -2102,7 +2099,6 @@ impl Shots<'_> {
         self.pose(at, d.at.add(v3(0.0, 1.2, 0.0)), true);
         let o = self.office();
         o.without_villain();
-        o.assisted = true;
         o.unlock_door(D_STORAGE);
         take(self, "z-arm-sem-aviso-porta", d.at.add(v3(0.0, 1.2, 0.0)));
         eprintln!("z-arm-sem-aviso-porta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
@@ -2111,7 +2107,7 @@ impl Shots<'_> {
         take(self, "z-arm-aviso-trancada", d.at.add(v3(0.0, 1.2, 0.0)));
         eprintln!("z-arm-aviso-trancada: tela \"{}\"", self.office().shown_prompt());
         let i = find(self.office(), Case::Pedestal, Holds::Thing(Thing::Stapler));
-        let aim = stand(self, i, 0.75, 0.0, true);
+        let aim = stand(self, i, 0.75, 0.0);
         take(self, "z-arm-sem-aviso-gaveta", aim);
         eprintln!("z-arm-sem-aviso-gaveta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());
         self.office().finish_cupboard(i);
@@ -2127,8 +2123,6 @@ impl Shots<'_> {
                 self.pose(v3(at.x, 0.0, at.z), stand.at, true);
                 let o = self.office();
                 o.without_villain();
-                // Pelos olhos: de trás, o corpo a tapa.
-                o.assisted = false;
                 o.aid = AidBoxes::restored([taken; 2]);
                 self.session().hud = Hud::default();
                 self.save(&format!("s-caixa-{i}-{name}"));
@@ -2138,7 +2132,6 @@ impl Shots<'_> {
         let at = self.office().grid.nearest_point(v3(loose.x, 0.0, loose.z + 1.0));
         self.pose(at, loose, true);
         self.office().without_villain();
-        self.office().assisted = false;
         self.session().hud = Hud::default();
         self.save("s-curativo-solto");
     }
@@ -2259,7 +2252,7 @@ impl Shots<'_> {
         }
     }
 
-    /// Os alcances da mão na terceira pessoa: pegar de cada altura e de cada lado, e a porta. De cada um, o toque,
+    /// Os alcances da mão: pegar de cada altura e de cada lado, e a porta. De cada um, o toque,
     /// o braço a caminho, a mão encostando, o quadro em que ela fecha, logo depois e a volta.
     fn reaches(&mut self) {
         // Um móvel dessa altura com lugar para ficar de pé ao lado: onde ficar e a beirada do tampo.
@@ -2297,7 +2290,6 @@ impl Shots<'_> {
             self.pose(at, thing, torch);
             let o = self.office();
             o.without_villain();
-            o.assisted = true;
             o.pickups.clear();
             o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true }];
             (o.player.at, o.player.pitch) = (at, 0.0);
@@ -2331,7 +2323,6 @@ impl Shots<'_> {
             self.pose(open, open.add(v3(-1.0, 1.4, 0.0)), torch);
             let o = self.office();
             o.without_villain();
-            o.assisted = true;
             let spot = o.doors[i].spot;
             let side = if locked { -o.doors[i].inside } else { side };
             (o.doors[i].locked, o.doors[i].is_open, o.doors[i].angle) =

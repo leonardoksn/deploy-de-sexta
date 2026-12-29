@@ -61,13 +61,8 @@ impl Keys {
                     _ => o.running = false,
                 }
             };
-            let mut robot = jogo::Robot {
-                clock: Some(Box::new(clock)),
-                third: true,
-                seed,
-                order: jogo::order_for(seed),
-                ..Default::default()
-            };
+            let mut robot =
+                jogo::Robot { clock: Some(Box::new(clock)), seed, order: jogo::order_for(seed), ..Default::default() };
             robot.play(&mut o, LONGEST_NIGHT)
         });
         Keys {
@@ -162,9 +157,7 @@ pub fn press(
             // Ele segura a tecla para andar agachado; onde um toque abaixa e outro levanta, dá o toque.
             let toggles = s.settings.crouch_toggle;
             let crouch_pressed = if toggles { c.crouch != s.office.player.crouching } else { c.crouch_pressed };
-            // A sensibilidade é do mouse, e ele diz o ângulo.
-            let slope = s.settings.mouse_sensitivity;
-            entered.0.controls = Controls { turn: c.turn / slope, tilt: c.tilt / slope, crouch_pressed, ..c };
+            entered.0.controls = Controls { crouch_pressed, ..c };
             if keys.is_stuck(&s.office) {
                 eprintln!("robô: preso\n{}", jogo::state_report(s, 0.0));
                 exit.write(AppExit::error());
@@ -208,8 +201,6 @@ mod tests {
             .insert_non_send(Keys::new(&plan, seed))
             .add_systems(Update, (press, play).chain());
         for i in 0..400_000 {
-            // Quem liga a terceira pessoa é a câmera, que aqui não há.
-            app.world_mut().resource_mut::<Match>().session.office.assisted = true;
             app.world_mut().resource_mut::<Time<Real>>().update_with_duration(Duration::from_secs_f32(step(i)));
             app.update();
             let s = &app.world().resource::<Match>().session;

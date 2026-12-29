@@ -6,7 +6,6 @@ const TICK: f32 = 1.0 / 60.0;
 
 fn office() -> Office {
     let mut o = quiet_office(3);
-    o.assisted = true;
     o.sees_in_the_dark = true;
     o.stashes = [false; STASHES.len()];
     o
@@ -166,12 +165,9 @@ fn acts_let_go_halfway_cut_the_sound_and_do_nothing() {
 fn acts_no_prompt_tells_a_percentage() {
     let mut o = office();
     before_his_lock(&mut o);
-    for assisted in [true, false] {
-        o.assisted = assisted;
-        o.unlocking = 1.0;
-        assert!(!o.prompt().contains('%') && !o.door_prompt(D_FIRE_SOUTH).contains('%'));
-    }
-    (o.assisted, o.unlocking) = (true, 0.0);
+    o.unlocking = 1.0;
+    assert!(!o.prompt().contains('%') && !o.door_prompt(D_FIRE_SOUTH).contains('%'));
+    o.unlocking = 0.0;
     o.tick(TICK, press());
     for _ in 0..60 {
         o.tick(TICK, Controls::default());
@@ -179,11 +175,10 @@ fn acts_no_prompt_tells_a_percentage() {
     assert_eq!(o.prompt(), "[E] Parar")
 }
 
-/// Segurando a tecla na primeira pessoa, soltar também corta o som.
+/// Sem mais nada que a mantenha, a ação para, e o som com ela.
 #[test]
-fn acts_releasing_the_key_in_first_person_cuts_the_sound() {
+fn acts_what_stops_being_done_cuts_its_sound() {
     let mut o = office();
-    o.assisted = false;
     before_his_lock(&mut o);
     for _ in 0..30 {
         o.hold_lock(D_FIRE_SOUTH, TICK);
@@ -195,32 +190,20 @@ fn acts_releasing_the_key_in_first_person_cuts_the_sound() {
     assert!(o.doing().is_none() && o.cues.iter().any(|cue| matches!(cue, Cue::Stop(S_CARD_WORK))))
 }
 
-#[test]
-fn acts_in_first_person_the_short_ones_stay_a_single_press() {
-    let mut o = office();
-    o.assisted = false;
-    assert!(o.act_of(Target::Breaker(0)).is_none() && !o.start_work(Target::Breaker(0)));
-    o.use_breaker(0);
-    assert!(o.breakers[0].dark_left > 0.0)
-}
-
 /// Apertar de novo, ou soltar no meio, não joga fora o que já se fez na porta que ele trancou.
 #[test]
 fn acts_his_lock_gives_way_even_to_who_keeps_pressing() {
-    for assisted in [true, false] {
-        let mut o = office();
-        o.assisted = assisted;
-        o.pockets.take(Find::Card);
-        let d = o.doors[D_FIRE_SOUTH].spot;
-        (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true);
-        o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, 0.9));
-        o.tick(TICK, Bot::look_at(&o, d.at.add(v3(0.0, 1.1, 0.0))));
-        let mut steps = 0;
-        while o.doors[D_FIRE_SOUTH].his_lock {
-            steps += 1;
-            assert!(steps < 600, "não cedeu, em terceira pessoa: {assisted}");
-            o.tick(TICK, Controls { use_pressed: steps % 40 == 1, use_held: true, ..Controls::default() });
-        }
+    let mut o = office();
+    o.pockets.take(Find::Card);
+    let d = o.doors[D_FIRE_SOUTH].spot;
+    (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true);
+    o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, 0.9));
+    o.tick(TICK, Bot::look_at(&o, d.at.add(v3(0.0, 1.1, 0.0))));
+    let mut steps = 0;
+    while o.doors[D_FIRE_SOUTH].his_lock {
+        steps += 1;
+        assert!(steps < 600, "não cedeu");
+        o.tick(TICK, Controls { use_pressed: steps % 40 == 1, use_held: true, ..Controls::default() });
     }
 }
 

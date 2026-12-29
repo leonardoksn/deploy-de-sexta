@@ -77,9 +77,8 @@ fn sabotagem_the_network_and_the_power_are_heard_from_far_and_the_rest_is_not() 
 }
 
 #[test]
-fn sabotagem_in_third_person_one_press_opens_the_panel_and_holding_does_nothing() {
+fn sabotagem_one_press_opens_the_panel_and_holding_does_nothing() {
     let mut o = quiet_office(3);
-    o.assisted = true;
     o.finish_job(Job::Power);
     let at = Errand::Task(Job::Mail).stand(&o);
     put(&mut o, at);
@@ -127,7 +126,6 @@ fn sabotagem_without_any_done_a_capture_starts_the_match_over() {
 fn machines() -> Vec<(Office, Target)> {
     let ready = |version: bool, prepared: bool| {
         let mut o = quiet_office(3);
-        o.assisted = true;
         o.finish_job(Job::Power);
         o.pockets.take(Find::Card);
         if version {

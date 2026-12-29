@@ -43,7 +43,7 @@ const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
     Manager,
-    /// Quem joga, que só aparece na terceira pessoa.
+    /// Quem joga, que não aparece no título.
     Player,
 }
 
@@ -1181,9 +1181,9 @@ mod tests {
             &mut self.app.world_mut().resource_mut::<Match>().into_inner().session.office
         }
 
-        /// Meio segundo numa das câmeras. O esqueleto de um corpo novo chega no primeiro quadro.
-        fn look(&mut self, third: bool) {
-            self.app.world_mut().resource_mut::<crate::terceira::Chase>().active = third;
+        /// Meio segundo na partida, ou fora dela. O esqueleto de um corpo novo chega no primeiro quadro.
+        fn look(&mut self, playing: bool) {
+            self.app.world_mut().resource_mut::<crate::terceira::Chase>().active = playing;
             for _ in 0..5 {
                 self.app.world_mut().resource_mut::<Time<Real>>().advance_by(std::time::Duration::from_millis(100));
                 self.app.update();
@@ -1270,7 +1270,7 @@ mod tests {
     type State = (&'static str, fn(&mut jogo::Office), fn(&mut jogo::Office));
 
     #[test]
-    fn switching_cameras_in_any_state_leaves_no_arm_behind() {
+    fn leaving_the_night_in_any_state_leaves_no_arm_behind() {
         let states: [State; 7] = [
             (
                 "lanterna",
@@ -1293,7 +1293,7 @@ mod tests {
             ("escondido", |o| o.player.spot = Some(0), |o| o.player.spot = None),
         ];
         for (name, start, stop) in states {
-            // Sai da terceira pessoa no meio do gesto e volta com ele, ou já sem ele.
+            // Sai da partida no meio do gesto e volta com ele, ou já sem ele.
             for over_there in [false, true] {
                 let mut stage = Stage::new();
                 stage.look(true);

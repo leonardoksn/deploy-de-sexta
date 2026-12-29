@@ -67,37 +67,34 @@ fn cupboards_and_tables_share_few_things_and_nothing_special_is_shut_in_a_drawer
 }
 
 #[test]
-fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
+fn cupboards_every_one_opens_and_shuts_with_the_key() {
     let mut deaf = Vec::new();
-    for assisted in [false, true] {
-        let mut o = new_office(2);
-        o.without_villain();
-        o.assisted = assisted;
-        // O que está à vista em cima das mesas se pega antes: aqui só os móveis.
-        o.loose.clear();
+    let mut o = new_office(2);
+    o.without_villain();
+    // O que está à vista em cima das mesas se pega antes: aqui só os móveis.
+    o.loose.clear();
+    o.pickups.iter_mut().for_each(|p| p.taken = true);
+    for i in 0..o.cupboards.len() {
+        let back = if o.cupboards[i].case == Case::Pedestal { 0.55 } else { 0.7 };
+        let stand = o.grid.nearest_point(o.cupboards[i].before(back));
+        if flat_distance(stand, o.cupboards[i].before(back)) > 0.45 {
+            deaf.push(format!("{i} {:?}: sem chão na frente", o.cupboards[i].stand.at));
+            continue;
+        }
+        face(&mut o, i, back);
+        let before = o.target();
+        use_it(&mut o);
+        let opened = o.shuts[i].is_open && o.shuts[i].out == 1.0;
+        // O que saiu dele não é o que se quer fechar.
+        o.loose.retain(|l| flat_distance(l.at, o.cupboards[i].inside()) > 0.01);
         o.pickups.iter_mut().for_each(|p| p.taken = true);
-        for i in 0..o.cupboards.len() {
-            let back = if o.cupboards[i].case == Case::Pedestal { 0.55 } else { 0.7 };
-            let stand = o.grid.nearest_point(o.cupboards[i].before(back));
-            if flat_distance(stand, o.cupboards[i].before(back)) > 0.45 {
-                deaf.push(format!("{i} {:?}: sem chão na frente", o.cupboards[i].stand.at));
-                continue;
-            }
-            face(&mut o, i, back);
-            let before = o.target();
-            use_it(&mut o);
-            let opened = o.shuts[i].is_open && o.shuts[i].out == 1.0;
-            // O que saiu dele não é o que se quer fechar.
-            o.loose.retain(|l| flat_distance(l.at, o.cupboards[i].inside()) > 0.01);
-            o.pickups.iter_mut().for_each(|p| p.taken = true);
-            use_it(&mut o);
-            let (at, eye) = (o.player.at, o.eye());
-            if !opened || o.shuts[i].is_open {
-                eprintln!("{i}: at {at:?} eye {eye:?} target {:?} aimed {:?} work {:?}", o.target(), o.aimed_at(), o.working);
-            }
-            if !opened || o.shuts[i].is_open {
-                deaf.push(format!("{i} {:?} {:?} mão {assisted}: {before:?}", o.cupboards[i].case, o.cupboards[i].stand.at))
-            }
+        use_it(&mut o);
+        let (at, eye) = (o.player.at, o.eye());
+        if !opened || o.shuts[i].is_open {
+            eprintln!("{i}: at {at:?} eye {eye:?} target {:?} work {:?}", o.target(), o.working);
+        }
+        if !opened || o.shuts[i].is_open {
+            deaf.push(format!("{i} {:?} {:?}: {before:?}", o.cupboards[i].case, o.cupboards[i].stand.at))
         }
     }
     assert!(deaf.is_empty(), "{}:\n{}", deaf.len(), deaf.join("\n"));
@@ -105,63 +102,59 @@ fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
 
 #[test]
 fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them() {
-    for assisted in [false, true] {
-        let mut o = new_office(3);
-        o.without_villain();
-        o.assisted = assisted;
-        o.sees_in_the_dark = false;
-        let i = first(&o, Case::File, Holds::Batteries);
-        let kept = Target::Item(o.shuts[i].pickup.unwrap());
-        face(&mut o, i, 0.6);
-        assert!(!o.player.battery.is_on && o.light_at(o.cupboards[i].inside()) < 0.03);
-        assert_eq!(o.target(), Some(Target::Cupboard(i)));
-        assert!(o.kept_in(i).is_none() && o.peering.is_none() && o.cupboard_shot().is_none());
-        use_it(&mut o);
-        assert!(o.shuts[i].is_open && o.kept_in(i) == Some(kept), "mão {assisted}");
-        // Aberto e com ele diante dela: o plano próximo, a luz de dentro, e as pilhas à mão sem lanterna.
-        assert!(o.peering == Some(i) && o.cupboard_light().is_some());
-        let (eye, look) = o.cupboard_shot().unwrap();
-        assert!(
-            eye.distance(look) < 2.7
-                && eye.y > look.y + 0.8
-                && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD)
-        );
-        let at = o.cupboards[i].inside();
-        let to = at.add(v3(0.0, 0.12, 0.0)).sub(o.eye());
-        (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-        assert_eq!(o.target(), Some(kept), "mão {assisted}");
-        // Pegar o que se vê não se avisa.
-        assert!(o.prompt().starts_with("[E]") && o.shown_prompt().is_empty());
-        // Longe dele, o plano volta e as pilhas voltam ao escuro.
-        o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
-        o.tick(STEP, Controls::default());
-        assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(kept, at));
-        // De volta, entra de novo; fechado, sai.
-        face(&mut o, i, 0.6);
-        o.tick(STEP, Controls::default());
-        assert_eq!(o.peering, Some(i));
-        o.pickups.iter_mut().for_each(|p| p.taken = true);
-        let b = o.cupboards[i].front();
-        let to = b.lo.add(b.hi).scale(0.5).sub(o.eye());
-        (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-        use_it(&mut o);
-        o.tick(STEP, Controls::default());
-        assert!(
-            !o.shuts[i].is_open && o.peering.is_none(),
-            "mão {assisted}: {:?} {:?} {:?} {:?}",
-            o.target(),
-            o.peering,
-            o.reaching,
-            o.panel.is_some()
-        );
-    }
+    let mut o = new_office(3);
+    o.without_villain();
+    o.sees_in_the_dark = false;
+    let i = first(&o, Case::File, Holds::Batteries);
+    let kept = Target::Item(o.shuts[i].pickup.unwrap());
+    face(&mut o, i, 0.6);
+    assert!(!o.player.battery.is_on && o.light_at(o.cupboards[i].inside()) < 0.03);
+    assert_eq!(o.target(), Some(Target::Cupboard(i)));
+    assert!(o.kept_in(i).is_none() && o.peering.is_none() && o.cupboard_shot().is_none());
+    use_it(&mut o);
+    assert!(o.shuts[i].is_open && o.kept_in(i) == Some(kept));
+    // Aberto e com ele diante dela: o plano próximo, a luz de dentro, e as pilhas à mão sem lanterna.
+    assert!(o.peering == Some(i) && o.cupboard_light().is_some());
+    let (eye, look) = o.cupboard_shot().unwrap();
+    assert!(
+        eye.distance(look) < 2.7
+            && eye.y > look.y + 0.8
+            && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD)
+    );
+    let at = o.cupboards[i].inside();
+    let to = at.add(v3(0.0, 0.12, 0.0)).sub(o.eye());
+    (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
+    assert_eq!(o.target(), Some(kept));
+    // Pegar o que se vê não se avisa.
+    assert!(o.prompt().starts_with("[E]") && o.shown_prompt().is_empty());
+    // Longe dele, o plano volta e as pilhas voltam ao escuro.
+    o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
+    o.tick(STEP, Controls::default());
+    assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(kept, at));
+    // De volta, entra de novo; fechado, sai.
+    face(&mut o, i, 0.6);
+    o.tick(STEP, Controls::default());
+    assert_eq!(o.peering, Some(i));
+    o.pickups.iter_mut().for_each(|p| p.taken = true);
+    let b = o.cupboards[i].front();
+    let to = b.lo.add(b.hi).scale(0.5).sub(o.eye());
+    (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
+    use_it(&mut o);
+    o.tick(STEP, Controls::default());
+    assert!(
+        !o.shuts[i].is_open && o.peering.is_none(),
+        "{:?} {:?} {:?} {:?}",
+        o.target(),
+        o.peering,
+        o.reaching,
+        o.panel.is_some()
+    );
 }
 
 #[test]
 fn cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens() {
     let mut o = new_office(4);
     o.without_villain();
-    o.assisted = true;
     let i = first(&o, Case::Pedestal, Holds::Nothing);
     face(&mut o, i, 0.6);
     o.tick(STEP, press());
@@ -184,50 +177,47 @@ fn cupboards_the_hand_goes_to_the_handle_and_only_then_it_opens() {
 }
 
 #[test]
-fn cupboards_give_what_they_keep_only_once_and_it_is_taken_in_both_cameras() {
-    for assisted in [false, true] {
-        let mut o = new_office(4);
-        o.without_villain();
-        o.assisted = assisted;
-        o.loose.clear();
-        o.pickups.iter_mut().for_each(|p| p.taken = true);
-        for case in [Case::File, Case::Pedestal, Case::Doors] {
-            let Some(i) = o.cupboards.iter().position(|c| c.case == case && matches!(c.holds, Holds::Thing(_))) else {
-                continue;
-            };
-            let things = o.loose.len();
-            face(&mut o, i, 0.6);
-            use_it(&mut o);
-            assert_eq!(o.loose.len(), things + 1, "{case:?}");
-            let at = o.loose[things].at.add(v3(0.0, 0.08, 0.0));
-            let to = at.sub(o.eye());
-            (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-            assert_eq!(o.target(), Some(Target::Loose(things)), "{case:?} mão {assisted}");
-            use_it(&mut o);
-            assert_eq!(o.loose.len(), things, "{case:?} mão {assisted}: não pegou");
-            // Fecha e abre de novo: vazio.
-            face(&mut o, i, 0.6);
-            use_it(&mut o);
-            use_it(&mut o);
-            assert!(
-                o.shuts[i].is_open && o.loose.len() == things,
-                "{case:?} mão {assisted}: {:?} {:?}",
-                o.target(),
-                o.pack.count()
-            );
-            use_it(&mut o);
-        }
-        let i = o.cupboards.iter().position(|c| c.holds == Holds::Batteries).unwrap();
-        let pickup = o.shuts[i].pickup.unwrap();
-        assert!(o.pickups[pickup].taken);
+fn cupboards_give_what_they_keep_only_once_and_it_is_taken() {
+    let mut o = new_office(4);
+    o.without_villain();
+    o.loose.clear();
+    o.pickups.iter_mut().for_each(|p| p.taken = true);
+    for case in [Case::File, Case::Pedestal, Case::Doors] {
+        let Some(i) = o.cupboards.iter().position(|c| c.case == case && matches!(c.holds, Holds::Thing(_))) else {
+            continue;
+        };
+        let things = o.loose.len();
         face(&mut o, i, 0.6);
         use_it(&mut o);
-        assert!(!o.pickups[pickup].taken);
-        let at = o.pickups[pickup].spot.at.add(v3(0.0, 0.12, 0.0));
+        assert_eq!(o.loose.len(), things + 1, "{case:?}");
+        let at = o.loose[things].at.add(v3(0.0, 0.08, 0.0));
         let to = at.sub(o.eye());
         (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-        assert_eq!(o.target(), Some(Target::Item(pickup)), "mão {assisted}");
+        assert_eq!(o.target(), Some(Target::Loose(things)), "{case:?}");
+        use_it(&mut o);
+        assert_eq!(o.loose.len(), things, "{case:?}: não pegou");
+        // Fecha e abre de novo: vazio.
+        face(&mut o, i, 0.6);
+        use_it(&mut o);
+        use_it(&mut o);
+        assert!(
+            o.shuts[i].is_open && o.loose.len() == things,
+            "{case:?}: {:?} {:?}",
+            o.target(),
+            o.pack.count()
+        );
+        use_it(&mut o);
     }
+    let i = o.cupboards.iter().position(|c| c.holds == Holds::Batteries).unwrap();
+    let pickup = o.shuts[i].pickup.unwrap();
+    assert!(o.pickups[pickup].taken);
+    face(&mut o, i, 0.6);
+    use_it(&mut o);
+    assert!(!o.pickups[pickup].taken);
+    let at = o.pickups[pickup].spot.at.add(v3(0.0, 0.12, 0.0));
+    let to = at.sub(o.eye());
+    (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
+    assert_eq!(o.target(), Some(Target::Item(pickup)));
 }
 
 #[test]
@@ -271,15 +261,15 @@ fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
     assert!(o.prompt().starts_with("[E] Pegar") && o.shown_prompt().is_empty(), "{}", o.prompt());
     // Uma porta: abrir e fechar não se avisam; trancada e já tentada, sim.
     let d = o.doors[D_STORAGE].spot;
-    o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, 1.0));
+    o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, 0.8));
     if zone_of(o.player.at) == Some(Z_STORAGE) {
-        o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, -1.0));
+        o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, -0.8));
     }
     let to = d.at.add(v3(0.0, 1.2, 0.0)).sub(o.eye());
     (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
     assert!(o.prompt() == "[E] Abrir porta" && o.shown_prompt().is_empty(), "{}", o.prompt());
     o.set_locks();
-    o.tick(STEP, press());
+    use_it(&mut o);
     assert!(o.doors[D_STORAGE].tried && o.shown_prompt() == "Porta trancada à chave", "{}", o.shown_prompt());
     // O armário emperrado conta o que não se vê.
     o.stashes[ST_HR] = false;
@@ -293,7 +283,6 @@ fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
 fn cupboards_the_head_turns_to_the_door_the_drawer_and_the_item_at_hand_even_in_the_dark() {
     let mut o = new_office(8);
     o.without_villain();
-    o.assisted = true;
     o.sees_in_the_dark = false;
     let i = first(&o, Case::File, Holds::Nothing);
     face(&mut o, i, 0.6);
@@ -333,7 +322,6 @@ fn cupboards_a_save_keeps_what_was_opened() {
 fn cupboards_cost_of_a_frame() {
     let mut o = new_office(1);
     o.without_villain();
-    o.assisted = true;
     for all_open in [None, Some(false), Some(true)] {
         // Primeiro sem nenhum, como era antes.
         let kept = (o.cupboards.clone(), o.shuts.clone());
@@ -402,7 +390,6 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
     for seed in 0..6 {
         let mut o = new_office(seed);
         o.without_villain();
-        o.assisted = true;
         // Do lugar de ler cada papel, virado para ele, `E` é do papel: nem gaveta, nem a planta de papel.
         for clue in CLUES {
             let place = o.clue_place(clue);
@@ -459,7 +446,6 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
 fn of_two_things_side_by_side_the_one_ahead_is_used() {
     // Duas coisas de pegar lado a lado, à mesma distância: a que está à frente.
     let mut o = new_office(4);
-    o.assisted = true;
     o.solids.clear();
     o.player.at = v3(0.0, 0.0, 200.0);
     let face = |o: &mut Office, at: Vec3| o.player.yaw = yaw_of(at.sub(o.player.at));

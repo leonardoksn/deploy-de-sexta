@@ -1,20 +1,28 @@
-//! A noite inteira jogada pelo teclado e pelo mouse, com os sistemas do programa e sem placa de vídeo.
+//! A noite inteira jogada pelo teclado, com os sistemas do programa e sem placa de vídeo.
 
 use crate::entrada::{Entered, read, set_window};
 use crate::partida::{Kept, Match, play};
 use crate::som::Sound;
 use bevy::input::keyboard::{Key, KeyboardInput};
-use bevy::input::mouse::{MouseButtonInput, MouseMotion};
+use bevy::input::mouse::MouseButtonInput;
 use bevy::input::{ButtonState, InputPlugin};
 use bevy::platform::collections::HashSet;
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, PrimaryWindow};
 use nucleo::prelude as jogo;
-use nucleo::prelude::{Bot, Clue, Controls, Errand, Job, Office, Plan, PlayerTuning, Screen, Session};
+use nucleo::prelude::{Bot, Clue, Controls, Errand, Job, Office, Plan, Screen, Session};
 use std::ops::Add;
 use std::time::Duration;
 
 const STEP: f32 = 1.0 / 60.0;
+
+/// Quanto o corpo vira neste quadro. No jogo é `terceira::steer` que o diz, pela câmera, que aqui não há.
+#[derive(Resource, Default)]
+struct Turned(f32, f32);
+
+fn turn_body(turned: Res<Turned>, mut entered: ResMut<Entered>) {
+    (entered.0.controls.turn, entered.0.controls.tilt) = (turned.0, turned.1)
+}
 
 /// Uma pessoa diante do teclado.
 struct Desk {
@@ -34,8 +42,9 @@ impl Desk {
             .insert_resource(Time::<Real>::default())
             .init_resource::<Entered>()
             .init_resource::<Kept>()
+            .init_resource::<Turned>()
             .insert_non_send(Sound::new(false))
-            .add_systems(Update, (read, play, set_window).chain());
+            .add_systems(Update, (read, turn_body, play, set_window).chain());
         let window = app.world_mut().spawn((Window { focused: true, ..default() }, CursorOptions::default(), PrimaryWindow)).id();
         Desk { app, window, down: HashSet::default(), clicking: false }
     }
@@ -116,9 +125,9 @@ impl Desk {
             let state = if c.fire_pressed { ButtonState::Pressed } else { ButtonState::Released };
             self.app.world_mut().write_message(MouseButtonInput { button: MouseButton::Left, state, window });
         }
-        let slope = PlayerTuning::default().radians_per_pixel * self.session().settings.mouse_sensitivity;
-        self.app.world_mut().write_message(MouseMotion { delta: -Vec2::new(c.turn, c.tilt) / slope });
-        self.frame()
+        self.app.insert_resource(Turned(c.turn, c.tilt));
+        self.frame();
+        self.app.insert_resource(Turned::default());
     }
 
     fn do_it(&mut self, errand: Errand, seconds: f32) {
@@ -130,12 +139,19 @@ impl Desk {
             let c = bot.run_errand(self.office(), errand, true, STEP);
             self.act(c)
         }
-        assert!(errand.is_done(self.office()), "não deu para fazer {errand:?} em {seconds} s");
+        let o = self.office();
+        assert!(
+            errand.is_done(o),
+            "não deu para fazer {errand:?} em {seconds} s: {:?} {:?} {:?}",
+            o.player.at,
+            o.target(),
+            o.exam()
+        );
     }
 }
 
 #[test]
-fn the_whole_night_is_played_with_the_keyboard_and_the_mouse() {
+fn the_whole_night_is_played_with_the_keyboard() {
     let mut desk = Desk::new();
     desk.frame();
     assert!(desk.session().screen == Screen::Title);
@@ -198,8 +214,6 @@ fn one_aims_and_shoots_with_the_keyboard_alone() {
     desk.keep(KeyCode::Enter, false);
     let o = desk.office();
     o.take_gun();
-    // A terceira pessoa, onde se mira: quem a liga é a câmera, que aqui não há.
-    o.assisted = true;
     o.summon(jogo::v3(7.4, 0.0, -36.0), 0.0);
     o.showdown.stun_left = 600.0;
     o.player.at = o.grid.nearest_point(o.villain.at.add(jogo::v3(0.0, 0.0, 4.0)));

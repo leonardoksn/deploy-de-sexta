@@ -43,8 +43,6 @@ pub struct Robot {
     pub no_cure: bool,
     /// Não sabe onde estão os papéis: segue o lampejo à vista e a marca do mapa.
     pub lost: bool,
-    /// Joga em terceira pessoa: `E` pega o mais perto, e as ações levam tempo.
-    pub third: bool,
     /// Os lampejos de papel que já viu, e onde.
     pub seen: Vec<(Clue, Vec3)>,
     /// Os pontos de cada marca por onde já passou.
@@ -78,7 +76,6 @@ impl Default for Robot {
             seed: 1,
             no_cure: false,
             lost: false,
-            third: false,
             seen: Vec::new(),
             searched: Vec::new(),
             rolls_back: false,
@@ -209,15 +206,12 @@ impl Robot {
     pub fn use_it(&mut self, o: &mut Office, point: Vec3) {
         self.look(o, point);
         self.step(o);
-        if o.is_groping() {
-            self.light(o, true)
-        }
         self.look(o, point);
         self.step(o);
-        // Na terceira pessoa a mão alcança menos do que o olhar, e pega o que estiver mais perto: chega junto,
+        // A mão alcança menos do que o olhar, e pega o que estiver mais perto: chega junto,
         // até não ser mais a porta do lado. Portas são de `steer`.
         for _ in 0..40 {
-            if !o.assisted || !o.running || !matches!(o.target(), None | Some(Target::Door(_))) {
+            if !o.running || !matches!(o.target(), None | Some(Target::Door(_))) {
                 break;
             }
             self.look(o, point);
@@ -232,7 +226,7 @@ impl Robot {
         self.finish_passage(o)
     }
 
-    /// Na terceira pessoa as mãos levam tempo. Se ele aparece, larga com outro toque.
+    /// As mãos levam tempo. Se ele aparece, larga com outro toque.
     fn finish_work(&mut self, o: &mut Office) {
         while o.running && o.working.is_some() {
             self.keys.use_pressed = !self.careless && (self.is_in_danger(o) || self.is_chased(o));
@@ -282,14 +276,11 @@ impl Robot {
         if !self.travel(o, errand.stand(o), 0.35) {
             return;
         }
-        if o.is_groping() {
-            self.light(o, true)
-        }
         while o.running && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
             self.look(o, errand.aim(o));
             self.keys.use_held = true;
-            // Na terceira pessoa um toque começa, e outro larga.
-            self.keys.use_pressed = o.assisted && o.working.is_none();
+            // Um toque começa, e outro larga.
+            self.keys.use_pressed = o.working.is_none();
             self.step(o)
         }
         self.release();
@@ -616,14 +607,8 @@ impl Robot {
         {
             self.keys.ahead = 0.0;
             self.keys.use_held = true;
-            if o.doors[i].tried && !o.assisted && !o.is_groping() {
-                return;
-            }
         }
-        if self.door_rest == 0 && o.is_groping() && !o.player.battery.is_on {
-            self.keys.light_pressed = true;
-            self.door_rest = 3;
-        } else if self.door_rest == 0
+        if self.door_rest == 0
             && let Some(Target::Door(i)) = o.target()
             && !o.doors[i].is_open
         {
@@ -999,7 +984,7 @@ impl Robot {
         self.keys.crouch = o.villain.active && gap_to_him(o) < 14.0 && !self.was_chased;
         // Numa fileira de armários, a mão pega o do lado: mais um passo, até ser este.
         for _ in 0..60 {
-            if !o.assisted || !o.running || o.target() == Some(Target::Place(spot)) || flat_distance(o.player.at, place.entrance) < 0.06 {
+            if !o.running || o.target() == Some(Target::Place(spot)) || flat_distance(o.player.at, place.entrance) < 0.06 {
                 break;
             }
             let way = place.entrance.sub(o.player.at);
@@ -1152,9 +1137,6 @@ impl Gunslinger {
             return Controls::default();
         };
         let look = Bot::look_at(o, v3(next.x, o.eye().y, next.z));
-        if o.is_groping() && !o.player.battery.is_on {
-            return Controls { light_pressed: true, ..turned(look) };
-        }
         self.door_rest -= STEP_SECONDS;
         if let Some(Target::Door(i)) = o.target()
             && !o.doors[i].is_open

@@ -33,9 +33,8 @@ fn bandages(o: &Office) -> usize {
     o.loose.iter().filter(|l| l.thing == Thing::Bandage).count()
 }
 
-fn before_box(i: usize, assisted: bool) -> Office {
+fn before_box(i: usize) -> Office {
     let mut o = quiet_office(3);
-    o.assisted = assisted;
     o.sees_in_the_dark = true;
     let at = AID_BOXES[i].point(v3(0.0, 0.0, 0.75));
     o.player.at = v3(at.x, 0.0, at.z);
@@ -66,25 +65,23 @@ fn aid_the_night_has_four_bandages_and_no_more() {
 
 #[test]
 fn aid_each_box_gives_one_bandage_and_stays_open_and_empty() {
-    for assisted in [true, false] {
-        for i in 0..AID_BOXES.len() {
-            let mut o = before_box(i, assisted);
-            assert_eq!(o.target(), Some(Target::Aid(i)), "caixa {i}, mão {assisted}");
-            // Pegar não se avisa na tela.
-            assert!(o.shown_prompt().is_empty());
-            o.tick(STEP, Controls { use_pressed: true, ..NOTHING });
-            go_on(&mut o, 1.0, NOTHING);
-            assert!(o.held() == Some(Thing::Bandage) && o.aid.taken[i] && !o.aid.taken[1 - i]);
-            assert!(o.aid.lid[i] == 1.0 && o.target() != Some(Target::Aid(i)));
-            o.take_aid(i);
-            assert_eq!(o.pack.count(), 1)
-        }
+    for i in 0..AID_BOXES.len() {
+        let mut o = before_box(i);
+        assert_eq!(o.target(), Some(Target::Aid(i)), "caixa {i}");
+        // Pegar não se avisa na tela.
+        assert!(o.shown_prompt().is_empty());
+        o.tick(STEP, Controls { use_pressed: true, ..NOTHING });
+        go_on(&mut o, 1.0, NOTHING);
+        assert!(o.held() == Some(Thing::Bandage) && o.aid.taken[i] && !o.aid.taken[1 - i]);
+        assert!(o.aid.lid[i] == 1.0 && o.target() != Some(Target::Aid(i)));
+        o.take_aid(i);
+        assert_eq!(o.pack.count(), 1)
     }
 }
 
 #[test]
 fn aid_with_the_bag_full_the_bandage_stays_in_the_box() {
-    let mut o = before_box(0, true);
+    let mut o = before_box(0);
     for _ in 0..BARE_SLOTS {
         o.stow(Carried { thing: Thing::Fuse });
     }

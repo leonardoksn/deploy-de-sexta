@@ -24,6 +24,10 @@ impl Bot {
             self.goal = Some(goal);
             self.path = o.path(o.player.at, goal);
         }
+        // Destrancando ou tirando a barra: outro toque largaria.
+        if o.working.is_some() {
+            return Controls::default();
+        }
         self.door_rest -= delta;
         if self.path.is_empty() {
             return Controls::default();
@@ -37,12 +41,11 @@ impl Bot {
         }
         let next = self.path[self.path.len() - 1];
         let mut c = Bot::look_at(o, v3(next.x, o.eye().y, next.z));
-        if o.is_groping() && !o.player.battery.is_on {
-            return Controls { light_pressed: true, ..c };
-        }
         // A closed door ahead: opens it and gives it time to swing.
         if let Some(Target::Door(i)) = o.target()
             && !o.doors[i].is_open
+            // A mão também acha a porta trancada ao lado do caminho, que não é a dele.
+            && (!o.is_locked_to_player(i) || o.pockets.opens(bolt_of(i)))
             && self.door_rest <= 0.0
         {
             self.door_rest = 0.8;

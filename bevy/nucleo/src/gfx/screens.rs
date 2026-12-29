@@ -220,11 +220,10 @@ impl Screens {
             let color = if chosen { ink(1.0, 0.92, 0.6, 1.0) } else { ink(0.7, 0.7, 0.66, 1.0) };
             let label = if chosen && rows.len() > 1 { &format!("> {} <", row.label) } else { &row.label };
             ui.text(label, 160.0, row.y, 0.0, Anchor::Middle, 1.0, color);
-            let ratio = match row.action {
-                Action::Volume => s.settings.volume,
-                Action::Sensitivity => (s.settings.mouse_sensitivity - MIN_SENSITIVITY) / (MAX_SENSITIVITY - MIN_SENSITIVITY),
-                _ => continue,
-            };
+            if row.action != Action::Volume {
+                continue;
+            }
+            let ratio = s.settings.volume;
             ui.fill(SLIDER_LEFT, row.y + 17.0, SLIDER_WIDTH, 2.0, ink(0.3, 0.3, 0.3, 1.0));
             ui.fill(SLIDER_LEFT, row.y + 17.0, SLIDER_WIDTH * ratio, 2.0, color);
             ui.fill(SLIDER_LEFT + SLIDER_WIDTH * ratio - 2.0, row.y + 14.0, 4.0, 8.0, color)

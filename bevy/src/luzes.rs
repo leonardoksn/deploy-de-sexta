@@ -47,7 +47,7 @@ const TORCH_BACK: f32 = 0.9;
 const BEAM_BACK: f32 = 0.6;
 /// Uma luz sem sombra atravessa a parede: mais longe que isto, a névoa esconde o que ela mostraria.
 const FAR: f32 = 24.0;
-/// No retrô em terceira pessoa, a luz sai à frente do corpo e mais fraca: de trás, as costas estouram em branco.
+/// No retrô, a luz sai à frente do corpo e mais fraca: de trás, as costas estouram em branco.
 const CHASE_BACK: f32 = -0.3;
 const CHASE_GAIN: f32 = 0.9;
 /// Saindo do celular: um pouco à frente dele, para o aparelho não tapar, e com a sombra começando perto. O corpo
@@ -181,8 +181,8 @@ pub fn point_torch(
     let hand = eye + right * 0.18 - right.cross(ahead) * 0.16;
     let half = half_angle(camera);
     // O feixe sai do olho: ao lado dele, a névoa de perto se junta em um canto da imagem.
-    let third = retro.0 && chase.active;
-    let (gain, back) = if third { (TORCH_GAIN * CHASE_GAIN, CHASE_BACK) } else { (TORCH_GAIN, TORCH_BACK) };
+    let behind = retro.0 && chase.active;
+    let (gain, back) = if behind { (TORCH_GAIN * CHASE_GAIN, CHASE_BACK) } else { (TORCH_GAIN, TORCH_BACK) };
     torch.0.shadow_map_near_z = back.max(0.05);
     let aims = [(&mut torch, hand, gain, back, 0.85)];
     for (one, from, gain, back, inner) in aims {
@@ -204,8 +204,8 @@ pub fn point_torch(
     beam.0.outer_angle = half;
     beam.0.inner_angle = 0.0;
     *beam.1 = Transform::from_translation(eye - ahead * BEAM_BACK).looking_to(ahead, Vec3::Y);
-    // A ponta do facho junta poeira acesa: em terceira pessoa, ela não pode ficar na nuca.
-    if third {
+    // A ponta do facho junta poeira acesa: ela não pode ficar na nuca.
+    if behind {
         beam.1.translation = eye - ahead * CHASE_BACK
     }
     // Com o celular na mão, o facho desenhado sai dele, e acaba onde acabava.
@@ -225,7 +225,7 @@ pub fn point_torch(
         carry(light, place);
         torch.0.shadow_map_near_z = torch.0.shadow_map_near_z.lerp(PHONE_NEAR, lamp.weight);
     }
-    if third && !is_off("recuo") {
+    if behind && !is_off("recuo") {
         let pull = |place: &mut Transform| {
             place.translation = eye.lerp(place.translation, this_side(now.office(), eye, place.translation))
         };
@@ -235,7 +235,7 @@ pub fn point_torch(
     }
     // Na derrota, a luz fraca do celular cai sobre quem caiu: de roupa escura no chão escuro, ele sumia.
     let o = now.office();
-    if third && let Some(time) = o.downed {
+    if behind && let Some(time) = o.downed {
         let toward = (vec(o.villain.at) - vec(o.player.at)).with_y(0.0).normalize_or(Vec3::NEG_Z);
         let body = vec(o.player.at) - toward * FALLEN_BACK;
         spill.0.intensity = FALLEN_LIGHT * ((time - 0.5) / 0.8).clamp(0.0, 1.0);

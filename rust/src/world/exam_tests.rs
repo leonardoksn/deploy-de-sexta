@@ -283,8 +283,6 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
 fn exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it() {
     let mut o = quiet_office(3);
     let clue = Clue::Roster;
-    // Em terceira pessoa, que é onde há gesto; na primeira, o papel abre no toque.
-    o.assisted = true;
     o.player.at = Errand::Read(clue).stand(&o);
     let aim = Errand::Read(clue).aim(&o);
     let look = Bot::look_at(&o, aim);

@@ -5,7 +5,7 @@ use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseSc
 use bevy::prelude::*;
 use bevy::window::{CursorGrabMode, CursorOptions, MonitorSelection, PrimaryWindow, WindowMode};
 use nucleo::prelude as jogo;
-use nucleo::prelude::{Controls, Input, PlayerTuning, Screen};
+use nucleo::prelude::{Controls, Input, Screen};
 
 #[derive(Resource, Default)]
 pub struct Entered(pub Input);
@@ -28,9 +28,8 @@ pub const DIGITS: [[KeyCode; 2]; 10] = [
 ];
 
 /// O que as teclas e os botões pedem ao jogador.
-pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>, moved: Vec2) -> Controls {
+pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>) -> Controls {
     use KeyCode::*;
-    let slope = PlayerTuning::default().radians_per_pixel;
     let axis = |more, less| f32::from(keys.pressed(more)) - f32::from(keys.pressed(less));
     Controls {
         right: axis(KeyD, KeyA),
@@ -55,8 +54,9 @@ pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>, m
         plan_pressed: keys.just_pressed(KeyM),
         wing_pressed: keys.just_pressed(KeyZ),
         here_pressed: keys.just_pressed(KeyX),
-        turn: -moved.x * slope,
-        tilt: -moved.y * slope,
+        // O corpo vira para onde se anda: `terceira::steer`.
+        turn: 0.0,
+        tilt: 0.0,
     }
 }
 
@@ -106,10 +106,8 @@ pub fn read(
     let click = !captured && mouse.just_pressed(MouseButton::Left);
     let use_key = keys.just_pressed(KeyE);
     let held = |arrow: KeyCode, letter: KeyCode| i32::from(keys.any_pressed([arrow, letter]));
-    // Com o cursor solto, o movimento é dele, e não de quem olha.
-    let turned = if captured { moved.delta } else { Vec2::ZERO };
     entered.0 = Input {
-        controls: controls(&keys, &mouse, turned),
+        controls: controls(&keys, &mouse),
         up: keys.any_just_pressed([ArrowUp, KeyW]),
         down: keys.any_just_pressed([ArrowDown, KeyS]),
         left: keys.any_just_pressed([ArrowLeft, KeyA]),
@@ -164,7 +162,7 @@ mod tests {
         let (mut down, mut mouse) = (ButtonInput::default(), ButtonInput::default());
         keys.iter().for_each(|key| down.press(*key));
         buttons.iter().for_each(|button| mouse.press(*button));
-        controls(&down, &mouse, Vec2::ZERO)
+        controls(&down, &mouse)
     }
 
     #[test]

@@ -2,8 +2,7 @@
 //! duração de cada ação, onde o corpo para e o som dela; quem desenha pergunta `Office::doing`. Não há barra
 //! nem percentual: a ação acaba quando a animação e o som acabam.
 //!
-//! A porta que ele trancou leva tempo em qualquer câmera. As outras, só na terceira pessoa, em que se
-//! vê o corpo: na primeira continuam de um toque.
+//! Um toque começa, e outro larga.
 
 use crate::prelude::*;
 
@@ -98,7 +97,6 @@ impl Office {
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
             }
-            _ if !self.assisted => None,
             Target::Door(i) if self.is_locked_to_player(i) => {
                 self.pockets.opens(bolt_of(i)).then_some(Act::Key)
             }
@@ -191,9 +189,9 @@ impl Office {
         })
     }
 
-    /// Começa a ação com um toque, na terceira pessoa. Devolve se o alvo tem uma.
+    /// Começa a ação com um toque. Devolve se o alvo tem uma.
     pub fn start_work(&mut self, target: Target) -> bool {
-        let is_work = self.assisted && self.act_of(target).is_some();
+        let is_work = self.act_of(target).is_some();
         if is_work {
             self.acting = Acting { hum: self.acting.hum, ..Acting::default() };
             self.working = Some(target)
@@ -206,7 +204,7 @@ impl Office {
         let Some(target) = self.working else {
             return c;
         };
-        let act = self.act_of(target).filter(|_| self.assisted && !c.use_pressed && self.player.spot.is_none());
+        let act = self.act_of(target).filter(|_| !c.use_pressed && self.player.spot.is_none());
         // O toque que larga não faz mais nada.
         c.use_pressed = false;
         c.use_held = false;
@@ -329,7 +327,7 @@ impl Office {
 
     /// O que se lê enquanto as mãos trabalham. As curtas acabam antes de dar tempo de ler.
     pub fn work_prompt(&self) -> Option<String> {
-        if !self.assisted || self.player.spot.is_some() {
+        if self.player.spot.is_some() {
             return None;
         }
         if let Some(target) = self.working {

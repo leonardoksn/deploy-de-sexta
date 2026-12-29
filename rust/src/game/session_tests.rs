@@ -64,11 +64,6 @@ fn options_open_in_place_of_the_menu_change_at_once_and_esc_closes_only_them() {
     s.advance(TICK, Input { drag: true, pointer_x: SLIDER_LEFT + SLIDER_WIDTH * 0.25, pointer_y: bar, ..Default::default() });
     assert!((s.settings.volume - 0.25).abs() < 0.001);
     s.advance(TICK, Input { down: true, ..Default::default() });
-    for _ in 0..7 {
-        s.advance(TICK, Input { right: true, ..Default::default() })
-    }
-    assert!((s.settings.mouse_sensitivity - 1.7).abs() < 0.001 && s.rows()[1].label == "Sensibilidade do mouse: 1.7");
-    s.advance(TICK, Input { down: true, ..Default::default() });
     s.advance(TICK, Input { confirm: true, ..Default::default() });
     assert!(!s.settings.fullscreen, "the whole screen is where it begins");
     s.advance(TICK, Input { confirm: true, ..Default::default() });
@@ -91,22 +86,18 @@ fn options_the_click_that_opens_them_moves_no_bar() {
 }
 
 #[test]
-fn options_from_the_pause_they_go_back_to_the_pause_and_the_sensitivity_counts_at_once() {
+fn options_from_the_pause_they_go_back_to_the_pause() {
     let mut s = playing_session();
-    let mut yaw = s.office.player.yaw;
-    s.advance(TICK, Input { controls: Controls { turn: 0.1, ..Default::default() }, ..Default::default() });
-    assert!((s.office.player.yaw - yaw - 0.1).abs() < 0.001);
     s.advance(TICK, Input { escape: true, ..Default::default() });
     assert!(s.screen == Screen::Paused);
     s.choose(Action::Options);
-    s.settings.mouse_sensitivity = 0.6;
     s.advance(TICK, Input { escape: true, ..Default::default() });
     assert!(!s.in_options && s.screen == Screen::Paused);
     s.advance(TICK, Input { escape: true, ..Default::default() });
     assert!(s.screen == Screen::Playing);
-    yaw = s.office.player.yaw;
+    let yaw = s.office.player.yaw;
     s.advance(TICK, Input { controls: Controls { turn: 0.1, ..Default::default() }, ..Default::default() });
-    assert!((s.office.player.yaw - yaw - 0.06).abs() < 0.001);
+    assert!((s.office.player.yaw - yaw - 0.1).abs() < 0.001);
 }
 
 #[test]
@@ -114,7 +105,7 @@ fn options_the_file_is_written_read_back_and_nothing_breaks_without_it() {
     let folder = std::env::temp_dir().join(format!("deploy-settings-{}", std::process::id()));
     let path = folder.join("novo/settings.cfg");
     assert!(load_settings(&path) == Settings::default());
-    let wanted = Settings { mouse_sensitivity: 1.7, volume: 0.25, fullscreen: false, frame_limit: 60, ..Settings::default() };
+    let wanted = Settings { volume: 0.25, fullscreen: false, frame_limit: 60, ..Settings::default() };
     write_settings(&path, &wanted).unwrap();
     assert!(load_settings(&path) == wanted);
     write_settings(&path, &Settings::default()).unwrap();

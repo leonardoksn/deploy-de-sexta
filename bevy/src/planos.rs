@@ -105,7 +105,7 @@ impl Cut {
         }
     }
 
-    /// A câmera deixou de ser de terceira pessoa: o plano volta a entrar do começo. O alarme continua.
+    /// O plano volta a entrar do começo. O alarme continua.
     pub fn rest(&mut self) {
         self.weight = 0.0
     }

@@ -34,7 +34,6 @@ pub enum Action {
     Options,
     Quit,
     Volume,
-    Sensitivity,
     WindowMode,
     FrameLimit,
     Graphics,
@@ -118,7 +117,6 @@ impl Default for Input {
 pub const SLIDER_LEFT: f32 = 90.0;
 pub const SLIDER_WIDTH: f32 = 140.0;
 pub const VOLUME_STEP: f32 = 0.05;
-pub const SENSITIVITY_STEP: f32 = 0.1;
 
 pub struct Session {
     pub plan: Plan,
@@ -304,18 +302,17 @@ impl Session {
             };
             let mut rows = vec![
                 row(Action::Volume, format!("Volume: {}%", (set.volume * 100.0).round() as usize), 70.0),
-                row(Action::Sensitivity, format!("Sensibilidade do mouse: {}", one_decimal(set.mouse_sensitivity)), 96.0),
-                row(Action::WindowMode, format!("Tela: {}", if set.fullscreen { "cheia" } else { "janela" }), 122.0),
-                row(Action::FrameLimit, format!("Quadros por segundo: {}", set.frame_limit), 136.0),
-                row(Action::Graphics, format!("Gráficos: {graphics}"), 150.0),
-                row(Action::Quality, format!("Qualidade do Alto: {}", set.quality.name()), 164.0),
-                row(Action::Back, "Voltar".to_string(), 182.0),
+                row(Action::WindowMode, format!("Tela: {}", if set.fullscreen { "cheia" } else { "janela" }), 96.0),
+                row(Action::FrameLimit, format!("Quadros por segundo: {}", set.frame_limit), 110.0),
+                row(Action::Graphics, format!("Gráficos: {graphics}"), 124.0),
+                row(Action::Quality, format!("Qualidade do Alto: {}", set.quality.name()), 138.0),
+                row(Action::Back, "Voltar".to_string(), 156.0),
             ];
             if self.offers_retro {
                 let on = if set.retro { "ligado" } else { "desligado" };
-                rows.insert(rows.len() - 1, row(Action::Retro, format!("Visual retrô: {on}"), 178.0));
+                rows.insert(rows.len() - 1, row(Action::Retro, format!("Visual retrô: {on}"), 152.0));
                 if let Some(back) = rows.last_mut() {
-                    back.y = 196.0
+                    back.y = 170.0
                 }
             }
             if let Some(back) = rows.pop() {
@@ -357,11 +354,6 @@ impl Session {
             Screen::Playing => Vec::new(),
         }
     }
-}
-
-pub fn one_decimal(value: f32) -> String {
-    let tenths = (value * 10.0).round() as usize;
-    format!("{}.{}", tenths / 10, tenths % 10)
 }
 
 impl Session {
@@ -485,7 +477,7 @@ impl Session {
         }
         let mut pointed = false;
         for i in 0..rows.len() {
-            let tall: f32 = if let Action::Volume | Action::Sensitivity = rows[i].action { 26.0 } else { 14.0 };
+            let tall: f32 = if rows[i].action == Action::Volume { 26.0 } else { 14.0 };
             let inside = input.pointer_y >= rows[i].y - 1.0
                 && input.pointer_y < rows[i].y + tall - 1.0
                 && (input.pointer_x - 160.0).abs() < 90.0;
@@ -499,9 +491,9 @@ impl Session {
         }
         let action = rows[self.cursor].action;
         self.grabbed =
-            input.drag && (self.grabbed || (input.click && pointed && matches!(action, Action::Volume | Action::Sensitivity)));
+            input.drag && (self.grabbed || (input.click && pointed && action == Action::Volume));
         match action {
-            Action::Volume | Action::Sensitivity => {
+            Action::Volume => {
                 let mut ratio: Option<f32> = None;
                 if self.grabbed {
                     ratio = Some(((input.pointer_x - SLIDER_LEFT) / SLIDER_WIDTH).clamp(0.0, 1.0));
@@ -514,7 +506,7 @@ impl Session {
                     -1.0
                 };
                 if ratio.is_some() || steps != 0.0 {
-                    self.slide(action, ratio, steps)
+                    self.slide(ratio, steps)
                 }
             }
             _ => {
@@ -526,19 +518,9 @@ impl Session {
     }
 
     /// To a place on the bar, or so many steps to the right.
-    pub fn slide(&mut self, action: Action, ratio: Option<f32>, steps: f32) {
-        if action == Action::Volume {
-            let wanted = ratio.unwrap_or(self.settings.volume + steps * VOLUME_STEP);
-            self.settings.volume = ((wanted / VOLUME_STEP).round() * VOLUME_STEP).clamp(0.0, 1.0);
-            return;
-        }
-        let wanted = if let Some(r) = ratio {
-            MIN_SENSITIVITY + r * (MAX_SENSITIVITY - MIN_SENSITIVITY)
-        } else {
-            self.settings.mouse_sensitivity + steps * SENSITIVITY_STEP
-        };
-        self.settings.mouse_sensitivity =
-            ((wanted / SENSITIVITY_STEP).round() * SENSITIVITY_STEP).clamp(MIN_SENSITIVITY, MAX_SENSITIVITY);
+    pub fn slide(&mut self, ratio: Option<f32>, steps: f32) {
+        let wanted = ratio.unwrap_or(self.settings.volume + steps * VOLUME_STEP);
+        self.settings.volume = ((wanted / VOLUME_STEP).round() * VOLUME_STEP).clamp(0.0, 1.0)
     }
 
     pub fn choose(&mut self, action: Action) {
@@ -570,7 +552,7 @@ impl Session {
                 self.must_save = true;
                 self.wants_to_quit = true;
             }
-            Action::Volume | Action::Sensitivity => {}
+            Action::Volume => {}
         }
     }
 
@@ -599,8 +581,8 @@ impl Session {
             plan_pressed: controls.plan_pressed || self.pending.plan_pressed,
             wing_pressed: controls.wing_pressed || self.pending.wing_pressed,
             here_pressed: controls.here_pressed || self.pending.here_pressed,
-            turn: controls.turn * self.settings.mouse_sensitivity + self.pending.turn,
-            tilt: controls.tilt * self.settings.mouse_sensitivity + self.pending.tilt,
+            turn: controls.turn + self.pending.turn,
+            tilt: controls.tilt + self.pending.tilt,
             ..controls
         };
         self.office.crouch_toggle = self.settings.crouch_toggle;

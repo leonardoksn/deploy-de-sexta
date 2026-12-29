@@ -66,7 +66,7 @@ impl Office {
 
     pub fn exit_prompt(&self) -> String {
         match self.exit.lock {
-            Lock::Stuck => "[E] Segure: forçar a porta".to_string(),
+            Lock::Stuck => "[E] Forçar a porta".to_string(),
             _ if !self.is_reader_on() => "O leitor está apagado".to_string(),
             _ if !self.pockets.has(Find::Card) => "O leitor pede um crachá".to_string(),
             _ => "[E] Encostar o crachá".to_string(),
@@ -95,7 +95,7 @@ impl Office {
         self.sound(S_HELD, at, 5.0);
         self.make_noise(EXIT_AT, self.tuning.tug_noise);
         if self.exit.tugs < TUGS {
-            // Na terceira pessoa o seguinte vem emendado; na primeira, com a tecla ainda embaixo.
+            // O seguinte vem emendado.
             self.keep_doing(Act::Tug, Target::Reader, 0.0, at);
             return;
         }

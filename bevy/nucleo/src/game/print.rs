@@ -45,7 +45,6 @@ pub fn state_report(s: &Session, fps: f32) -> String {
     line("semente", format!("{}", o.seed));
     line("tempo de partida", format!("{:.0} s", s.play_time));
     line("fps", format!("{fps:.0}"));
-    line("câmera", if o.assisted { "terceira pessoa" } else { "primeira pessoa" }.to_string());
     line("posição", place(p.at));
     line("direção", format!("yaw {:.1}, pitch {:.1}", p.yaw.to_degrees(), p.pitch.to_degrees()));
     line("zona", zone_of(p.at).map_or("fora de todas".to_string(), |z| ZONES[z].name.to_string()));

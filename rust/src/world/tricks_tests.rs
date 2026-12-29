@@ -180,15 +180,23 @@ fn slammed_again_at_once_it_only_closes() {
     assert!(o.doors[i].is_open && !o.doors[i].is_held());
 }
 
+/// Diante do disjuntor, onde `E` é dele: ao lado de um da TI há uma gaveta, que de um passo para cá é a mais perto.
+pub fn stand_at_breaker(o: &mut Office, i: usize) -> bool {
+    let breaker = SECTORS[i].breaker;
+    [0.0, 0.3, -0.3, 0.6, -0.6].into_iter().any(|side| {
+        let near = o.grid.nearest_point(breaker.point(v3(side, 0.0, 0.9)));
+        put(o, near);
+        o.tick(STEP, Bot::look_at(o, breaker.point(v3(0.0, 1.45, 0.1))));
+        o.target() == Some(Target::Breaker(i))
+    })
+}
+
 #[test]
 fn breakers_every_one_can_be_reached_and_darkens_its_own_sector() {
     for (i, s) in SECTORS.iter().enumerate() {
         let mut o = quiet_office(3);
-        let near = o.grid.nearest_point(s.breaker.point(v3(0.0, 0.0, 0.9)));
-        put(&mut o, near);
-        o.tick(STEP, Bot::look_at(&o, s.breaker.point(v3(0.0, 1.45, 0.1))));
-        assert!(matches!(o.target(), Some(Target::Breaker(j)) if j == i), "{}", s.name);
-        o.tick(STEP, Controls { use_pressed: true, ..Controls::default() });
+        assert!(stand_at_breaker(&mut o, i), "{}", s.name);
+        press_e(&mut o);
         stay(&mut o, 0.2);
         assert!(o.breakers[i].dark_left > 0.0);
         for lamp in &o.lamps {
@@ -413,16 +421,14 @@ fn thrown_the_stapler_always_ends_where_somebody_can_get_it() {
     }
 }
 
-/// The same in third person, where it is the hand and not the eyes that reaches.
+/// The same, from anywhere around it.
 fn hand_gets_it(o: &mut Office) -> bool {
     let at = o.loose[0].at;
     let cells = (0..o.grid.open.len()).filter(|&c| o.grid.open[c] && flat_distance(o.grid.center(c), at) < 1.9);
-    o.assisted = true;
     let found = cells.map(|c| o.grid.center(c)).collect::<Vec<_>>().into_iter().any(|stand| {
         o.player.at = stand;
         o.within_hand().iter().any(|(t, _)| *t == Target::Loose(0))
     });
-    o.assisted = false;
     found
 }
 
@@ -464,7 +470,7 @@ fn thrown_the_stapler_does_not_stay_on_the_save_printer() {
     }
 }
 
-/// The middle of the wide tables is where eyes reach and a short hand did not.
+/// The middle of the wide tables is where a short hand did not reach.
 #[test]
 fn thrown_the_stapler_on_the_middle_of_a_wide_table_is_within_the_hand() {
     let mut o = quiet_office(3);
@@ -479,13 +485,11 @@ fn thrown_the_stapler_on_the_middle_of_a_wide_table_is_within_the_hand() {
         o.flight = Some(Flight { thing: Thing::Stapler, at, velocity: v3(0.0, -0.5, 0.0), from: at, has_landed: true });
         assert!(wait_for(&mut o, 6.0, |o| o.flight.is_none()));
         let landed = o.loose[0].at;
-        o.assisted = true;
         let gets_it = (0..400).any(|k| {
             let away = v3(0.0, 0.0, 0.9 + (k / 40) as f32 * 0.1);
             o.player.at = o.grid.nearest_point(v3(landed.x, 0.0, landed.z).add(turn_y(away, (k % 40) as f32 * TAU / 40.0)));
             o.within_hand().iter().any(|(t, _)| *t == Target::Loose(0))
         });
-        o.assisted = false;
         assert!(gets_it, "mesa da zona {zone}: caiu em {} {} {}", landed.x, landed.y, landed.z);
     }
 }

@@ -1,5 +1,4 @@
-//! O alcance da mão: a coisa só some quando a mão fecha, a folha só anda quando a mão chega à maçaneta, e na
-//! primeira pessoa nada disso existe.
+//! O alcance da mão: a coisa só some quando a mão fecha, e a folha só anda quando a mão chega à maçaneta.
 
 use crate::prelude::*;
 
@@ -7,7 +6,6 @@ const TICK: f32 = 1.0 / 60.0;
 
 fn office() -> Office {
     let mut o = quiet_office(3);
-    o.assisted = true;
     o.sees_in_the_dark = true;
     o
 }
@@ -70,16 +68,6 @@ fn reaching_the_thing_leaves_the_floor_only_when_the_hand_closes() {
         }
         assert!(o.reaching.is_none() && o.player.at.distance(before) > 0.3)
     }
-}
-
-#[test]
-fn reaching_in_the_first_person_everything_is_still_of_one_touch() {
-    let mut o = office();
-    o.assisted = false;
-    drop_thing(&mut o, 0.5, 0.0, 0.0);
-    assert!(!o.start_reach(Target::Loose(0)));
-    o.pick_up(0);
-    assert!(o.loose.is_empty() && o.reaching.is_none())
 }
 
 #[test]

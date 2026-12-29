@@ -1,4 +1,4 @@
-//! Without the flashlight the floor is black, and what is not lit does not answer.
+//! Without the flashlight the floor is black: what is not lit does not catch the eye, and is only found by the hand.
 
 use crate::prelude::*;
 
@@ -25,9 +25,9 @@ fn before_a_door(o: &mut Office) -> usize {
 fn light_a_door_is_found_by_hand_and_opens_without_the_flashlight() {
     let mut o = dark_office(3);
     let i = before_a_door(&mut o);
-    assert!(!o.player.battery.is_on && !o.is_groping());
+    assert!(!o.player.battery.is_on);
     assert!(o.prompt() == "[E] Abrir porta");
-    o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
+    press_e(&mut o);
     assert!(o.doors[i].is_open);
 }
 
@@ -60,7 +60,7 @@ fn light_things_in_the_dark_are_found_only_with_the_flashlight() {
                 let near = o.grid.nearest_point(at.add(away));
                 put(o, near);
                 look(o, at.add(v3(0.0, 0.05, 0.0)));
-                o.target() == Some(Target::Item(i))
+                o.is_seen(Target::Item(i), at.add(v3(0.0, 0.12, 0.0)))
             })
         };
         let found = sees(&mut o);
@@ -88,16 +88,13 @@ fn light_what_shines_by_itself_answers_without_the_flashlight() {
     put(&mut o, at);
     look(&mut o, GUN_CASE.point(v3(0.0, 1.35, 0.12)));
     assert!(o.target() == Some(Target::Gun));
-    for s in &SECTORS {
-        let near = o.grid.nearest_point(s.breaker.point(v3(0.0, 0.0, 0.9)));
-        put(&mut o, near);
-        look(&mut o, s.breaker.point(v3(0.0, 1.45, 0.1)));
-        assert!(matches!(o.target(), Some(Target::Breaker(_))), "{}", s.name);
-        assert!(flat_distance(o.player.at, s.breaker.at) <= 1.0);
+    for (i, s) in SECTORS.iter().enumerate() {
+        assert!(super::tricks_tests::stand_at_breaker(&mut o, i), "{}: {:?}", s.name, o.within_hand());
+        assert!(flat_distance(o.player.at, s.breaker.at) <= 1.2);
     }
 }
 
-/// Whoever runs from him with the light off still gets into them, but does not find them from afar.
+/// Whoever runs from him with the light off still gets into them, but does not see them from afar.
 #[test]
 fn light_every_hiding_place_answers_by_hand_in_the_dark() {
     let mut o = dark_office(3);
@@ -115,13 +112,13 @@ fn light_every_hiding_place_answers_by_hand_in_the_dark() {
         let c = Bot::look_at(&o, aim);
         o.player.yaw += c.turn;
         o.player.pitch += c.tilt;
-        assert!(o.target() == Some(Target::Place(i)), "{i}: {:?} de {:?}", o.aimed_at(), place.entrance);
+        assert!(o.target() == Some(Target::Place(i)), "{i}: {:?} de {:?}", o.target(), place.entrance);
         o.player.at = place.entrance.add(place.entrance.sub(place.at).normalize_or_zero().scale(0.9));
-        from_afar += usize::from(o.target() == Some(Target::Place(i)));
+        from_afar += usize::from(o.is_seen(Target::Place(i), aim));
         o.player.crouching = false;
         o.player.height = o.player.tuning.stand_height;
     }
-    eprintln!("{from_afar} de {} respondem de mais longe", o.hideouts.len());
+    eprintln!("{from_afar} de {} se veem de mais longe", o.hideouts.len());
     assert!(from_afar * 5 < o.hideouts.len());
     // With the key, as a player does.
     let locker = o.hideouts.iter().position(|h| !h.place.low).unwrap();

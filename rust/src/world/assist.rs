@@ -1,5 +1,4 @@
-//! O que muda na terceira pessoa, em que não dá para apontar com o centro da tela: `E` age no que estiver
-//! mais perto, de frente ou de costas (o que leva tempo está em `acts.rs`); e, mirando, a arma trava no
+//! Com a câmera longe não dá para apontar com o centro da tela: `E` age no que estiver mais perto, de frente ou de costas (o que leva tempo está em `acts.rs`); e, mirando, a arma trava no
 //! gerente, de qualquer lado.
 
 use crate::prelude::*;
@@ -33,7 +32,7 @@ impl Office {
         (gap < reach && line_clear(&self.solids, eye, short, BLOCKS_BODY)).then_some(gap)
     }
 
-    /// O que `E` usa na terceira pessoa: o que a mão alcança, de frente ou de costas. Entre o que está quase à
+    /// O que `E` usa: o que a mão alcança, de frente ou de costas. Entre o que está quase à
     /// mesma distância vale o que está mais à frente do corpo; um papel por ler vem antes do resto, e um já lido
     /// nunca fica no caminho de outra coisa.
     pub fn near_target(&self) -> Option<Target> {
@@ -155,7 +154,7 @@ impl Office {
 
     /// O peito dele, se está ao alcance e sem parede no meio. Só inimigos: nunca coisas.
     fn within_shot(&self) -> Option<Vec3> {
-        if !self.assisted || !self.villain.active || self.showdown.has_fallen() {
+        if !self.villain.active || self.showdown.has_fallen() {
             return None;
         }
         let chest = self.villain.at.add(v3(0.0, 1.15, 0.0));
@@ -190,9 +189,7 @@ mod tests {
     const STEP: f32 = 1.0 / 60.0;
 
     fn office() -> Office {
-        let mut o = Office::new(empty_plan(), 3);
-        o.assisted = true;
-        o
+        Office::new(empty_plan(), 3)
     }
 
     fn press() -> Controls {
@@ -274,9 +271,6 @@ mod tests {
         o.player.aiming = true;
         o.sees_in_the_dark = true;
         assert!(o.aim().1);
-        o.assisted = false;
-        assert!(!o.aim().1);
-        o.assisted = true;
         o.player.yaw += std::f32::consts::PI;
         assert!(o.aim().1);
         o.face_the_locked();

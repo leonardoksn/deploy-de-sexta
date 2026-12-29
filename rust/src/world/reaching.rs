@@ -129,11 +129,8 @@ impl Office {
         })
     }
 
-    /// Começa o alcance com um toque, na terceira pessoa. Devolve se o toque é dele.
+    /// Começa o alcance com um toque. Devolve se o toque é dele.
     pub fn start_reach(&mut self, target: Target) -> bool {
-        if !self.assisted {
-            return false;
-        }
         // Com a mão a caminho, outro toque não faz nada.
         if self.reaching.is_some_and(|now| !now.has_grabbed()) {
             return true;
@@ -197,7 +194,7 @@ impl Office {
     pub fn tick_reach(&mut self, delta: f32, mut c: Controls) -> Controls {
         let Some(mut now) = self.reaching else { return c };
         let p = &self.player;
-        if !self.assisted || p.spot.is_some() || p.passage.is_some() || self.helpless_left > 0.0 {
+        if p.spot.is_some() || p.passage.is_some() || self.helpless_left > 0.0 {
             self.reaching = None;
             return c;
         }

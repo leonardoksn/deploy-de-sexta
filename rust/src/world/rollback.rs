@@ -117,8 +117,8 @@ impl Office {
 
     pub fn step_prompt(&self, step: Stretch) -> String {
         match step {
-            Stretch::Prepare => "[E] Segure: continuar no computador".to_string(),
-            Stretch::Confirm if self.step_at_hand(step) => "[E] Segure: confirmar".to_string(),
+            Stretch::Prepare => "[E] Continuar no computador".to_string(),
+            Stretch::Confirm if self.step_at_hand(step) => "[E] Confirmar".to_string(),
             Stretch::Confirm => "Servidor antigo".to_string(),
         }
     }

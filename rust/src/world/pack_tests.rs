@@ -212,12 +212,12 @@ fn pack_a_fuse_brings_the_light_of_its_sector_back_for_good() {
 
 /// The hand never jumps, and there is one thing in it at a time.
 #[test]
-fn pack_the_hand_moves_smoothly_from_one_thing_to_the_other() {
+fn pack_the_hand_goes_down_and_up_from_one_thing_to_the_other() {
     let mut o = quiet_office(3);
     o.life.hurt(2);
     give(&mut o, Thing::Bandage);
     give(&mut o, Thing::Stapler);
-    let mut last = hand_pose(&o.pack, (0.0, 0.0));
+    let mut last = o.pack.raise;
     let mut shown = Vec::new();
     for i in 0..340 {
         let c = match i {
@@ -226,8 +226,8 @@ fn pack_the_hand_moves_smoothly_from_one_thing_to_the_other() {
             _ => NOTHING,
         };
         o.tick(STEP, c);
-        let now = hand_pose(&o.pack, (0.0, 0.0));
-        assert!(now.translation.distance(last.translation) < 0.05, "{i}: {}", now.translation.distance(last.translation));
+        let now = o.pack.raise;
+        assert!((now - last).abs() < 0.12, "{i}: {last} {now}");
         if shown.last() != Some(&o.pack.shown) {
             shown.push(o.pack.shown)
         }

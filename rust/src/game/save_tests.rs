@@ -116,3 +116,17 @@ fn save_of_the_old_floor_is_not_offered_and_the_title_says_why() {
     assert!(!s.has_old_save && s.saved.is_some());
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// O salvamento nunca guardou a câmera. Se um arquivo trouxer a primeira pessoa e o olhar no chão, abre do mesmo jeito.
+#[test]
+fn save_of_who_played_in_first_person_opens() {
+    let mut night = saving_session();
+    night.office.player.pitch = -1.2;
+    let text = night.office.snapshot().format();
+    let text = text.replacen("\nend", "\nassisted=false\ncamera=primeira\nend", 1);
+    assert!(text.contains("camera=primeira"));
+    let read = Snapshot::parse(&text).expect("o arquivo abre");
+    assert_eq!(read.player[3], -1.2);
+    // E o olhar volta ao nível em frente: `terceira::steer`.
+    assert!(Office::restore(&empty_plan(), &read, true).running);
+}

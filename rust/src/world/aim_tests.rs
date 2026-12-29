@@ -43,10 +43,9 @@ fn go_on(o: &mut Office, seconds: f32, c: Controls) {
     }
 }
 
-/// Armed in the third person, facing so many degrees away from him.
+/// Armed, facing so many degrees away from him.
 fn facing(off: f32) -> Office {
     let mut o = armed(3, FAR);
-    o.assisted = true;
     let to = o.villain.at.sub(o.player.at);
     o.player.yaw = yaw_of(v3(to.x, 0.0, to.z)) + radians(off);
     o

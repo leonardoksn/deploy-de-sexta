@@ -219,7 +219,6 @@ pub struct PlayerTuning {
     pub run_step_distance: f32,
     pub head_bob: f32,
     pub pitch_limit_degrees: f32,
-    pub radians_per_pixel: f32,
     pub use_reach: f32,
     pub hidden_look_degrees: f32,
 }
@@ -250,7 +249,6 @@ impl Default for PlayerTuning {
             run_step_distance: 1.9,
             head_bob: 0.035,
             pitch_limit_degrees: 80.0,
-            radians_per_pixel: 0.0025,
             use_reach: 2.0,
             hidden_look_degrees: 38.0,
         }

@@ -137,9 +137,6 @@ impl Runaway {
                 // Nobody gets into a locker under his eyes.
                 if flat_distance(o.player.at, place.entrance) < 0.5 && self.unseen > 0.3 {
                     let look = Bot::look_at(o, hideout_aim(place));
-                    if o.is_groping() && !o.player.battery.is_on {
-                        return Controls { light_pressed: true, ..turned(look) };
-                    }
                     return if look.turn.abs() < 0.05 { Controls { use_pressed: true, ..look } } else { turned(look) };
                 }
             } else if self.unseen > 0.3 && gap_to_him(o) > 5.0 {
@@ -158,13 +155,6 @@ impl Runaway {
             return Controls::default();
         };
         let look = Bot::look_at(o, v3(next.x, o.eye().y, next.z));
-        if o.is_groping() && !o.player.battery.is_on {
-            return Controls { light_pressed: true, ..turned(look) };
-        }
-        // Only for as long as it takes to find the handle.
-        if o.player.battery.is_on && o.aimed_at().is_none() {
-            return Controls { ahead: 1.0, run: true, light_pressed: true, ..turned(look) };
-        }
         self.door_rest -= STEP;
         if let Some(Target::Door(i)) = o.target()
             && !o.doors[i].is_open

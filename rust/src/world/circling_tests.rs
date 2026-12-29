@@ -170,7 +170,6 @@ fn medida_de_por_que_ele_solta() {
             all.spawn(move || {
                 for seed in (1..=24).filter(|seed| seed % 6 == part) {
                     let mut o = Office::new(empty_plan(), seed);
-                    o.assisted = true;
                     o.begin();
                     let kept = ends.clone();
                     let mut began = 0.0;
@@ -186,7 +185,7 @@ fn medida_de_por_que_ele_solta() {
                             kept.lock().unwrap().push((why, b.unseen_time, o.elapsed - began, flat_distance(o.villain.at, o.player.at)))
                         }
                     });
-                    Robot { third: true, seed, clock: Some(clock), ..Default::default() }.play(&mut o, 1800.0);
+                    Robot { seed, clock: Some(clock), ..Default::default() }.play(&mut o, 1800.0);
                 }
             });
         }

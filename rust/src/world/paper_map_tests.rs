@@ -93,7 +93,7 @@ fn paper_the_plan_is_reached_early_and_opens_when_taken() {
         press(&mut o, look);
         assert!(matches!(o.target(), Some(Target::Find(Find::Plan))), "{from:?}: {}", o.prompt());
     }
-    press(&mut o, Controls { use_pressed: true, ..rest() });
+    press_e(&mut o);
     assert!(o.pockets.has(Find::Plan) && o.find_at(Find::Plan).is_none() && o.pack.count() == 0);
     assert!(o.player.paper.is_open && o.player.paper.wing == Wing::Floor && notices(&o).contains("[M]"));
 }
