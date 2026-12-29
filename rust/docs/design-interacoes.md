@@ -12,7 +12,7 @@
 - Piada interna: alguém pergunta do sorteio. Só a pergunta, nunca o resto.
 
 ## Rodada 4
-- Falas do rascunho aprovadas, com lore: SGL só sobe na segunda; Leo subiu na sexta "porque foi necessário" e o SGL caiu. Colegas perguntam: que merda você fez, caiu outro sistema, o banco está estável, o que não podia esperar.
+- Falas do rascunho aprovadas, com lore: Koeche Retail só sobe na segunda; Leo subiu na sexta "porque foi necessário" e o Koeche Retail caiu. Colegas perguntam: que merda você fez, caiu outro sistema, o banco está estável, o que não podia esperar.
 - "agente sem IA": a empresa cobra agentes de IA, os programas não precisam; "agente" sem IA é jogo de palavras para a diretoria não encher.
 - Senha muda a cada partida.
 - Lore proposta (aguardando aprovação): o pedido urgente veio do Daniel, que prometeu um "agente" para a diretoria até sexta.

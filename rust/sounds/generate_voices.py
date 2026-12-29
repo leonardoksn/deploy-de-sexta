@@ -30,7 +30,7 @@ CONTAINER = "kokoro-voz-rust"
 API = "http://127.0.0.1:8798"
 
 
-# Na ordem do roteiro. Onde o português cita o sistema (SGL), o inglês diz só "the system".
+# Na ordem do roteiro. Onde o português cita o sistema (o de `names.cfg`), o inglês diz só "the system".
 # Uma tupla traz a velocidade, para as falas que ficariam longas ou que são gritos.
 
 # Como o jogador atua em cada momento: a voz pedida ao modelo e a altura que ela deve ter, em hertz

@@ -22,17 +22,14 @@ fn words(text: &str) -> Vec<String> {
     all
 }
 
-#[test]
-fn roles_no_file_is_named_after_who_plays_them() {
-    // Escritos em pedaços, para este arquivo não se acusar.
-    let forbidden = [["dan", "iel"].concat(), ["l", "eo"].concat()];
+/// Os arquivos do repositório que ainda valem, com o que há de texto em cada um. Vazio fora de um clone (o pacote
+/// do código, sem git): não há o que conferir.
+fn living_files(kept: &[&str]) -> Vec<(String, String)> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
-    let listed = Command::new("git").arg("-C").arg(&root).args(["ls-files", "-z"]).output();
-    // Fora de um clone (o pacote do código, sem git) não há o que conferir.
-    let Ok(listed) = listed else { return };
-    let mut found = Vec::new();
+    let Ok(listed) = Command::new("git").arg("-C").arg(&root).args(["ls-files", "-z"]).output() else { return Vec::new() };
+    let mut all = Vec::new();
     for file in String::from_utf8_lossy(&listed.stdout).split('\0') {
-        if file.is_empty() || KEPT.iter().any(|kept| file.starts_with(kept)) {
+        if file.is_empty() || kept.iter().any(|kept| file.starts_with(kept)) {
             continue;
         }
         let bytes = std::fs::read(root.join(file)).unwrap_or_default();
@@ -44,12 +41,33 @@ fn roles_no_file_is_named_after_who_plays_them() {
             }
             _ => String::from_utf8(bytes).unwrap_or_default(),
         };
-        for (line, text) in std::iter::once(file).chain(inside.lines()).enumerate() {
-            if words(text).iter().any(|word| word.starts_with(&forbidden[0]) || *word == forbidden[1]) {
-                found.push(format!("{file}:{line}"));
-                break;
-            }
-        }
+        all.push((file.to_string(), inside))
     }
+    all
+}
+
+/// Onde cada arquivo tem uma palavra dessas, no nome ou dentro.
+fn found_in(files: &[(String, String)], is_forbidden: impl Fn(&str) -> bool) -> Vec<String> {
+    let place = |(file, inside): &(String, String)| {
+        let mut lines = std::iter::once(file.as_str()).chain(inside.lines());
+        lines.position(|text| words(text).iter().any(|word| is_forbidden(word))).map(|line| format!("{file}:{line}"))
+    };
+    files.iter().filter_map(place).collect()
+}
+
+#[test]
+fn roles_no_file_is_named_after_who_plays_them() {
+    // Escritos em pedaços, para este arquivo não se acusar.
+    let forbidden = [["dan", "iel"].concat(), ["l", "eo"].concat()];
+    let found = found_in(&living_files(&KEPT), |word| word.starts_with(&forbidden[0]) || word == forbidden[1]);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+/// A empresa do jogo é inventada: o nome de uma de verdade, e os dos sistemas dela, não aparecem em nada que se
+/// veja nem em documento que ainda vale. Só o registro histórico fica como foi escrito.
+#[test]
+fn roles_no_real_company_nor_its_systems_are_named_anywhere() {
+    let forbidden = [["ko", "ch"], ["s", "gl"], ["kon", "trata"], ["convo", "cações"], ["convo", "cacao"]].map(|w| w.concat());
+    let found = found_in(&living_files(&["docs/superpowers/", "artifacts/"]), |word| forbidden.iter().any(|w| w == word));
     assert!(found.is_empty(), "{found:?}");
 }

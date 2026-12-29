@@ -100,7 +100,7 @@ def seamless(s, seconds):
 # Falas antigas do Gerente, que o jogo não usa mais (as de hoje vêm de rust/sounds/generate_voices.py).
 # A síntese abaixo ainda roda para gastar o mesmo rng, mas não grava nada.
 MANAGER_VOICE = {"voice_" + n for n in (
-    "minutinho alinhamento online achei rapidinho cade sistema despesas convocacao "
+    "minutinho alinhamento online achei rapidinho cade sistema despesas chamada "
     "sei quem onde saida").split()}
 
 
@@ -294,7 +294,7 @@ def main():
         # Falam de um sistema sem dizer o nome: os nomes ficam só em rust/src/names.cfg.
         "voice_sistema": ("E _ s o p R i _ U _ s i s t e m a", 98, 76, 1.05),
         "voice_despesas": ("v i _ k i _ v o s e _ n a U _ l a n s o", 82, 104, 1.05),
-        "voice_convocacao": ("X i _ m a n d e i _ u m a _ k o n v o k a s a U", 90, 72, 1.1),
+        "voice_chamada": ("X i _ m a n d e i _ u m a _ k o n v o k a s a U", 90, 72, 1.1),
     }
     for name, (phonemes, f0, f1, speed) in lines.items():
         save(name, voice(phonemes, f0, f1, rng, speed), 0.9)

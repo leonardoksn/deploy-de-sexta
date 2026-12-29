@@ -6,6 +6,8 @@ use crate::prelude::*;
 
 /// O tamanho em que se pinta cada face.
 const CANVAS: (f32, f32) = (928.0, 720.0);
+/// Quanto uma linha no meio de uma faixa pode encolher para caber nela.
+const SMALLEST: f32 = 0.7;
 
 const BLACK: Tint = tint(0x24211f, 1.0);
 const FADED: Tint = tint(0x4a4640, 0.9);
@@ -171,27 +173,37 @@ impl<'a> Easel<'a> {
     pub(super) fn write(&mut self, face: Face, text: &str, (x, y): (f32, f32), limit: f32, size: f32, step: f32, color: Tint) -> f32 {
         let mut y = y;
         for line in self.wrap(face, text, size, limit) {
-            let wide = self.letters.width_of(face, &line, size);
-            self.check(face, &line, wide, limit);
-            let at = (x + wide * 0.5, y);
-            match face {
-                Face::Hand => self.leaf.hand(self.letters, &mut self.dice, &line, at, size, color),
-                // Batida duas vezes: na grade em que se mostra, um traço fino some.
-                Face::Type => {
-                    for off in [-0.8, 0.8] {
-                        self.leaf.print(self.letters, &line, (at.0 + off, at.1), size, false, color)
-                    }
-                }
-            }
+            self.line(face, &line, (x, y), limit, size, color);
             y += step
         }
         y
     }
 
-    /// Uma linha só, pelo meio.
+    /// Uma linha, sem quebrar, a partir da esquerda.
+    fn line(&mut self, face: Face, line: &str, (x, y): (f32, f32), limit: f32, size: f32, color: Tint) {
+        let wide = self.letters.width_of(face, line, size);
+        self.check(face, line, wide, limit);
+        let at = (x + wide * 0.5, y);
+        match face {
+            Face::Hand => self.leaf.hand(self.letters, &mut self.dice, line, at, size, color),
+            // Batida duas vezes: na grade em que se mostra, um traço fino some.
+            Face::Type => {
+                for off in [-0.8, 0.8] {
+                    self.leaf.print(self.letters, line, (at.0 + off, at.1), size, false, color)
+                }
+            }
+        }
+    }
+
+    /// Uma linha só, pelo meio. A que não cabe diminui: quebrada, uma parte cairia em cima da outra.
     pub(super) fn center(&mut self, face: Face, text: &str, (x, y): (f32, f32), limit: f32, size: f32, color: Tint) {
+        let fits = (limit / self.letters.width_of(face, text, size).max(1.0)).min(1.0);
+        if fits < SMALLEST {
+            self.faults.push(format!("«{text}» teria de encolher a {fits:.2} para caber"))
+        }
+        let size = size * fits;
         let wide = self.letters.width_of(face, text, size);
-        self.write(face, text, (x - wide * 0.5, y), limit, size, 0.0, color);
+        self.line(face, text, (x - wide * 0.5, y), limit, size, color)
     }
 
     /// Papel de verdade: manchas largas, vincos e grão, só onde há papel.
