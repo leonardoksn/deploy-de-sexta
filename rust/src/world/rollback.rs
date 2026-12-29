@@ -84,9 +84,9 @@ impl Office {
             return;
         }
         self.finish_act();
-        self.sound(S_PANEL_RIGHT, at, 2.0);
         match step {
             Stretch::Prepare => {
+                self.sound(S_ROLLBACK_READY, at, 2.0);
                 self.chat(Speaker::Player, PLAYER_ROLLS_BACK, 1);
                 self.keep_checkpoint()
             }
@@ -101,7 +101,7 @@ impl Office {
         }
         self.rollback_confirmed = true;
         self.rollback.since = self.elapsed.max(0.01);
-        self.sound(S_RACKS_FALL, OLD_SERVER.at.add(Vec3::Y), 6.0);
+        self.sound(S_ROLLBACK_DONE, OLD_SERVER.at.add(Vec3::Y), 6.0);
         self.loud_noise(OLD_SERVER.at);
         self.chat(Speaker::Player, PLAYER_ROLLS_BACK, 2);
         self.keep_checkpoint()

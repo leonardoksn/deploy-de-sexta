@@ -158,7 +158,7 @@ O monstro não agarra: ergue a garra, avisa, dá um passo à frente e golpeia. S
 
 Parado há 0,5 s e com a luz apagada, fora de uma perseguição, o jogador só é achado a 1 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
-O monstro é mudo: não fala nem manda mensagem. Ouvem-se os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
+O monstro não fala nem manda mensagem. Por perto ele ronca baixo; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
 
 Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Se a garra estiver no alto, o golpe só atrasa.
 

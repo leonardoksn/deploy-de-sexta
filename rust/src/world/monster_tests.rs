@@ -74,3 +74,18 @@ fn villain_on_the_floor_is_not_inside_of_walls_or_furniture() {
     // the south lockers where he lies 19 cm inside; which of them is sampled changes with the furniture.
     assert!(falls > 2000 && inside * 100 <= falls && worst < 0.15);
 }
+
+/// Ele não fala, mas quem começa a ser perseguido ouve de onde ele vem.
+#[test]
+fn he_screeches_from_where_he_is_when_the_chase_begins() {
+    let mut o = new_office(3);
+    o.summon(v3(7.5, 0.0, -14.0), 0.0);
+    o.cues.clear();
+    o.villain.brain.start_chase(Reason::Sight);
+    o.follow_brain();
+    let from = o.cues.iter().find_map(|cue| match cue {
+        Cue::Sound { id: S_SCREECH, at, .. } => *at,
+        _ => None,
+    });
+    assert!(from.is_some_and(|at| flat_distance(at, o.villain.at) < 0.1))
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, a garra do monstro e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, a garra, o ronco e o guincho do monstro, o rollback e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -115,6 +115,12 @@ def victory() -> list[float]:
     return out
 
 
+# As vogais, pelos três primeiros picos da voz, em hertz.
+VOWELS = {"a": (730, 1250, 2500), "e": (480, 1900, 2550), "i": (300, 2250, 3000), "o": (480, 880, 2450), "u": (320, 760, 2300)}
+# De quem joga: altura da voz, tamanho da boca, sílabas por segundo, quanto a altura sobe e desce e quanto sopra.
+PLAYER = (128, 1.0, 6.4, 0.16, 0.05)
+
+
 def murmur(speaker: tuple, seconds: float, seed: int) -> list[float]:
     """Um resmungo com a melodia de uma fala, sem palavras: a legenda diz quais são."""
     pitch, mouth, rate, swing, breath = speaker
@@ -154,21 +160,6 @@ def key() -> list[float]:
         for i in range(int(RATE * 0.06)):
             t = i / RATE
             out[int(RATE * start) + i] += loud * math.exp(-t * fall) * (0.6 * math.sin(math.tau * tone * t) + 0.5 * rng.uniform(-1, 1))
-    return out
-
-
-def psst() -> list[float]:
-    """Um "psiu" baixinho: o estalo dos lábios e o ar que passa entre os dentes, duas vezes."""
-    rng, out = random.Random(47), [0.0] * int(RATE * 0.5)
-    for start, seconds, loud in ((0.0, 0.09, 0.6), (0.14, 0.3, 1.0)):
-        before = low = 0.0
-        for i in range(int(RATE * seconds)):
-            t = i / (RATE * seconds)
-            air = rng.uniform(-1, 1)
-            # Só o agudo, um pouco abafado.
-            low += 0.55 * (air - low)
-            out[int(RATE * start) + i] += loud * (low - before) * min(1.0, t * 12) * (1 - t) ** 1.3
-            before = low
     return out
 
 
@@ -445,21 +436,137 @@ def aid_open() -> list[float]:
     return out
 
 
+def fan(out: list[float], rng: random.Random, start: float, long: float, loud: float, spin) -> None:
+    """A ventoinha de um computador velho: o ar, o giro das pás e o rolamento gasto. `spin` vai de 0 a 1."""
+    first, low, phase = int(RATE * start), 0.0, 0.0
+    for i in range(min(int(RATE * long), len(out) - first)):
+        t = i / RATE
+        turn = spin(t / long)
+        low += (rng.uniform(-1, 1) - low) * (0.03 + 0.14 * turn)
+        phase += (28 + 118 * turn) / RATE
+        blades = math.sin(math.tau * phase) + 0.45 * math.sin(math.tau * phase * 3.0) + 0.2 * math.sin(math.tau * phase * 7.02)
+        worn = 1.0 + 0.25 * math.sin(math.tau * phase / 7.0)
+        out[first + i] += loud * turn * worn * (1.3 * low + 0.16 * blades) * min(1.0, t * 12, (long - t) * 12)
+
+
+def beep(out: list[float], start: float, long: float, loud: float, tone: float) -> None:
+    """O alto-falante de dentro do gabinete: onda quadrada, um pouco abafada pela lata."""
+    first, low = int(RATE * start), 0.0
+    for i in range(min(int(RATE * long), len(out) - first)):
+        t = i / RATE
+        low += 0.45 * (math.copysign(1.0, math.sin(math.tau * tone * t)) - low)
+        out[first + i] += loud * low * min(1.0, t * 400, (long - t) * 400)
+
+
+def rollback_work() -> list[float]:
+    """As mãos no teclado de um computador velho, com a ventoinha dele por baixo: rajadas de teclas e o Enter."""
+    rng, out = random.Random(91), [0.0] * int(RATE * 3.2)
+    fan(out, rng, 0.0, 3.2, 0.5, lambda part: 0.72 + 0.1 * math.sin(math.tau * part))
+    at = 0.08
+    while at < 2.75:
+        for _ in range(rng.randint(3, 8)):
+            if at >= 2.75:
+                break
+            tone, loud = rng.uniform(0.85, 1.15), rng.uniform(0.4, 0.8)
+            thud(out, rng, at, loud, (310 * tone, 1240 * tone), 95, 0.9)
+            # A tecla que sobe, mais fina e mais fraca.
+            thud(out, rng, at + rng.uniform(0.05, 0.075), loud * 0.3, (1900 * tone,), 200, 0.8)
+            at += rng.uniform(0.075, 0.15)
+        at += rng.uniform(0.12, 0.3)
+    thud(out, rng, 2.88, 1.1, (190, 640), 60, 1.0)
+    return out
+
+
+def rollback_ready() -> list[float]:
+    """A máquina aceitou: um bipe curto de PC, e a ventoinha que acelera para o trabalho."""
+    rng, out = random.Random(92), [0.0] * int(RATE * 1.6)
+    fan(out, rng, 0.0, 1.6, 0.7, lambda part: math.sin(math.pi * min(1.0, part * 1.1)) ** 0.7 if part < 0.9 else 0.3)
+    beep(out, 0.06, 0.13, 0.5, 988)
+    return out
+
+
+def rollback_confirmed() -> list[float]:
+    """Confirmado: o Enter, os dois bipes do PC e a ventoinha que perde o giro até parar."""
+    rng, out = random.Random(93), [0.0] * int(RATE * 4.0)
+    thud(out, rng, 0.0, 1.0, (190, 640), 60, 1.0)
+    fan(out, rng, 0.0, 4.0, 1.1, lambda part: math.exp(-3.4 * part))
+    beep(out, 0.16, 0.12, 0.45, 988)
+    beep(out, 0.36, 0.42, 0.45, 740)
+    thud(out, rng, 3.3, 0.1, (740, 1980), 90, 0.4)
+    return out
+
+
+def throat(pitches: list[float], formants: tuple, rng: random.Random, breath: float, rattle: float = 0.2) -> list[float]:
+    """Uma garganta grande: pulsos irregulares que passam por três cavidades. Um tom por amostra."""
+    phase, jitter, loud, pulses = 0.0, 1.0, 1.0, []
+    for pitch in pitches:
+        phase += pitch * jitter / RATE
+        if phase >= 1.0:
+            phase -= 1.0
+            jitter, loud = rng.uniform(0.82, 1.18), rng.uniform(1.0 - rattle, 1.0)
+        pulses.append(loud * ((phase / 0.7 if phase < 0.7 else (1 - phase) / 0.3) - 0.5) + breath * rng.uniform(-1, 1))
+    out = [0.0] * len(pitches)
+    for tone, width, part in formants:
+        fall, one, two, heard = math.exp(-math.pi * width / RATE), 0.0, 0.0, []
+        for pulse in pulses:
+            one, two = pulse + 2 * fall * math.cos(math.tau * tone / RATE) * one - fall * fall * two, one
+            heard.append(one)
+        # Cada cavidade no mesmo nível: sem isto a mais grave engole as outras.
+        level = math.sqrt(sum(value * value for value in heard) / len(heard))
+        out = [now + part * value / level for now, value in zip(out, heard)]
+    peak = max(map(abs, out))
+    return [value / peak for value in out]
+
+
+def growl() -> list[float]:
+    """O ronco dele por perto, em volta sem emenda: duas respirações graves, a segunda mais funda."""
+    long, seam = 5.0, 0.5
+    rng, count, tail = random.Random(94), int(RATE * long), int(RATE * seam)
+    pitches = [31 + 7 * math.sin(math.tau * i / count) + 3 * math.sin(math.tau * 3 * i / count) for i in range(count + tail)]
+    raw = throat(pitches, ((95, 90, 1.0), (270, 130, 0.8), (560, 220, 0.5), (1250, 400, 0.22)), rng, 0.3, 0.75)
+    for i in range(len(raw)):
+        t = (i % count) / count
+        # Puxa o ar, solta mais longo; entre um e outro quase cala.
+        swell = 0.12 + (0.6 * math.sin(math.pi * t / 0.36) if t < 0.36 else 0.95 * math.sin(math.pi * (t - 0.36) / 0.64) ** 0.8)
+        raw[i] = math.tanh(2.6 * raw[i] * swell)
+    # O fim se desfaz no começo.
+    return [raw[i] if i >= tail else raw[i] * i / tail + raw[count + i] * (1 - i / tail) for i in range(count)]
+
+
+def screech() -> list[float]:
+    """O guincho de quando ele parte para cima: sobe de uma vez, racha em três vozes que não combinam e cai rouco."""
+    rng, count = random.Random(95), int(RATE * 1.7)
+    out = [0.0] * count
+    for voice, (tone, loud) in enumerate(((1.0, 1.0), (1.52, 0.6), (0.49, 0.8))):
+        wobble, pitches = rng.uniform(17, 31), []
+        for i in range(count):
+            t = i / RATE
+            rise = 1 - math.exp(-t * 16)
+            sag = max(0.0, t - 0.75) * 420
+            pitches.append(max(90.0, (260 + 620 * rise - sag) * tone * (1 + 0.07 * math.sin(math.tau * wobble * t))))
+        for i, value in enumerate(throat(pitches, ((980, 180, 1.0), (2150, 260, 0.9), (3400, 380, 0.5)), rng, 0.5 + 0.2 * voice)):
+            out[i] += loud * value
+    for i in range(count):
+        t = i / RATE
+        out[i] = math.tanh(2.0 * out[i] * min(1.0, t * 45) * min(1.0, (1.7 - t) / 0.8) ** 1.4)
+    return out
+
+
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
 AID = (gauze, aid_open)
+ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + AID:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + AID + ROLLBACK:
         save(make.__name__, make())
-    save("psst", psst())
+    save("growl", growl(), loops=True)
+    save("screech", screech())
     save("key", key())
-    # O 0 era a voz do monstro, que hoje é mudo.
-    for k, speaker in list(enumerate(SPEAKERS))[1:]:
-        for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
-            save(f"murmur_{k}{name}", murmur(speaker, seconds, 100 + 10 * k + ord(name)))
+    for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
+        save(f"murmur_1{name}", murmur(PLAYER, seconds, 110 + ord(name)))
     save("mug_break", mug())
     save("stapler_drop", stapler())
     save("gun_shot", shot())

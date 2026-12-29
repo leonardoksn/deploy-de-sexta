@@ -339,7 +339,7 @@ impl Office {
         }
     }
 
-    /// Turns what changed in the brain into sounds and doors of lockers. He has no voice.
+    /// Turns what changed in the brain into sounds and doors of lockers. He never speaks: he growls and screeches.
     pub fn follow_brain(&mut self) {
         let events = std::mem::take(&mut self.villain.brain.events);
         for e in events {
@@ -350,7 +350,8 @@ impl Office {
                         self.sound(S_CLAW_UP, self.villain.at.add(v3(0.0, 1.0, 0.0)), -4.0)
                     }
                     if to == Mood::Chase {
-                        self.sting(S_SPOTTED, -5.0)
+                        self.sound(S_SCREECH, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0);
+                        self.sting(S_SPOTTED, -12.0)
                     }
                     if to == Mood::Search && from == Mood::Chase {
                         self.sting(S_VIBRATE, -4.0);
