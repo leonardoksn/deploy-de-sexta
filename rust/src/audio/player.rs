@@ -37,6 +37,8 @@ pub struct Ear {
 
 /// Of the hiss of the phone at its loudest.
 const STATIC_DB: f32 = -8.0;
+/// O ronco dele fica por baixo dos passos.
+const GROWL_DB: f32 = 0.0;
 
 /// Shared with the thread of the sound card, which has no other way to reach it.
 static MIXER: OnceLock<Mutex<Mixer>> = OnceLock::new();
@@ -69,9 +71,9 @@ impl SoundSpec {
     }
 }
 
-/// His steps and his claw are the only ones that walls muffle, as in the Godot version.
+/// His steps, his claw and his throat are the only ones that walls muffle, as in the Godot version.
 fn is_villains(id: usize) -> bool {
-    (S_STEP_MANAGER..S_STEP_MANAGER + 3).contains(&id) || (S_CLAW_UP..=S_CLAW_BACK).contains(&id)
+    (S_STEP_MANAGER..S_STEP_MANAGER + 3).contains(&id) || (S_CLAW_UP..=S_CLAW_BACK).contains(&id) || id == S_GROWL || id == S_SCREECH
 }
 
 /// The voices of all the sounds of the game. The recordings are part of the program, so a missing
@@ -253,6 +255,10 @@ impl Audio {
         self.sustain(mixer, S_SERVER_HUM, true, gain_of(2.0), Origin::Point(v3(-9.0, 1.4, -46.7)));
         self.sustain(mixer, S_SERVER_EAST, true, gain_of(-2.0), Origin::Point(v3(-8.2, 1.4, -44.4)));
         self.sustain(mixer, S_VENDING, true, gain_of(-13.0), Origin::Point(v3(8.45, 1.0, -76.7)));
+        // Ele ronca por perto; perseguindo, quem fala é o guincho e a música.
+        let growls = o.running && o.villain.active && !chasing && o.undoing.is_none() && !matches!(o.stance(), Stance::Fallen | Stance::Crawl);
+        let mouth = o.villain.at.add(v3(0.0, 1.8, 0.0));
+        self.sustain(mixer, S_GROWL, growls, gain_of(GROWL_DB), Origin::Point(mouth));
         // In the pocket or in the hand; only the player hears it.
         let hiss = if o.running { o.static_level() } else { 0.0 };
         self.sustain(mixer, S_STATIC, hiss > 0.0, gain_of(STATIC_DB) * hiss, Origin::Head);

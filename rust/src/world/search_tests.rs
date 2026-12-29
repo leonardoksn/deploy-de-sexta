@@ -1,78 +1,76 @@
-//! Achar os papéis: o lampejo, o que o painel diz, o mapa e o começo da noite.
+//! Achar os papéis: o que se procura, o que o painel diz, o mapa e o começo da noite.
 
 use crate::game::session_tests::playing_session;
 use crate::prelude::*;
 
-/// Se a coisa pisca em algum momento de um ciclo, e em quanto dele.
-fn flashing(o: &mut Office, near: Vec3) -> f32 {
-    let began = o.elapsed;
-    let steps = 96;
-    let seen = (0..steps)
-        .filter(|i| {
-            o.elapsed = began + GLINT_PERIOD * *i as f32 / steps as f32;
-            o.glints().iter().any(|g| flat_distance(g.at, near) < 0.3)
-        })
-        .count();
-    o.elapsed = began;
-    seen as f32 / steps as f32
-}
-
-/// Alguém a esta distância da coisa, no chão; só o lampejo importa, não as paredes.
-fn away_from(o: &mut Office, thing: Vec3, gap: f32) {
-    o.player.at = v3(thing.x, 0.0, thing.z + gap);
+/// O que se procura perto deste ponto.
+fn is_special(o: &Office, near: Vec3) -> bool {
+    o.special_spots().iter().any(|(at, _)| flat_distance(*at, near) < 0.3)
 }
 
 #[test]
-fn search_an_unread_paper_flashes_briefly_up_to_twelve_metres() {
+fn search_a_paper_counts_until_it_is_read() {
     let mut o = quiet_office(1);
     for clue in CLUES {
-        let at = o.clue_place(clue).at;
-        for gap in [3.0, 8.0, 11.5] {
-            away_from(&mut o, at, gap);
-            let part = flashing(&mut o, at);
-            assert!(part > 0.08 && part < 0.35, "{clue:?} a {gap} m: {part}");
-        }
-        away_from(&mut o, at, 13.0);
-        assert_eq!(flashing(&mut o, at), 0.0, "{clue:?} longe demais");
+        assert!(is_special(&o, o.clue_place(clue).at), "{clue:?}")
     }
-}
-
-#[test]
-fn search_a_read_paper_stops_flashing() {
-    let mut o = quiet_office(1);
     let at = o.clue_place(Clue::Tag).at;
-    away_from(&mut o, at, 4.0);
     o.puzzles.read_clue(Clue::Tag);
-    assert_eq!(flashing(&mut o, at), 0.0);
+    assert!(!is_special(&o, at))
 }
 
 #[test]
-fn search_what_one_takes_flashes_and_what_one_only_throws_does_not() {
+fn search_what_one_takes_counts_and_what_one_only_throws_does_not() {
     let mut o = quiet_office(1);
     let battery = o.pickups[0].spot.at;
-    away_from(&mut o, battery, 3.0);
-    assert!(flashing(&mut o, battery) > 0.0, "pilha");
+    assert!(is_special(&o, battery), "pilha");
     o.pickups[0].taken = true;
-    assert_eq!(flashing(&mut o, battery), 0.0);
-    for (thing, shines) in
+    assert!(!is_special(&o, battery));
+    for (thing, wanted) in
         [(Thing::Bandage, true), (Thing::Key, true), (Thing::Fuse, true), (Thing::Mug, false), (Thing::Stapler, false)]
     {
-        assert_eq!(thing.glints(), shines, "{thing:?}");
+        assert_eq!(thing.is_special(), wanted, "{thing:?}");
     }
-    let at = v3(-3.0, 0.8, -20.0);
-    o.loose.clear();
-    o.loose.push(LooseSpot { thing: Thing::Key, at, yaw: 0.0, thrown: false });
-    away_from(&mut o, at, 9.0);
-    assert!(flashing(&mut o, at) > 0.0, "chave");
 }
 
-/// Alguém de pé nas portas da sala do papel, ou a caminho dele, vê o lampejo: nada de móvel na frente.
+/// A câmera só chega perto do que a luz mostra, e nunca do que está num móvel fechado.
+#[test]
+fn search_the_camera_closes_in_on_what_the_flashlight_shows() {
+    let mut o = quiet_office(5);
+    o.loose.clear();
+    o.sees_in_the_dark = false;
+    // Um à mostra que nenhuma lâmpada ilumina.
+    let is_dark = |clue: &Clue| o.is_clue_out(*clue) && !o.is_lit(o.clue_face(o.clue_place(*clue)));
+    let place = o.clue_place(CLUES.into_iter().find(is_dark).expect("há papel no escuro"));
+    o.player.at = place.front;
+    let away = place.front.sub(place.at);
+    o.player.yaw = yaw_of(place.at.sub(o.player.at));
+    o.player.battery.is_on = true;
+    // Só o papel: o que estiver em volta não conta aqui.
+    let face = o.clue_face(place);
+    let sees_it = |o: &Office| o.special_near().is_some_and(|at| at.distance(face) < 0.01);
+    assert!(sees_it(&o), "na luz e perto");
+    o.player.battery.is_on = false;
+    assert!(!sees_it(&o), "no escuro");
+    o.player.battery.is_on = true;
+    o.player.at = place.at.add(v3(away.x, 0.0, away.z).normalize_or_zero().scale(SPECIAL_NEAR + 1.0));
+    assert!(!sees_it(&o), "longe");
+    // Diante de cada móvel fechado com alguma coisa dentro.
+    for i in (0..o.cupboards.len()).filter(|i| o.cupboards[*i].holds != Holds::Nothing) {
+        let inside = o.cupboards[i].inside();
+        o.player.at = o.grid.nearest_point(o.cupboards[i].before(0.7));
+        o.player.yaw = yaw_of(inside.sub(o.player.at));
+        assert!(o.special_near().is_none_or(|near| near.distance(inside) > 0.3), "entregou o móvel fechado {i}")
+    }
+}
+
+/// Alguém de pé nas portas da sala do papel, ou a caminho dele, tem o papel à vista: nada de móvel na frente.
 #[test]
 fn search_no_paper_hides_from_whoever_stands_near_it() {
     for seed in 0..40 {
         let o = quiet_office(seed);
         for clue in CLUES {
-            let spot = o.glint_of(o.clue_place(clue));
+            let spot = o.clue_face(o.clue_place(clue));
             let front = o.clue_place(clue).front;
             let eye = front.add(v3(0.0, 1.58, 0.0));
             assert!(line_clear(&o.solids, eye, spot, ON_WORLD | ON_COVER), "{clue:?} semente {seed}: tapado de perto");
@@ -87,7 +85,7 @@ fn search_no_paper_hides_from_whoever_stands_near_it() {
                 let Some(inside) = inward else { continue };
                 let eye = inside.add(v3(0.0, 1.58, 0.0));
                 assert!(
-                    flat_distance(inside, spot) <= GLINT_REACH && line_clear(&o.solids, eye, spot, ON_WORLD | ON_COVER),
+                    flat_distance(inside, spot) <= 12.0 && line_clear(&o.solids, eye, spot, ON_WORLD | ON_COVER),
                     "{clue:?} semente {seed}: não se vê da porta em {at:?}"
                 );
             }
@@ -205,5 +203,5 @@ fn search_the_head_turns_to_an_unread_paper_from_six_metres() {
     o.player.at = v3(place.at.x, 0.0, place.at.z + 2.0);
     o.player.yaw = 0.0;
     assert!(matches!(o.interest(None), Some((Interest::Thing(Target::Clue(Clue::Email)), _))), "{:?}", o.interest(None));
-    const { assert!(INTEREST_PAPER >= 6.0 && INTEREST_PAPER <= GLINT_REACH) }
+    const { assert!(INTEREST_PAPER >= 6.0 && INTEREST_PAPER <= SPECIAL_REACH) }
 }

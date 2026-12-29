@@ -12,8 +12,6 @@ pub enum Finish {
     Beacon,
     /// Letters: only where the texture is opaque.
     Cutout,
-    /// Gives light and takes none; black is a hole.
-    Glint,
 }
 
 #[derive(Clone, Copy)]
@@ -118,11 +116,6 @@ pub const TUBE: Look = shining(stuff(T_PLASTIC, v3(1.4, 1.5, 1.35), 1.0), 2.2);
 pub const BATTERY: Look = Look { tint: Vec3 { x: 0.9, y: 0.6, z: 0.12 }, glow: WHITE, energy: 0.35, ..PAINT };
 pub const WARM_BULB: Look = Look { glow: Vec3 { x: 1.0, y: 0.75, z: 0.4 }, energy: 1.6, ..PAINT };
 pub const BULB: Look = Look { glow: WHITE, energy: 2.4, ..PAINT };
-
-/// O lampejo do que se procura: se soma à imagem, sem receber luz nem sumir na névoa.
-pub const GLINT_PAPER: Look =
-    Look { glow: Vec3 { x: 1.0, y: 0.72, z: 0.22 }, energy: 5.0, finish: Finish::Glint, ..stuff(T_PLAIN, WHITE, 1.0) };
-pub const GLINT_ITEM: Look = Look { glow: Vec3 { x: 0.55, y: 0.78, z: 1.0 }, ..GLINT_PAPER };
 
 // These use the coordinates of the panel.
 pub const DIFFUSER: Look = Look { tile: T_DIFFUSER, ..PAINT };

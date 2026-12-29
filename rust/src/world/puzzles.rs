@@ -25,17 +25,6 @@ pub fn controls_of(press: Press) -> Controls {
     }
 }
 
-impl Mesh {
-    /// Uma estrela de três riscos, que se vê de qualquer lado.
-    pub fn glint(&mut self, at: Transform, look: Look) {
-        let (long, thin) = (0.16, 0.022);
-        for size in [v3(long, thin, thin), v3(thin, long, thin), v3(thin, thin, long)] {
-            self.box_of(at, size, Vec3::ZERO, look)
-        }
-        self.box_of(at, v3(0.05, 0.05, 0.05), Vec3::ZERO, look)
-    }
-}
-
 impl Office {
     pub fn clue_place(&self, clue: Clue) -> CluePlace {
         let hung = self.papers.iter().find(|(other, _)| *other == clue).map(|(_, place)| *place);

@@ -3,9 +3,6 @@
 use super::rl::{self, RenderTexture};
 use crate::prelude::*;
 
-/// Com quantos pixels da tela as letras se desenham para cada um da fonte.
-const FINE: (i32, i32) = (2, 9);
-
 pub struct Screens {
     pub ui: Interface,
     /// A tela do celular.
@@ -23,7 +20,7 @@ impl Screens {
 
     pub fn fit(&mut self, frame: Frame) {
         self.ui.frame = frame;
-        self.ui.fit((frame.scale as i32).clamp(FINE.0, FINE.1))
+        self.ui.fit(frame.scale as i32)
     }
 
     /// Anota a tela na folha `SCREEN_PAGE` e, com o celular na mão, a dele na folha dele.
@@ -43,9 +40,6 @@ impl Screens {
             // Atingido, a imagem fica vermelha, e volta ao normal com o controle.
             if s.screen == Screen::Playing && o.helpless_left > 0.0 {
                 ui.cover(ink(0.5, 0.0, 0.0, 0.1 * o.helpless_left / o.villain.strike.tuning.helpless_seconds))
-            }
-            if s.screen == Screen::Playing && s.hud.fade > 0.0 {
-                ui.cover(ink(0.0, 0.0, 0.0, s.hud.fade))
             }
         }
         match s.screen {

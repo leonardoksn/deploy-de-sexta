@@ -202,3 +202,20 @@ fn night_he_never_waits_for_a_door_that_does_not_open_to_him() {
         }
     }
 }
+
+/// Teclado enquanto se trabalha, um bipe quando a preparação acaba e os da confirmação; nada do som de painel.
+#[test]
+fn the_rollback_sounds_like_an_old_computer() {
+    let mut o = new_office(3);
+    o.without_villain();
+    o.finish_job(Job::Version);
+    for (step, ends) in [(Stretch::Prepare, S_ROLLBACK_READY), (Stretch::Confirm, S_ROLLBACK_DONE)] {
+        o.cues.clear();
+        let long = o.step_seconds(step);
+        o.hold_step(step, long * 0.5);
+        assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Keep { id: S_TYPING, .. })));
+        o.hold_step(step, long);
+        assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id, .. } if *id == ends)));
+        assert!(!o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_PANEL_RIGHT, .. })))
+    }
+}

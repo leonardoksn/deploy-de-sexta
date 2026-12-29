@@ -34,7 +34,6 @@ impl Desk {
             .insert_resource(Time::<Real>::default())
             .init_resource::<Entered>()
             .init_resource::<Kept>()
-            .init_resource::<crate::porta::Passage>()
             .insert_non_send(Sound::new(false))
             .add_systems(Update, (read, play, set_window).chain());
         let window = app.world_mut().spawn((Window { focused: true, ..default() }, CursorOptions::default(), PrimaryWindow)).id();
@@ -124,13 +123,7 @@ impl Desk {
 
     fn do_it(&mut self, errand: Errand, seconds: f32) {
         let mut bot = Bot::default();
-        let mut moves = self.app.world().resource::<crate::porta::Passage>().moves;
         for _ in 0..(seconds / STEP) as usize {
-            // Levado para o outro lado de uma porta, o robô refaz o caminho.
-            let now = self.app.world().resource::<crate::porta::Passage>().moves;
-            if now != moves {
-                (moves, bot) = (now, Bot::default())
-            }
             if errand.is_done(self.office()) || self.session().screen != Screen::Playing {
                 break;
             }

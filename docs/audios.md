@@ -119,19 +119,24 @@ Todos gerados pelos scripts do repositório.
 | `phone_vibrate` | Celular vibrando | não há vibração |
 | `phone_call` | Ligação (sem uso hoje no código) | o material só tem discagem |
 | `reader_denied` | Leitor recusando | não há bipe |
-| `rollback_done` | Painel religado | os bipes de vitória do material destoam |
-| `typing` | Digitação do rollback, no notebook e no servidor antigo | só há som de lápis |
+| `rollback_work` | Rollback: o teclado e a ventoinha do computador velho, no notebook e no servidor antigo | pedido: teclado, ventoinha e bipe de PC |
+| `rollback_ready` | O bipe curto de quando a preparação acaba | idem |
+| `rollback_confirmed` | Rollback confirmado: dois bipes e a ventoinha que para | idem |
+| `growl` | Ronco do monstro por perto (loop) | pedido; ele continua sem fala |
+| `screech` | Guincho de quando ele começa a perseguir | pedido; o susto antigo (`sting_spotted`) ficou por baixo, mais fraco |
 | `panel_key` | Tecla do ponto e do telão | não há tecla de borracha |
 | `panel_lever` | Alavanca do quadro geral | não há alavanca |
 | `panel_plug`, `panel_unplug` | Cabo de rede que entra e que sai | não há conector |
 | `panel_right`, `panel_wrong` | Painel que aceita e que recusa | não há bipe |
 | `network_back` | A rede volta e os racks aceleram | os racks do material têm um zumbido só |
 | `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
-| `racks_fall` | Os racks param: rollback confirmado, e a fenda do monstro que apaga no final | é o avesso do `network_back` |
+| `racks_fall` | A fenda do monstro que apaga no final | é o avesso do `network_back` |
 | `cloak_falls` | O manto vazio cai no chão, no final com rollback | nenhum pano pesado no material |
 | `gauze` | Curativo: o pacote que se rasga, a faixa que dá voltas e a ponta que se aperta | feito para o curativo |
 | `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |
 | `claw_up`, `claw_down`, `claw_back` | Garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida depois do erro | feitos para o golpe |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
+
+`typing` e `rollback_done`, em `assets/sounds/`, não tocam mais; ficam como referência de volume.
 
 O jogo não tem música de esconderijo; `musica/Hiding Theme 9695__suonho__suonho-scaryscape-01.wav` não foi usado, porque pediria um som novo no código.

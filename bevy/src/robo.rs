@@ -16,7 +16,7 @@ use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
 /// Com ela o robô costuma vencer em uns oito minutos. O tempo real muda um pouco a cada vez, e a noite também.
-pub const SEED: usize = 18;
+pub const SEED: usize = 20;
 /// Quanto o título e a tela do fim ficam à vista.
 const TITLE_SECONDS: f32 = 2.0;
 const ENDING_SECONDS: f32 = 6.0;
@@ -145,7 +145,7 @@ pub fn press(
     match s.screen {
         Screen::Title => entered.0.confirm = keys.shown > TITLE_SECONDS,
         Screen::Playing => {
-            // Um quadro sem passo do jogo, ou a passagem por uma porta: nada mudou para ele decidir de novo.
+            // Um quadro sem passo do jogo: nada mudou para ele decidir de novo.
             if keys.decided == Some(s.office.elapsed) {
                 entered.0.controls = keys.held;
                 return;
@@ -159,9 +159,12 @@ pub fn press(
             };
             thought.0 = began.elapsed();
             keys.held = still_down(c);
+            // Ele segura a tecla para andar agachado; onde um toque abaixa e outro levanta, dá o toque.
+            let toggles = s.settings.crouch_toggle;
+            let crouch_pressed = if toggles { c.crouch != s.office.player.crouching } else { c.crouch_pressed };
             // A sensibilidade é do mouse, e ele diz o ângulo.
             let slope = s.settings.mouse_sensitivity;
-            entered.0.controls = Controls { turn: c.turn / slope, tilt: c.tilt / slope, ..c };
+            entered.0.controls = Controls { turn: c.turn / slope, tilt: c.tilt / slope, crouch_pressed, ..c };
             if keys.is_stuck(&s.office) {
                 eprintln!("robô: preso\n{}", jogo::state_report(s, 0.0));
                 exit.write(AppExit::error());
@@ -201,7 +204,6 @@ mod tests {
             .init_resource::<crate::entrada::Entered>()
             .init_resource::<Kept>()
             .init_resource::<Thought>()
-            .init_resource::<crate::porta::Passage>()
             .insert_non_send(Sound::new(false))
             .insert_non_send(Keys::new(&plan, seed))
             .add_systems(Update, (press, play).chain());

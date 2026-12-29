@@ -3,7 +3,7 @@
 //! O jogo diz quais luzes estão acesas; aqui elas ganham a queda com o quadrado da distância, que é a do
 //! Bevy, e se escolhe quem faz sombra. Só quem faz sombra respeita as paredes.
 
-use crate::camera::Grade;
+use crate::camera::{Grade, is_off};
 use crate::materiais::vec;
 use crate::partida::Match;
 use bevy::asset::RenderAssetUsages;
@@ -31,6 +31,9 @@ const THROW: f32 = 1.1;
 const NARROW: f32 = 2.0 / 3.0;
 /// Alcance abaixo disto nas regras é a luz do celular.
 const PHONE_REACH: f32 = 10.0;
+/// Quem cai na derrota cai de costas: o meio do corpo fica isto atrás de onde ele estava. E quanta luz ele recebe.
+const FALLEN_BACK: f32 = 0.9;
+const FALLEN_LIGHT: f32 = 550.0;
 
 /// Um derramado fraco em volta do facho, curto: o chão entre os pés e onde o facho toca acende aos poucos.
 /// Sai do celular, como o facho: nada que ilumina fica preso ao corpo de quem joga.
@@ -51,6 +54,11 @@ const CHASE_GAIN: f32 = 0.9;
 /// de quem joga não faz sombra (`personagens.rs`).
 const PHONE_CLEAR: f32 = 0.06;
 const PHONE_NEAR: f32 = 0.1;
+/// Quanto a luz fica de uma parede.
+const WALL_CLEAR: f32 = 0.18;
+/// Olhando para dentro de uma gaveta ou de um armário, a lanterna aponta para lá, de cima, e fraca: de tão perto, a de
+/// sempre estouraria em branco.
+const INTERIOR_GAIN: f32 = 0.05;
 #[derive(Component)]
 pub struct Torch;
 
@@ -102,7 +110,29 @@ pub fn raise(mut commands: Commands, mut images: ResMut<Assets<Image>>) {
     ));
     let beam = SpotLight { color: TORCH_COLOR, intensity: 0.0, shadow_maps_enabled: true, ..default() };
     commands.spawn((Beam, beam, VolumetricLight));
-    commands.spawn((Spill, SpotLight { color: TORCH_COLOR, intensity: 0.0, range: SPILL_RANGE, ..default() }));
+    let spill = SpotLight {
+        color: TORCH_COLOR,
+        intensity: 0.0,
+        range: SPILL_RANGE,
+        // Sem sombra ela acendia o que está atrás de paredes, estantes e divisórias.
+        shadow_maps_enabled: !is_off("derramada"),
+        shadow_map_near_z: PHONE_NEAR,
+        ..default()
+    };
+    commands.spawn((Spill, spill));
+}
+
+/// Que parte do caminho dos olhos até a lanterna está do lado de cá das paredes. Encostado numa, o celular a atravessa,
+/// e a luz nasceria do outro lado.
+fn this_side(o: &jogo::Office, eye: Vec3, from: Vec3) -> f32 {
+    let way = from - eye;
+    let long = way.length().max(0.01);
+    // Um pouco além, para a luz não sair colada na parede.
+    let end = eye + way * (1.0 + WALL_CLEAR / long);
+    let point = |at: Vec3| jogo::v3(at.x, at.y, at.z);
+    let hits = o.solids.iter().filter(|s| s.layer & crate::planos::WALLS != 0).filter_map(|s| s.hit(point(eye), point(end)));
+    let free = hits.fold(1.0_f32, f32::min) * (1.0 + WALL_CLEAR / long);
+    if free < 1.0 + WALL_CLEAR / long { (free - WALL_CLEAR / long).clamp(0.0, 1.0) } else { 1.0 }
 }
 
 /// O desenho do facho: miolo forte, borda macia e um anel mais escuro.
@@ -194,6 +224,37 @@ pub fn point_torch(
         let (light, place) = &mut *spill;
         carry(light, place);
         torch.0.shadow_map_near_z = torch.0.shadow_map_near_z.lerp(PHONE_NEAR, lamp.weight);
+    }
+    if third && !is_off("recuo") {
+        let pull = |place: &mut Transform| {
+            place.translation = eye.lerp(place.translation, this_side(now.office(), eye, place.translation))
+        };
+        pull(&mut torch.1);
+        pull(&mut spill.1);
+        pull(&mut beam.1)
+    }
+    // Na derrota, a luz fraca do celular cai sobre quem caiu: de roupa escura no chão escuro, ele sumia.
+    let o = now.office();
+    if third && let Some(time) = o.downed {
+        let toward = (vec(o.villain.at) - vec(o.player.at)).with_y(0.0).normalize_or(Vec3::NEG_Z);
+        let body = vec(o.player.at) - toward * FALLEN_BACK;
+        spill.0.intensity = FALLEN_LIGHT * ((time - 0.5) / 0.8).clamp(0.0, 1.0);
+        spill.0.range = 4.0;
+        spill.0.outer_angle = 0.75;
+        *spill.1 = Transform::from_translation(body + Vec3::Y * 1.9).looking_to(Vec3::NEG_Y, toward);
+        return;
+    }
+    if chase.interior {
+        let inward = |light: &mut SpotLight, place: &mut Transform| {
+            light.intensity *= INTERIOR_GAIN;
+            light.outer_angle = light.outer_angle.max(0.6);
+            *place = Transform::from_translation(chase.eye + Vec3::Y * 0.1).looking_to(chase.ahead, Vec3::Y)
+        };
+        let (light, place) = &mut *torch;
+        inward(light, place);
+        let (light, place) = &mut *spill;
+        inward(light, place);
+        beam.0.intensity = 0.0
     }
 }
 
@@ -355,6 +416,28 @@ mod tests {
         let casting = chosen(&mut all, Vec3::ZERO, Vec3::NEG_Z, 8);
         assert!(casting == 8 && all.len() == 21);
         assert!(all[..casting].iter().all(|l| l.at.x < 8.0 && l.reach > SMALL))
+    }
+
+    /// Encostado numa parede, o celular a atravessa: a luz tem de nascer do lado de quem o segura.
+    #[test]
+    fn the_flashlight_never_starts_on_the_other_side_of_a_wall() {
+        let o = jogo::Office::new(&jogo::Plan::build(jogo::Font { glyphs: Vec::new() }), 1);
+        let (mut near, mut through) = (0, 0);
+        for i in 0..4000 {
+            let around = i as f32 * 2.399;
+            let eye = Vec3::new(-16.0 + (i % 40) as f32 * 0.8, 1.6, -4.0 - (i / 40) as f32 * 0.75);
+            let from = eye + Vec3::new(around.cos(), -0.15, around.sin()) * 0.7;
+            let point = |at: Vec3| jogo::v3(at.x, at.y, at.z);
+            let crosses = |to: Vec3| {
+                o.solids.iter().filter(|s| s.layer & crate::planos::WALLS != 0).any(|s| s.hit(point(eye), point(to)).is_some())
+            };
+            if !crosses(from) {
+                continue;
+            }
+            near += 1;
+            through += usize::from(crosses(eye.lerp(from, this_side(&o, eye, from) * 0.999)))
+        }
+        assert!(near > 50 && through == 0, "{through} de {near}")
     }
 
     #[test]

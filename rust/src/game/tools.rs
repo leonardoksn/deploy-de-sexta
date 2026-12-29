@@ -56,6 +56,28 @@ impl Shots<'_> {
         }
     }
 
+    /// De frente para cada parede de cada sala, encostado e a um passo: a luz não pode aparecer onde não chega.
+    fn walls(&mut self) {
+        for (i, zone) in ZONES.iter().enumerate().filter(|(_, zone)| zone.is_room) {
+            let a = zone.area;
+            let middle = v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5);
+            for (side, way) in [("n", v3(0.0, 0.0, -1.0)), ("s", v3(0.0, 0.0, 1.0)), ("o", v3(-1.0, 0.0, 0.0)), ("l", v3(1.0, 0.0, 0.0))]
+            {
+                let far = (way.x.abs() * a.width + way.z.abs() * a.depth) * 0.5;
+                for (name, gap) in [("encostado", 0.4), ("um-passo", 1.4)] {
+                    let at = middle.add(way.scale(far - gap));
+                    self.pose(at, at.add(way).add(v3(0.0, 1.4, 0.0)), true);
+                    self.office().without_villain();
+                    let near = self.office().grid.nearest_point(at);
+                    self.office().player.at = near;
+                    self.wait(10);
+                    self.session().hud = Hud::default();
+                    self.save(&format!("luz-{i:02}-{side}-{name}"))
+                }
+            }
+        }
+    }
+
     /// Os planos encenados do Bevy (`bevy/src/planos.rs`): dois lugares de cada área.
     fn cameras(&mut self) {
         let places = [
@@ -1374,17 +1396,14 @@ impl Shots<'_> {
         self.office().player.handset = Handset::default()
     }
 
-    /// Achar os papéis: o lampejo de longe, o painel sem a pista, o que se procura no celular e na planta.
+    /// Achar os papéis: o que se vê de longe, o painel sem a pista, o que se procura no celular e na planta.
     fn search(&mut self) {
-        // O primeiro papel, a três distâncias, com a lanterna apagada e acesa, no auge do lampejo.
+        // O primeiro papel, a três distâncias, com a lanterna apagada e acesa.
         let paper = self.office().clue_place(Clue::Email).at;
         for gap in [3.0, 8.0, 12.0] {
             for (suffix, torch) in [("apagada", false), ("acesa", true)] {
                 self.pose(v3(paper.x, 0.0, paper.z + gap - 0.05), paper, torch);
                 self.office().without_villain();
-                // O auge do lampejo deste papel, pela ordem dele entre os que piscam.
-                let turn = self.office().glint_spots().iter().position(|(_, clue)| *clue == Some(Clue::Email)).unwrap();
-                self.office().elapsed = 100.0 * GLINT_PERIOD - turn as f32 * 0.37 + GLINT_FLASH * 0.5;
                 self.session().hud = Hud::default();
                 self.save(&format!("96-papel-a-{gap}m-{suffix}"));
             }
@@ -1392,7 +1411,6 @@ impl Shots<'_> {
         // O começo da noite, com o que se diz.
         self.session().start_attempt();
         self.office().without_villain();
-        self.office().elapsed = 100.0 * GLINT_PERIOD + GLINT_FLASH * 0.5;
         self.session().take_cues();
         self.save("97-comeco-da-noite");
         for (job, name) in [(Job::Power, "disjuntores"), (Job::Mail, "terminal")] {
@@ -2382,6 +2400,7 @@ impl Game {
         let mut shots = Shots { game: self, folder, wanted, all_saved: true };
         shots.floor();
         shots.cameras();
+        shots.walls();
         shots.villain();
         shots.poses();
         shots.lights();

@@ -171,7 +171,7 @@ pub fn aim(
     let place = office.player.spot.map(|i| office.hideouts[i].place);
     let zone = match place.filter(|_| chase.hiding) {
         Some(place) => porta::room_of(place.entrance),
-        None => porta::room_of(office.player.at).filter(|zone| chase.active && porta::has_passage(*zone)),
+        None => chase.room_of_shot,
     };
     let (mut room, mut inside, mut far) = (Vec4::ZERO, Vec4::ZERO, blind);
     if let Some(area) = zone.map(|zone| jogo::ZONES[zone].area) {

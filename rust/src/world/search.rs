@@ -1,34 +1,18 @@
-//! Como se acham os papéis no escuro: o lampejo do que se pega, o que o painel diz que falta e a
-//! marca na planta de papel. Tudo vale pelo tipo da coisa, onde quer que ela esteja.
+//! Como se acham os papéis no escuro: o que a lanterna mostra, o que o painel diz que falta e a
+//! marca na planta de papel. Nada pisca: quem chama a atenção é a luz e a câmera, que chega mais perto. Tudo vale pelo tipo da coisa, onde quer que ela esteja.
 
 use crate::prelude::*;
 
-/// Até onde o lampejo se vê, de quanto em quanto ele vem e quanto dura.
-pub const GLINT_REACH: f32 = 12.0;
-pub const GLINT_PERIOD: f32 = 1.6;
-pub const GLINT_FLASH: f32 = 0.3;
+/// Até onde se distingue, com a lanterna, uma coisa que se procura.
+pub const SPECIAL_REACH: f32 = 8.0;
+/// A esta distância a câmera chega mais perto dela.
+pub const SPECIAL_NEAR: f32 = 2.4;
 
 /// Uma sala até este tamanho é marcada inteira; num lugar maior, um círculo.
 const ROOM_MARKED_WHOLE: (f32, f32) = (16.0, 18.0);
 const MARK_RADIUS: f32 = 5.0;
 /// O meio do círculo cai nesta grade: nunca diz o ponto exato.
 const MARK_GRID: f32 = 6.0;
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Glint {
-    pub at: Vec3,
-    /// 1 de perto; maior de longe, para não sumir na imagem.
-    pub size: f32,
-    pub is_clue: bool,
-}
-
-impl Glint {
-    /// Onde e de que tamanho desenhar a estrela.
-    pub fn place(&self) -> Transform {
-        let s = self.size;
-        Transform { x: Vec3::X.scale(s), y: Vec3::Y.scale(s), z: Vec3::Z.scale(s), translation: self.at }
-    }
-}
 
 /// A região de um papel na planta: uma sala, ou um círculo.
 #[derive(Clone, Copy, Debug)]
@@ -66,27 +50,27 @@ impl Region {
 
 impl Thing {
     /// Das coisas soltas, as que se procuram.
-    pub fn glints(self) -> bool {
+    pub fn is_special(self) -> bool {
         matches!(self, Thing::Bandage | Thing::Key | Thing::Fuse | Thing::Crowbar)
     }
 }
 
 impl Office {
-    /// De onde sai o lampejo de um papel: um pouco fora da mesa ou da parede.
-    pub fn glint_of(&self, place: CluePlace) -> Vec3 {
+    /// A face de um papel: um pouco fora da mesa ou da parede.
+    pub fn clue_face(&self, place: CluePlace) -> Vec3 {
         let off = if place.flat { v3(0.0, 0.09, 0.0) } else { turn_y(v3(0.0, 0.0, 0.06), radians(place.turn)) };
         place.at.add(off)
     }
 
-    /// Tudo o que pisca, visto ou não daqui, e qual papel é, se for um.
-    pub fn glint_spots(&self) -> Vec<(Vec3, Option<Clue>)> {
+    /// Tudo o que se procura, visto ou não daqui, e qual papel é, se for um.
+    pub fn special_spots(&self) -> Vec<(Vec3, Option<Clue>)> {
         let mut all: Vec<(Vec3, Option<Clue>)> = CLUES
             .into_iter()
             .filter(|clue| !self.puzzles.has_read(*clue))
             .map(|clue| {
-                // O que está trancado no armário pisca por fora: há algo ali dentro.
+                // O que está trancado no armário conta pela frente dele.
                 let at = match self.is_clue_out(clue) {
-                    true => self.glint_of(self.clue_place(clue)),
+                    true => self.clue_face(self.clue_place(clue)),
                     false => STASHES[ST_HR].stand.point(v3(0.12, 1.15, 0.38)),
                 };
                 (at, Some(clue))
@@ -94,7 +78,7 @@ impl Office {
             .collect();
         let up = v3(0.0, 0.2, 0.0);
         all.extend(self.pickups.iter().filter(|p| !p.taken).map(|p| (p.spot.at.add(up), None)));
-        all.extend(self.loose.iter().filter(|l| l.thing.glints()).map(|l| (l.at.add(up), None)));
+        all.extend(self.loose.iter().filter(|l| l.thing.is_special()).map(|l| (l.at.add(up), None)));
         let boxes = AMMO_BOXES.into_iter().enumerate().filter(|(i, _)| self.is_box_there(*i));
         all.extend(boxes.map(|(_, at)| (at.add(up), None)));
         let aid = AID_BOXES.into_iter().zip(self.aid.taken).filter(|(_, taken)| !taken);
@@ -104,21 +88,26 @@ impl Office {
         all
     }
 
-    /// Os lampejos acesos neste instante, ao alcance de quem joga. Paredes os tapam como a tudo.
-    pub fn glints(&self) -> Vec<Glint> {
-        let spots = self.glint_spots().into_iter().enumerate();
-        spots
-            .filter_map(|(i, (at, clue))| {
-                let gap = flat_distance(self.player.at, at);
-                // Cada um no seu tempo.
-                let phase = (self.elapsed + i as f32 * 0.37).rem_euclid(GLINT_PERIOD);
-                (gap <= GLINT_REACH && phase < GLINT_FLASH).then(|| {
-                    let swell = (PI * phase / GLINT_FLASH).sin().max(0.0);
-                    let size = (0.35 + 0.65 * swell) * (gap / 4.0).clamp(1.0, 2.6);
-                    Glint { at, size, is_clue: clue.is_some() }
-                })
-            })
-            .collect()
+    /// O que se procura que está à vista e bem perto, para a câmera chegar mais perto. O que ainda está dentro de um
+    /// móvel fechado não conta: ela não entrega o que ninguém viu.
+    pub fn special_near(&self) -> Option<Vec3> {
+        let p = &self.player;
+        let busy = p.aiming || p.spot.is_some() || p.passage.is_some() || self.helpless_left > 0.0 || self.is_hunted();
+        if busy {
+            return None;
+        }
+        let eye = self.player_head();
+        let is_out = |clue: Option<Clue>| clue.is_none_or(|clue| self.is_clue_out(clue));
+        let is_seen = |at: Vec3| {
+            // Um pouco antes: a coisa encosta no próprio móvel, na própria parede.
+            let short = at.lerp(eye, (0.3 / at.distance(eye).max(0.3)).min(1.0));
+            self.is_lit(at) && line_clear(&self.solids, eye, short, ON_WORLD)
+        };
+        self.special_spots()
+            .into_iter()
+            .filter(|(at, clue)| flat_distance(p.at, *at) <= SPECIAL_NEAR && is_out(*clue) && is_seen(*at))
+            .map(|(at, _)| at)
+            .min_by(|a, b| flat_distance(p.at, *a).total_cmp(&flat_distance(p.at, *b)))
     }
 
     /// As regiões a procurar: só dos objetos de que ele já ouviu falar e ainda não leu.

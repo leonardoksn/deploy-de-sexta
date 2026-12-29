@@ -39,6 +39,7 @@ pub const S_CAUGHT: usize = 25;
 pub const S_HELD: usize = 26;
 /// As mãos no teclado, enquanto o rollback se prepara e se confirma.
 pub const S_TYPING: usize = 27;
+/// Confirmado: os dois bipes e a ventoinha que para.
 pub const S_ROLLBACK_DONE: usize = 28;
 pub const S_SWITCH: usize = 29;
 pub const S_MEETING_OFF: usize = 30;
@@ -118,12 +119,18 @@ pub const S_HURT_GASP: usize = 53;
 /// The breath of whoever is hurt, one after the other so that it does not repeat.
 pub const HURT_BREATHS: [usize; 3] = [S_HURT_BREATH, 54, 55];
 
-/// A rede e a energia que voltam, e o zumbido dos racks que cai com o rollback.
+/// A rede e a energia que voltam, e os racks que perdem o giro quando a fenda do monstro se apaga.
 pub const S_NETWORK_BACK: usize = 87;
 pub const S_POWER_BACK: usize = 88;
 pub const S_RACKS_FALL: usize = 89;
 /// O manto vazio que chega ao chão.
 pub const S_CLOAK_FALLS: usize = 90;
+
+/// O ronco do monstro por perto, em volta; e o guincho de quando ele começa a perseguir.
+pub const S_GROWL: usize = 91;
+pub const S_SCREECH: usize = 92;
+/// O bipe do PC que aceita a preparação do rollback.
+pub const S_ROLLBACK_READY: usize = 93;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -141,7 +148,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 91] = [
+pub const SOUNDS: [SoundSpec; 94] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -169,8 +176,8 @@ pub const SOUNDS: [SoundSpec; 91] = [
     spec("sting_spotted", 0.0, 0.0),
     spec("sting_caught", 0.0, 0.0),
     spec("door_held", 7.0, 32.0),
-    spec("typing", 3.0, 9.0),
-    spec("rollback_done", 12.0, 50.0),
+    spec("rollback_work", 3.5, 12.0),
+    spec("rollback_confirmed", 12.0, 50.0),
     spec("switch_off", 5.0, 24.0),
     spec("meeting_off", 12.0, 55.0),
     spec("phone_call", 3.0, 12.0),
@@ -235,6 +242,9 @@ pub const SOUNDS: [SoundSpec; 91] = [
     spec("power_back", 14.0, 70.0),
     spec("racks_fall", 12.0, 60.0),
     spec("cloak_falls", 5.0, 22.0),
+    spec("growl", 3.5, 13.0),
+    spec("screech", 11.0, 48.0),
+    spec("rollback_ready", 5.0, 22.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -324,8 +334,6 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "phone_notify",
             "phone_vibrate",
             "reader_denied",
-            "rollback_done",
-            "typing",
         ]
         "../../sounds/": [
             "claw_up",
@@ -350,6 +358,11 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "power_back",
             "racks_fall",
             "cloak_falls",
+            "growl",
+            "screech",
+            "rollback_work",
+            "rollback_ready",
+            "rollback_confirmed",
         ]
     }
 }
