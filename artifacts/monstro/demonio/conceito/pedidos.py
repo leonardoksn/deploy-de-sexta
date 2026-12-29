@@ -1,0 +1,25 @@
+# Os pedidos das imagens de conceito, só texto. Grava um JSON por imagem na pasta dada: python3 pedidos.py pasta
+import json
+import sys
+
+HEAD = """Creature concept art for a serious late-1990s survival horror game, made to be turned into a 3D model. ONE original demon alone, standing upright, the whole figure from the tips of the horns to the toes inside the frame with margin on all sides, strict FRONT view at chest height, perfectly symmetrical stance. Plain flat light-grey background, soft even light, no floor line, no cast shadow.
+"""
+BODY = """It is something that was called for years and finally answered. A very tall, very thin HUMANOID, about nine heads tall, solemn and still, with two arms and two legs. POSE: straight A-pose for rigging: legs straight and slightly apart with clear background between them; both arms straight, held away from the body at forty degrees, with clear background between arm and torso; palms facing the thighs.
+TORSO: bare, sexless, starved: every rib drawn, a hollow belly, a deep breastbone, wide sharp collarbones, a long neck. ARMS: long, the wrists reach mid-thigh. HANDS: large, each with four very long bony fingers ending in blunt dark nails, fingers slightly spread. LEGS: long, lean, human, plantigrade, with long narrow bare feet.
+SKIN: matte, cold ash grey with dull violet in the hollows; the shoulders, collarbones, ribs and knuckles are clearly PALER, almost white, as if dusted with ash; forearms and shins darken to charcoal.
+HIPS: one simple wrap of black torn cloth, tight around the hips, ending in ragged points at mid-thigh, not covering the gap between the legs. No cape, no cloak, no long robe, nothing hanging from the arms.
+"""
+TAIL = """
+Style: grounded, realistic, practical-effect creature, large simple forms, very strong readable outline that survives a low-polygon model with a tiny texture. No text, no letters, no symbols, no jewellery, no armour, no wings, no tail, no skull face, no gore, no other figure, no extra views."""
+P = {
+    '1-o-lacrado': """HEAD: small, narrow, long and completely smooth, like a closed seed pod or the bowl of an upturned spoon, without eyes, nose, mouth or ears; the only feature is ONE thin vertical slit running from the forehead to the chin, glowing deep red from inside. HORNS: two long, heavy, ringed horns of pale weathered bone, much lighter than the skin, thick as a wrist at the base. They leave the sides of the skull, sweep out horizontally in a low wide arc, then turn down and slightly inward beside the neck and end in points at the height of the collarbones, never touching the shoulders, like an open yoke around the head. They rise only a little above the crown; their total width is a little more than twice the width of the shoulders' bones.""",
+    '2-a-lira': """HEAD: a narrow wedge, taller than wide, flat-fronted like the blade of a blunt axe seen from the front, plain worn skin over bone, without eyes, nose, mouth or ears; the only feature is ONE short horizontal slit across the middle, like a visor, glowing deep red from inside. HORNS: two long slender horns of pale weathered bone, much lighter than the skin, smooth and flattened like ribs. They rise from the back of the skull close together, open outward like a lyre one head-length above the crown, then curl down in thin points that end at the height of the jaw, clear of the shoulders. The left one is snapped off halfway, with a rough broken end.""",
+    # Depois de ver as duas: a fenda em pé da primeira, um corpo menos humano e chifres que sobem antes de cair.
+    '3-o-jugo': """HEAD: small, very narrow and long, tapering to a pointed chin, flat-fronted, like a long wooden mask with nothing carved on it; dry skin stretched over bone, with two hollow temples; no eyes, nose, mouth or ears. The only feature is ONE thin vertical slit from the brow to the chin, glowing deep red from inside. HORNS: two long, heavy, ringed horns of pale weathered bone, much lighter than the skin, as thick as the wrist at the base and each one unbroken. They leave the top corners of the skull, climb outward to half a head above the crown, bend over in a wide angular arc and fall almost straight down outside the head, tapering to long sharp points at the height of the collarbones, well clear of the neck and of the shoulders. Their total width is about the width of the shoulders plus one hand on each side.
+PROPORTIONS: inhumanly stretched: tiny head, very long neck, narrow waist no wider than the head is tall, long thin thighs and shins, thin arms with big knotted elbows. Threatening, priest-like, wrong.
+RENDERING: photographic, like a sculpted and painted practical-effect maquette under studio light, real skin texture, no ink outlines, no cartoon shading.""",
+}
+for name, face in P.items():
+    order = {'model': 'google/nano-banana-2/text-to-image', 'prompt': HEAD + BODY + face + TAIL,
+             'aspect_ratio': '3:4', 'resolution': '1k', 'output_format': 'png'}
+    json.dump(order, open(f'{sys.argv[1]}/{name}.json', 'w'))

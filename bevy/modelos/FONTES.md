@@ -1,25 +1,31 @@
 # De onde vêm os personagens
 
 O jogo leva dois arquivos: `vilao.glb` e `jogador.glb`, um por papel. Os dois são uma malha de poucos polígonos
-presa a um esqueleto com animações, por `gerador/personagem.py`.
+presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão vêm depois, em `gerador/demonio.py`.
 
 ## Malhas e texturas
 
-- **Vilão:** Tripo H3.1 pela Atlas Cloud (2026-12-27), a partir de uma imagem de conceito de um personagem original,
-  gerada só de texto (Nano Banana 2, também na Atlas Cloud). Nenhuma foto e nenhuma pessoa real. O modelo saiu com uns
-  12 mil triângulos; `gerador/reduzir.py` o leva a 1.700 e textura de 256 px e 48 cores (`origem/vilao-tripo.glb`).
+- **Vilão (o demônio):** Tripo H3.1 pela Atlas Cloud (2026-12-28), a partir de uma imagem de conceito gerada só de texto
+  (Nano Banana 2, no mesmo serviço). O dono do projeto mostrou uma ilustração de outra pessoa para dizer o tipo de corpo
+  que queria; ela não foi enviada a serviço nenhum nem está no repositório, e a criatura é outra. Nenhuma foto, nenhuma
+  pessoa real e nenhum personagem de outro jogo. `gerador/reduzir.py` leva o modelo de 11.824 triângulos a 2.050 e textura
+  de 256 px e 48 cores (`origem/demonio-tripo.glb`). O manto (384 triângulos, outra textura de 256 px e 48 cores), as
+  tiras da cintura, as garras dos pés e a fenda acesa são feitos por código. O original, os pedidos e as imagens estão em `artifacts/monstro/demonio/`.
 - **Jogador:** mesmo serviço, cerca de 1.000 triângulos e textura de 256 px e 48 cores, a partir de imagens de
   referência feitas de fotos do próprio autor do projeto (`origem/jogador-tripo.glb`). **As fotos não estão no
   repositório.**
 
 ## Esqueleto e movimentos
 
-- `parado`, `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
-  redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. O esqueleto e o clip
-  `agarrando` do vilão vêm do corpo anterior, montado com o MakeHuman (CC0, tabela abaixo).
-- `gerador/personagem.py` ajusta escala (jogador 1,86 m; vilão 2,16 m) e ossos, calcula os pesos, desfaz a pose de A,
-  inclina o tronco do vilão e, no jogador, faz os movimentos de agachar e mirar por cinemática inversa.
-- Os seis agarrões em par saem de `gerador/agarrao.py`, medidos nos dois corpos.
+- Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
+  Mixamo com os braços abertos; todas as outras (o aviso, o golpe, a queda, o rastejar...) são poses chave escritas em
+  `gerador/demonio.py`, sem captura de movimento. A lista e os tempos estão em `artifacts/monstro/animacoes/relato.md`.
+- `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
+  redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
+  passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).
+- `gerador/personagem.py` ajusta escala (1,86 m) e ossos, calcula os pesos, desfaz a pose de A e faz os movimentos de agachar e mirar por cinemática inversa.
+- Os seis agarrões em par saem de `gerador/agarrao.py`, medidos no jogador e num **corpo antigo** do vilão
+  (`origem/vilao-tripo.glb`). O demônio não tem a metade dele.
 
 ## Como refazer
 
@@ -29,11 +35,11 @@ Pede o Blender 5.3. Sem rede, a partir de `origem/`:
 gerador/construir.sh            # grava vilao.glb e jogador.glb
 ```
 
-Se o corpo de um dos dois mudou, meça o agarrão de novo (os comandos estão no fim do `construir.sh`). Para um
-modelo novo do Tripo: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/vilao-tripo.glb`,
-depois acerte as juntas em `WHO`, no `personagem.py`. Conferir: `-P gerador/renders.py -- pasta [vilao|jogador]`.
+Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/demonio-tripo.glb`,
+depois acerte as juntas em `WHO['demonio']`, no `personagem.py`. Conferir: `-P gerador/quieto.py -- pasta [clip[:quadro]] [altura]`.
+Não rode `personagem.py -- vilao` nem o `agarrao.py`: são do corpo anterior, e o primeiro grava por cima do `vilao.glb`.
 
-## MakeHuman e outros assets (só o esqueleto do vilão e personagens fora do jogo)
+## MakeHuman e outros assets (personagens fora do jogo)
 
 `gerador/montar.py` e `corpo.py` montavam os corpos anteriores; `preparar.sh` baixa o que eles usam.
 

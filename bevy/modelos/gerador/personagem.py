@@ -1,6 +1,6 @@
 # O jogador e o vilão: a malha de poucos polígonos do Tripo presa ao esqueleto do jogo, com a textura sem
 # suavização, os passos com a coluna mais dura e, no jogador, os movimentos de agachar por cinemática inversa.
-#   blender -b --factory-startup --python-exit-code 1 -P personagem.py -- [jogador|vilao]
+#   blender -b --factory-startup --python-exit-code 1 -P personagem.py -- [jogador|vilao|demonio]
 # Lê ../origem/<papel>-movimentos.glb (esqueleto e clips) e a malha (../origem/jogador-tripo.glb ou
 # ../origem/vilao-tripo.glb, que o reduzir.py tira do modelo grande), e grava ../<papel>.glb.
 import math
@@ -28,11 +28,21 @@ WHO = {
                 'thigh': (.105, 1.140), 'calf': (.150, .630), 'foot': (.195, .120)},
         trunk={'pelvis': 1.180, 'neck_01': 1.830, 'head': 1.905},
         vao=[(.70, .300), (.95, .280), (1.20, .255), (1.45, .215), (1.62, .195)]),
+    # O demônio: 2,30 m até o alto da cabeça e 2,38 até o dos chifres, que são da cabeça mesmo onde passam ao lado dos ombros:
+    # `chifres` são pares, a distância do meio e a altura de onde eles começam. `dedos` é até onde a mão desce, na régua de `ruler`.
+    # Usa os movimentos do vilão; o manto e as outras poses vêm depois, no demonio.py.
+    'demonio': dict(
+        height=2.38, source='vilao', target='../vilao.glb', abre=0, pesado={'andando': 4, 'correndo': 12, 'parado': 2},
+        passada={'andando': .90, 'correndo': .67}, dedos=.50, axila=1.60, chifres=((.355, 1.67), (.32, 1.75), (.10, 1.97)),
+        joints={'upperarm': (.225, 1.850), 'lowerarm': (.343, 1.475), 'hand': (.475, 1.190),
+                'thigh': (.105, 1.255), 'calf': (.150, .730), 'foot': (.210, .130)},
+        trunk={'pelvis': 1.300, 'neck_01': 1.945, 'head': 2.015},
+        vao=[(.70, .250), (1.04, .305), (1.33, .300), (1.49, .230), (1.61, .206), (1.71, .194)]),
 }
 name_of = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else 'jogador'
 who = WHO[name_of]
 here = os.path.dirname(os.path.abspath(__file__))
-source = os.path.join(here, f'../origem/{name_of}-movimentos.glb')
+source = os.path.join(here, f'../origem/{who.get("source", name_of)}-movimentos.glb')
 model = os.path.join(here, f'../origem/{name_of}-tripo.glb')
 target = os.path.join(here, who['target'])
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -182,7 +192,9 @@ def weigh(p):
     q = ruler(p)
     x = abs(q.x)
     # O vão entre a manga e o tronco: abaixo da axila, o que está fora desta linha é braço.
-    if .70 < q.z < 1.33 and abs(p.x) > np.interp(p.z, *zip(*who['vao'])):
+    if any(abs(p.x) > out and p.z > above for out, above in who.get('chifres', ())):
+        return {'head': 1}
+    if who.get('dedos', .70) < q.z < 1.33 and abs(p.x) > np.interp(p.z, *zip(*who['vao'])):
         return arm_weights(p, s)
     if q.z >= 1.33 and x > .12:
         # ombro: passa aos poucos do tronco para o braço
@@ -216,7 +228,7 @@ soup.from_mesh(mesh)
 soup.verts.ensure_lookup_table()
 uv = soup.loops.layers.uv.active
 spot = {l.vert: l[uv].uv.copy() for f in soup.faces for l in f.loops}
-armpit = who['joints']['upperarm'][1] - .10
+armpit = who.get('axila', who['joints']['upperarm'][1] - .10)
 bridges = [f for f in soup.faces
            if {1, -1} <= {side_of(v.index) for v in f.verts} and min(v.co.z for v in f.verts) < armpit]
 rim = {e for f in bridges for e in f.edges}

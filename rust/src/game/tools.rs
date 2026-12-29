@@ -1543,6 +1543,58 @@ impl Shots<'_> {
         }
     }
 
+    /// O vilão de longe, no escuro, diante de uma porta, no meio dela, de perto, com o braço erguido, andando, correndo e ao
+    /// lado de quem joga. `DEPLOY_GIRO` põe a câmera noutro ângulo.
+    fn standing(&mut self) {
+        // A corta-fogo do corredor principal e a que sai da recepção para o norte.
+        let (hall, wide) = (FIRE_DOORS, 4);
+        let [shut, way] = [hall, wide].map(|i| self.office().doors[i].spot.at);
+        let (calm, chase, strike) = (Stance::Walk, Stance::Chase, Stance::Reach);
+        // O passo de quem está parado.
+        const STILL: f32 = 0.0;
+        // O nome, quem joga, o vilão, para onde ele olha em graus, a altura olhada, a lanterna, a porta aberta, a postura e
+        // o passo.
+        for (name, player, him, yaw, height, torch, open, stance, stride) in [
+            ("m-corredor-8m", v3(6.8, 0.0, -15.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, true, None, calm, STILL),
+            ("m-escuro", shut.add(v3(-0.7, 0.0, 4.2)), shut.add(v3(0.1, 0.0, 0.9)), 175.0, 1.7, false, None, calm, STILL),
+            ("m-escuro-6m", v3(6.8, 0.0, -17.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, false, None, calm, STILL),
+            ("m-diante-da-porta", shut.add(v3(-0.7, 0.0, 4.8)), shut.add(v3(0.1, 0.0, 0.9)), 165.0, 1.6, true, None, calm, STILL),
+            ("m-na-porta", way.add(v3(1.0, 0.0, 4.2)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.5, true, Some(wide), calm, 0.4),
+            ("m-na-porta-lado", way.add(v3(3.0, 0.0, 2.8)), way.add(v3(0.0, 0.0, 0.3)), 180.0, 1.5, true, Some(wide), calm, 1.0),
+            ("m-perto", v3(7.0, 0.0, -20.6), v3(7.5, 0.0, -22.4), 172.0, 1.75, true, None, calm, STILL),
+            ("m-golpe", v3(7.0, 0.0, -20.0), v3(7.5, 0.0, -22.4), 172.0, 2.1, true, None, strike, STILL),
+            ("m-golpe-5m", v3(6.8, 0.0, -17.4), v3(7.5, 0.0, -22.4), 175.0, 1.7, true, None, strike, STILL),
+            ("m-parede-clara", v3(8.6, 0.0, -18.0), v3(6.6, 0.0, -21.6), 205.0, 1.4, true, None, calm, STILL),
+            ("m-parede-escura", v3(6.4, 0.0, -18.0), v3(8.4, 0.0, -21.6), 155.0, 1.4, true, None, calm, STILL),
+            ("m-escala", v3(-1.8, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 1.5, true, None, calm, STILL),
+            ("m-lado", v3(-1.6, 0.0, -37.4), v3(-4.8, 0.0, -36.7), 222.0, 1.1, true, None, calm, STILL),
+            ("m-porta-perto", way.add(v3(0.5, 0.0, 3.4)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.4, true, Some(wide), calm, 0.4),
+            ("m-andando-1", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, calm, 0.1),
+            ("m-andando-2", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.0), 172.0, 1.4, true, None, calm, 0.6),
+            ("m-andando-3", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -21.6), 172.0, 1.4, true, None, calm, 1.1),
+            ("m-correndo", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, chase, 0.3),
+        ] {
+            self.pose(player, him.add(v3(0.0, height, 0.0)), torch);
+            let o = self.office();
+            o.without_villain();
+            if let Some(i) = open.filter(|i| !o.doors[*i].is_open) {
+                o.doors[i].locked = false;
+                o.use_door(i);
+            }
+            self.wait(40);
+            self.session().hud = Hud::default();
+            let o = self.office();
+            o.player.flicker = 1.0;
+            o.villain.active = true;
+            o.arrived = true;
+            // A câmera que segue só vem se ele estiver perto.
+            o.villain.at = him;
+            o.villain.pose = Pose { at: him, yaw: radians(yaw), stance, stride, moving: stride > STILL };
+            self.game.renderer.settle(&mut self.game.session.office);
+            self.save(name);
+        }
+    }
+
     /// Os gestos do corpo, e quem se esconde atrás e embaixo dos móveis. Depois de tudo, pelo mesmo motivo.
     /// Cada sala fechada: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
     fn rooms(&mut self) {
@@ -2268,6 +2320,7 @@ impl Game {
         shots.acts();
         shots.signals();
         shots.cupboards();
+        shots.standing();
         shots.all_saved
     }
 
