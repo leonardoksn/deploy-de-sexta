@@ -104,6 +104,19 @@ const HURRIED_TURN: f32 = 7.0;
 /// Os controles de quem viu ou ouviu o aviso e sai da frente, sem esperar o corpo virar: para onde der mais distância dele, ou, do que vem em linha
 /// reta, para o lado.
 pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
+    step_aside(o, delay, o.player.at.sub(o.villain.at).normalize_or_zero())
+}
+
+/// O mesmo, de quem já aprendeu a investida: enquanto ela corre, a linha é a dela, e não a que vai até ele, que o
+/// seguiria e o faria voltar para a frente.
+fn leave_the_line(o: &Office, delay: f32) -> Option<Controls> {
+    if o.villain.strike.blow == Some(Blow::Rush) {
+        return step_aside(o, delay, forward_of(o.villain.yaw));
+    }
+    back_off(o, delay)
+}
+
+fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
     let strike = &o.villain.strike;
     let is_coming = matches!(strike.blow, Some(Blow::Warning)) && strike.time >= delay || strike.blow == Some(Blow::Rush);
     if !is_coming || o.player.spot.is_some() || o.player.passage.is_some() {
@@ -115,7 +128,7 @@ pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
     };
     let ways = (0..16).map(|i| turn_y(Vec3::Z, i as f32 * TAU / 16.0));
     let him = o.villain.at;
-    let line = him.add(p.at.sub(him).normalize_or_zero().scale(20.0));
+    let line = him.add(heading.scale(20.0));
     let is_straight = matches!(strike.kind, BlowKind::Charge | BlowKind::Shard);
     let far = |way: &Vec3| {
         let at = reached(*way);
@@ -146,7 +159,7 @@ impl Robot {
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
         // Diante da garra erguida, sair da frente vem antes de tudo.
-        let c = match back_off(o, WARNED_DELAY) {
+        let c = match leave_the_line(o, WARNED_DELAY) {
             Some(way) => {
                 o.close_panel();
                 way

@@ -12,21 +12,35 @@ const DEAD_END: f32 = 1.5;
 /// Para onde se vira quem dá numa parede, em graus.
 const TURNS: [f32; 5] = [0.0, 45.0, -45.0, 90.0, -90.0];
 
-/// Há quantos segundos quem joga corre à vista dele sem sair do lugar: anda em roda. Parado, não conta nem desconta.
+/// Há quantos segundos quem joga corre à vista dele sem sair do lugar: anda em roda. Parar um instante não conta nem desconta;
+/// ficar parado, ou empurrar uma parede, não é rodar.
 #[derive(Clone, Copy, Default)]
 pub struct Circling {
     around: Vec3,
     time: f32,
+    /// Onde estava no passo anterior, se saiu mesmo dali e há quanto tempo não sai.
+    last: Vec3,
+    is_moving: bool,
+    still: f32,
 }
+
+/// Parado por mais do que isto, deixou de rodar.
+const STILL_FOR: f32 = 1.0;
 
 impl Office {
     /// Um passo do tempo. Sair da roda, ou ele deixar de perseguir, zera a conta.
     pub fn tick_circling(&mut self, delta: f32) {
-        let (at, v, radius) = (self.player.at, self.player.velocity, self.villain.tuning.circling_radius);
+        let (at, radius) = (self.player.at, self.villain.tuning.circling_radius);
         let c = &mut self.villain.circling;
+        // Pelo caminho andado: contra uma parede a velocidade não cai.
+        c.is_moving = flat_distance(c.last, at) > delta;
+        c.last = at;
+        c.still = if c.is_moving { 0.0 } else { c.still + delta };
         if self.villain.brain.mood != Mood::Chase || self.player.spot.is_some() || flat_distance(c.around, at) > radius {
-            *c = Circling { around: at, time: 0.0 }
-        } else if self.villain.sees_player && v3(v.x, 0.0, v.z).length() > 1.0 {
+            (c.around, c.time) = (at, 0.0)
+        } else if c.still > STILL_FOR {
+            c.time = 0.0
+        } else if self.villain.sees_player && c.is_moving {
             c.time += delta
         }
     }
@@ -39,7 +53,7 @@ impl Office {
     pub fn cut_off_at(&self) -> Option<Vec3> {
         let v = self.player.velocity;
         let is_behind_something = !self.his_grid.is_straight(self.villain.at, self.player.at);
-        if !self.is_circling() || !self.villain.sees_player || !is_behind_something || v.length() < 1.0 {
+        if !self.is_circling() || !self.villain.sees_player || !is_behind_something || !self.villain.circling.is_moving {
             return None;
         }
         let ahead = self.player.at.add(v3(v.x, 0.0, v.z).scale(self.villain.tuning.circling_lead));

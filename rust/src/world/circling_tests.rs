@@ -315,3 +315,26 @@ fn out_of_sight_he_goes_to_the_last_place_and_on_in_the_same_direction() {
     assert!(nearest < 2.5 || lost_for >= t.chase_timeout - 0.1, "chegou a {nearest} m");
     assert!(flat_distance(last, lost_at) > 1.0, "seguiu adiante: {last:?} {lost_at:?}")
 }
+
+/// Quem empurra uma parede não anda em roda: ele vem e bate, em vez de ir e voltar de longe. Era o encontro 662.
+#[test]
+fn someone_pushing_a_wall_is_not_circling_and_gets_struck() {
+    let mut o = Office::new(empty_plan(), 662);
+    o.without_villain();
+    o.begin();
+    o.pockets.take(Find::Card);
+    o.unlock_door(D_FIRE_SOUTH);
+    o.drop_the_network_locks();
+    o.powered = true;
+    o.player.at = v3(-16.5, 0.0, -68.88);
+    o.summon(v3(-8.2, 0.0, -69.5), 90.0);
+    o.villain.brain.start_chase(Reason::Sight);
+    let before = o.life.quarters;
+    let wall = v3(-100.0, 1.5, -68.88);
+    let is_struck = (0..(12.0 / STEP_SECONDS) as usize).any(|_| {
+        let look = Bot::look_at(&o, wall);
+        o.tick(STEP_SECONDS, Controls { ahead: 1.0, tilt: 0.0, ..look });
+        o.life.quarters < before
+    });
+    assert!(is_struck, "ele ficou em {:.1} {:.1}", o.villain.at.x, o.villain.at.z)
+}
