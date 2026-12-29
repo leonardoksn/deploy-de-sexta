@@ -12,13 +12,14 @@ use std::thread::JoinHandle;
 pub struct Chunk {
     pub reach: jogo::Reach,
     pub parts: Vec<Cut>,
+    pub is_upstairs: bool,
 }
 
 pub struct Stock {
     pub pictures: Pictures,
     pub chunks: Vec<Chunk>,
     /// Já no lugar, e juntos por vizinhança.
-    pub furniture: Vec<Cut>,
+    pub furniture: Vec<(bool, Cut)>,
     pub shapes: Vec<(Shape, Vec<Cut>)>,
     pub body: Body,
 }
@@ -39,7 +40,11 @@ impl Stock {
                 jogo::Sheet::paint(&crate::interface::game_font(), &mut show).expect("a fonte do jogo faz parte do programa")
             });
             let chunks = std::mem::take(&mut plan.chunks);
-            let chunks = jogo::in_parallel(chunks.len(), |i| Chunk { reach: chunks[i].reach, parts: cut(&chunks[i].mesh) });
+            let chunks = jogo::in_parallel(chunks.len(), |i| Chunk {
+                reach: chunks[i].reach,
+                parts: cut(&chunks[i].mesh),
+                is_upstairs: chunks[i].mesh.vertices.first().is_some_and(|v| jogo::is_upstairs(v.at)),
+            });
             let furniture = jogo::in_parallel(plan.models.len(), |i| cut(&plan.models[i].mesh(jogo::RICH)));
             let furniture = gathered(&furniture, &plan.pieces);
             let props = jogo::rich_catalogue(&plan);
@@ -57,8 +62,8 @@ impl Stock {
             (sheet.join().expect("a pintura não falha"), chunks, furniture, shapes, body)
         });
         let (sheet, chunks, furniture, shapes, body) = sheet;
-        let all = chunks.iter().map(|c| &c.parts).chain([&furniture]).chain(shapes.iter().map(|(_, parts)| parts));
-        let looks: Vec<Look> = all.chain([&body.parts]).flatten().map(|part| part.look).collect();
+        let all = chunks.iter().map(|c| &c.parts).chain(shapes.iter().map(|(_, parts)| parts)).chain([&body.parts]).flatten();
+        let looks: Vec<Look> = all.chain(furniture.iter().map(|(_, part)| part)).map(|part| part.look).collect();
         // As letras dos quadros mudam durante o jogo: a textura delas tem de estar pronta.
         let letters = Look::new(300 + jogo::T_FONT, [0.0; 3]);
         let pictures = pictures(&sheet, looks.into_iter().chain([letters]));
@@ -71,7 +76,7 @@ impl Stock {
 const NEAR: f32 = 9.0;
 
 /// Os móveis não saem do lugar: os vizinhos com a mesma aparência viram uma malha só.
-fn gathered(models: &[Vec<Cut>], pieces: &[jogo::Fixture]) -> Vec<Cut> {
+fn gathered(models: &[Vec<Cut>], pieces: &[jogo::Fixture]) -> Vec<(bool, Cut)> {
     let mut cells: std::collections::BTreeMap<(i32, i32), Vec<&jogo::Fixture>> = Default::default();
     for piece in pieces {
         let at = piece.at.translation;
@@ -89,7 +94,8 @@ fn gathered(models: &[Vec<Cut>], pieces: &[jogo::Fixture]) -> Vec<Cut> {
                 }
             }
         }
-        all
+        let above = cells[i].first().is_some_and(|piece| jogo::is_upstairs(piece.at.translation));
+        all.into_iter().map(|cut| (above, cut)).collect::<Vec<_>>()
     };
     jogo::in_parallel(cells.len(), gather).into_iter().flatten().collect()
 }

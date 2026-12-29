@@ -1,6 +1,6 @@
 //! Tudo o que se mexe, aparece ou some: a lista do núcleo, comparada com o que já está no mundo.
 
-use crate::andar::{Floor, Models, Piece, part_of};
+use crate::andar::{Floor, Models, Piece, Storey, part_of};
 use crate::camera::{Eyes, View};
 use crate::materiais::{Paint, placed, vec};
 use crate::partida::Match;
@@ -67,6 +67,10 @@ impl Dresser<'_, '_, '_> {
     fn change(&mut self, mut known: Placed, one: &Shown, model: &[Piece]) -> Placed {
         if known.at != one.at {
             self.commands.entity(known.root).insert(placed(one.at));
+            let above = jogo::is_upstairs(one.at.translation);
+            if above != jogo::is_upstairs(known.at.translation) {
+                self.commands.entity(known.root).insert(Storey { is_upper: above });
+            }
             known.at = one.at
         }
         if known.glow != one.glow || known.shaded != self.shaded {
@@ -82,6 +86,9 @@ impl Dresser<'_, '_, '_> {
 
     fn spawn(&mut self, parent: Entity, one: &Shown, model: &[Piece], in_hand: bool) -> Placed {
         let root = self.commands.spawn((placed(one.at), Visibility::default(), ChildOf(parent))).id();
+        if !in_hand {
+            self.commands.entity(root).insert(Storey { is_upper: jogo::is_upstairs(one.at.translation) });
+        }
         let parts: Vec<Entity> =
             model.iter().map(|piece| part_of(self.commands, root, piece, one.glow, self.paint, self.materials)).collect();
         // O lampejo é luz: não faz sombra.

@@ -317,6 +317,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
                     luzes::point_torch,
                     luzes::light_up,
                     ar::blow,
+                    andar::show_storey,
                 ),
                 (vitrine::blow_papers, vitrine::show, vitrine::write_boards, personagens::sculpt, personagens::direct)
                     .chain()

@@ -68,7 +68,7 @@ pub fn landing(o: &jogo::Office, door: usize) -> (jogo::Vec3, f32) {
         .or_else(|| spots.clone().find(free))
         .unwrap_or_else(|| beside(door, 0.0, across * 0.9));
     let inward = beside(door, 0.0, across).sub(door.spot.at);
-    let sees_him = d.active && room_of(at).is_some() && room_of(d.at) == room_of(at);
+    let sees_him = d.active && !jogo::is_in_well(at) && room_of(at).is_some() && room_of(d.at) == room_of(at);
     let yaw = jogo::yaw_of(if sees_him { d.at.sub(at) } else { inward });
     (at, yaw)
 }
