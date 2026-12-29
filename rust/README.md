@@ -95,7 +95,7 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 A noite começa às 21:47, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
 
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
-2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e o notebook acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
+2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e o computador acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída e no rollback.
 4. **Saída**: encostar o crachá e forçar a porta segurando `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Soltar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
@@ -109,7 +109,7 @@ O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de
 
 É opcional, e o jogo não diz que muda o final. Precisa de energia e do crachá:
 
-1. No notebook da TI, escolher a versão que estava no ar antes de a tarefa mudar. A hora em que o ritmo mudou está num papel; a hora de cada versão, em outro.
+1. No computador da TI, escolher a versão que estava no ar antes de a tarefa mudar. A hora em que o ritmo mudou está num papel; a hora de cada versão, em outro.
 2. Preparar, segurando `E` ali: 20 s, que se largam e se retomam.
 3. Confirmar no servidor antigo, segurando `E`: 10 s, também retomáveis.
 

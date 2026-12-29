@@ -15,7 +15,7 @@ pub enum Job {
     Mail,
     /// Os três botões do painel do telão. Fora desta fase: volta na fase 4, com a câmera.
     Screen,
-    /// O notebook da TI: a versão para onde voltar. Opcional.
+    /// O computador da TI: a versão para onde voltar. Opcional.
     Version,
 }
 
@@ -41,8 +41,8 @@ pub const POWER_BOARD: Stand = Stand { at: Vec3 { x: -29.99, y: 0.0, z: -75.0 },
 pub const NETWORK_RACK: Stand = Stand { at: Vec3 { x: -11.89, y: 0.0, z: -45.1 }, yaw: 90.0 };
 /// O relógio de ponto, na parede leste do RH.
 pub const MAIL_DESK: Stand = Stand { at: Vec3 { x: 15.89, y: 0.0, z: -19.6 }, yaw: -90.0 };
-/// O notebook do rollback, na mesa de quem joga, na TI.
-pub const NOTEBOOK: Stand = TERMINAL;
+/// O computador do rollback, na mesa de quem joga, na TI.
+pub const COMPUTER: Stand = TERMINAL;
 
 impl Job {
     pub fn index(self) -> usize {
@@ -56,7 +56,7 @@ impl Job {
             Job::Mail => MAIL_DESK,
             Job::Screen => PANEL,
             // O tampo da mesa não encosta na parede.
-            Job::Version => return NOTEBOOK,
+            Job::Version => return COMPUTER,
         };
         drawn.on_wall()
     }
@@ -68,7 +68,7 @@ impl Job {
             Job::Network => "abrir o painel de rede",
             Job::Mail => "usar o terminal do ponto",
             Job::Screen => "usar o teclado do telão",
-            Job::Version => "usar o notebook",
+            Job::Version => "usar o computador",
         }
     }
 
@@ -79,7 +79,7 @@ impl Job {
             Job::Network => "rede (servidores)",
             Job::Mail => "ponto (RH)",
             Job::Screen => "telão (auditório)",
-            Job::Version => "versão anterior (notebook, na TI)",
+            Job::Version => "versão anterior (computador, na TI)",
         }
     }
 }
@@ -137,7 +137,7 @@ impl Office {
         Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.mission.won)
     }
 
-    /// Por que um painel não acende, se não acende. O ponto e o notebook são de tomada; o notebook ainda pede o
+    /// Por que um painel não acende, se não acende. O ponto e o computador são de tomada; o computador ainda pede o
     /// crachá de quem o usa.
     pub fn lacks(&self, job: Job) -> Option<Lack> {
         match job {
@@ -173,7 +173,7 @@ impl Office {
             Job::Version => self.sound(S_PANEL_RIGHT, at, 2.0),
             Job::Screen => self.sound(S_MEETING_OFF, at, 6.0),
         }
-        // A rede e a energia se ouvem de longe; o papel que sai do ponto e o notebook, não.
+        // A rede e a energia se ouvem de longe; o papel que sai do ponto e o computador, não.
         if matches!(job, Job::Network | Job::Power) {
             self.loud_noise(job.stand().at)
         }

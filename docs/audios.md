@@ -119,7 +119,7 @@ Todos gerados pelos scripts do repositório.
 | `phone_vibrate` | Celular vibrando | não há vibração |
 | `phone_call` | Ligação (sem uso hoje no código) | o material só tem discagem |
 | `reader_denied` | Leitor recusando | não há bipe |
-| `rollback_work` | Rollback: o teclado e a ventoinha do computador velho, no notebook e no servidor antigo | pedido: teclado, ventoinha e bipe de PC |
+| `rollback_work` | Rollback: o teclado e a ventoinha, no computador da TI e no servidor antigo | pedido: teclado, ventoinha e bipe de PC |
 | `rollback_ready` | O bipe curto de quando a preparação acaba | idem |
 | `rollback_confirmed` | Rollback confirmado: dois bipes e a ventoinha que para | idem |
 | `glitch_1` a `glitch_9` | Grunhido do monstro que sai estragado (gagueja, corta, volta no tom errado); do 6 em diante, os mais quebrados | pedido; ele continua sem fala. Entraram no lugar do ronco em laço (`growl`). **Ninguém ouviu**: conferidos por duração, envelope e espectro |

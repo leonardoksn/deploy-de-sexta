@@ -579,7 +579,7 @@ impl Office {
                     Job::Screen => v3(0.0, 1.45, 0.1),
                     _ => v3(0.0, 1.4, 0.1),
                 };
-                let whole = if job == Job::Version { notebook_box() } else { stand.case(size, center) };
+                let whole = if job == Job::Version { computer_box() } else { stand.case(size, center) };
                 boxes.push((Target::Task(job), whole))
             }
         }

@@ -27,7 +27,7 @@ pub const PLAYER_ESCAPED: Pool = Pool(0, "Depois de escapar");
 pub const PLAYER_FIGHT: Pool = Pool(0, "Arma");
 /// Diante da tela velha, com o aviso do celular e com a energia de volta.
 pub const PLAYER_UNDERSTANDS: Pool = Pool(0, "Entendendo");
-/// Um painel sem energia, e o notebook sem o crachá: na ordem de `Lack`.
+/// Um painel sem energia, e o computador sem o crachá: na ordem de `Lack`.
 pub const PLAYER_LACKS: Pool = Pool(0, "Painel apagado");
 pub const PLAYER_AT_THE_EXIT: Pool = Pool(0, "Porta da escada");
 pub const PLAYER_ROLLS_BACK: Pool = Pool(0, "Rollback");

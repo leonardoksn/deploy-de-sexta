@@ -266,7 +266,7 @@ impl Robot {
         }
     }
 
-    /// A versão certa, a preparação no notebook e a confirmação no servidor velho.
+    /// A versão certa, a preparação no computador e a confirmação no servidor velho.
     pub fn roll_back(&mut self, o: &mut Office) {
         if !o.sabotage.is_done(Job::Version) {
             self.do_job(o, Job::Version)

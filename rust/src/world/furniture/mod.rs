@@ -125,6 +125,10 @@ impl Plan {
             self.thing("flor", 0, pot, layers, Mesh::poinsettia)
         }
         if slot == OWN_SLOT {
+            // O gabinete, ao lado do monitor.
+            let case = place.mul(placed_yaw(v3(0.52, 0.763, -0.1), -6.0));
+            self.thing("gabinete", 0, case, layers, Mesh::old_computer);
+            self.panel(0.012, 0.012, case.transform_point3(v3(0.055, 0.235, 0.2125)), POWER_LIGHT, -6.0, layers);
             return;
         }
         let turn = rng.range_f32(-0.5, 0.5) * 180.0 / PI;

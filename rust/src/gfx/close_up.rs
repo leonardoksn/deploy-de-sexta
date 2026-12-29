@@ -346,7 +346,7 @@ impl Stage<'_> {
         self.lamp(wrong, 2.4, 0xff3a22, if self.alarm > 0.0 && self.is_blinking(5.0) { 1.0 } else { 0.0 })
     }
 
-    /// A lista na tela do notebook. Só os números: as horas estão no papel.
+    /// A lista na tela do computador. Só os números: as horas estão no papel.
     fn versions(&self, p: &Puzzles) {
         let ui = self.ui;
         let green = colored(0x9fe2b0, 1.0, 0.95);

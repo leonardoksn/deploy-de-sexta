@@ -102,7 +102,7 @@ impl Office {
         let before = self.puzzles;
         let part = if press == Press::Use { before.chosen_part(job) } else { None };
         let outcome = self.puzzles.press(job, press);
-        // No ponto e no notebook, `E` é a tecla de confirmar.
+        // No ponto e no computador, `E` é a tecla de confirmar.
         let part = part.map(|part| if matches!(job, Job::Mail | Job::Version) { Part::Enter } else { part });
         self.settle_press(job, part, before, outcome)
     }

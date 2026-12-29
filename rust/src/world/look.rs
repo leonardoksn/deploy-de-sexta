@@ -123,6 +123,8 @@ pub const LEAF: Look = Look { tile: T_LEAF, tint: Vec3 { x: 1.5, y: 1.5, z: 1.5 
 pub const SCREEN: Look = Look { tile: T_SCREEN, energy: 1.7, finish: Finish::Beacon, ..PAINT };
 pub const WHITEBOARD: Look = Look { tile: T_WHITEBOARD, ..PAINT };
 pub const BADGE: Look = Look { tile: T_BADGE, glow: WHITE, energy: 0.03, ..PAINT };
+/// A luz de ligado de uma máquina.
+pub const POWER_LIGHT: Look = Look { tint: Vec3 { x: 0.3, y: 1.0, z: 0.42 }, energy: 1.4, finish: Finish::Beacon, ..PAINT };
 pub const EXIT_SIGN: Look = Look { tile: T_EXIT_SIGN, energy: 1.5, finish: Finish::Beacon, ..PAINT };
 pub const CALL_BUTTON: Look = Look { tint: Vec3 { x: 0.9, y: 0.66, z: 0.38 }, energy: 1.4, finish: Finish::Beacon, ..PAINT };
 pub const BIG_SCREEN: Look = Look { tint: Vec3 { x: 0.1, y: 0.24, z: 0.42 }, energy: 1.0, finish: Finish::Beacon, ..PAINT };

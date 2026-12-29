@@ -65,8 +65,8 @@ impl Office {
     /// Whether the light keeps on without the breakers: the servers have batteries, the stairs and the
     /// exit are for emergencies, and the elevator brings its own.
     pub fn is_light_out(&self, light: &Light) -> bool {
-        // O relógio de ponto e o notebook são de tomada.
-        let is_plugged = [MAIL_DESK, NOTEBOOK].iter().any(|stand| flat_distance(light.at, stand.at) < 1.0);
+        // O relógio de ponto e o computador são de tomada.
+        let is_plugged = [MAIL_DESK, COMPUTER].iter().any(|stand| flat_distance(light.at, stand.at) < 1.0);
         if is_plugged && !self.has_power() {
             return true;
         }

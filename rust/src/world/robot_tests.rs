@@ -300,7 +300,7 @@ fn medida_da_corrida_entre_objetivos() {
         ("rede", Job::Network.stand().at),
         ("quadro geral", Job::Power.stand().at),
         ("ponto", Job::Mail.stand().at),
-        ("notebook", Job::Version.stand().at),
+        ("computador", Job::Version.stand().at),
         ("servidor velho", OLD_SERVER.at),
         ("saída", EXIT.point(v3(0.0, 0.0, 0.7))),
     ];

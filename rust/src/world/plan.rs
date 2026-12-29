@@ -632,7 +632,7 @@ impl Mesh {
 }
 
 impl Plan {
-    /// Nada no andar tem palavra: o que se lê são a tela do servidor antigo e a do notebook do rollback, que mudam
+    /// Nada no andar tem palavra: o que se lê são a tela do servidor antigo e a do computador do rollback, que mudam
     /// com a partida (`Office::boards`), e o número de cada sala na plaquinha.
     pub fn texts(&mut self) {
         let plain =

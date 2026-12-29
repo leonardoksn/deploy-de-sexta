@@ -688,7 +688,7 @@ impl Shots<'_> {
         self.session().hud = Hud::default();
     }
 
-    /// Os lugares novos da partida: a escada, o servidor velho, os papéis e o notebook.
+    /// Os lugares novos da partida: a escada, o servidor velho, os papéis e o computador.
     fn night(&mut self) {
         let shot = |s: &mut Self, name: &str, at: Vec3, look: Vec3, torch: bool, set: &mut dyn FnMut(&mut Office)| {
             s.pose(at, look, torch);
@@ -735,8 +735,8 @@ impl Shots<'_> {
             let place = self.office().clue_place(clue);
             shot(self, &format!("05-papel-{clue:?}").to_lowercase(), place.front, place.at, true, nothing)
         }
-        let notebook = NOTEBOOK.point(v3(0.0, 1.0, 0.1));
-        shot(self, "06-notebook", NOTEBOOK.point(v3(0.2, 0.0, 1.3)), notebook, false, &mut |o| o.finish_job(Job::Network));
+        let computer = COMPUTER.point(v3(0.0, 1.0, 0.1));
+        shot(self, "06-computador", COMPUTER.point(v3(0.2, 0.0, 1.3)), computer, false, &mut |o| o.finish_job(Job::Network));
         self.office().finish_job(Job::Power);
         self.office().pockets.take(Find::Card);
         self.office().puzzles.version = 2;
@@ -744,7 +744,7 @@ impl Shots<'_> {
         self.wait(40);
         self.pass_cues();
         self.session().hud = Hud::default();
-        self.save("n-06-notebook-aberto");
+        self.save("n-06-computador-aberto");
         self.office().close_panel()
     }
 
@@ -1071,7 +1071,7 @@ impl Shots<'_> {
         self.office().without_villain();
         // Diante de cada painel, com os papéis lidos: o que se anotou vai ao lado dele.
         for job in JOBS {
-            let name = ["disjuntores", "cabos", "terminal", "teclado", "notebook"][job.index()];
+            let name = ["disjuntores", "cabos", "terminal", "teclado", "computador"][job.index()];
             self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
             let front = Errand::Task(job).stand(self.office());
             let aim = Errand::Task(job).aim(self.office());
@@ -1147,7 +1147,7 @@ impl Shots<'_> {
 
     fn puzzles(&mut self) {
         for (i, job) in JOBS.into_iter().enumerate() {
-            let name = ["disjuntores", "cabos", "terminal", "teclado", "notebook"][i];
+            let name = ["disjuntores", "cabos", "terminal", "teclado", "computador"][i];
             // Sem nenhum papel lido, como quem chega cedo.
             self.at_panel(job, false);
             self.panel_photo(name, "sem-pista");

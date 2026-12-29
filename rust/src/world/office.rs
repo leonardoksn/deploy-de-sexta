@@ -116,7 +116,7 @@ pub enum Target {
     Item(usize),
     /// A porta da escada, com o leitor dela.
     Reader,
-    /// O notebook e o servidor velho, nas esperas do rollback.
+    /// O computador e o servidor velho, nas esperas do rollback.
     Step(Stretch),
     /// Um papel com pista.
     Clue(Clue),

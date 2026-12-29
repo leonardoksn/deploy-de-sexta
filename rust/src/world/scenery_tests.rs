@@ -37,9 +37,9 @@ fn scenery_the_keypad_turns_off_the_projectors_the_screen_and_its_light() {
     assert!(!shows(&o, P_LENS) && !shows(&o, P_SWITCH_LAMP) && count_lights(&o) == before - 1);
 }
 
-/// Só duas telas do andar têm palavra: o notebook do rollback e o servidor antigo.
+/// Só duas telas do andar têm palavra: o computador do rollback e o servidor antigo.
 #[test]
-fn scenery_only_the_notebook_and_the_old_server_can_be_read() {
+fn scenery_only_the_computer_and_the_old_server_can_be_read() {
     let mut o = joined_office(3, false);
     o.powered = false;
     let places = |o: &Office| o.boards().iter().map(|b| b.how.at).collect::<Vec<_>>();

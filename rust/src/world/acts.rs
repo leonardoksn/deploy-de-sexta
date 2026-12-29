@@ -25,7 +25,7 @@ pub enum Act {
     Print,
     /// Puxar a porta da escada contra a trava.
     Tug,
-    /// As esperas do rollback, no notebook e no servidor velho.
+    /// As esperas do rollback, no computador e no servidor velho.
     Type,
 }
 
@@ -185,7 +185,7 @@ impl Office {
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
             Target::SaveSpot(i) => before(SAVE_SPOTS[i].place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
-            Target::Step(Stretch::Prepare) => before(NOTEBOOK.place(), v3(0.0, 0.0, 0.3), 0.0, 0.45),
+            Target::Step(Stretch::Prepare) => before(COMPUTER.place(), v3(0.0, 0.0, 0.3), 0.0, 0.45),
             Target::Step(Stretch::Confirm) => before(OLD_SERVER.place(), v3(0.0, 0.0, 0.36), 0.0, 0.5),
             _ => return None,
         })
@@ -342,7 +342,7 @@ impl Office {
                 Some("[E] Destrancar com o crachá".to_string())
             }
             Target::Reader if self.exit.lock == Lock::Stuck => Some("[E] Forçar a porta".to_string()),
-            Target::Step(Stretch::Prepare) => Some("[E] Continuar no notebook".to_string()),
+            Target::Step(Stretch::Prepare) => Some("[E] Continuar no computador".to_string()),
             Target::Step(Stretch::Confirm) if self.step_at_hand(Stretch::Confirm) => Some("[E] Confirmar".to_string()),
             _ => None,
         }

@@ -1,4 +1,4 @@
-//! Os painéis como objetos: o relógio de ponto, o quadro de força, o rack de rede, a mesa do telão e o notebook, e as
+//! Os painéis como objetos: o relógio de ponto, o quadro de força, o rack de rede, a mesa do telão e o computador, e as
 //! peças que se mexem neles. Aqui só se pinta; `gfx/close_up.rs` junta as peças na imagem.
 
 use super::pen::{Letters, Tint, tint};
@@ -30,7 +30,7 @@ pub fn signal_lamps(job: Job) -> [(f32, f32); 2] {
         Job::Power => [(186.0, 27.0), (200.0, 27.0)],
         Job::Network => [(178.0, 111.0), (190.0, 111.0)],
         Job::Screen => [(152.0, 38.0), (168.0, 38.0)],
-        Job::Version => [(103.0, 180.0), (113.0, 180.0)],
+        Job::Version => [(181.0, 167.6), (191.0, 167.6)],
     }
 }
 /// As luzinhas do rack, que piscam sozinhas.
@@ -78,7 +78,7 @@ fn object(letters: &Letters, job: Job, down: bool) -> Relief {
         Job::Power => board(&mut r, letters),
         Job::Network => rack(&mut r, letters),
         Job::Screen => desk(&mut r, letters, down),
-        Job::Version => notebook(&mut r, letters),
+        Job::Version => computer(&mut r, letters),
     }
     r
 }
@@ -291,30 +291,30 @@ fn rack(r: &mut Relief, letters: &Letters) {
     r.settle_ink()
 }
 
-/// O notebook de quem joga: a tampa com a tela, e a primeira fileira do teclado embaixo. O que a tela diz se
-/// escreve por cima.
-fn notebook(r: &mut Relief, letters: &Letters) {
-    let lid = area(12.0, 8.0, 200.0, 166.0);
-    r.block(lid, 6.0, 3.0, 2.6, stuff(0x26272a, 0.35));
-    r.weather(lid, Age { dirt: 0.5, rust: 0.0, scratches: 40 }, 501);
+/// O computador de mesa de quem joga: o monitor no pé dele e, à frente, o teclado solto. O que a tela
+/// diz se escreve por cima.
+fn computer(r: &mut Relief, letters: &Letters) {
+    // O pé, atrás do teclado.
+    r.block(area(66.0, 172.0, 92.0, 7.0), 3.0, 2.0, 1.2, stuff(0x35342f, 0.4));
+    r.block(area(92.0, 168.0, 40.0, 8.0), 2.0, 2.0, 1.8, stuff(0x4b4942, 0.4));
+    let case = area(12.0, 7.0, 200.0, 164.5);
+    r.block(case, 5.0, 4.0, 3.4, stuff(0x6e6a5c, 0.4));
+    r.weather(case, Age { dirt: 0.8, rust: 0.0, scratches: 40 }, 501);
     glass(r, area(26.0, 18.0, 172.0, 146.0), 0x0a100d);
-    // A câmera, com um pedaço de fita.
-    r.tape(area(104.0, 9.5, 16.0, 6.0), 503);
-    let base = area(4.5, 176.0, 215.0, 34.0);
-    r.block(base, 4.0, 4.0, 2.2, stuff(0x303135, 0.4));
+    // O botão de ligar.
+    r.block(area(196.5, 165.6, 9.0, 4.0), 1.0, 1.0, 1.0, stuff(0x4b4942, 0.4));
+    let base = area(9.0, 179.0, 206.0, 31.0);
+    r.block(base, 3.0, 3.0, 2.2, stuff(0x67634f, 0.4));
     for row in 0..2 {
         for i in 0..13 {
-            let x = 13.0 + 15.3 * i as f32 + 4.0 * row as f32;
-            if row == 0 && (5..8).contains(&i) {
-                continue;
-            }
-            let a = area(x, 179.0 + 14.0 * row as f32, 13.0, 11.0);
-            r.block(a, 1.6, 1.6, 1.2, stuff(0x17181a, 0.4));
+            let x = 14.0 + 14.6 * i as f32 + 4.0 * row as f32;
+            let a = area(x, 182.0 + 13.0 * row as f32, 12.6, 11.0);
+            r.block(a, 1.6, 1.6, 1.4, stuff(0x8a8571, 0.4));
             r.greasy(area(a.x + 2.0, a.z + 2.0, 9.0, 7.0), 0.2 + 0.4 * clouds(i as f32 * 1.9, row as f32 * 3.0, 11), 510 + i as u32)
         }
     }
     r.weather(base, Age { dirt: 0.7, rust: 0.0, scratches: 20 }, 505);
-    by_hand(r, letters, "não desligar", (176.0, 169.5), 8.0, tint(0xb8b2a0, 0.5), 506);
+    by_hand(r, letters, "não desligar", (60.0, 167.6), 7.0, tint(0x1c1a14, 0.75), 506);
     let [right, wrong] = signal_lamps(Job::Version);
     lens(r, right, 1.8, 0x1d3a1f);
     lens(r, wrong, 1.8, 0x4a1512);

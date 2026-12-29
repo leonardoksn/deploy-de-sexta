@@ -74,7 +74,7 @@ impl Office {
             Target::SaveSpot(i) => out(SAVE_SPOTS[i], 0.0, 0.82),
             Target::Reader => out(EXIT, 0.2, 0.29),
             Target::Breaker(i) => out(SECTORS[i].breaker, 0.0, 0.25),
-            Target::Step(Stretch::Prepare) => out(NOTEBOOK, 0.0, 0.36),
+            Target::Step(Stretch::Prepare) => out(COMPUTER, 0.0, 0.36),
             Target::Step(Stretch::Confirm) => out(OLD_SERVER, 0.0, 0.42),
             Target::Stash(i) => out(STASHES[i].stand, 0.0, 0.42),
             Target::Cupboard(i) => vec![self.cupboards[i].before(0.2)],

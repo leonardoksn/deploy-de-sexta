@@ -1,4 +1,4 @@
-//! O rollback, que ninguém é obrigado a fazer: a versão certa no notebook da TI, a preparação ali mesmo e a
+//! O rollback, que ninguém é obrigado a fazer: a versão certa no computador da TI, a preparação ali mesmo e a
 //! confirmação no servidor velho. As duas esperas se largam e se retomam. Só depois da confirmação algo muda, e o
 //! que muda no monstro é com ele: aqui só se diz `rollback_confirmed`.
 
@@ -24,7 +24,7 @@ impl Rollback {
     }
 }
 
-/// O que `E` faz no notebook ou no servidor velho.
+/// O que `E` faz no computador ou no servidor velho.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Stretch {
     Prepare,
@@ -58,7 +58,7 @@ impl Office {
 
     pub fn step_box(step: Stretch) -> Solid {
         match step {
-            Stretch::Prepare => notebook_box(),
+            Stretch::Prepare => computer_box(),
             Stretch::Confirm => OLD_SERVER.case(v3(0.9, 1.0, 0.3), v3(0.0, 1.3, 0.42)),
         }
     }
@@ -70,7 +70,7 @@ impl Office {
         }
         let long = self.step_seconds(step);
         let (done, at) = match step {
-            Stretch::Prepare => (&mut self.rollback.prepared, NOTEBOOK.point(v3(0.0, 0.9, 0.0))),
+            Stretch::Prepare => (&mut self.rollback.prepared, COMPUTER.point(v3(0.0, 0.9, 0.0))),
             Stretch::Confirm => (&mut self.rollback.confirming, OLD_SERVER.point(v3(0.0, 1.2, 0.4))),
         };
         let before = *done;
@@ -117,14 +117,14 @@ impl Office {
 
     pub fn step_prompt(&self, step: Stretch) -> String {
         match step {
-            Stretch::Prepare => "[E] Segure: continuar no notebook".to_string(),
+            Stretch::Prepare => "[E] Segure: continuar no computador".to_string(),
             Stretch::Confirm if self.step_at_hand(step) => "[E] Segure: confirmar".to_string(),
             Stretch::Confirm => "Servidor antigo".to_string(),
         }
     }
 }
 
-/// A tela e o teclado do notebook, sobre a mesa.
-pub fn notebook_box() -> Solid {
-    NOTEBOOK.case(v3(0.7, 0.5, 0.5), v3(0.0, 1.0, 0.1))
+/// A tela e o teclado do computador, sobre a mesa.
+pub fn computer_box() -> Solid {
+    COMPUTER.case(v3(0.7, 0.5, 0.5), v3(0.0, 1.0, 0.1))
 }

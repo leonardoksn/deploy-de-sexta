@@ -37,7 +37,7 @@ fn sabotagem_none_of_them_changes_how_he_moves_or_hears() {
     }
 }
 
-/// O ponto e o notebook são de tomada: sem energia nem abrem, e ele diz por quê.
+/// O ponto e o computador são de tomada: sem energia nem abrem, e ele diz por quê.
 #[test]
 fn sabotagem_a_panel_without_power_does_not_open() {
     for job in [Job::Mail, Job::Version] {
