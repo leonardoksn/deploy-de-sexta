@@ -163,27 +163,13 @@ pub enum Clue {
     Minutes,
     /// A sala de cada alavanca.
     Legend,
-    /// Telão: a regra da senha.
-    PostIt,
-    /// A hora.
-    Photo,
-    /// Do dia a dia, sem puzzle nenhum.
-    Menu,
-    /// A ficha sem nome, no arquivo do RH.
-    Record,
-    /// Quem levou a chave da despensa.
-    Napkin,
-    /// O inventário da TI, com o servidor que ninguém conhece.
-    Inventory,
-    /// A folha que o RH imprimiu, numa língua que não é nenhuma.
-    Rite,
     /// Rollback: a hora em que o ritmo da tarefa mudou.
     History,
     /// A hora de cada versão do dia.
     Versions,
 }
 
-pub const CLUES: [Clue; 19] = [
+pub const CLUES: [Clue; 12] = [
     Clue::Email,
     Clue::Card,
     Clue::Roster,
@@ -194,32 +180,19 @@ pub const CLUES: [Clue; 19] = [
     Clue::WorkOrder,
     Clue::Minutes,
     Clue::Legend,
-    Clue::PostIt,
-    Clue::Photo,
-    Clue::Menu,
-    Clue::Record,
-    Clue::Napkin,
-    Clue::Inventory,
-    Clue::Rite,
     Clue::History,
     Clue::Versions,
 ];
 
 impl Clue {
-    /// O post-it e a foto são da câmera do auditório, que ainda não há: estão no andar, e ninguém os vê.
-    pub fn is_dormant(self) -> bool {
-        matches!(self, Clue::PostIt | Clue::Photo)
-    }
-
     /// O painel de que ele fala.
     pub fn job(self) -> Option<Job> {
         match self {
             Clue::Email | Clue::Card | Clue::Roster => Some(Job::Mail),
             Clue::Tag | Clue::Planner | Clue::Badge => Some(Job::Network),
             Clue::WorkOrder | Clue::Minutes | Clue::Legend => Some(Job::Power),
-            Clue::PostIt | Clue::Photo => Some(Job::Screen),
             Clue::History | Clue::Versions => Some(Job::Version),
-            Clue::Receipt | Clue::Menu | Clue::Record | Clue::Napkin | Clue::Inventory | Clue::Rite => None,
+            Clue::Receipt => None,
         }
     }
 
@@ -236,20 +209,19 @@ impl Clue {
             Clue::Badge | Clue::Tag => &[Clue::Planner],
             Clue::Planner => &[Clue::Tag],
             Clue::WorkOrder => &[Clue::Minutes, Clue::Legend],
-            Clue::PostIt => &[Clue::Photo],
             Clue::Versions => &[Clue::History],
             _ => &[],
         }
     }
 
-    /// Onde começa o percurso de cada painel.
-    pub fn first_of(job: Job) -> Clue {
+    /// Onde começa o percurso de cada painel. O do telão ainda não tem nenhum.
+    pub fn first_of(job: Job) -> Option<Clue> {
         match job {
-            Job::Mail => Clue::Email,
-            Job::Network => Clue::Badge,
-            Job::Power => Clue::WorkOrder,
-            Job::Screen => Clue::PostIt,
-            Job::Version => Clue::Versions,
+            Job::Mail => Some(Clue::Email),
+            Job::Network => Some(Clue::Badge),
+            Job::Power => Some(Clue::WorkOrder),
+            Job::Screen => None,
+            Job::Version => Some(Clue::Versions),
         }
     }
 }
@@ -331,8 +303,9 @@ impl Puzzles {
 
     /// Diante do painel sem saber a resposta: procura-se por onde começar.
     pub fn want(&mut self, job: Job) {
-        let first = Clue::first_of(job);
-        self.wanted[first as usize] |= !self.has_read(first) && !self.knows(job);
+        if let Some(first) = Clue::first_of(job) {
+            self.wanted[first as usize] |= !self.has_read(first) && !self.knows(job)
+        }
     }
 
     /// Ler um objeto é saber dos outros de que ele fala.
@@ -349,7 +322,8 @@ impl Puzzles {
     }
 
     pub fn knows(&self, job: Job) -> bool {
-        self.missing(job).is_none()
+        // Sem pista nenhuma no andar, a do telão não se sabe.
+        Clue::first_of(job).is_some() && self.missing(job).is_none()
     }
 
     pub fn is_up(&self, lever: usize) -> bool {

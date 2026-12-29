@@ -238,6 +238,7 @@ fn paper_a_room_is_struck_when_nothing_is_left_and_player_says_it_once() {
     let mut o = locked_night();
     let inside = o.grid.nearest_point(v3(12.0, 0.0, -10.0));
     assert_eq!(zone_of(inside), Some(Z_BATHROOM));
+    o.pickups[0].spot.at = inside;
     put(&mut o, inside);
     stay(&mut o, 6.0);
     assert!(o.has_something_in(Z_BATHROOM) && !o.searched[Z_BATHROOM]);

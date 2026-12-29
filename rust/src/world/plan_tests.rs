@@ -185,7 +185,7 @@ fn the_floor_every_patrol_point_and_every_hiding_place_can_be_reached_from_the_e
         assert!(is_reached(place.entrance), "esconderijo em {}, {}", place.at.x, place.at.z);
     }
     assert!(is_reached(START_AT) && is_reached(STAIRS_AT));
-    assert!(p.places.len() >= 18 && p.doors.len() == DOORS.len() && p.items.len() == 8);
+    assert!(p.places.len() >= 18 && p.doors.len() == DOORS.len() && p.items.len() == 1);
 }
 
 /// With the doors of the approved plan and the gaps between open areas.
@@ -211,6 +211,9 @@ fn the_floor_every_zone_has_something_to_use() {
     let mut spots: Vec<Vec3> = p.places.iter().map(|x| x.entrance).collect();
     spots.extend(p.items.iter().map(|x| x.at));
     spots.extend(p.loose.iter().map(|x| x.at));
+    spots.extend(p.cupboards.iter().map(|x| x.before(0.3)));
+    spots.extend(AID_BOXES.iter().map(|x| x.point(v3(0.0, 0.0, 0.5))));
+    spots.extend((0..4).flat_map(|room| CLUES.map(|clue| clue_place(clue, [room % ROOMS_FOR_PIECES as u8; 2]).front)));
     spots.extend(SECTORS.iter().map(|x| x.breaker.at));
     spots.extend(PHONES.iter().map(|x| x.point(v3(0.0, 0.0, 0.5))));
     // There is nothing to do on the stairs nor inside the elevator, and two corridors are only ways through.

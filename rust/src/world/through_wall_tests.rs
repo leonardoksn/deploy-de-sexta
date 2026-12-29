@@ -271,7 +271,8 @@ fn every_thing_to_pick_up_answers_to_the_key_in_both_cameras_from_where_one_can_
             }
         }
     }
-    assert!(seen > 150, "{seen}");
+    // Uma pilha, a caneca, dois curativos, a chave e o pé de cabra, em cada noite.
+    assert_eq!(seen, 8 * 6);
     assert!(deaf.is_empty(), "{}:\n{}", deaf.len(), deaf.into_iter().collect::<Vec<_>>().join("\n"));
 }
 

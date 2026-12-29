@@ -76,8 +76,8 @@ fn hand_digits_and_enter_solve_the_two_keypads() {
 }
 
 #[test]
-fn hand_arrows_and_enter_solve_every_panel() {
-    for job in JOBS {
+fn hand_arrows_and_enter_solve_every_panel_of_the_floor() {
+    for job in JOBS_ON_THE_FLOOR {
         let mut s = open(job);
         for _ in 0..400 {
             let Some(press) = s.office.known_press() else { break };

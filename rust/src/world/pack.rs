@@ -258,16 +258,14 @@ impl Plan {
     /// The new things. The keys are places for the only one of each match.
     pub fn useful_things(&mut self) {
         for (thing, x, y, z) in [
-            (Thing::Fuse, 9.4, 0.87, -9.4),
-            (Thing::Fuse, 0.5, 0.77, -50.6),
             (Thing::Bandage, -10.0, 0.77, -50.8),
-            (Thing::Bandage, 0.9, 0.77, -52.2),
-            (Thing::Bandage, -9.25, 0.77, -18.75),
-            (Thing::Bandage, -8.5, 0.77, -74.9),
+            // Na pia do banheiro e na sala trancada. Os outros dois estão nas caixas da parede.
+            (Thing::Bandage, 9.4, 0.87, -9.4),
             (Thing::Key, -1.6, 0.77, -13.9),
             (Thing::Key, -6.6, 0.77, -12.4),
             (Thing::Key, 3.2, 0.77, -17.4),
-            (Thing::Crowbar, 12.4, 0.0, -28.2),
+            // Em cima de um caixote do depósito.
+            (Thing::Crowbar, 15.4, 0.6, -28.2),
         ] {
             self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false })
         }

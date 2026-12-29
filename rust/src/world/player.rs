@@ -437,8 +437,6 @@ impl Office {
             Some(Target::Aid(_)) => self.pack.count() < PACK_SLOTS,
             Some(Target::Loose(i)) => self.pack.count() < PACK_SLOTS || self.loose[i].thing == Thing::Key,
             Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
-            // O papel guardado se vê no plano próximo, com a gaveta aberta.
-            Some(Target::Clue(clue)) => self.clue_cupboard(clue).is_some(),
             _ => false,
         }
     }

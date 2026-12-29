@@ -25,7 +25,7 @@ fn away_from(o: &mut Office, thing: Vec3, gap: f32) {
 #[test]
 fn search_an_unread_paper_flashes_briefly_up_to_twelve_metres() {
     let mut o = quiet_office(1);
-    for clue in CLUES.into_iter().filter(|clue| !clue.is_dormant()) {
+    for clue in CLUES {
         let at = o.clue_place(clue).at;
         for gap in [3.0, 8.0, 11.5] {
             away_from(&mut o, at, gap);
@@ -156,9 +156,11 @@ fn search_the_list_of_what_is_missing_closes_with_use_and_steps_aside_for_the_ar
 #[test]
 fn search_a_known_panel_opens_straight() {
     let mut o = quiet_office(2);
-    o.puzzles.read_clue(Clue::PostIt);
-    o.puzzles.read_clue(Clue::Photo);
-    o.open_panel(Job::Screen);
+    for clue in [Clue::Email, Clue::Card, Clue::Roster] {
+        o.puzzles.read_clue(clue)
+    }
+    super::puzzles_tests::turn_on(&mut o, Job::Mail);
+    o.open_panel(Job::Mail);
     assert!(!o.briefing);
 }
 
@@ -180,17 +182,15 @@ fn search_the_map_marks_only_what_one_already_heard_of() {
     }
     o.read_clue(Clue::Minutes);
     assert_eq!(of(&o), [Clue::Legend]);
-    // Os do dia a dia não são marcados nunca, e quem os lê não ganha marca.
-    for clue in [Clue::Menu, Clue::Record, Clue::Napkin] {
-        o.read_clue(clue)
-    }
+    // A dica da chave não é marcada nunca, e quem a lê não ganha marca.
+    o.read_clue(Clue::Receipt);
     assert_eq!(of(&o), [Clue::Legend]);
 }
 
 #[test]
 fn search_a_save_keeps_what_one_is_looking_for() {
     let mut s = playing_session();
-    s.office.open_panel(Job::Screen);
+    s.office.open_panel(Job::Network);
     s.office.close_panel();
     let kept = s.office.snapshot();
     let back = Office::restore(empty_plan(), &kept, false);

@@ -59,9 +59,9 @@ fn go_on(o: &mut Office, seconds: f32, c: Controls) {
 }
 
 #[test]
-fn aid_the_night_has_six_bandages_and_no_more() {
+fn aid_the_night_has_four_bandages_and_no_more() {
     let o = quiet_office(3);
-    assert_eq!(bandages(&o) + o.aid.taken.iter().filter(|t| !**t).count(), 6)
+    assert_eq!(bandages(&o) + o.aid.taken.iter().filter(|t| !**t).count(), 4)
 }
 
 #[test]

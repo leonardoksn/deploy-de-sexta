@@ -547,108 +547,6 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
             }
-            Clue::PostIt => {
-                self.slab((476.0, 372.0), (560.0, 560.0), 4.0, -3.0, tint(0x000000, 0.4));
-                self.slab((464.0, 356.0), (560.0, 560.0), 2.0, -3.0, tint(0xe0c03a, 1.0));
-                // A faixa da cola.
-                self.slab((452.0, 122.0), (556.0, 84.0), 0.0, -3.0, tint(0xb8962a, 0.35));
-                let y = self.write(Hand, line(0), (218.0, 206.0), 480.0, 78.0, 80.0, BLACK);
-                self.write(Hand, line(1), (222.0, y + 20.0), 440.0, 50.0, 54.0, PEN);
-                self.age(0.9)
-            }
-            Clue::Photo => self.paint_photo(line(0)),
-            Clue::Menu => {
-                self.slab((464.0, 360.0), (880.0, 620.0), 0.0, 0.0, tint(0x35583a, 1.0));
-                self.slab((464.0, 360.0), (816.0, 556.0), 0.0, 0.0, tint(0xd9cfa2, 1.0));
-                self.frame(76.0, 100.0, 776.0, 520.0, 3.0, tint(0x35583a, 1.0));
-                self.center(Hand, "Cardápio da semana", (464.0, 154.0), 720.0, 84.0, tint(0x7a2418, 1.0));
-                for (i, entry) in text.iter().enumerate() {
-                    self.write(Type, entry, (124.0, 250.0 + 74.0 * i as f32), 560.0, 39.0, 40.0, BLACK);
-                }
-                // Garfo e faca, de recorte.
-                let grey = tint(0x5a5a50, 1.0);
-                self.slab((742.0, 440.0), (14.0, 240.0), 6.0, 0.0, grey);
-                for x in [722.0, 742.0, 762.0] {
-                    self.slab((x, 300.0), (9.0, 86.0), 4.0, 0.0, grey)
-                }
-                self.slab((742.0, 346.0), (49.0, 16.0), 6.0, 0.0, grey);
-                self.slab((806.0, 440.0), (16.0, 240.0), 6.0, 0.0, grey);
-                self.slab((810.0, 310.0), (26.0, 120.0), 12.0, 0.0, grey);
-                // Gordura.
-                for (x, y, r) in [(560.0, 520.0, 74.0), (640.0, 230.0, 40.0), (250.0, 590.0, 50.0)] {
-                    self.stain((x, y), r, tint(0x8a6a20, 0.035))
-                }
-                self.age(1.4)
-            }
-            Clue::Record => {
-                self.slab((464.0, 360.0), (580.0, 700.0), 0.0, 0.7, tint(0xcdd2d0, 1.0));
-                self.center(Type, "FICHA DE FUNCIONÁRIO", (464.0, 70.0), 540.0, 44.0, BLACK);
-                self.frame(200.0, 110.0, 528.0, 560.0, 3.0, FADED);
-                // A foto foi arrancada: ficou a cola, e o contorno mais claro.
-                self.fill(224.0, 136.0, 168.0, 206.0, tint(0xe4e6e2, 1.0));
-                for (x, y) in [(246.0, 158.0), (370.0, 156.0), (248.0, 322.0), (368.0, 318.0)] {
-                    self.disc((x, y), 17.0, tint(0x9a7a3a, 0.55))
-                }
-                self.stroke(&[(236.0, 230.0), (300.0, 214.0), (384.0, 238.0)], 5.0, tint(0xf6f4ec, 0.9), 4.0);
-                self.write(Type, "Nome:", (416.0, 164.0), 150.0, 34.0, 40.0, BLACK);
-                // O nome, raspado até quase furar.
-                for i in 0..26 {
-                    let x = 420.0 + 11.0 * i as f32;
-                    self.stroke(&[(x, 196.0), (x + 9.0, 236.0)], 7.0, tint(0x15110e, 0.93), 5.0)
-                }
-                self.stroke(&[(416.0, 214.0), (560.0, 210.0), (706.0, 218.0)], 18.0, tint(0x15110e, 0.9), 5.0);
-                let mut y = 384.0;
-                for entry in &text {
-                    y = self.write(Type, entry, (222.0, y), 494.0, 29.0, 34.0, BLACK) + 18.0
-                }
-                self.age(1.3)
-            }
-            Clue::Inventory => {
-                self.slab((464.0, 360.0), (900.0, 640.0), 0.0, 0.0, tint(0xc9cbbf, 1.0));
-                self.fill(14.0, 40.0, 900.0, 84.0, tint(0x36444c, 1.0));
-                self.write(Type, line(0), (56.0, 84.0), 700.0, 46.0, 40.0, tint(0xdfe4d8, 1.0));
-                for (i, entry) in text[1..3].iter().enumerate() {
-                    let y = 180.0 + 92.0 * i as f32;
-                    self.write(Type, entry, (56.0, y), 820.0, 40.0, 44.0, BLACK);
-                    self.fill(40.0, y + 44.0, 848.0, 2.0, FADED)
-                }
-                // Alguém passou marca-texto, e passou de novo.
-                for y in [376.0, 430.0] {
-                    self.stroke(&[(50.0, y), (460.0, y + 4.0), (850.0, y - 2.0)], 46.0, tint(0xe0b81c, 0.6), 3.0)
-                }
-                self.write(Type, line(3), (56.0, 376.0), 820.0, 40.0, 54.0, BLACK);
-                for i in 0..3 {
-                    self.fill(40.0, 500.0 + 56.0 * i as f32, 848.0, 2.0, FADED)
-                }
-                self.age(1.2)
-            }
-            Clue::Rite => {
-                self.slab((464.0, 360.0), (600.0, 704.0), 0.0, -0.5, tint(0xdedbcf, 1.0));
-                self.write(Type, line(0), (196.0, 52.0), 540.0, 26.0, 30.0, FADED);
-                self.fill(196.0, 78.0, 536.0, 2.0, FADED);
-                let red = tint(0x8a1410, 0.95);
-                let mut y = 158.0;
-                for entry in &text[1..5] {
-                    // As palavras são da impressora; as barras, de uma mão.
-                    let mut x = 200.0;
-                    let parts: Vec<&str> = entry.split(" / ").collect();
-                    for (i, part) in parts.iter().enumerate() {
-                        self.write(Type, part, (x, y), 300.0, 31.0, 40.0, BLACK);
-                        x += self.letters.width_of(Type, part, 31.0) + 14.0;
-                        if i + 1 < parts.len() {
-                            self.stroke(&[(x + 7.0, y - 34.0), (x - 3.0, y + 30.0)], 6.0, red, 2.0);
-                            x += 16.0
-                        }
-                    }
-                    // E um arco por cima, do começo ao fim do fôlego.
-                    self.stroke(&[(202.0, y - 40.0), (330.0, y - 54.0), (x.min(730.0), y - 38.0)], 3.0, tint(0x8a1410, 0.6), 2.0);
-                    y += 104.0
-                }
-                self.write(Hand, line(5), (330.0, 606.0), 330.0, 84.0, 60.0, red);
-                self.stroke(&[(326.0, 648.0), (470.0, 640.0), (610.0, 650.0)], 7.0, red, 3.0);
-                self.stroke(&[(332.0, 660.0), (480.0, 654.0), (604.0, 662.0)], 5.0, red, 3.0);
-                self.age(1.3)
-            }
             Clue::History => {
                 self.slab((464.0, 360.0), (900.0, 640.0), 0.0, 0.0, tint(0xd6d9ce, 1.0));
                 for i in 0..5 {
@@ -686,89 +584,6 @@ impl<'a> Easel<'a> {
                 self.write(Hand, line(VERSIONS + 1), (210.0, 556.0), 520.0, 56.0, 58.0, PEN);
                 self.age(1.0)
             }
-            Clue::Napkin => {
-                self.slab((486.0, 352.0), (580.0, 580.0), 6.0, 9.0, tint(0xb0aa9a, 1.0));
-                self.slab((464.0, 364.0), (580.0, 580.0), 6.0, 2.0, tint(0xe0dccd, 1.0));
-                // O gofrado das beiradas e as dobras.
-                for i in 0..27 {
-                    let k = 194.0 + 20.6 * i as f32;
-                    for (x, y) in [(k, 96.0), (k, 632.0), (196.0, k - 100.0), (732.0, k - 100.0)] {
-                        self.disc((x, y), 5.0, tint(0x9a9484, 0.45));
-                        self.disc((x - 1.5, y - 1.5), 3.0, tint(0xffffff, 0.5))
-                    }
-                }
-                self.fill(462.0, 84.0, 3.0, 560.0, tint(0x857f6e, 0.4));
-                self.fill(184.0, 362.0, 560.0, 3.0, tint(0x857f6e, 0.4));
-                self.mug_ring((610.0, 220.0), 96.0);
-                let y = self.write(Hand, line(0), (226.0, 200.0), 470.0, 70.0, 76.0, tint(0x20242e, 0.92));
-                self.write(Hand, line(1), (330.0, y + 30.0), 370.0, 70.0, 40.0, tint(0x20242e, 0.92));
-                self.age(0.9)
-            }
-        }
-    }
-
-    /// Revelada em loja: gente estourada pelo flash, o fundo no escuro e a hora em laranja no canto.
-    fn paint_photo(&mut self, when: &str) {
-        self.slab((464.0, 360.0), (900.0, 690.0), 4.0, 0.0, tint(0xd8d5c8, 1.0));
-        let (left, top, wide, tall) = (44.0, 44.0, 840.0, 540.0);
-        self.fill(left, top, wide, tall, tint(0x1c1310, 1.0));
-        // A parede do fundo, a faixa e as luzinhas.
-        for i in 0..9 {
-            self.slab((464.0, 250.0), (820.0 - 70.0 * i as f32, 400.0 - 36.0 * i as f32), 60.0, 0.0, tint(0x6a4424, 0.13))
-        }
-        for i in 0..14 {
-            let x = 70.0 + 60.0 * i as f32;
-            let y = 86.0 + 26.0 * (i as f32 * 0.9).sin();
-            self.disc((x, y), 15.0, tint([0xc8402c, 0xd8a030, 0x3a8a5a][i % 3], 0.35));
-            self.disc((x, y), 6.0, tint(0xffe6b0, 0.9))
-        }
-        let people = [
-            (140.0, 262.0, 0x8a939c, 0x2a1c14, false),
-            (292.0, 236.0, 0x7c2824, 0x120e0c, true),
-            (452.0, 272.0, 0x33506c, 0x6a4a24, false),
-            (614.0, 228.0, 0xa8a08c, 0x181210, true),
-            (778.0, 258.0, 0x4c5a3c, 0x3a2416, false),
-        ];
-        for (i, (x, y, shirt, hair, hat)) in people.into_iter().enumerate() {
-            let skin = [0xf2cfae, 0xc89a78, 0xf6d8bc, 0x9a6c50, 0xecc4a0][i];
-            // A sombra dura do flash na parede.
-            self.slab((x + 18.0, y + 6.0), (100.0, 128.0), 46.0, 0.0, tint(0x080404, 0.5));
-            self.slab((x, y + 238.0), (178.0, 330.0), 56.0, 0.0, tint(shirt, 1.0));
-            self.slab((x, y + 70.0), (40.0, 56.0), 8.0, 0.0, tint(skin, 0.92));
-            self.slab((x, y - 26.0), (112.0, 96.0), 44.0, 0.0, tint(hair, 1.0));
-            self.slab((x, y + 8.0), (94.0, 122.0), 43.0, 0.0, tint(skin, 1.0));
-            self.slab((x, y - 42.0), (92.0, 34.0), 14.0, 0.0, tint(hair, 1.0));
-            for eye in [-20.0, 20.0] {
-                self.disc((x + eye, y), 6.0, tint(0x1a0c08, 1.0));
-                // Olhos vermelhos.
-                self.disc((x + eye, y), 2.6, tint(0xd83020, 1.0))
-            }
-            self.stroke(&[(x - 15.0, y + 38.0), (x + 15.0, y + 37.0)], 4.0, tint(0x6a2a20, 1.0), 1.0);
-            if hat {
-                for k in 0..22 {
-                    let k = k as f32;
-                    self.fill(x - 2.0 - k * 1.5, y - 122.0 + k * 3.2, 4.0 + k * 3.0, 4.0, tint(0xb88a20, 1.0))
-                }
-            }
-            // O copo do brinde.
-            if i % 2 == 1 {
-                self.slab((x + 74.0, y + 104.0), (38.0, 62.0), 5.0, 6.0, tint(0xe8d8b0, 0.75));
-                self.slab((x + 74.0, y + 144.0), (50.0, 34.0), 15.0, 6.0, tint(skin, 1.0))
-            }
-        }
-        // O flash estourou no meio, e as pontas ficaram no escuro.
-        self.stain((452.0, 300.0), 250.0, tint(0xfff0d0, 0.03));
-        for i in 0..14 {
-            let w = 10.0 * (i + 1) as f32;
-            self.fill(left, top, w, tall, tint(0x080403, 0.07));
-            self.fill(left + wide - w, top, w, tall, tint(0x080403, 0.07))
-        }
-        // O que passou da moldura.
-        self.fill(left, top + tall, wide, 116.0, tint(0xd8d5c8, 1.0));
-        self.low_res((44, 44), (840, 540), 7);
-        self.age(0.8);
-        for (off, color) in [(4.0, tint(0x3a0c00, 0.8)), (0.0, tint(0xff7a1c, 1.0))] {
-            self.center(Face::Type, when, (780.0 + off, 540.0 + off), 200.0, 62.0, color)
         }
     }
 
@@ -778,8 +593,8 @@ impl<'a> Easel<'a> {
         let line = |i: usize| text[i].as_str();
         use Face::{Hand, Type};
         let paper = match clue {
-            Clue::Email | Clue::Record | Clue::Rite | Clue::Versions => 0xd3d1c6,
-            Clue::Inventory | Clue::History => 0xc9cbbf,
+            Clue::Email | Clue::Versions => 0xd3d1c6,
+            Clue::History => 0xc9cbbf,
             Clue::Card => 0xe2d5b4,
             Clue::Roster => 0xc2c4b6,
             Clue::Receipt => 0xd6c688,
@@ -789,10 +604,6 @@ impl<'a> Easel<'a> {
             Clue::WorkOrder => 0xd8a4a6,
             Clue::Minutes => 0x7f8384,
             Clue::Legend => 0xc2b27a,
-            Clue::PostIt => 0xcdb23a,
-            Clue::Photo => 0xcfccc0,
-            Clue::Menu => 0xcfc59a,
-            Clue::Napkin => 0xdad6c8,
         };
         self.behind(front, tint(paper, 1.0));
         match clue {
@@ -875,61 +686,12 @@ impl<'a> Easel<'a> {
                 }
                 self.glaze((300.0, 330.0), (70.0, 900.0), 0.0, -32.0, tint(0xffffff, 0.07));
             }
-            Clue::PostIt => {
-                // A faixa de cola, com o que grudou nela.
-                self.glaze((476.0, 122.0), (556.0, 84.0), 0.0, 3.0, tint(0x8a7420, 0.5));
-                for i in 0..40 {
-                    let at = (210.0 + 13.0 * i as f32, 100.0 + 44.0 * self.dice.unit_f32());
-                    let (long, turn) = (3.0 + 9.0 * self.dice.unit_f32(), 60.0 * self.dice.unit_f32());
-                    self.glaze(at, (long, 2.0), 1.0, turn, tint(0x3a3426, 0.6))
-                }
-            }
-            Clue::Photo => {
-                // O papel da loja e a caneta de alguém.
-                for i in 0..5 {
-                    self.center(Type, "FOTO EXPRESSA", (240.0 + 110.0 * i as f32, 110.0 + 130.0 * i as f32), 400.0, 30.0, tint(0x8a8a80, 0.25))
-                }
-                self.write(Hand, line(1), (150.0, 330.0), 640.0, 66.0, 70.0, PEN);
-                self.tape((464.0, 40.0), (190.0, 60.0), -3.0);
-            }
-            Clue::Menu => {
-                for (x, y, r) in [(368.0, 520.0, 74.0), (288.0, 230.0, 40.0), (678.0, 590.0, 50.0), (600.0, 300.0, 90.0)] {
-                    self.stain((x, y), r, tint(0x8a6a20, 0.04))
-                }
-            }
-            Clue::Record => {
-                // Onde rasparam o nome, o papel cedeu.
-                self.glaze((364.0, 216.0), (300.0, 34.0), 8.0, 0.0, tint(0x4a4038, 0.4));
-                self.center(Type, "ARQUIVO MORTO", (464.0, 520.0), 500.0, 50.0, tint(0x8a1f1a, 0.6));
-            }
-            Clue::Inventory => {
-                for (x, y) in [(60.0, 70.0), (868.0, 70.0)] {
-                    self.tape((x, y), (140.0, 46.0), 0.0)
-                }
-            }
-            Clue::Rite => {
-                // A caneta apertou tanto que marcou do outro lado.
-                for i in 0..4 {
-                    let y = 158.0 + 104.0 * i as f32;
-                    self.glaze((500.0 - 14.0 * i as f32, y), (5.0, 66.0), 2.0, -9.0, tint(0x6a5a50, 0.5))
-                }
-            }
             Clue::History => {
                 for i in 0..5 {
                     self.glaze((464.0, 92.0 + 128.0 * i as f32), (800.0, 60.0), 0.0, 0.0, tint(0xa9bfb0, 0.18))
                 }
             }
             Clue::Versions => self.mug_ring((380.0, 460.0), 92.0),
-            Clue::Napkin => {
-                // A tinta que atravessou.
-                for row in 0..3 {
-                    let y = 214.0 + 76.0 * row as f32;
-                    let points: Vec<(f32, f32)> = (0..=10).map(|i| (700.0 - 44.0 * i as f32, y + 7.0 * (i as f32 * 1.7 + row as f32).sin())).collect();
-                    self.stroke(&points, 12.0, tint(0x20242e, 0.1), 4.0)
-                }
-                self.fill(462.0, 84.0, 3.0, 560.0, tint(0x857f6e, 0.4));
-                self.fill(184.0, 362.0, 560.0, 3.0, tint(0x857f6e, 0.4));
-            }
         }
         self.age(1.1)
     }

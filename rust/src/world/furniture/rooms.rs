@@ -214,7 +214,7 @@ impl Plan {
             self.thing("computador", 0, placed_yaw(v3(x, 0.76, -17.7), 180.0 + x * 40.0 % 9.0), L_IT, Mesh::old_computer)
         }
         // O arquivo da agenda, entre a estante e os televisores, e um armário baixo na parede oeste.
-        self.cabinet(PLANNER_FILE.at, PLANNER_FILE.yaw, Holds::Clue(Clue::Planner), L_IT);
+        self.cabinet(PLANNER_FILE.at, PLANNER_FILE.yaw, None, L_IT);
         self.low_cupboard(v3(-29.73, 0.0, -24.5), 90.0, Holds::Nothing, L_IT);
         self.plant(-29.5, -17.5, 1.3, L_IT);
         self.plant(-15.6, -29.7, 1.0, L_IT)
@@ -225,8 +225,8 @@ impl Plan {
         for (i, x) in [-26.6_f32, -22.2, -17.6].into_iter().enumerate() {
             self.shelf(v3(x, 0.0, -7.9), 0.0, 3.4, 60 + i as u64, L_LEGAL)
         }
-        self.cabinet(v3(-24.4, 0.0, -8.0), 180.0, Holds::Thing(Thing::Stapler), L_LEGAL);
-        self.cabinet(v3(-20.0, 0.0, -8.0), 180.0, Holds::Nothing, L_LEGAL);
+        self.cabinet(v3(-24.4, 0.0, -8.0), 180.0, Some(Holds::Nothing), L_LEGAL);
+        self.cabinet(v3(-20.0, 0.0, -8.0), 180.0, None, L_LEGAL);
         self.low_cupboard(v3(-15.27, 0.0, -13.5), -90.0, Holds::Sheets, L_LEGAL);
         self.plant(-15.6, -16.3, 1.3, L_LEGAL)
     }
@@ -255,13 +255,9 @@ impl Plan {
         }
         self.office_desk(v3(12.4, 0.0, -23.2), 180.0, L_HR);
         self.office_desk(v3(12.4, 0.0, -18.4), 0.0, L_HR);
-        for (z, holds) in [
-            (-24.6_f32, Holds::Batteries),
-            (NOTICE_FILE.at.z, Holds::Clue(Clue::Record)),
-            (-23.2, Holds::Nothing),
-            (-22.5, Holds::Sheets),
-        ] {
-            self.cabinet(v3(NOTICE_FILE.at.x, 0.0, z), NOTICE_FILE.yaw, holds, L_HR)
+        for z in [-24.6_f32, HR_FILE.at.z, -23.2, -22.5] {
+            let holds = (z == HR_FILE.at.z).then_some(Holds::Batteries);
+            self.cabinet(v3(HR_FILE.at.x, 0.0, z), HR_FILE.yaw, holds, L_HR)
         }
         self.hang(1.6, 0.9, Stand { at: v3(12.5, 1.55, -25.88), yaw: 0.0 }, WHITEBOARD, L_HR);
         self.plant(15.5, -25.4, 1.3, L_HR);
@@ -275,7 +271,7 @@ impl Plan {
             self.locker(v3(x, 0.0, -14.7), 0.0, L_OPEN)
         }
         // Closes the nook between the last one and the wall.
-        self.cabinet(v3(15.62, 0.0, -14.65), 0.0, Holds::Nothing, L_OPEN)
+        self.cabinet(v3(15.62, 0.0, -14.65), 0.0, None, L_OPEN)
     }
 
     /// Stalls and sinks under a mirror.
@@ -337,7 +333,7 @@ impl Plan {
                 }
             }
         }
-        self.low_cupboard(v3(16.5, 0.0, -33.77), 180.0, Holds::Batteries, L_AUDITORIUM);
+        self.low_cupboard(v3(16.5, 0.0, -33.77), 180.0, Holds::Nothing, L_AUDITORIUM);
         self.plant(23.4, -42.4, 1.0, L_AUDITORIUM)
     }
 
@@ -356,7 +352,7 @@ impl Plan {
             }
             // Um armário baixo no fundo de cada sala, longe da porta.
             let (back, yaw) = if i < 2 { (a.z + a.depth - 0.32, 180.0) } else { (a.z + 0.32, 0.0) };
-            let holds = [Holds::Nothing, Holds::Sheets, Holds::Thing(Thing::Stapler), Holds::Nothing][i];
+            let holds = [Holds::Nothing, Holds::Sheets, Holds::Sheets, Holds::Nothing][i];
             // Na sala 2 esse canto é o do armário de se esconder.
             let along = if i == 1 { a.x + 1.6 } else { a.x + a.width - 1.6 };
             self.low_cupboard(v3(along, 0.0, back), yaw, holds, L_OPEN);
@@ -399,7 +395,7 @@ impl Plan {
             self.thing("puff", i as u64 % 2, placed_yaw(v3(x, 0.0, z), 30.0 * i as f32), L_OPEN, Mesh::beanbag);
             self.solid(v3(x, 0.3, z), v3(1.2, 0.6, 1.2))
         }
-        self.low_cupboard(v3(-11.25, 0.0, -80.73), 0.0, Holds::Thing(Thing::Mug), L_OPEN);
+        self.low_cupboard(v3(-11.25, 0.0, -80.73), 0.0, Holds::Batteries, L_OPEN);
         // The tables, on the side of the kitchen.
         let mut i = 0;
         for x in [-14.0_f32, -8.5, -3.0] {
@@ -481,18 +477,9 @@ impl Plan {
     }
 
     pub(super) fn spare_batteries(&mut self) {
-        for (x, y, z) in [
-            (-4.4, 0.77, -13.9),
-            (-24.4, 1.29, -8.0),
-            (-19.0, 0.77, -17.9),
-            (9.4, 0.87, -10.3),
-            (2.0, 1.15, -34.5),
-            (19.7, 0.77, -37.0),
-            (-10.3, 0.77, -52.4),
-            (4.25, 0.97, -73.6),
-        ] {
-            self.items.push(ItemSpot { item: Item::Batteries, at: v3(x, y, z), yaw: x * 40.0 })
-        }
+        // No púlpito. As outras estão no arquivo do RH, no armário baixo da copa e no emperrado dos servidores.
+        let at = v3(15.5, 1.11, -45.5);
+        self.items.push(ItemSpot { item: Item::Batteries, at, yaw: at.x * 40.0 })
     }
 
     /// What fell, leaked or was left behind: nothing that anybody bumps into.

@@ -173,7 +173,7 @@ fn objective_shown_at_the_start_and_at_each_change_never_for_what_does_not_chang
     run_for(&mut s, 7.0);
     assert!(s.hud.objective_left <= 0.0);
     // Nem um papel nem o rollback, que não é pedido.
-    s.office.read_clue(Clue::Menu);
+    s.office.read_clue(Clue::Receipt);
     s.office.close_panel();
     s.office.finish_job(Job::Version);
     run_for(&mut s, 0.1);
@@ -214,7 +214,7 @@ fn capture_before_any_sabotage_starts_the_next_match_from_nothing() {
     let mut s = fresh_session();
     s.start_attempt();
     s.office.puzzles.flipped = 2;
-    s.office.puzzles.read_clue(Clue::PostIt);
+    s.office.puzzles.read_clue(Clue::Email);
     run_for(&mut s, 2.0);
     catch_player(&mut s, Reason::Sight);
     run_for(&mut s, 3.0);
@@ -222,7 +222,7 @@ fn capture_before_any_sabotage_starts_the_next_match_from_nothing() {
     s.advance(TICK, Input { use_key: true, ..Default::default() });
     assert!(s.screen == Screen::Playing && s.play_time == 0.0);
     let o = &s.office;
-    assert!(o.puzzles.flipped == 0 && !o.puzzles.knows(Job::Screen));
+    assert!(o.puzzles.flipped == 0 && !o.puzzles.has_read(Clue::Email));
     assert!(s.hud.objective.ends_with(&o.objective()));
 }
 

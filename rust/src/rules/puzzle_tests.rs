@@ -123,8 +123,9 @@ fn puzzle_a_clue_is_known_only_after_it_was_read() {
         p.read_clue(clue);
         assert!(p.has_read(clue));
     }
+    // A do telão não tem pista no andar.
     for job in JOBS {
-        assert!(p.knows(job));
+        assert_eq!(p.knows(job), job != Job::Screen);
     }
     // Faltando uma das partes, não se sabe a ordem.
     let mut p = Puzzles::new(4);
@@ -137,7 +138,7 @@ fn puzzle_a_clue_is_known_only_after_it_was_read() {
 /// De objeto em objeto, só pelo que cada um cita, chega-se a tudo o que cada painel pede.
 #[test]
 fn puzzle_the_first_object_of_each_panel_leads_to_all_the_others() {
-    for job in JOBS {
+    for job in JOBS_ON_THE_FLOOR {
         let mut p = Puzzles::new(1);
         p.want(job);
         let mut steps = 0;

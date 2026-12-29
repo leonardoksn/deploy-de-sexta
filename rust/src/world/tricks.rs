@@ -60,20 +60,9 @@ const GRAVITY: f32 = 9.8;
 impl Plan {
     /// Duas por ato, e só estas: cada arremesso é uma escolha. A primeira fica perto de onde a noite começa.
     pub fn loose_things(&mut self) {
-        let on_desk = |slot: Slot| slot_place(slot).transform_point3(v3(0.5, 0.765, 0.2));
-        for (thing, at) in [
-            // Ato 1: a mesa de um colega e a sala da TI.
-            (Thing::Mug, on_desk(slot(2, 2, 1))),
-            (Thing::Stapler, v3(-22.5, 0.63, -29.3)),
-            // Ato 2: o balcão da recepção e o púlpito do auditório.
-            (Thing::Mug, v3(2.0, 1.15, -39.5)),
-            (Thing::Mug, v3(15.5, 1.11, -45.5)),
-            // Ato 3: a mesa de reunião e uma da copa.
-            (Thing::Stapler, v3(1.5, 0.77, -65.5)),
-            (Thing::Mug, v3(-14.0, 0.77, -78.4)),
-        ] {
-            self.loose.push(LooseSpot { thing, at, yaw: at.x * 40.0, thrown: false })
-        }
+        // À vista no balcão da recepção. A outra coisa que se arremessa está numa gaveta das mesas do sul.
+        let at = v3(2.0, 1.15, -39.5);
+        self.loose.push(LooseSpot { thing: Thing::Mug, at, yaw: at.x * 40.0, thrown: false })
     }
 }
 

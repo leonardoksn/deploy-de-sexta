@@ -79,10 +79,6 @@ fn every_paper_on_a_wall_touches_what_is_behind_it() {
         let place = o.clue_place(clue);
         let around = scene().around(place.at, 0.5, SHELL);
         let gaps = place.gaps(clue_size(clue), &around);
-        // O que está numa gaveta só existe com ela aberta.
-        if o.clue_cupboard(clue).is_some() {
-            continue;
-        }
         if place.flat {
             let below = first_hit(&around, place.at.add(v3(0.0, 0.05, 0.0)), place.at.sub(v3(0.0, 0.3, 0.0)));
             assert!(below.is_some_and(|t| t * 0.35 - 0.05 < TOUCH), "{clue:?} não está sobre a mesa");

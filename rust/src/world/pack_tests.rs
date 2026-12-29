@@ -40,6 +40,8 @@ fn give(o: &mut Office, thing: Thing) -> Option<usize> {
 #[test]
 fn pack_takes_four_things_and_the_fifth_stays_on_the_floor() {
     let mut o = quiet_office(3);
+    let spare = LooseSpot { thing: Thing::Bandage, at: START_AT, yaw: 0.0, thrown: false };
+    o.loose = vec![spare; PACK_SLOTS + 1];
     let left = o.loose.len();
     for i in 0..PACK_SLOTS {
         o.pick_up(0);
@@ -164,7 +166,8 @@ fn pack_nothing_essential_is_behind_the_key() {
     }
     // One of each kind can be had without it.
     for thing in THINGS {
-        assert!(o.loose.iter().any(|l| l.thing == thing && !locked(l.at)), "{thing:?}");
+        let kept = o.cupboards.iter().any(|c| c.holds == Holds::Thing(thing) && !locked(c.stand.at));
+        assert!(kept || o.loose.iter().any(|l| l.thing == thing && !locked(l.at)), "{thing:?}");
     }
 }
 

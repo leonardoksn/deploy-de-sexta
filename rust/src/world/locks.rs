@@ -235,9 +235,7 @@ impl Office {
 
     /// O cartão do armário só aparece com ele aberto.
     pub fn is_clue_out(&self, clue: Clue) -> bool {
-        !clue.is_dormant()
-            && (clue != Clue::Card || self.stashes[ST_HR])
-            && self.clue_cupboard(clue).is_none_or(|i| self.shuts[i].out >= 1.0)
+        clue != Clue::Card || self.stashes[ST_HR]
     }
 
     /// O caminho de um robô, que conhece as portas que não abrem para ele como se já as tivesse tentado.

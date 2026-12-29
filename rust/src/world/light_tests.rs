@@ -33,14 +33,27 @@ fn light_a_door_is_found_by_hand_and_opens_without_the_flashlight() {
 
 #[test]
 fn light_things_in_the_dark_are_found_only_with_the_flashlight() {
-    let mut o = dark_office(3);
     let mut in_the_dark = 0;
-    // As pilhas guardadas numa gaveta fechada ainda não estão no andar.
-    for i in 0..o.pickups.len() {
-        if o.pickups[i].taken {
-            continue;
-        }
-        let at = o.pickups[i].spot.at;
+    // As pilhas do andar são poucas: aqui, uma por vez em cima de doze móveis, de ponta a ponta dele.
+    let tables = [
+        (-4.4, 0.77, -13.9),
+        (-24.4, 1.29, -8.0),
+        (-19.0, 0.77, -17.9),
+        (9.4, 0.87, -10.3),
+        (2.0, 1.15, -34.5),
+        (19.7, 0.77, -37.0),
+        (15.5, 1.11, -45.5),
+        (-10.3, 0.77, -52.4),
+        (4.25, 0.97, -73.6),
+        (1.5, 0.77, -65.5),
+        (0.9, 0.77, -52.2),
+        (-14.0, 0.77, -78.4),
+    ];
+    let i = 0;
+    for at in tables.map(|(x, y, z)| v3(x, y, z)) {
+        // Uma noite nova para cada: as lâmpadas ruins piscam com o relógio.
+        let mut o = dark_office(3);
+        o.pickups[i].spot.at = at;
         let sees = |o: &mut Office| {
             (0..32).any(|k| {
                 let away = turn_y(v3(0.0, 0.0, 0.8 + 0.3 * (k / 16) as f32), k as f32 * TAU / 16.0);

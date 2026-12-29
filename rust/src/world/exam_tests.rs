@@ -57,17 +57,17 @@ fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
     assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Email) && exam.from_floor && !exam.shows_back()));
     o.tick(STEP, USE);
     assert!(o.panel.is_none() && o.exam().is_none());
-    o.read_clue(Clue::PostIt);
+    o.read_clue(Clue::Versions);
     o.tick(STEP, USE);
-    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::PostIt)]);
+    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::Versions)]);
     // Quantas vezes quiser: da mochila desce-se até os papéis, e `E` abre o escolhido.
     for _ in 0..3 {
         o.tick(STEP, OPEN);
         o.tick(STEP, Controls { lift: 1, ..NOTHING });
         o.tick(STEP, Controls { step: 1, ..NOTHING });
-        assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::PostIt)));
+        assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Versions)));
         o.tick(STEP, USE);
-        assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::PostIt) && !exam.from_floor));
+        assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Versions) && !exam.from_floor));
         // Largar o item volta ao inventário, e não ao andar.
         o.tick(STEP, USE);
         assert!(o.exam().is_none() && o.pack.is_open);
@@ -166,9 +166,9 @@ fn exam_what_is_written_behind_only_counts_after_the_paper_is_turned() {
     let (_, lines) = clue_text(Clue::Card, &o.puzzles.solutions);
     assert!(lines[..clue_back_from(Clue::Card)].iter().all(|line| !line.contains("Dia")));
     assert!(lines[clue_back_from(Clue::Card)..].iter().any(|line| line.to_lowercase().contains(&day)));
-    // O recibo, o crachá e a foto também têm verso; o e-mail e o post-it, não.
+    // O recibo e o crachá também têm verso; o e-mail e a escala, não.
     for (clue, has_back) in
-        [(Clue::Receipt, true), (Clue::Badge, true), (Clue::Photo, true), (Clue::Email, false), (Clue::PostIt, false)]
+        [(Clue::Receipt, true), (Clue::Badge, true), (Clue::Card, true), (Clue::Email, false), (Clue::Roster, false)]
     {
         let (_, lines) = clue_text(clue, &o.puzzles.solutions);
         assert_eq!(clue_back_from(clue) < lines.len(), has_back, "{clue:?}")
@@ -445,7 +445,7 @@ fn exam_turning_flipping_and_zooming_make_no_sound() {
         }
     };
     // Uma coisa da mochila e um papel sem nada atrás: nenhum som, por mais que se mexa.
-    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::PostIt)] {
+    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::Versions)] {
         let mut o = examining(item);
         o.cues.clear();
         fiddle(&mut o);

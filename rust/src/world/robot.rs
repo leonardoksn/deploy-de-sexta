@@ -371,7 +371,7 @@ impl Robot {
             let gap = |c: &Clue| flat_distance(o.clue_place(*c).front, here);
             let clue = CLUES
                 .into_iter()
-                .filter(|c| c.is_needed_for(job) && !o.puzzles.has_read(*c) && (o.is_clue_out(*c) || o.clue_cupboard(*c).is_some()))
+                .filter(|c| c.is_needed_for(job) && !o.puzzles.has_read(*c) && o.is_clue_out(*c))
                 .min_by(|a, b| gap(a).total_cmp(&gap(b)))
                 .unwrap_or(clue);
             self.read(o, clue)
@@ -425,25 +425,6 @@ impl Robot {
         }
     }
 
-    /// Abre a gaveta ou o armário em que o papel está, e espera parar.
-    fn open_for(&mut self, o: &mut Office, clue: Clue) {
-        let Some(i) = o.clue_cupboard(clue) else { return };
-        let c = o.cupboards[i];
-        if !o.shuts[i].is_open {
-            if !self.travel(o, o.grid.nearest_point(c.before(0.75)), 0.35) {
-                return;
-            }
-            let b = c.front();
-            self.use_it(o, b.lo.add(b.hi).scale(0.5))
-        }
-        for _ in 0..40 {
-            if o.is_clue_out(clue) {
-                break;
-            }
-            self.step(o)
-        }
-    }
-
     /// Vai até o que se guarda no bolso e pega.
     fn fetch(&mut self, o: &mut Office, at: Vec3) {
         if let Some(stand) = self.stand_by(o, at)
@@ -455,10 +436,6 @@ impl Robot {
 
     /// Vai até o papel, lê com calma e fecha.
     pub fn read(&mut self, o: &mut Office, clue: Clue) {
-        if !o.is_clue_out(clue) && o.clue_cupboard(clue).is_some() {
-            self.open_for(o, clue);
-            return;
-        }
         if !self.travel(o, Errand::Read(clue).stand(o), 0.35) {
             return;
         }
@@ -1090,8 +1067,7 @@ impl Robot {
             // Passa reto pelos papéis do dia a dia.
             let Some(clue) = clue.filter(|clue| clue.job().is_some()) else { continue };
             // O que pisca na porta do armário ainda não é um papel que se leia.
-            let is_there = o.is_clue_out(clue) || o.clue_cupboard(clue).is_some();
-            if !is_there || self.seen.iter().any(|(known, _)| *known == clue) || flat_distance(o.player.at, at) > GLINT_REACH {
+            if !o.is_clue_out(clue) || self.seen.iter().any(|(known, _)| *known == clue) || flat_distance(o.player.at, at) > GLINT_REACH {
                 continue;
             }
             let to = v3(at.x - eye.x, 0.0, at.z - eye.z).normalize_or_zero();
@@ -1168,12 +1144,6 @@ impl Robot {
 
     /// Vai até o lampejo que viu, por onde der para chegar nele, e lê.
     fn read_seen(&mut self, o: &mut Office, clue: Clue, at: Vec3) {
-        // Piscou na gaveta fechada: abre, e o papel pisca de novo, já à vista.
-        if !o.is_clue_out(clue) {
-            self.open_for(o, clue);
-            self.seen.retain(|(c, _)| *c != clue);
-            return;
-        }
         let mut stands: Vec<(f32, Vec3)> = Vec::new();
         for k in 0..16 {
             for reach in [0.8, 1.1] {

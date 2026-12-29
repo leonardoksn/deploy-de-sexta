@@ -261,7 +261,6 @@ impl Plan {
         p.havens();
         p.breakers();
         p.locks();
-        p.clear_cupboards();
         p.readers();
         p.shade();
         p.loose_things();

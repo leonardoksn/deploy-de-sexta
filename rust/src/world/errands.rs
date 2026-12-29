@@ -67,11 +67,7 @@ impl Errand {
             Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if matches!(job, Job::Mail | Job::Version) { 1.1 } else { 0.9 })),
             Errand::Wait(Stretch::Prepare) => NOTEBOOK.point(v3(0.0, 0.0, 1.1)),
             Errand::Wait(Stretch::Confirm) => OLD_SERVER.point(v3(0.0, 0.0, 0.95)),
-            // O que está guardado se abre primeiro.
-            Errand::Read(clue) => match o.clue_cupboard(clue).filter(|i| !o.shuts[*i].is_open) {
-                Some(i) => o.cupboards[i].before(0.75),
-                None => o.clue_place(clue).front,
-            },
+            Errand::Read(clue) => o.clue_place(clue).front,
             Errand::Reader | Errand::Force => EXIT.point(v3(0.4, 0.0, 0.9)),
             Errand::Leave => EXIT.point(v3(0.0, 0.0, 0.7)),
         };
@@ -81,13 +77,7 @@ impl Errand {
     /// What to look at while doing it.
     pub fn aim(&self, o: &Office) -> Vec3 {
         match *self {
-            Errand::Read(clue) => match o.clue_cupboard(clue).filter(|i| !o.shuts[*i].is_open) {
-                Some(i) => {
-                    let b = o.cupboards[i].front();
-                    b.lo.add(b.hi).scale(0.5)
-                }
-                None => o.clue_place(clue).at,
-            },
+            Errand::Read(clue) => o.clue_place(clue).at,
             Errand::Open(i) => {
                 let b = stash_box(i);
                 b.lo.add(b.hi).scale(0.5)

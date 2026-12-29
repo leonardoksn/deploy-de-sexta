@@ -39,17 +39,18 @@ fn thrown_every_loose_thing_can_be_picked_up() {
     }
 }
 
-/// Seis no andar, duas por ato, e nenhuma atrás de uma chave.
+/// Duas no andar, uma à vista e uma numa gaveta, e nenhuma atrás de uma chave nem da fechadura da rede.
 #[test]
-fn thrown_there_are_only_two_things_in_each_act() {
+fn thrown_there_are_only_two_things_on_the_whole_floor() {
     let plan = empty_plan();
-    let mut acts = [0; 3];
-    for l in plan.loose.iter().filter(|l| matches!(l.thing, Thing::Mug | Thing::Stapler)) {
-        // As corta-fogo do sul e do norte separam os atos.
-        acts[usize::from(l.at.z < DOORS[D_FIRE_SOUTH].1) + usize::from(l.at.z < DOORS[D_FIRE_NORTH].1)] += 1;
-        assert!(![Z_STORAGE, Z_PANTRY, Z_ROOM_1].iter().any(|z| zone_of(l.at) == Some(*z)), "atrás de chave: {:?}", l.at);
+    let is_thrown = |thing: Thing| matches!(thing, Thing::Mug | Thing::Stapler);
+    let loose: Vec<Vec3> = plan.loose.iter().filter(|l| is_thrown(l.thing)).map(|l| l.at).collect();
+    let kept = plan.cupboards.iter().filter(|c| matches!(c.holds, Holds::Thing(thing) if is_thrown(thing)));
+    let kept: Vec<Vec3> = kept.map(|c| c.stand.at).collect();
+    assert!(loose.len() == 1 && kept.len() == 1);
+    for at in loose.into_iter().chain(kept) {
+        assert!(at.z > DOORS[D_FIRE_NORTH].1 && zone_of(at) != Some(Z_STORAGE), "atrás de tranca: {at:?}");
     }
-    assert_eq!(acts, [2, 2, 2]);
 }
 
 #[test]

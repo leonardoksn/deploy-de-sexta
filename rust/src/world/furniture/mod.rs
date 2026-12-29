@@ -117,7 +117,9 @@ impl Plan {
         let is_lit = slot == OWN_SLOT || LIT_SLOTS.contains(&slot);
         let variant = if is_lit { 0 } else { (slot.bank * 8 + slot.desk * 2 + usize::from(slot.side > 0)) as u64 * 5 % 6 + 1 };
         self.thing("mesa", variant, place, layers, Mesh::desk);
-        self.pedestal(Stand { at, yaw: if slot.side > 0 { 0.0 } else { 180.0 } });
+        if let Some((_, holds)) = OPEN_DRAWERS.iter().find(|(of, _)| *of == slot) {
+            self.pedestal(Stand { at, yaw: if slot.side > 0 { 0.0 } else { 180.0 } }, *holds)
+        }
         if rng.unit_f32() < 0.16 {
             let pot = place.mul(placed_yaw(v3(-0.5, 0.76, -0.05), rng.range_f32(0.0, 360.0)));
             self.thing("flor", 0, pot, layers, Mesh::poinsettia)
@@ -147,7 +149,6 @@ impl Plan {
     fn office_desk(&mut self, at: Vec3, yaw: f32, layers: u32) {
         let place = placed_yaw(at, yaw);
         self.thing("mesa", 3, place, layers, Mesh::desk);
-        self.pedestal(Stand { at, yaw });
         self.solids.push(Solid::turned(
             at,
             radians(yaw),
@@ -165,11 +166,11 @@ impl Plan {
         self.solids.push(Solid::turned(at, radians(yaw), v3(0.0, 1.05, 0.0), v3(length, 2.1, 0.5), ON_WORLD))
     }
 
-    /// Um arquivo de aço. A segunda gaveta de cima abre: a do jurídico é a da chave, de `locks.rs`.
-    fn cabinet(&mut self, at: Vec3, yaw: f32, holds: Holds, layers: u32) {
+    /// Um arquivo de aço. Com `holds`, a segunda gaveta de cima abre. A da chave, no jurídico, é de `locks.rs`.
+    fn cabinet(&mut self, at: Vec3, yaw: f32, holds: Option<Holds>, layers: u32) {
         self.thing("arquivo", (at.x.abs() * 3.0 + at.z.abs() * 7.0) as u64 % 3, placed_yaw(at, yaw), layers, Mesh::cabinet);
         self.solids.push(Solid::turned(at, radians(yaw), v3(0.0, 0.64, 0.0), v3(0.7, 1.28, 0.6), ON_WORLD));
-        if flat_distance(at, STASHES[ST_DRAWER].stand.at) > 0.1 {
+        if let Some(holds) = holds {
             self.file_drawer(Stand { at, yaw }, holds)
         }
     }

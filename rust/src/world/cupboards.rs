@@ -1,11 +1,12 @@
 //! Os armários e as gavetas do cenário, que abrem e fecham com `E`: os arquivos de aço, a gaveta de cima de
-//! cada mesa e os armários baixos de duas portas. A maioria está vazia; alguns guardam uma coisa de
-//! arremessar, pilhas ou um papel. Acham-se pelo tato, como uma porta: abrem sem lanterna. Os emperrados e
+//! uma ou outra mesa e os armários baixos de duas portas. São poucos: os que guardam alguma coisa e um ou dois
+//! vazios por sala; o resto do cenário não abre. Papel e item especial ficam à mostra. Acham-se pelo tato, como uma porta: abrem sem lanterna. Os emperrados e
 //! a gaveta da chave continuam em `locks.rs`.
 
 use crate::prelude::*;
 
-/// Perto de um esconderijo fechado nada abre: `E` ali é para se esconder.
+/// Perto de um esconderijo fechado nada abre: `E` ali é para se esconder. Só o teste cobra.
+#[cfg(test)]
 pub const CLEAR_OF_HIDEOUTS: f32 = 2.0;
 /// Quanto dura o movimento, e em quantas poses: curto e duro.
 const SWING_SECONDS: f32 = 0.2;
@@ -26,9 +27,19 @@ const PEDESTAL_FRONT: f32 = 0.238;
 /// O armário baixo: largura, altura e fundo.
 pub const LOW_CUPBOARD: Vec3 = v3(0.9, 0.9, 0.42);
 
-/// O arquivo da TI, com a agenda, e o do RH, com o aviso.
+/// O arquivo da TI, com a agenda aberta em cima, e o do RH que abre.
 pub const PLANNER_FILE: Stand = Stand { at: Vec3 { x: -24.85, y: 0.0, z: -29.84 }, yaw: 0.0 };
-pub const NOTICE_FILE: Stand = Stand { at: Vec3 { x: 15.65, y: 0.0, z: -23.9 }, yaw: -90.0 };
+pub const HR_FILE: Stand = Stand { at: Vec3 { x: 15.65, y: 0.0, z: -23.9 }, yaw: -90.0 };
+/// O tampo de um arquivo de aço.
+pub const FILE_TOP: f32 = 1.28;
+
+/// As mesas da equipe cuja gaveta abre, e o que cada uma guarda. As outras são só cenário.
+pub const OPEN_DRAWERS: [(Slot, Holds); 4] = [
+    (slot(1, 4, -1), Holds::Thing(Thing::Stapler)),
+    (slot(0, 3, 1), Holds::Nothing),
+    (slot(2, 1, 1), Holds::Sheets),
+    (slot(4, 2, 1), Holds::Nothing),
+];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Case {
@@ -47,7 +58,6 @@ pub enum Holds {
     Sheets,
     Thing(Thing),
     Batteries,
-    Clue(Clue),
 }
 
 #[derive(Clone, Copy)]
@@ -106,43 +116,19 @@ impl Cupboard {
         }
     }
 
-    /// Se guarda algo que serve: pilhas, um fusível ou um papel. Caneca e grampeador há por todo lado.
+    /// Se guarda algo de que se precise: o que só serve para arremessar não conta.
     pub fn keeps_something(&self) -> bool {
-        matches!(self.holds, Holds::Batteries | Holds::Clue(_) | Holds::Thing(Thing::Fuse))
+        matches!(self.holds, Holds::Batteries | Holds::Thing(Thing::Fuse))
     }
 
     pub fn is_wood(&self) -> bool {
         self.case == Case::Doors
     }
-
-    /// Para o papel que ele guarda.
-    pub fn clue_place(&self, turn: f32) -> CluePlace {
-        CluePlace {
-            at: self.inside().add(v3(0.0, 0.006, 0.0)),
-            turn: self.stand.yaw + turn,
-            flat: true,
-            front: self.before(0.75),
-        }
-    }
-}
-
-/// Onde está o papel que fica num arquivo, que é o que `papers.rs` pergunta.
-pub fn filed(stand: Stand, turn: f32) -> CluePlace {
-    Cupboard { stand, case: Case::File, holds: Holds::Nothing }.clue_place(turn)
 }
 
 impl Plan {
     /// A gaveta de cima de uma mesa.
-    pub fn pedestal(&mut self, stand: Stand) {
-        let i = self.cupboards.len();
-        // Poucas guardam alguma coisa, e sempre as mesmas.
-        let holds = match i % 23 {
-            4 => Holds::Thing(Thing::Stapler),
-            11 => Holds::Thing(Thing::Mug),
-            17 => Holds::Batteries,
-            2 | 7 | 14 | 20 => Holds::Sheets,
-            _ => Holds::Nothing,
-        };
+    pub fn pedestal(&mut self, stand: Stand, holds: Holds) {
         self.cupboards.push(Cupboard { stand, case: Case::Pedestal, holds })
     }
 
@@ -156,15 +142,6 @@ impl Plan {
         self.thing("armário baixo", 0, stand.place(), layers, Mesh::low_cupboard);
         self.solids.push(Solid::turned(at, radians(yaw), v3(0.0, LOW_CUPBOARD.y * 0.5, 0.0), LOW_CUPBOARD, ON_WORLD));
         self.cupboards.push(Cupboard { stand, case: Case::Doors, holds })
-    }
-
-    /// Tira os que ficaram perto demais de um esconderijo ou de um armário emperrado.
-    pub fn clear_cupboards(&mut self) {
-        let places: Vec<Vec3> = self.places.iter().map(|p| p.entrance).chain(STASHES.iter().map(|s| s.stand.at)).collect();
-        self.cupboards.retain(|c| {
-            let front = c.before(0.0);
-            places.iter().all(|at| flat_distance(*at, front) >= CLEAR_OF_HIDEOUTS)
-        })
     }
 }
 
@@ -198,10 +175,7 @@ impl Office {
         if let Some(k) = self.shuts[i].pickup.filter(|k| !self.pickups[*k].taken) {
             return Some(Target::Item(k));
         }
-        match self.cupboards[i].holds {
-            Holds::Clue(clue) if !self.puzzles.has_read(clue) => Some(Target::Clue(clue)),
-            _ => None,
-        }
+        None
     }
 
     pub fn cupboard_prompt(&self, i: usize) -> String {
@@ -215,11 +189,6 @@ impl Office {
         flat_distance(at, v3(at.x.clamp(b.lo.x, b.hi.x), 0.0, at.z.clamp(b.lo.z, b.hi.z)))
     }
 
-    /// O armário ou a gaveta em que o papel está, fechado ou não.
-    pub fn clue_cupboard(&self, clue: Clue) -> Option<usize> {
-        self.cupboards.iter().position(|c| c.holds == Holds::Clue(clue))
-    }
-
     /// O que ele guarda e ainda está lá, se o olhar passa por isso.
     pub fn kept_in_sight(&self, i: usize, from: Vec3, to: Vec3) -> Option<Target> {
         if self.shuts[i].out < 1.0 {
@@ -228,11 +197,7 @@ impl Office {
         let b = match self.kept_in(i) {
             Some(Target::Loose(k)) => Solid::centered(self.loose[k].at.add(v3(0.0, 0.08, 0.0)), v3(0.3, 0.26, 0.3), 0),
             Some(Target::Item(k)) => Solid::centered(self.pickups[k].spot.at.add(v3(0.0, 0.12, 0.0)), v3(0.55, 0.4, 0.55), 0),
-            // Lido ou não, o papel se lê olhando para ele.
-            _ => match self.cupboards[i].holds {
-                Holds::Clue(clue) => return self.clue_box(clue).hit(from, to).map(|_| Target::Clue(clue)),
-                _ => return None,
-            },
+            _ => return None,
         };
         b.hit(from, to).and(self.kept_in(i))
     }
@@ -265,7 +230,7 @@ impl Office {
                     self.pickups[pickup].taken = false
                 }
             }
-            Holds::Nothing | Holds::Sheets | Holds::Clue(_) => {}
+            Holds::Nothing | Holds::Sheets => {}
         }
     }
 

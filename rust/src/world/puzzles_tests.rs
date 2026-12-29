@@ -65,7 +65,7 @@ fn puzzle_every_clue_can_be_reached_and_read_before_any_panel() {
             read_for(&mut o, job);
             assert!(o.puzzles.knows(job));
         }
-        for clue in CLUES.into_iter().filter(|clue| clue.job().is_none() && *clue != Clue::Photo) {
+        for clue in CLUES.into_iter().filter(|clue| clue.job().is_none()) {
             assert!(do_it(&mut o, Errand::Read(clue), 240.0), "não deu para ler {clue:?}");
             o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
         }
@@ -224,7 +224,7 @@ fn puzzle_a_new_match_forgets_the_papers_and_draws_again() {
 
 /// O que se sabe só de ler: a resposta de cada painel tirada das frases, sem olhar as soluções.
 #[allow(clippy::type_complexity)]
-fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u8; CABLES], [u8; LEVERS], [u16; VERSIONS]) {
+fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS], [u16; VERSIONS]) {
     let number = |text: &str| -> u8 {
         text.chars().filter(char::is_ascii_digit).collect::<String>().parse().expect("um número")
     };
@@ -242,9 +242,6 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u
     let month = after(&said(Clue::Roster), who);
     let month = MONTHS.iter().position(|m| *m == month).expect("um mês") as u8 + 1;
     let terminal = [day / 10, day % 10, month / 10, month % 10];
-    // A foto, que o post-it cita.
-    assert!(said(Clue::PostIt)[0].contains("hora da foto"));
-    let hour: Vec<u8> = said(Clue::Photo)[0].bytes().filter(u8::is_ascii_digit).map(|b| b - b'0').collect();
     // A cor dá o serviço, e o serviço dá a porta.
     let (planner, tag) = (said(Clue::Planner), said(Clue::Tag));
     let cables = CABLE_NAMES.map(|color| {
@@ -271,17 +268,17 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CODE], [u
     assert_eq!(clock(&changed[..5]), RHYTHM_CHANGED);
     let versions = said(Clue::Versions);
     let deploys = std::array::from_fn(|i| clock(versions[1 + i].split_once(' ').expect("versão e hora").1));
-    (terminal, hour.try_into().expect("quatro números"), cables, breakers, deploys)
+    (terminal, cables, breakers, deploys)
 }
 
 #[test]
-fn puzzle_the_objects_and_nothing_else_solve_every_panel() {
+fn puzzle_the_objects_and_nothing_else_solve_every_panel_of_the_floor() {
     for seed in 0..300 {
         let answer = Solutions::draw(seed);
-        let (terminal, keypad, cables, breakers, deploys) = worked_out(|clue| clue_text(clue, &answer).1);
-        let found = Solutions { terminal, keypad, cables, breakers, deploys, ..answer };
+        let (terminal, cables, breakers, deploys) = worked_out(|clue| clue_text(clue, &answer).1);
+        let found = Solutions { terminal, cables, breakers, deploys, ..answer };
         let mut p = Puzzles::new(seed);
-        for job in JOBS {
+        for job in JOBS_ON_THE_FLOOR {
             let solved = (0..200).any(|_| {
                 let press = p.next_press(job, &found).expect("há o que tocar");
                 let outcome = p.press(job, press);

@@ -196,7 +196,7 @@ impl Exam {
 /// A linha de `clue_text` em que começa o que está escrito no verso. Quem não tem nada atrás devolve o fim.
 pub fn clue_back_from(clue: Clue) -> usize {
     match clue {
-        Clue::Card | Clue::Photo => 1,
+        Clue::Card => 1,
         Clue::Receipt | Clue::Badge => 2,
         _ => usize::MAX,
     }
@@ -287,32 +287,11 @@ impl Kept {
             Kept::Paper(Clue::Legend) => {
                 ("O cartão plastificado que fica ao lado do quadro geral.", "O verso, sem nada. O plástico amarelou.")
             }
-            Kept::Paper(Clue::PostIt) => {
-                ("Um quadrado amarelo, arrancado de um monitor.", "Só a faixa de cola, cheia de poeira.")
-            }
-            Kept::Paper(Clue::Photo) => (
-                "Foto revelada da confraternização. A câmera gravou a hora no canto.",
-                "No verso, a caneta de alguém: de quando é a foto.",
-            ),
-            Kept::Paper(Clue::Menu) => ("O cardápio da semana, com gordura de dedo.", "Atrás, a mesma gordura."),
-            Kept::Paper(Clue::Record) => {
-                ("Uma ficha de funcionário. O nome foi raspado, e a foto, arrancada.", "Um carimbo: arquivo morto.")
-            }
-            Kept::Paper(Clue::Inventory) => {
-                ("A lista das máquinas da TI. Uma linha foi marcada duas vezes.", "Atrás, só a fita que a prendia.")
-            }
-            Kept::Paper(Clue::Rite) => (
-                "Uma folha da impressora do RH. Alguém marcou à caneta onde parar para respirar.",
-                "A caneta apertou tanto que as marcas passaram para este lado.",
-            ),
             Kept::Paper(Clue::History) => {
                 ("O registro da tarefa, em papel contínuo. No fim as linhas se atropelam.", "O verso, com as mesmas listras.")
             }
             Kept::Paper(Clue::Versions) => {
                 ("As versões que subiram hoje, com a hora de cada uma.", "Verso em branco. Só a marca de uma caneca.")
-            }
-            Kept::Paper(Clue::Napkin) => {
-                ("Um guardanapo da copa, usado como bilhete.", "Do outro lado a tinta vazou. Lê-se ao contrário.")
             }
         }
     }

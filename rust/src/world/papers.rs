@@ -52,27 +52,17 @@ pub fn clue_place(clue: Clue, rooms: [u8; 2]) -> CluePlace {
         Clue::Receipt => on_wall(8.88, 1.4, -27.3, -90.0, (7.9, -27.3)),
         // No aparelho que ficou na frente da estante da TI.
         Clue::Tag => on_wall(-27.5, 1.3, -29.47, 0.0, (-27.5, -28.7)),
-        // Na segunda gaveta do arquivo ao lado dos televisores.
-        Clue::Planner => filed(PLANNER_FILE, 8.0),
+        // Aberta em cima do arquivo ao lado dos televisores.
+        Clue::Planner => {
+            let at = PLANNER_FILE.point(v3(0.0, FILE_TOP, 0.04));
+            on_table(at.x, at.y, at.z, PLANNER_FILE.yaw + 8.0, (at.x, PLANNER_FILE.point(v3(0.0, 0.0, 0.95)).z))
+        }
         // No balcão da recepção, a caminho de quem sai da escada: é o primeiro que se vê.
         Clue::Badge => on_table(1.62, 1.14, -36.9, -65.0, (0.8, -36.9)),
         Clue::WorkOrder => on_long_table(rooms[0], -14.0),
         Clue::Minutes => on_long_table(rooms[1], 6.0),
         // No vidro ao lado do quadro geral.
         Clue::Legend => on_wall(-29.88, 1.5, -73.2, 90.0, (-28.9, -73.2)),
-        // A parede do palco.
-        Clue::PostIt => on_wall(10.4, 1.45, -47.38, 0.0, (10.4, -46.5)),
-        // A parede dos servidores, de frente para o elevador.
-        Clue::Photo => on_wall(-7.6, 1.5, -42.88, 0.0, (-7.6, -41.9)),
-        Clue::Menu => on_wall(-21.0, 1.5, -68.62, 180.0, (-21.0, -69.6)),
-        // Arquivado no RH.
-        Clue::Record => filed(NOTICE_FILE, -12.0),
-        // Na ponta de uma mesa da copa.
-        Clue::Napkin => on_table(-4.15, 0.76, -75.05, 24.0, (-5.0, -75.0)),
-        // Na parede da TI, perto do disjuntor.
-        Clue::Inventory => on_wall(-29.88, 1.5, -22.3, 90.0, (-28.9, -22.3)),
-        // Do outro lado do relógio de ponto: quem vai pelo crachá passa por ela.
-        Clue::Rite => on_wall(15.88, 1.45, -20.75, -90.0, (14.9, -20.75)),
         // Colado na sala dos servidores, atrás de quem confirma.
         Clue::History => on_wall(-4.2, 1.45, -43.12, 180.0, (-4.2, -44.1)),
         // Na mesma parede da TI, ao lado da mesa de quem joga.
@@ -93,13 +83,6 @@ pub fn clue_size(clue: Clue) -> (f32, f32) {
         Clue::WorkOrder => (0.21, 0.29),
         Clue::Minutes => (0.5, 0.35),
         Clue::Legend => (0.27, 0.2),
-        Clue::PostIt => (0.13, 0.13),
-        Clue::Photo => (0.3, 0.22),
-        Clue::Menu => (0.34, 0.24),
-        Clue::Record => (0.21, 0.3),
-        Clue::Napkin => (0.17, 0.17),
-        Clue::Inventory => (0.29, 0.21),
-        Clue::Rite => (0.22, 0.31),
         Clue::History => (0.3, 0.21),
         Clue::Versions => (0.2, 0.28),
     }
@@ -118,13 +101,6 @@ pub fn clue_verb(clue: Clue) -> &'static str {
         Clue::WorkOrder => "Ler a ordem de serviço",
         Clue::Minutes => "Ler o quadro branco",
         Clue::Legend => "Ler o cartão dos disjuntores",
-        Clue::PostIt => "Ler o post-it",
-        Clue::Photo => "Ver a foto",
-        Clue::Menu => "Ler o cardápio",
-        Clue::Record => "Ler a ficha",
-        Clue::Napkin => "Ler o guardanapo",
-        Clue::Inventory => "Ler o inventário",
-        Clue::Rite => "Ler a folha impressa",
         Clue::History => "Ler o registro impresso",
         Clue::Versions => "Ler a lista de versões",
     }
@@ -188,7 +164,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         }
         Clue::Badge => (
             "Crachá esquecido",
-            lines(&["Suporte", "Tecnologia da Informação", "Se a rede cair: está tudo na minha agenda, no arquivo ao lado das TVs."]),
+            lines(&["Suporte", "Tecnologia da Informação", "Se a rede cair: está tudo na minha agenda, em cima do arquivo ao lado das TVs."]),
         ),
         Clue::WorkOrder => (
             "Ordem de serviço",
@@ -208,56 +184,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             let of = |(lever, room): (usize, &u8)| format!("{}: {}", lever + 1, BOOKED[*room as usize]);
             ("Cartão dos disjuntores", s.lever_rooms.iter().enumerate().map(of).collect())
         }
-        Clue::PostIt => {
-            ("Post-it", lines(&["Telão: a senha é a hora da foto da festa.", "A da parede, em frente ao elevador."]))
-        }
-        Clue::Photo => {
-            let [h, i, j, k] = s.keypad;
-            ("Foto da confraternização", vec![format!("{h}{i}:{j}{k}"), "Fim de ano.".into()])
-        }
-        Clue::Menu => (
-            "Cardápio da copa",
-            lines(&[
-                "Segunda: frango",
-                "Terça: carne de panela",
-                "Quarta: feijoada",
-                "Quinta: peixe",
-                "Sexta: a copa fecha às 15h",
-            ]),
-        ),
-        Clue::Record => (
-            "Ficha de funcionário",
-            lines(&[
-                "Cargo: analista de sistemas",
-                "Admissão: março de 2009",
-                "Desligamento: agosto de 2015",
-                "Acesso aos servidores: nunca revogado",
-            ]),
-        ),
-        Clue::Napkin => {
-            ("Guardanapo", lines(&["Levei a chave da despensa para a reunião.", "Depois devolvo."]))
-        }
-        Clue::Inventory => (
-            "Inventário da TI",
-            lines(&[
-                "Servidores",
-                "01 a 05: nuvem. Em uso.",
-                "06: arquivos. Em uso.",
-                "Servidor antigo: não desligar. Ninguém sabe o que roda nele.",
-            ]),
-        ),
         // Inventado aqui: não é língua, nem oração, nem de religião nenhuma. As barras são de quem marcou o fôlego.
-        Clue::Rite => (
-            "Folha impressa",
-            lines(&[
-                "tarefa 0001, corpo da mensagem",
-                "ossur vethame / ossur vethane",
-                "ilmarrod u teshk / anneb u teshk",
-                "vethame orruim / vethane orruim",
-                "dhessa / dhessa / dhessa",
-                "sem pausa",
-            ]),
-        ),
         Clue::History => (
             "Registro da tarefa 0001",
             lines(&[
@@ -290,8 +217,6 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
         Clue::WorkOrder => "Ordem das reservas".into(),
         Clue::Minutes => s.bookings().map(|room| BOOKED[room].replace("Sala ", "").replace("Auditório", "Aud")).join(" "),
         Clue::Legend => middle(0, LEVERS),
-        Clue::PostIt => "A hora da foto da festa".into(),
-        Clue::Photo => format!("Foto: {}", lines[0]),
         Clue::History => "O ritmo mudou às 17:12".into(),
         Clue::Versions => middle(1, VERSIONS),
         _ => String::new(),
@@ -523,68 +448,6 @@ impl Mesh {
                     hand.patch((x + 0.5, 0.5 - y), (0.2, 0.12), if x * y > 0.0 { -45.0 } else { 45.0 }, ink_of(0.9, 0.84, 0.6))
                 }
             }
-            Clue::PostIt => {
-                let yellow = Look { tint: v3(1.05, 0.88, 0.25), ..SHEET };
-                hand.patch((0.5, 0.36), (1.0, 0.72), 0.0, yellow);
-                // A ponta de baixo se levanta.
-                let curl = at.mul(placed(v3(0.0, -h * 0.35, 0.009), v3(-22.0, 0.0, 0.0)));
-                hand.mesh.panel(curl, w, h * 0.32, Look { tint: v3(1.0, 0.82, 0.2), ..SHEET });
-                hand.scrawl((0.1, 0.2), 0.8, 0.17, 3, ink_of(0.1, 0.1, 0.16))
-            }
-            Clue::Photo => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.95, 0.94, 0.9));
-                hand.patch((0.5, 0.46), (0.92, 0.8), 0.0, ink_of(0.2, 0.13, 0.1));
-                hand.patch((0.5, 0.2), (0.92, 0.1), 0.0, ink_of(0.42, 0.27, 0.14));
-                // Uma fila de gente estourada pelo flash.
-                for (i, tall) in [0.03, 0.0, 0.05, 0.01, 0.04].into_iter().enumerate() {
-                    let x = 0.17 + 0.165 * i as f32;
-                    let shirt = [ink_of(0.6, 0.62, 0.66), ink_of(0.45, 0.16, 0.15), ink_of(0.2, 0.3, 0.42)][i % 3];
-                    hand.patch((x, 0.7 - tall), (0.15, 0.32), 0.0, shirt);
-                    hand.patch((x, 0.45 - tall), (0.075, 0.15), 0.0, ink_of(0.98, 0.82, 0.68));
-                    hand.patch((x, 0.36 - tall), (0.08, 0.06), 0.0, ink_of(0.16, 0.1, 0.08))
-                }
-                hand.patch((0.82, 0.8), (0.2, 0.05), 0.0, Look { glow: v3(1.0, 0.4, 0.05), energy: 0.3, ..ink_of(1.0, 0.5, 0.1) });
-                // Presa com fita.
-                hand.patch((0.5, 0.0), (0.2, 0.1), 3.0, ink_of(0.88, 0.83, 0.6))
-            }
-            Clue::Menu => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.25, 0.42, 0.26));
-                hand.patch(whole.0, (0.93, 0.9), 0.0, ink_of(0.92, 0.89, 0.74));
-                hand.lines((0.3, 0.15), 0.4, 0.1, &[1.0], ink_of(0.55, 0.15, 0.1));
-                hand.lines((0.12, 0.33), 0.6, 0.12, &[0.7, 0.62, 1.0, 0.66, 0.85], TYPED);
-                hand.patch((0.82, 0.62), (0.2, 0.3), 0.0, ink_of(0.78, 0.7, 0.45))
-            }
-            Clue::Record => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.88, 0.9, 0.9));
-                hand.patch((0.5, 0.12), (1.0, 0.18), 0.0, ink_of(0.45, 0.12, 0.12));
-                hand.lines((0.2, 0.12), 0.6, 0.12, &[1.0], ink_of(0.92, 0.9, 0.86));
-                for i in 0..3 {
-                    hand.lines((0.12, 0.33 + 0.2 * i as f32), 0.76, 0.065, &[1.0, 0.6], TYPED)
-                }
-                for x in [0.04, 0.96] {
-                    hand.patch((x, 0.02), (0.22, 0.05), if x < 0.5 { 40.0 } else { -40.0 }, ink_of(0.85, 0.8, 0.6))
-                }
-            }
-            Clue::Inventory => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.86, 0.86, 0.8));
-                hand.patch((0.5, 0.1), (0.9, 0.1), 0.0, ink_of(0.3, 0.36, 0.4));
-                for i in 0..6 {
-                    hand.patch((0.5, 0.24 + 0.12 * i as f32), (0.9, 0.008), 0.0, TYPED);
-                    hand.lines((0.08, 0.3 + 0.12 * i as f32), 0.7, 0.1, &[[0.6, 0.72, 0.5, 0.95, 0.4, 0.3][i]], TYPED)
-                }
-                hand.patch((0.5, 0.66), (0.92, 0.1), 0.0, Look { tint: v3(1.0, 0.86, 0.2), ..SHEET });
-                hand.lines((0.08, 0.66), 0.8, 0.1, &[0.95], TYPED)
-            }
-            Clue::Rite => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.9, 0.89, 0.84));
-                hand.lines((0.1, 0.08), 0.5, 0.05, &[0.8], TYPED);
-                hand.lines((0.1, 0.25), 0.8, 0.14, &[0.9, 0.96, 0.86, 0.7], TYPED);
-                // As marcas do fôlego, à mão.
-                for (x, y) in [(0.46, 0.25), (0.5, 0.39), (0.47, 0.53), (0.28, 0.67), (0.52, 0.67)] {
-                    hand.patch((x, y), (0.016, 0.1), 14.0, ink_of(0.55, 0.08, 0.06))
-                }
-                hand.scrawl((0.3, 0.86), 0.4, 0.1, 1, ink_of(0.55, 0.08, 0.06))
-            }
             Clue::History => {
                 hand.patch(whole.0, whole.1, 0.0, ink_of(0.88, 0.9, 0.86));
                 // Papel contínuo: as listras e os furos.
@@ -607,15 +470,6 @@ impl Mesh {
                     hand.lines((0.58, y), 0.24, 0.08, &[0.9], TYPED)
                 }
                 hand.scrawl((0.12, 0.84), 0.74, 0.08, 4, BLUE_PEN)
-            }
-            Clue::Napkin => {
-                hand.patch((0.53, 0.47), whole.1, 7.0, ink_of(0.82, 0.8, 0.74));
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.96, 0.94, 0.88));
-                hand.patch((0.5, 0.5), (0.012, 1.0), 0.0, ink_of(0.78, 0.76, 0.7));
-                hand.patch((0.5, 0.5), (1.0, 0.012), 0.0, ink_of(0.78, 0.76, 0.7));
-                hand.patch((0.76, 0.26), (0.3, 0.3), 30.0, ink_of(0.7, 0.55, 0.36));
-                hand.patch((0.76, 0.26), (0.24, 0.24), 30.0, ink_of(0.93, 0.89, 0.8));
-                hand.scrawl((0.1, 0.36), 0.78, 0.14, 4, TYPED)
             }
         }
     }

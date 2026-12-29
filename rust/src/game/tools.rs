@@ -647,7 +647,7 @@ impl Shots<'_> {
                 })
             }
         }
-        for clue in [Clue::Email, Clue::Rite, Clue::Inventory, Clue::Versions, Clue::History, Clue::Record] {
+        for clue in [Clue::Email, Clue::Planner, Clue::Versions, Clue::History] {
             let place = self.office().clue_place(clue);
             shot(self, &format!("05-papel-{clue:?}").to_lowercase(), place.front, place.at, true, nothing)
         }
@@ -1154,9 +1154,6 @@ impl Shots<'_> {
             Clue::Tag,
             Clue::Planner,
             Clue::Badge,
-            Clue::PostIt,
-            Clue::Photo,
-            Clue::Napkin,
         ];
         for clue in read {
             self.office().read_clue(clue);
@@ -1219,12 +1216,7 @@ impl Shots<'_> {
             (Clue::Receipt, "21-recibo"),
             (Clue::Badge, "22-cracha"),
             (Clue::Email, "23-email"),
-            (Clue::PostIt, "24-postit"),
-            (Clue::Photo, "25-foto"),
             (Clue::WorkOrder, "26-ordem"),
-            (Clue::Inventory, "26-inventario"),
-            (Clue::Rite, "26-rito"),
-            (Clue::Record, "26-ficha"),
             (Clue::History, "26-historico"),
             (Clue::Versions, "26-versoes"),
         ] {
@@ -1270,11 +1262,6 @@ impl Shots<'_> {
             Clue::WorkOrder,
             Clue::Minutes,
             Clue::Legend,
-            Clue::Menu,
-            Clue::Record,
-            Clue::Napkin,
-            Clue::Inventory,
-            Clue::Rite,
             Clue::History,
             Clue::Versions,
         ] {
@@ -1911,15 +1898,12 @@ impl Shots<'_> {
         };
         let o = self.office();
         let rooms: [(&str, Vec<usize>, f32, f32); 4] = [
-            ("rh", (0..o.cupboards.len()).filter(|i| o.cupboards[*i].stand.at.x == NOTICE_FILE.at.x).collect(), 1.3, 1.0),
-            ("juridico", vec![find(o, Case::File, Holds::Thing(Thing::Stapler)), find(o, Case::Doors, Holds::Sheets)], 1.3, -1.0),
+            ("rh", (0..o.cupboards.len()).filter(|i| o.cupboards[*i].stand.at.x == HR_FILE.at.x).collect(), 1.3, 1.0),
+            ("juridico", vec![find(o, Case::File, Holds::Nothing), find(o, Case::Doors, Holds::Sheets)], 1.3, -1.0),
             ("recepcao", vec![find(o, Case::Doors, Holds::Thing(Thing::Fuse))], 1.3, 1.0),
             (
                 "mesas",
-                vec![
-                    find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)),
-                    find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)) + 1,
-                ],
+                vec![find(o, Case::Pedestal, Holds::Thing(Thing::Stapler))],
                 1.1,
                 0.9,
             ),
@@ -1934,14 +1918,13 @@ impl Shots<'_> {
         }
         // Diante de cada um, com `E`: a mão vai ao puxador e o plano próximo entra. Com a lanterna e sem ela.
         let o = self.office();
-        let near: [(&str, usize, bool); 7] = [
-            ("gaveta-com-pista", find(o, Case::File, Holds::Clue(Clue::Planner)), true),
+        let near: [(&str, usize, bool); 6] = [
             ("gaveta-vazia", find(o, Case::Pedestal, Holds::Nothing), true),
             ("gaveta-com-folhas", find(o, Case::Pedestal, Holds::Sheets), true),
             ("gaveta-com-grampeador", find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), true),
             ("armario-com-fusivel", find(o, Case::Doors, Holds::Thing(Thing::Fuse)), true),
-            ("no-escuro-com-pista", find(o, Case::File, Holds::Clue(Clue::Record)), false),
-            ("no-escuro-com-caneca", find(o, Case::Pedestal, Holds::Thing(Thing::Mug)), false),
+            ("no-escuro-com-pilhas-no-arquivo", find(o, Case::File, Holds::Batteries), false),
+            ("no-escuro-com-pilhas", find(o, Case::Doors, Holds::Batteries), false),
         ];
         for (name, i, torch) in near {
             let aim = stand(self, i, 0.6, 0.0, true);
@@ -1997,7 +1980,7 @@ impl Shots<'_> {
         self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
         take(self, "z-arm-aviso-trancada", d.at.add(v3(0.0, 1.2, 0.0)));
         eprintln!("z-arm-aviso-trancada: tela \"{}\"", self.office().shown_prompt());
-        let i = find(self.office(), Case::Pedestal, Holds::Thing(Thing::Mug));
+        let i = find(self.office(), Case::Pedestal, Holds::Thing(Thing::Stapler));
         let aim = stand(self, i, 0.75, 0.0, true);
         take(self, "z-arm-sem-aviso-gaveta", aim);
         eprintln!("z-arm-sem-aviso-gaveta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());

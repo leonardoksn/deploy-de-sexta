@@ -29,21 +29,41 @@ fn use_it(o: &mut Office) {
 }
 
 #[test]
-fn cupboards_are_dozens_and_none_is_beside_a_hiding_place() {
+fn cupboards_are_few_with_one_or_two_empty_in_a_room_and_none_beside_a_hiding_place() {
     let o = new_office(1);
     let count = |case: Case| o.cupboards.iter().filter(|c| c.case == case).count();
-    assert!(count(Case::Pedestal) >= 50 && count(Case::File) >= 6, "{} {}", count(Case::Pedestal), count(Case::File));
-    // Um armário baixo tirado da lista ficaria sem as folhas.
-    assert_eq!(count(Case::Doors), 10);
+    assert!((15..=20).contains(&o.cupboards.len()), "{}", o.cupboards.len());
+    assert!(count(Case::Pedestal) == OPEN_DRAWERS.len() && count(Case::File) == 2 && count(Case::Doors) == 10);
     for (i, c) in o.cupboards.iter().enumerate() {
         for h in &o.hideouts[..o.closed_hideouts] {
             let gap = flat_distance(h.place.entrance, c.before(0.0));
             assert!(gap >= CLEAR_OF_HIDEOUTS, "{i} {:?} a {gap} m de um esconderijo", c.stand.at);
         }
     }
-    // A maioria vazia.
-    let empty = o.cupboards.iter().filter(|c| matches!(c.holds, Holds::Nothing | Holds::Sheets)).count();
-    assert!(empty * 4 >= o.cupboards.len() * 3 && empty < o.cupboards.len());
+    for zone in 0..ZONES.len() {
+        let here = o.cupboards.iter().filter(|c| zone_of(c.before(0.3)) == Some(zone));
+        let empty = here.filter(|c| matches!(c.holds, Holds::Nothing | Holds::Sheets)).count();
+        assert!(empty <= 2, "{}: {empty} vazios", ZONES[zone].name);
+    }
+}
+
+/// O que o dono pediu do andar: poucas coisas, e o que importa em cima de um móvel, nunca numa gaveta.
+#[test]
+fn cupboards_and_tables_share_few_things_and_nothing_special_is_shut_in_a_drawer() {
+    let o = new_office(1);
+    let kept = |thing: Thing| o.cupboards.iter().filter(|c| c.holds == Holds::Thing(thing)).count();
+    let loose = |thing: Thing| o.loose.iter().filter(|l| l.thing == thing).count();
+    let all = |thing: Thing| kept(thing) + loose(thing);
+    assert_eq!(all(Thing::Mug) + all(Thing::Stapler), 2);
+    assert_eq!(all(Thing::Bandage) + AID_BOXES.len(), 4);
+    assert_eq!(all(Thing::Fuse), 1);
+    // Com as do armário emperrado dos servidores.
+    assert_eq!(o.pickups.len() + 1, 4);
+    assert_eq!(CLUES.len(), 12);
+    for thing in [Thing::Bandage, Thing::Crowbar, Thing::Key] {
+        assert!(kept(thing) == 0, "{thing:?} numa gaveta");
+        assert!(o.loose.iter().filter(|l| l.thing == thing).all(|l| l.at.y > 0.4), "{thing:?} no chão");
+    }
 }
 
 #[test]
@@ -70,14 +90,7 @@ fn cupboards_every_one_opens_and_shuts_with_the_key_in_both_cameras() {
             // O que saiu dele não é o que se quer fechar.
             o.loose.retain(|l| flat_distance(l.at, o.cupboards[i].inside()) > 0.01);
             o.pickups.iter_mut().for_each(|p| p.taken = true);
-            if let Holds::Clue(clue) = o.cupboards[i].holds {
-                o.puzzles.read_clue(clue);
-                // O papel fica mais à mão do que a gaveta: fecha-se por ela mesma.
-                o.use_cupboard(i);
-                o.tick_cupboards(1.0);
-            } else {
-                use_it(&mut o);
-            }
+            use_it(&mut o);
             let (at, eye) = (o.player.at, o.eye());
             if !opened || o.shuts[i].is_open {
                 eprintln!("{i}: at {at:?} eye {eye:?} target {:?} aimed {:?} work {:?}", o.target(), o.aimed_at(), o.working);
@@ -97,14 +110,15 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
         o.without_villain();
         o.assisted = assisted;
         o.sees_in_the_dark = false;
-        let i = first(&o, Case::File, Holds::Clue(Clue::Record));
+        let i = first(&o, Case::File, Holds::Batteries);
+        let kept = Target::Item(o.shuts[i].pickup.unwrap());
         face(&mut o, i, 0.6);
         assert!(!o.player.battery.is_on && o.light_at(o.cupboards[i].inside()) < 0.03);
         assert_eq!(o.target(), Some(Target::Cupboard(i)));
-        assert!(!o.is_clue_out(Clue::Record) && o.peering.is_none() && o.cupboard_shot().is_none());
+        assert!(o.kept_in(i).is_none() && o.peering.is_none() && o.cupboard_shot().is_none());
         use_it(&mut o);
-        assert!(o.shuts[i].is_open && o.is_clue_out(Clue::Record), "mão {assisted}");
-        // Aberta e com ele diante dela: o plano próximo, a luz de dentro, e o papel à mão sem lanterna.
+        assert!(o.shuts[i].is_open && o.kept_in(i) == Some(kept), "mão {assisted}");
+        // Aberto e com ele diante dela: o plano próximo, a luz de dentro, e as pilhas à mão sem lanterna.
         assert!(o.peering == Some(i) && o.cupboard_light().is_some());
         let (eye, look) = o.cupboard_shot().unwrap();
         assert!(
@@ -112,30 +126,25 @@ fn cupboards_open_in_the_dark_and_show_what_they_keep_to_who_stands_before_them(
                 && eye.y > look.y + 0.8
                 && line_clear(&o.solids, eye, look.add(v3(0.0, 0.25, 0.0)), ON_WORLD)
         );
-        let at = o.clue_place(Clue::Record).at;
-        let to = at.sub(o.eye());
+        let at = o.cupboards[i].inside();
+        let to = at.add(v3(0.0, 0.12, 0.0)).sub(o.eye());
         (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-        assert_eq!(o.target(), Some(Target::Clue(Clue::Record)), "mão {assisted}");
-        // Ler o que se vê não se avisa.
-        assert!(o.prompt().starts_with("[E] Ler") && o.shown_prompt().is_empty());
-        // Longe dela, o plano volta e o papel volta ao escuro.
+        assert_eq!(o.target(), Some(kept), "mão {assisted}");
+        // Pegar o que se vê não se avisa.
+        assert!(o.prompt().starts_with("[E]") && o.shown_prompt().is_empty());
+        // Longe dele, o plano volta e as pilhas voltam ao escuro.
         o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
         o.tick(STEP, Controls::default());
-        assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(Target::Clue(Clue::Record), at));
-        // De volta, entra de novo; fechada, sai.
+        assert!(o.peering.is_none() && o.cupboard_shot().is_none() && !o.is_seen(kept, at));
+        // De volta, entra de novo; fechado, sai.
         face(&mut o, i, 0.6);
         o.tick(STEP, Controls::default());
         assert_eq!(o.peering, Some(i));
-        o.puzzles.read_clue(Clue::Record);
+        o.pickups.iter_mut().for_each(|p| p.taken = true);
         let b = o.cupboards[i].front();
         let to = b.lo.add(b.hi).scale(0.5).sub(o.eye());
         (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-        if !assisted {
-            // Pelos olhos, o papel fica no caminho: fecha-se por ela mesma.
-            o.use_cupboard(i);
-        } else {
-            use_it(&mut o);
-        }
+        use_it(&mut o);
         o.tick(STEP, Controls::default());
         assert!(
             !o.shuts[i].is_open && o.peering.is_none(),
@@ -303,7 +312,7 @@ fn cupboards_the_head_turns_to_the_door_the_drawer_and_the_item_at_hand_even_in_
 #[test]
 fn cupboards_a_save_keeps_what_was_opened() {
     let mut o = new_office(9);
-    let i = first(&o, Case::Pedestal, Holds::Thing(Thing::Mug));
+    let i = first(&o, Case::Pedestal, Holds::Thing(Thing::Stapler));
     let things = o.loose.len();
     o.finish_cupboard(i);
     o.finish_cupboard(i + 1);
@@ -311,25 +320,11 @@ fn cupboards_a_save_keeps_what_was_opened() {
     let back = Office::restore(empty_plan(), &o.snapshot(), false);
     assert!(back.shuts[i].is_open && back.shuts[i].out == 1.0 && back.shuts[i + 1].was_opened && !back.shuts[i + 1].is_open);
     assert_eq!(back.loose.len(), things + 1);
-    // Aberta de novo depois de carregar, não dá outra caneca.
+    // Aberta de novo depois de carregar, não dá outro grampeador.
     let mut back = back;
     back.finish_cupboard(i);
     back.finish_cupboard(i);
     assert_eq!(back.loose.len(), things + 1);
-}
-
-#[test]
-fn cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it() {
-    for assisted in [false, true] {
-        let mut o = new_office(10);
-        o.without_villain();
-        o.assisted = assisted;
-        for clue in [Clue::Planner, Clue::Record] {
-            assert!(!o.is_clue_out(clue));
-            assert!(do_it(&mut o, Errand::Read(clue), 120.0), "{clue:?} mão {assisted}");
-            o.close_panel();
-        }
-    }
 }
 
 /// Quanto custa, por quadro, o que os armários puseram no caminho de todo quadro.
@@ -409,11 +404,7 @@ fn cupboards_never_steal_the_key_from_a_paper_or_from_a_thing_in_sight() {
         o.without_villain();
         o.assisted = true;
         // Do lugar de ler cada papel, virado para ele, `E` é do papel: nem gaveta, nem a planta de papel.
-        // O recado e a foto só entram com a fase do telão.
-        for clue in CLUES.into_iter().filter(|clue| !clue.is_dormant()) {
-            if let Some(i) = o.clue_cupboard(clue) {
-                o.finish_cupboard(i)
-            }
+        for clue in CLUES {
             let place = o.clue_place(clue);
             o.player.at = o.grid.nearest_point(place.front);
             o.player.yaw = yaw_of(place.at.sub(o.player.at));
