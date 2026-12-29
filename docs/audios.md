@@ -132,7 +132,7 @@ Todos gerados pelos scripts do repositório.
 | `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
 | `racks_fall` | A fenda do monstro que apaga no final | é o avesso do `network_back` |
 | `cloak_falls` | O manto vazio cai no chão, no final com rollback | nenhum pano pesado no material |
-| `gauze` | Curativo: o pacote que se rasga, a faixa que dá voltas e a ponta que se aperta | feito para o curativo |
+| `gauze` | Curativo: o papel que se rasga em dois puxões, a fita que descola, a gaze em três voltas que se aperta e um sopro curto de dor | refeito a pedido. **Ninguém ouviu** |
 | `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |
 | `claw_up`, `claw_down`, `claw_back` | Garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida depois do erro | feitos para o golpe |
 | `charge_up`, `charge`, `charge_wall` | Investida: o aviso, a corrida e o corpo na parede | feitos para os golpes novos, por `rust/sounds/generate.py`. **Ninguém ouviu**: conferidos por duração, envelope e espectro, como os quatro grupos abaixo |

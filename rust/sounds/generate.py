@@ -416,14 +416,37 @@ def claw_back() -> list[float]:
     return out
 
 
+def grains(out: list[float], rng: random.Random, start: float, long: float, loud: float, pace: tuple, low: float, high: float) -> None:
+    """Papel ou fita que cede aos pedacinhos: estalos secos e desiguais, `pace` por segundo no começo e no fim."""
+    at = 0.0
+    while at < long:
+        part = at / long
+        hit, fall, last = loud * rng.uniform(0.15, 1.0) ** 2, rng.uniform(260, 900), 0.0
+        cut = min(1.0, math.tau * rng.uniform(low, high) / RATE)
+        first = int(RATE * (start + at))
+        for i in range(min(int(RATE * 0.018), len(out) - first)):
+            last += cut * (rng.uniform(-1, 1) - last)
+            out[first + i] += hit * last * math.exp(-i / RATE * fall)
+        at += rng.expovariate(pace[0] + (pace[1] - pace[0]) * part)
+
+
 def gauze() -> list[float]:
-    """O curativo: o pacote que se rasga, a faixa que dá voltas no braço e a ponta que se aperta."""
-    rng, out = random.Random(81), [0.0] * int(RATE * 3.05)
-    rasp(out, rng, 0.05, 0.34, 1.0, 1800, 5200, 120)
-    for k, start in enumerate((0.62, 1.04, 1.44, 1.86, 2.24)):
-        cloth(out, rng, start, 0.4, 2.6 + 0.3 * (k % 2), 700, 2600, 5)
-    rasp(out, rng, 2.62, 0.14, 0.7, 2600, 1500, 90)
-    cloth(out, rng, 2.7, 0.3, 3.2, 500, 1800, 0)
+    """O curativo, de perto e seco, no tempo do gesto de 3 s: o papel que se rasga em dois puxões, a fita que descola, a gaze
+    que dá três voltas e se aperta, e um sopro curto pelos dentes de quem se segura."""
+    rng, out = random.Random(81), [0.0] * int(RATE * 3.3)
+    grains(out, rng, 0.04, 0.13, 1.5, (260, 420), 1500, 5200)
+    grains(out, rng, 0.21, 0.24, 1.9, (380, 900), 1300, 5600)
+    # A fita: presa, solta, presa, cada vez mais depressa.
+    grains(out, rng, 0.58, 0.12, 0.9, (90, 150), 900, 2600)
+    grains(out, rng, 0.74, 0.22, 1.1, (150, 520), 900, 3000)
+    for k, start in enumerate((1.08, 1.58, 2.06)):
+        cloth(out, rng, start, 0.38, 1.5 + 0.2 * k, 320, 1150, 0)
+        grains(out, rng, start + 0.08, 0.22, 0.28, (120, 200), 500, 1500)
+        # A palma que assenta a volta.
+        thud(out, rng, start + 0.33, 0.12 + 0.03 * k, (74, 118), 48, 0.12)
+    cloth(out, rng, 2.46, 0.26, 2.3, 260, 900, 0)
+    thud(out, rng, 2.52, 0.2, (66, 104), 40, 0.1)
+    air(out, rng, 2.76, 0.42, 0.34, (1450, 2300), 0.16)
     return out
 
 
