@@ -53,6 +53,8 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
     match stance {
         Stance::Walk if !moving => IDLE,
         Stance::Walk => "andando",
+        // Em perseguição e parado, ele encara: é como a regra avisa que ela vai começar.
+        Stance::Chase if !moving => STARE,
         Stance::Chase => "correndo",
         Stance::Reach => "agarrando",
         Stance::Stoop => "abaixando",
@@ -64,16 +66,48 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
 
 const IDLE: &str = "parado";
 const FALL: &str = "caindo";
-/// O andar com os braços e o manto fechados, para caber numa porta.
-const NARROW: &str = "estreito";
+/// De bruços, puxando-se pelos braços. Nenhuma postura das regras a pede ainda.
+const CRAWL: &str = "arrastando";
+/// Imóvel, de frente para quem ele viu: o rosto vira antes do corpo.
+const STARE: &str = "encarando";
+/// O que ele faz no vão de uma porta em vez do que faria fora dela: os braços e o manto fechados, e a estocada no lugar
+/// do golpe de cima, que não cabe debaixo da verga.
+const IN_DOORWAY: [(&str, &str); 4] = [
+    ("andando", "estreito"),
+    ("correndo", "estreito_correndo"),
+    ("erguendo", "erguendo_porta"),
+    ("golpeando", "golpeando_porta"),
+];
+/// As que vão até a última pose e ficam nela, em vez de recomeçar.
+const ONCE: [&str; 12] = [
+    "erguendo",
+    "erguendo_porta",
+    "golpeando",
+    "golpeando_porta",
+    "presa",
+    "ferido",
+    "ajoelhando",
+    "levantando",
+    "agarrando",
+    "abaixando",
+    STARE,
+    "derrota",
+];
+/// Quanto a cintura avança nas animações do golpe, em metros, e até que segundo de `presa` ela fica lá.
+const ADVANCE: f32 = 0.9;
+const STUCK_THERE: f32 = 0.55;
+/// O mais perto que o golpe leva a cintura dele de quem joga e de uma parede.
+const ELBOW_ROOM: (f32, f32) = (1.1, 0.5);
 /// Até onde do vão ele fica encolhido, para os lados e através dele.
-const DOORWAY: (f32, f32) = (0.8, 0.95);
+const DOORWAY: (f32, f32) = (0.8, 1.5);
 
 /// Em que ponto da animação ele está, de 0 a 1. `None` deixa ela correr sozinha. Os passos seguem o chão, e
 /// não o relógio: assim o pé não escorrega.
 fn phase_of(clip: &str, stride: f32) -> Option<f32> {
     match clip {
-        "andando" | "correndo" | "agachado_andando" | NARROW => Some((stride * 0.5).rem_euclid(1.0)),
+        "andando" | "correndo" | "agachado_andando" | "estreito" | "estreito_correndo" | CRAWL => {
+            Some((stride * 0.5).rem_euclid(1.0))
+        }
         FALL => Some(stride.clamp(0.0, 0.999)),
         _ => None,
     }
@@ -81,7 +115,49 @@ fn phase_of(clip: &str, stride: f32) -> Option<f32> {
 
 /// O segundo da animação que segue o relógio, em degraus de `POSES`. Parado não se mexe: sem respiração.
 fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
-    if clip == IDLE { 0.0 } else { ((since * POSES).floor() / POSES).rem_euclid(seconds) }
+    match clip {
+        IDLE => 0.0,
+        _ if ONCE.contains(&clip) => held_at(since, seconds),
+        _ => ((since * POSES).floor() / POSES).rem_euclid(seconds),
+    }
+}
+
+/// Em quantos segundos uma animação do vilão toma o lugar da outra. O golpe e o tranco de um tiro entram de uma vez: o
+/// aviso tem de estar inteiro na segunda pose.
+fn blend_of(from: &str, to: &str) -> f32 {
+    match (from, to) {
+        ("", _) | (_, "erguendo" | "erguendo_porta" | "golpeando" | "golpeando_porta" | "ferido" | FALL) => 0.0,
+        // A última pose de uma é a primeira da outra.
+        ("golpeando" | "golpeando_porta", "presa" | "derrota") => 0.0,
+        // O que ele avançou, ele volta.
+        ("golpeando" | "golpeando_porta", _) => 0.5,
+        _ => 0.3,
+    }
+}
+
+/// O que ele faz no vão de uma porta em vez de `clip`.
+fn through_door(clip: &'static str) -> &'static str {
+    IN_DOORWAY.iter().find(|(open, _)| *open == clip).map_or(clip, |(_, narrow)| narrow)
+}
+
+/// Quanto do avanço do golpe não cabe: com quem joga a `gap` metros e uma parede a `wall`, à frente dele.
+fn held_back(clip: &str, since: f32, gap: f32, wall: f32) -> f32 {
+    let advances = match clip {
+        "golpeando" | "golpeando_porta" => true,
+        "presa" => since < STUCK_THERE,
+        _ => false,
+    };
+    if advances { (ADVANCE - (gap - ELBOW_ROOM.0).min(wall - ELBOW_ROOM.1)).clamp(0.0, ADVANCE) } else { 0.0 }
+}
+
+/// Os metros livres à frente do peito dele, e a distância até quem joga.
+fn room_ahead(o: &jogo::Office, at: jogo::Vec3, ahead: jogo::Vec3) -> (f32, f32) {
+    use jogo::Add;
+    const FAR: f32 = 3.0;
+    let chest = at.add(jogo::v3(0.0, 1.45, 0.0));
+    let end = chest.add(ahead.scale(FAR));
+    let hits = o.solids.iter().filter(|solid| solid.layer & jogo::BLOCKS_BODY != 0).filter_map(|solid| solid.hit(chest, end));
+    (jogo::flat_distance(at, o.player.at), hits.fold(1.0, f32::min) * FAR)
 }
 
 /// Um modelo com esqueleto que já foi lido.
@@ -161,6 +237,10 @@ pub struct Actor {
     id: usize,
     player: Option<Entity>,
     playing: String,
+    /// A animação de antes, enquanto a de agora ainda não tomou o lugar dela, e em quantos segundos toma.
+    leaving: Option<(String, f32)>,
+    /// Quanto ele está atrás de onde a regra o põe, para o avanço do golpe não atravessar nada.
+    held_back: f32,
     stride: f32,
     gait: crate::passos::Gait,
     /// Há quantos segundos começou a animação que toca.
@@ -195,10 +275,13 @@ struct Cue {
     under: f32,
 }
 
-/// A troca de animação é seca: as outras param antes. As `AnimationTransitions` do Bevy não param uma animação
-/// pausada, como são todas aqui, e as antigas continuavam misturadas à nova.
-fn show_only(player: &mut AnimationPlayer, node: AnimationNodeIndex) -> &mut ActiveAnimation {
-    player.stop_all();
+/// Põe `node` a tocar e para todas as outras menos `kept`, que ainda está cedendo o lugar. As `AnimationTransitions` do
+/// Bevy não param uma animação pausada, como são todas aqui, e as antigas continuavam misturadas à nova.
+fn show_only(player: &mut AnimationPlayer, node: AnimationNodeIndex, kept: Option<AnimationNodeIndex>) -> &mut ActiveAnimation {
+    let playing: Vec<_> = player.playing_animations().map(|(other, _)| *other).collect();
+    for other in playing.into_iter().filter(|other| Some(*other) != kept) {
+        player.stop(other);
+    }
     player.play(node)
 }
 
@@ -213,9 +296,11 @@ fn is_in_doorway(o: &jogo::Office, at: jogo::Vec3) -> bool {
 fn cues(o: &jogo::Office) -> Vec<Cue> {
     let foes = jogo::foes(o).into_iter().map(|foe| {
         let clip = match foe.pose.stance {
-            Stance::Walk | Stance::Chase if is_in_doorway(o, foe.pose.at) => NARROW,
+            // Desconfiado, ele também para e encara.
+            Stance::Walk if !foe.pose.moving && o.villain.brain.is_suspicious() => STARE,
             stance => clip_of(stance, foe.pose.moving),
         };
+        let clip = if is_in_doorway(o, foe.pose.at) { through_door(clip) } else { clip };
         // Quem tem a animação da queda cai por ela, e não como uma tábua.
         let root = placed(jogo::placed_yaw(foe.pose.at, foe.pose.yaw.to_degrees()));
         Cue { role: Role::Manager, id: foe.id, root, clip, stride: foe.pose.stride, held: None, under: 0.0 }
@@ -295,6 +380,16 @@ pub fn direct(
         cues.push(player_cue(now.office()));
     }
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
+    // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça.
+    let asked = if chase.instant { std::env::var("DEPLOY_POSE").ok() } else { None };
+    if let Some((name, second)) = asked.as_deref().and_then(|text| text.split_once(':'))
+        && let Some(cue) = cues.iter_mut().find(|cue| cue.role == Role::Manager)
+        && let Some(own) =
+            ONCE.into_iter().chain(IN_DOORWAY.into_iter().flat_map(|(a, b)| [a, b])).chain([FALL, CRAWL]).find(|own| *own == name)
+    {
+        cue.clip = own;
+        cue.held = second.parse().ok();
+    }
     for cue in &mut cues {
         // Um modelo sem a animação em par (um arquivo trocado) fica com as de antes.
         let has = |clip: &str| cast.ready[&cue.role].clips.contains_key(clip);
@@ -459,10 +554,20 @@ pub fn direct(
         let (node, seconds) = *clip;
         let changed = actor.playing != name;
         if changed {
-            actor.playing = name.to_string();
+            let old = std::mem::replace(&mut actor.playing, name.to_string());
             actor.since = if chase.instant { 1.0 } else { 0.0 };
-            show_only(&mut player, node).set_repeat(RepeatAnimation::Forever).pause();
+            let blend = if chase.instant { 0.0 } else { blend_of(&old, name) };
+            // Só a de antes fica, e parada na pose em que estava: a que ela mesma substituía some.
+            let kept = rig.clips.get(&old).filter(|_| blend > 0.0).map(|(node, _)| *node);
+            actor.leaving = kept.map(|_| (old, blend));
+            show_only(&mut player, node, kept).set_repeat(RepeatAnimation::Forever).set_weight(1.0).pause();
         }
+        // Encostado em quem joga ou numa parede, o golpe não leva o corpo através deles.
+        let ahead = jogo::forward_of(now.office().villain.pose.yaw);
+        let (gap, wall) = room_ahead(now.office(), now.office().villain.pose.at, ahead);
+        let wanted = held_back(name, cue.held.unwrap_or(actor.since), gap, wall);
+        actor.held_back += (wanted - actor.held_back) * if chase.instant { 1.0 } else { 1.0 - (-time.delta_secs() * 14.0).exp() };
+        at.translation -= vec(ahead) * actor.held_back;
         if !changed && !is_new_pose {
             continue;
         }
@@ -474,6 +579,24 @@ pub fn direct(
             };
             animation.pause().seek_to(at);
         }
+        // Uma cede lugar à outra em poucas poses, e os passos das duas seguem o mesmo chão.
+        if let Some((old, blend)) = actor.leaving.take()
+            && let Some(&(before, seconds)) = rig.clips.get(&old)
+        {
+            let share = (actor.since + 1.0 / POSES) / blend;
+            if share >= 1.0 {
+                player.stop(before);
+            } else if let Some(animation) = player.animation_mut(before) {
+                animation.set_weight(1.0 - share);
+                if let Some(p) = phase_of(&old, actor.stride) {
+                    animation.seek_to(p * seconds);
+                }
+                actor.leaving = Some((old, blend));
+            }
+            if let Some(animation) = player.animation_mut(node) {
+                animation.set_weight(share.min(1.0));
+            }
+        }
     }
     for cue in cues {
         let rig = &cast.ready[&cue.role];
@@ -482,6 +605,8 @@ pub fn direct(
             id: cue.id,
             player: None,
             playing: String::new(),
+            leaving: None,
+            held_back: 0.0,
             stride: cue.stride,
             gait: default(),
             since: 0.0,
@@ -726,7 +851,9 @@ mod tests {
     fn a_step_goes_around_and_a_fall_only_goes_down() {
         assert_eq!(phase_of("andando", 2.5), Some(0.25));
         assert_eq!(phase_of("andando", 4.5), Some(0.25));
-        assert_eq!(phase_of(NARROW, 2.5), Some(0.25));
+        // As duas trocam de lugar no meio de um passo.
+        assert_eq!(phase_of(through_door("andando"), 2.5), Some(0.25));
+        assert_eq!(phase_of(through_door("correndo"), 2.5), Some(0.25));
         assert!(phase_of(FALL, 1.0).is_some_and(|p| p < 1.0));
         assert_eq!(phase_of("parado", 3.0), None)
     }
@@ -734,8 +861,43 @@ mod tests {
     #[test]
     fn the_clock_goes_in_steps_and_standing_does_not_breathe() {
         assert_eq!(clock_of(IDLE, 7.3, 10.0), 0.0);
-        assert_eq!(clock_of("agarrando", 0.08, 1.0), 0.0);
-        assert_eq!(clock_of("agarrando", 1.55, 1.0), 0.5)
+        assert_eq!(clock_of("dança", 0.08, 1.0), 0.0);
+        assert_eq!(clock_of("dança", 1.55, 1.0), 0.5);
+        // O aviso, o golpe e as outras de uma vez só ficam na última pose.
+        assert!(clock_of("erguendo", 7.3, 1.0) > 0.99)
+    }
+
+    #[test]
+    fn the_blow_does_not_carry_him_through_anyone_or_any_wall() {
+        assert_eq!(held_back("golpeando", 0.1, 2.2, 3.0), 0.0);
+        assert!((held_back("golpeando", 0.1, 1.4, 3.0) - 0.6).abs() < 1e-4);
+        assert!((held_back("presa", 0.1, 3.0, 0.7) - 0.7).abs() < 1e-4);
+        assert_eq!(held_back("golpeando", 0.1, 0.3, 0.3), ADVANCE);
+        // Solta a garra, ele volta sozinho para onde a regra o põe.
+        assert_eq!(held_back("presa", 0.8, 0.3, 0.3), 0.0);
+        assert_eq!(held_back("andando", 0.1, 0.3, 0.3), 0.0)
+    }
+
+    #[test]
+    fn a_warning_is_never_blended_and_a_door_closes_him_little_by_little() {
+        assert_eq!(blend_of("correndo", "erguendo"), 0.0);
+        assert_eq!(blend_of("golpeando", "presa"), 0.0);
+        assert!(blend_of("correndo", "estreito_correndo") > 0.2);
+        assert_eq!(through_door("golpeando"), "golpeando_porta");
+        assert_eq!(through_door("presa"), "presa")
+    }
+
+    /// Os nomes das animações dentro do arquivo do vilão.
+    #[test]
+    fn his_file_has_every_animation_asked_by_name() {
+        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos/vilao.glb")).unwrap();
+        let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
+        let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
+        let stances = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen];
+        let asked = stances.into_iter().flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
+        for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL]) {
+            assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
+        }
     }
 
     /// O programa só com os corpos: um o jogador com todas as animações, sem a malha.
@@ -747,9 +909,13 @@ mod tests {
 
     impl Stage {
         fn new() -> Stage {
+            let names = crate::passos::CLIPS.into_iter().chain(gestos::CLIPS.map(|(name, _)| name)).chain([HIDE, HIDDEN]);
+            Stage::of(Role::Player, names)
+        }
+
+        fn of(role: Role, names: impl Iterator<Item = &'static str>) -> Stage {
             let mut graph = AnimationGraph::new();
             let root = graph.root;
-            let names = crate::passos::CLIPS.into_iter().chain(gestos::CLIPS.map(|(name, _)| name)).chain([HIDE, HIDDEN]);
             let clips: HashMap<String, _> =
                 names.map(|name| (name.to_string(), (graph.add_clip(Handle::default(), 1.0, root), 1.0))).collect();
             let walk = clips["andando"].0;
@@ -759,7 +925,7 @@ mod tests {
             let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
             let mut app = App::new();
             app.insert_resource(Match::new(jogo::Session::new(&plan, 3)))
-                .insert_resource(Cast { waiting: Vec::new(), ready: [(Role::Player, rig)].into_iter().collect() })
+                .insert_resource(Cast { waiting: Vec::new(), ready: [(role, rig)].into_iter().collect() })
                 .insert_resource(graphs)
                 .insert_resource(Time::<Real>::default())
                 .init_resource::<crate::terceira::Chase>()
@@ -809,6 +975,54 @@ mod tests {
             let graph = world.resource::<Assets<AnimationGraph>>().get(&self.graph).unwrap();
             (graph.get(self.walk).unwrap().mask, used)
         }
+    }
+
+    /// As animações do vilão que tocam agora, com o peso de cada uma.
+    fn shown(stage: &mut Stage) -> Vec<(String, f32)> {
+        let world = stage.app.world_mut();
+        let player = world.query::<&Actor>().single(world).unwrap().player.unwrap();
+        let clips = &world.resource::<Cast>().ready[&Role::Manager].clips;
+        let playing = world.get::<AnimationPlayer>(player).unwrap();
+        let mut all: Vec<_> = clips
+            .iter()
+            .filter_map(|(name, (node, _))| playing.animation(*node).map(|animation| (name.clone(), animation.weight())))
+            .collect();
+        all.sort_by(|a, b| a.0.cmp(&b.0));
+        all
+    }
+
+    #[test]
+    fn one_pose_gives_way_to_the_next_and_the_blow_comes_at_once() {
+        let mut stage = Stage::of(Role::Manager, [IDLE, "andando", "correndo", "abaixando", "ferido"].into_iter());
+        let take = |stage: &mut Stage, stance: Stance| {
+            let o = stage.office();
+            o.arrived = true;
+            o.villain.active = true;
+            o.villain.pose.stance = stance;
+            o.villain.pose.moving = true;
+        };
+        let step = |stage: &mut Stage| {
+            stage.app.world_mut().resource_mut::<Time<Real>>().advance_by(std::time::Duration::from_millis(100));
+            stage.app.update()
+        };
+        take(&mut stage, Stance::Walk);
+        stage.look(false);
+        assert_eq!(shown(&mut stage), [("andando".to_string(), 1.0)]);
+        take(&mut stage, Stance::Stoop);
+        step(&mut stage);
+        let both = shown(&mut stage);
+        assert_eq!(both.len(), 2, "{both:?}");
+        assert!((both[0].1 + both[1].1 - 1.0).abs() < 1e-4 && both[0].1 > 0.0 && both[1].1 > both[0].1, "{both:?}");
+        for _ in 0..4 {
+            step(&mut stage)
+        }
+        assert_eq!(shown(&mut stage), [("abaixando".to_string(), 1.0)]);
+        // O tranco de um tiro não espera, nem no meio de uma troca.
+        take(&mut stage, Stance::Chase);
+        step(&mut stage);
+        take(&mut stage, Stance::Hurt);
+        step(&mut stage);
+        assert_eq!(shown(&mut stage), [("ferido".to_string(), 1.0)])
     }
 
     type State = (&'static str, fn(&mut jogo::Office), fn(&mut jogo::Office));
@@ -863,10 +1077,17 @@ mod tests {
     fn changing_clips_leaves_only_the_new_one_playing() {
         let (walk, grip) = (AnimationNodeIndex::new(1), AnimationNodeIndex::new(2));
         let mut player = AnimationPlayer::default();
-        show_only(&mut player, walk).pause();
-        show_only(&mut player, grip).pause();
-        let playing: Vec<_> = player.playing_animations().map(|(node, _)| *node).collect();
-        assert_eq!(playing, [grip])
+        let playing = |player: &AnimationPlayer| player.playing_animations().map(|(node, _)| *node).collect::<Vec<_>>();
+        show_only(&mut player, walk, None).pause();
+        show_only(&mut player, grip, None).pause();
+        assert_eq!(playing(&player), [grip]);
+        // Numa troca aos poucos, a de antes fica, e a que ela substituía não.
+        let stare = AnimationNodeIndex::new(3);
+        show_only(&mut player, walk, Some(grip)).pause();
+        show_only(&mut player, stare, Some(walk)).pause();
+        let mut both = playing(&player);
+        both.sort();
+        assert_eq!(both, [walk, stare])
     }
 
     #[test]
