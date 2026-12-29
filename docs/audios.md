@@ -107,17 +107,18 @@ Em `rust/sounds/voices/`, geradas por `rust/sounds/generate_voices.py` (local, s
 
 | Arquivo | Diz | No jogo |
 | --- | --- | --- |
-| `player_afraid_3.wav` | o nome do vilão | não toca (fora de `SPOKEN`) |
 | `player_hidden_0.wav` | o nome do jogador | toca |
 | `villain_arrives_2.wav` | o nome do jogador | toca |
 | `villain_roams_5.wav` | o nome do jogador | toca |
 | `villain_spots_0.wav` | o nome do jogador | toca |
 | `villain_notes_0.wav` | o nome do jogador | toca |
 
+As falas do jogador com gravação são as dos momentos `start`, `dark`, `afraid`, `hidden`, `escaped`, `understands`, `lacks`, `exit` e `rollback`. As outras (o que ele diz ao ler, diante das portas e nas salas revistadas) são murmuradas, com a legenda.
+
 Os prefixos `player_` e `villain_` são nomes internos das vozes do jogador e do vilão. Para regravar uma, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
 
 ```sh
-uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py player_afraid_3
+uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py player_afraid_1
 ```
 
 ## Mantidos
@@ -126,19 +127,22 @@ Todos gerados pelos scripts do repositório.
 
 | Som | No jogo | Motivo |
 | --- | --- | --- |
-| `elevator` | Elevador | não há som de elevador no material |
+| `elevator` | Elevador (sem uso: a porta não abre) | não há som de elevador no material |
 | `heartbeat` | Coração | não há batimento no material |
 | `phone_notify` | Mensagem no celular | não há toque de notificação |
 | `phone_vibrate` | Celular vibrando | não há vibração |
 | `phone_call` | Ligação (sem uso hoje no código) | o material só tem discagem |
 | `reader_denied` | Leitor recusando | não há bipe |
-| `rollback_done` | Sabotagem concluída | os bipes de vitória do material destoam |
-| `typing` | Digitação (sem uso: cada painel tem as teclas dele) | só há som de lápis |
+| `rollback_done` | Painel religado | os bipes de vitória do material destoam |
+| `typing` | Digitação do rollback, no notebook e no servidor antigo | só há som de lápis |
 | `panel_key` | Tecla do ponto e do telão | não há tecla de borracha |
 | `panel_lever` | Alavanca do quadro geral | não há alavanca |
 | `panel_plug`, `panel_unplug` | Cabo de rede que entra e que sai | não há conector |
 | `panel_right`, `panel_wrong` | Painel que aceita e que recusa | não há bipe |
-| `fire` | Fogo (loop) | não há fogo |
+| `fire` | Fogo (sem uso: não há mais fogo) | não há fogo |
+| `network_back` | A rede volta e os racks aceleram | os racks do material têm um zumbido só |
+| `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
+| `racks_fall` | Os racks param: rollback confirmado, e o fim do monstro | é o avesso do `network_back` |
 | `gulp` | Gole de café | não há gole |
 | `murmur_0a`, `0b`, `0c` | Resmungos do vilão | pedido: manter em português |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |

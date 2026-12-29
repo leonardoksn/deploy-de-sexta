@@ -1,17 +1,19 @@
 # Deploy de Sexta
 
-Jogo de terror 3D inspirado na vida de dev, escrito em **Rust**, com visual entre o PS1 e o PS2. Para Linux e Windows.
+Jogo de terror 3D escrito em **Rust**, com visual entre o PS1 e o PS2. Para Linux e Windows.
 
 Versão atual: **0.11.0** ([releases](https://github.com/leonardoksn/deploy-de-sexta/releases)).
 
-Sexta à noite, você é o protagonista, preso no escritório com o vilão, o gerente, que quer só um minutinho. Para sair:
+Sexta, 21:47. Você volta ao escritório para desfazer um deploy, e a porta da escada bate atrás de você. O andar está sem luz e sem rede. Numa sala, um servidor velho repete a mesma linha há onze anos: "sem resposta". Para sair:
 
-1. **Sabotar** três dos quatro sistemas que o vilão usa: quadro geral (obrigatório), rede, ponto e e-mail, e telão. As respostas estão em pistas pelo andar e mudam a cada partida.
-2. **Pegar a pistola** na caixa vermelha do corredor principal, que só então abre, e derrubar o vilão.
-3. **Pegar o crachá** no bolso dele. O escritório começa a pegar fogo.
-4. **Fugir** pela escada, ao lado da Recepção, antes que o fogo feche o caminho.
+1. **Religar a rede**, nos servidores. Ela solta a porta do norte. É também quando alguma coisa responde.
+2. **Religar a energia**, no quadro geral da copa. As luzes voltam, e com elas você é visto de mais longe.
+3. **Refazer o crachá**, que ficou em casa: o relógio de ponto do RH imprime a segunda via.
+4. **Forçar a porta da escada**, em três trancos que se ouvem de longe.
 
-Cada sabotagem deixa o vilão mais esperto. Ele vê, ouve, revista esconderijos e tranca portas atrás de si. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
+As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações. Desfazer o deploy é possível, e ninguém obriga: a noite acaba de outro jeito.
+
+O que está no andar vê, ouve e revista esconderijos. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
 
 As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 
@@ -30,8 +32,8 @@ Use fones de ouvido.
 | Ctrl ou C | agachar |
 | E | usar, abrir, ler, guardar na mochila |
 | Ctrl ou C + E | entrar embaixo de uma mesa |
-| Espaço ou botão esquerdo | usar o que está na mão; atirar |
-| G ou botão direito | mirar, com a arma, em terceira pessoa |
+| E segurado | forçar a porta da escada e as duas esperas do rollback; dá para soltar e retomar |
+| Espaço ou botão esquerdo | usar o que está na mão |
 | R | arremessar a caneca ou o grampeador |
 | Q | bater a porta ao lado |
 | F | lanterna |

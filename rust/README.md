@@ -53,10 +53,11 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: borrifar o extintor (segurando), beber o café, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
 | Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
+| E segurado | forçar a porta da escada, preparar e confirmar o rollback; dá para soltar e retomar |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
 | Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
-| M | abrir e guardar a planta de papel do andar, depois de achá-la caída no corredor principal, perto do depósito; `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
+| M | abrir e guardar a planta de papel do andar, depois de achá-la caída na recepção, diante de onde a noite começa; `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
 | B | abrir e fechar a mochila (o inventário); o jogo continua. Setas ou mouse escolhem, E ou Enter examina, Espaço põe na mão, R larga |
 | Setas, V, Z e X, examinando um item | girar em degraus de 5 graus (ou arrastando o mouse de qualquer ponto da tela), virar ao contrário, aproximar e afastar (ou a roda do mouse); E ou Esc guarda. Nada disso aparece escrito: na tela só há o item, a legenda dele no pé e um `Esc` pequeno no canto, que também se clica |
 | 1 a 4 | pôr na mão o que está naquele espaço, ou guardar |
@@ -75,39 +76,67 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 ## O andar
 
-O mapa do jogador é uma planta de papel (`src/world/paper_map.rs` e `src/gfx/paper.rs`). As paredes saem de `WALLS` e `DOORS`: mudou o andar, mudou a planta. Ela começa só com o impresso; o jogador anota à mão o que descobre: X na porta que tentou e continua trancada, seta dupla na que atravessou, sombreado a lápis na sala em que entrou, dois riscos na que revistou e não tem mais nada, visto no objetivo feito, `?` onde procurar um papel pedido. Os quatro objetivos vêm circulados desde o começo, e o próximo passo leva marca-texto. O que ele descobriu antes de achá-la já aparece anotado. As letras vêm de `assets/fonts/papel/`, geradas por `tools/generate_paper_letters.py`.
+O mapa do jogador é uma planta de papel (`src/world/paper_map.rs` e `src/gfx/paper.rs`). As paredes saem de `WALLS` e `DOORS`: mudou o andar, mudou a planta. Ela começa só com o impresso; o jogador anota à mão o que descobre: X na porta que tentou e continua trancada, seta dupla na que atravessou, sombreado a lápis na sala em que entrou, dois riscos na que revistou e não tem mais nada, visto no objetivo feito, `?` onde procurar um papel pedido. Os objetivos vêm circulados desde o começo, e o próximo passo leva marca-texto. O que ele descobriu antes de achá-la já aparece anotado. As letras vêm de `assets/fonts/papel/`, geradas por `tools/generate_paper_letters.py`.
 
-A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte para cima: três atos separados por portas corta-fogo (desenho v5). Ao sul, as mesas, o RH, a TI, o jurídico, o depósito e o banheiro; no centro, a recepção, os servidores e o auditório; ao norte, cinco salas de vidro, a copa, a cozinha e a despensa. Testes comparam o andar construído com o desenho e conferem que se chega a pé a todos os lugares. Nenhuma mesa nem setor tem nome escrito no cenário. O mapa do celular mostra só as áreas já visitadas, com os nomes, onde você está e para onde olha, e rola quando o andar não cabe nele; no incêndio, também o trecho que fecha o caminho.
+A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte para cima: três atos separados por portas corta-fogo (desenho v5). Ao sul, as mesas, o RH, a TI, o jurídico, o depósito e o banheiro; no centro, a recepção, os servidores e o auditório; ao norte, cinco salas de vidro, a copa, a cozinha e a despensa. Testes comparam o andar construído com o desenho e conferem que se chega a pé a todos os lugares. Nenhuma mesa nem setor tem nome escrito no cenário. O mapa do celular mostra só as áreas já visitadas, com os nomes, onde você está e para onde olha, e rola quando o andar não cabe nele.
 
 ## A missão
 
-1. Sabotar o que o vilão usa: três das quatro, com o quadro geral obrigatoriamente entre elas. Cada uma é um painel em close, com o tempo correndo, e a resposta está em papéis pelo andar, sorteada a cada partida:
-   - quadro geral (parede oeste da copa): subir as alavancas na ordem rasgada em três pedaços;
-   - rede (servidores): ligar os cabos como no diagrama;
-   - ponto e e-mail (relógio de ponto do RH): senha partida em dois papéis;
-   - telão (auditório): senha num post-it.
+A noite começa às 21:47, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
 
-   Errar faz o mesmo barulho de uma sabotagem. Os detalhes estão em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md).
-2. A caixa vermelha do corredor principal abre: pegar a pistola e derrubar o vilão.
-3. Pegar o crachá no bolso dele. O escritório começa a pegar fogo.
-4. Correr até a escada, ao lado da Recepção, e usar o crachá. É o único final.
+1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
+2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e o notebook acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
+3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que abre o corta-fogo do corredor principal e serve no leitor da saída.
+4. **Saída**: encostar o crachá e forçar a porta segurando `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Soltar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
-O fogo avança trecho por trecho e fecha um caminho, mas sempre deixa outro que dá tempo de percorrer. Nenhum número conta o tempo: o alarme bate cada vez mais depressa até ele chegar à saída, e nos últimos 10 s sobe de tom e a tela pisca com ele. O calor se vê no vermelho da imagem e se ouve na tosse. Ficar nele por 1,5 s é o fim: volta-se ao último salvamento da partida; sem nenhum, ao último ponto de controle ou, antes dele, ao começo. No trecho que fecha o caminho, passar de 1,2 m para dentro mata em 0,25 s: não dá para atravessar correndo. O elevador não funciona. Os números ficam em `FireTuning` (`src/rules/tuning.rs`), e `cargo test --release -p nucleo fire_ -- --include-ignored --nocapture` mostra quanto tempo sobra.
+Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
+
+### A primeira aparição
+
+O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de fora, de um lugar a mais de 6 m e fora da vista; quem está no armário da sala o vê se formar. Se a rede não voltar em 4 minutos, ele vem sozinho. As regras estão em `src/world/answer.rs`.
+
+### O rollback
+
+É opcional, e o jogo não diz que muda o final. Precisa de energia e do crachá:
+
+1. No notebook da TI, escolher a versão que estava no ar antes de a tarefa mudar. A hora em que o ritmo mudou está num papel; a hora de cada versão, em outro.
+2. Preparar, segurando `E` ali: 20 s, que se largam e se retomam.
+3. Confirmar no servidor antigo, segurando `E`: 10 s, também retomáveis.
+
+Só a confirmação vale (`Office::rollback_confirmed`), e o ponto de controle a guarda. As regras estão em `src/world/rollback.rs`.
+
+### Os finais
+
+- **Só fugir:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
+- **Rollback e fuga:** o último tranco desfaz o monstro. Na sala vazia, a tela velha volta a andar, uma linha por segundo.
+- **Derrota:** a lanterna no chão, e o que entra no facho. Volta-se ao último salvamento da partida ou, sem nenhum, ao último ponto de controle.
+
+Nenhuma tela chama um final de ruim nem conta que existe outro.
 
 ## Alas e trancas
 
-O andar abre aos poucos. Nenhuma luz diz que uma porta está trancada: ao tentar, a maçaneta trava, o jogador diz por quê uma vez e a planta ganha o X. O crachá do jogador está bloqueado: apagar o ponto imprime um crachá provisório, que abre o corta-fogo do corredor principal. Derrubar a rede solta as fechaduras eletrônicas da ala norte. Duas portas são barradas e abrem só por um lado (atalhos de volta). O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. Do estágio 1 em diante o vilão tranca os corta-fogo atrás de si (segurar `E` destranca). Detalhes e planta em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
+O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz diz que uma porta está trancada: ao tentar, a maçaneta trava, o jogador diz por quê uma vez e a planta ganha o X.
+
+| Porta | Abre com |
+| --- | --- |
+| da recepção para o sul | a barra, do lado da recepção |
+| do centro para o norte | a rede de volta |
+| corta-fogo do corredor principal | o crachá: atalho do RH para a escada |
+| do noroeste | a barra, do lado do norte: atalho de volta |
+| escada (saída) | energia, crachá e os três trancos |
+
+O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
 ## O vilão por estágios
 
-Ele muda a cada sabotagem (o telão, que é a opcional, não conta) e nenhum costume some. Cada um dos dois primeiros estágios começa com uma fala dele e uma mensagem no celular.
+Ele muda com a rede e com a energia de volta (o crachá e o rollback não contam), e nenhum costume some.
 
 | Depois de | Ele passa a |
 | --- | --- |
-| primeira | lembrar todo esconderijo onde achou o jogador, ou de onde o viu entrar ou sair, e revistar ao passar a 6 m (a lembrança expira em 3 minutos, contados da última vez que achou o jogador ali); conferir a porta que viu fechada e achou aberta, entrando na sala e fechando ao sair |
-| segunda | ir ao disjuntor do setor que o jogador apagou, e religar se chegar a tempo; no segundo arremesso ouvido em menos de 60 s, ir ao lugar de onde ele saiu |
+| primeiro serviço | lembrar todo esconderijo onde achou o jogador, ou de onde o viu entrar ou sair, e revistar ao passar a 6 m (a lembrança expira em 3 minutos, contados da última vez que achou o jogador ali); conferir a porta que viu fechada e achou aberta, entrando na sala e fechando ao sair |
+| segundo | ir ao disjuntor do setor que o jogador apagou, e religar se chegar a tempo; no segundo arremesso ouvido em menos de 60 s, ir ao lugar de onde ele saiu |
 
-Nada disso vale numa perseguição nem no confronto. Voltar ao ponto de controle devolve o que ele sabia naquele momento.
+Nada disso vale numa perseguição. Voltar ao ponto de controle devolve o que ele sabia naquele momento.
 
 Com ele a menos de 15 m, o celular chia, no bolso ou na mão, através das paredes; a 4 m é o mais alto. O chiado não diz a direção, o vilão não o ouve e ele para quando o vilão cai. Os números ficam em `StageTuning` (`src/rules/tuning.rs`), e as regras em `src/rules/estagios.rs`.
 
@@ -121,7 +150,6 @@ O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respi
 | No esconderijo | ser arrancado de lá conta como agarrão, e o jogador fica do lado de fora |
 | Café | cada um devolve metade da vida |
 | Máquinas de café | uma no balcão da recepção e uma na cozinha: segurar `E` por 8 s deixa um café no balcão. O vilão ouve a 15 m, e a máquina só volta a funcionar depois de 4 minutos |
-| Fogo | mata como antes, sem passar pela vida |
 
 Os números ficam em `LifeTuning` (`src/rules/tuning.rs`). As medições de antes e de depois estão em [`artifacts/vida/relatorio.md`](../artifacts/vida/relatorio.md).
 
@@ -131,7 +159,7 @@ São quatro espaços. Lanterna, celular e o que é da missão ficam nos bolsos. 
 
 | Coisa | Para que serve | Limite |
 | --- | --- | --- |
-| Extintor | apaga um trecho do fogo, até o que fecha o caminho | 6 s de carga; 1,4 s por trecho, que volta a queimar depois de 12 s |
+| Extintor | borrifa; sem incêndio no jogo, por enquanto não muda nada | 6 s de carga |
 | Fusível | no disjuntor, religa as luzes do setor: você enxerga sem lanterna, e o vilão enxerga você melhor | uma vez |
 | Café | devolve metade da vida, deixa 18% mais rápido por 10 s; não sobra caneca | 1,4 s para beber; são quatro no andar |
 | Chave | abre a sala 1; vai direto para o bolso | não se gasta |
@@ -140,13 +168,13 @@ São quatro espaços. Lanterna, celular e o que é da missão ficam nos bolsos. 
 
 A mochila aberta é o inventário inteiro: os quatro espaços, o que há de examinável nos bolsos (chaves e crachás) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
 
-O que é largado fica no chão, ao alcance, e o vilão não recolhe. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Elas destrancam quando a arma sai da caixa, para o crachá nunca ficar preso com o vilão lá dentro. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
+O que é largado fica no chão, ao alcance, e o vilão não recolhe. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
 
 ## Salas seguras e salvamento
 
-O depósito (sul) e a despensa (fundo), trancados à chave até ela ser achada, são salas seguras: o vilão não entra, não vê nem ouve quem está dentro e desiste na porta, onde espera 4 segundos antes de ir embora. Em cada uma há uma impressora matricial, que salva a partida com `E`, e um baú de 8 lugares, o mesmo nas duas (`W`/`S` escolhe, `A`/`D` troca de lado, `E` passa a coisa, `B` fecha). Depois de pegar a arma não se salva mais.
+O depósito (sul) e a despensa (fundo), trancados à chave até ela ser achada, são salas seguras: o vilão não entra, não vê nem ouve quem está dentro e desiste na porta, onde espera 4 segundos antes de ir embora. Em cada uma há uma impressora matricial, que salva a partida com `E`, e um baú de 8 lugares, o mesmo nas duas (`W`/`S` escolhe, `A`/`D` troca de lado, `E` passa a coisa, `B` fecha).
 
-O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento do andar antigo é recusado com um aviso no título. O título ganha **Continuar**, e ficar sem vida volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Um campo novo no estado da partida precisa ser classificado em `src/world/snapshot_tests.rs` (salvo ou não) para o teste compilar.
+O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento de uma versão antiga é recusado com um aviso no título. O título ganha **Continuar**, e ficar sem vida volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Um campo novo no estado da partida precisa ser classificado em `src/world/snapshot_tests.rs` (salvo ou não) para o teste compilar.
 
 ## As falas
 
@@ -162,9 +190,11 @@ A tela só avisa o que não dá para perceber de outro jeito, em poucas palavras
 
 ## No escuro
 
-Sem a lanterna só aparecem telas, placas, o celular e poucas lâmpadas. Portas, itens e avisos só respondem com luz: a da lanterna, a de uma lâmpada por perto ou a do fogo. O que brilha sozinho, como as telas, responde sempre. Armários, mesas e disjuntores também, a até 1 m: quem foge com a lanterna apagada consegue se esconder. A pilha dura 300 s; quando acaba, sobra a luz do celular, fraca e curta, que ainda serve para tudo.
+Sem a lanterna só aparecem telas, placas, o celular e as poucas lâmpadas de emergência. A energia acende as que não queimaram. Portas, itens e avisos só respondem com luz: a da lanterna ou a de uma lâmpada por perto. O que brilha sozinho, como as telas, responde sempre. Armários, mesas e disjuntores também, a até 1 m: quem foge com a lanterna apagada consegue se esconder. A pilha dura 300 s; quando acaba, sobra a luz do celular, fraca e curta, que ainda serve para tudo.
 
 ## O confronto
+
+Fora desta fase: a caixa da arma não abre em jogo, e as regras abaixo só rodam nos testes. A luta volta na fase 2, com outro papel.
 
 | No confronto | Como é |
 | --- | --- |
