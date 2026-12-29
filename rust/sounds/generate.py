@@ -662,28 +662,32 @@ def reform() -> list[float]:
     return out
 
 
-def pant(seed: int, depth: float) -> list[float]:
-    """Uma arfada de quem correu demais: o ar que entra curto, pela boca, e sai mais longo e mais grave."""
-    rng, out = random.Random(seed), [0.0] * int(RATE * 0.78)
-    for start, long, loud, bands in ((0.0, 0.27, 0.7, (980, 1900)), (0.33, 0.4 * depth, 1.0, (430, 1050))):
-        first, lows = int(RATE * start), [[0.0, 0.0, 0.0] for _ in bands]
-        for i in range(min(int(RATE * long), len(out) - first)):
-            t = i / RATE
-            noise = rng.uniform(-1, 1)
-            for band, state in zip(bands, lows):
-                turn = 2 * math.sin(math.pi * band / RATE)
-                state[0] += turn * state[1]
-                state[1] += turn * (noise - state[0] - 0.55 * state[1])
-                # Outra volta pelo mesmo filtro: sem ela, sobra chiado.
-                state[2] += 0.22 * (state[1] - state[2])
-                out[first + i] += loud * state[2] * math.sin(math.pi * min(1.0, t / long)) ** 0.8
+def air(out: list[float], rng: random.Random, start: float, long: float, loud: float, bands: tuple, peak: float) -> None:
+    """Ar que passa pela boca, sem voz: chiado por duas voltas do mesmo filtro, mais forte em `peak` do caminho."""
+    first, states = int(RATE * start), [[0.0] * 4 for _ in bands]
+    for i in range(min(int(RATE * long), len(out) - first)):
+        t, noise = i / (RATE * long), rng.uniform(-1, 1)
+        shape = (t / peak if t < peak else (1 - t) / (1 - peak)) ** 1.3
+        for band, state in zip(bands, states):
+            turn, into = 2 * math.sin(math.pi * band / RATE), noise
+            for k in (0, 2):
+                state[k] += turn * state[k + 1]
+                state[k + 1] += turn * (into - state[k] - 0.6 * state[k + 1])
+                into = state[k + 1]
+            out[first + i] += loud * into * shape
+
+
+def out_of_breath() -> list[float]:
+    """O fôlego que acaba: uma tomada de ar curta pela boca, e mais nada."""
+    out = [0.0] * int(RATE * 0.42)
+    air(out, random.Random(211), 0.0, 0.4, 1.0, (620, 1150), 0.62)
     return out
 
 
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
-BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, reform)
+BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, reform, out_of_breath)
 AID = (gauze, aid_open)
 ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 
@@ -691,8 +695,6 @@ ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 if __name__ == "__main__":
     for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + ROLLBACK:
         save(make.__name__, make())
-    for i, depth in enumerate((1.0, 0.85, 1.1)):
-        save(f"pant_{i + 1}", pant(211 + i, depth))
     save("growl", growl(), loops=True)
     save("screech", screech())
     save("key", key())

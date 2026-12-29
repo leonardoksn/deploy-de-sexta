@@ -1,4 +1,5 @@
-//! O fôlego de quem corre. Nada na tela o mostra: percebe-se pela respiração e pelas pernas, que perdem velocidade.
+//! O fôlego de quem corre. Nada na tela o mostra: percebe-se pelas pernas, que perdem velocidade, e pela tomada de ar de
+//! quando ele acaba.
 
 use super::tuning::BreathTuning;
 
@@ -8,15 +9,11 @@ pub struct Breath {
     pub left: f32,
     /// Acabou, e ainda não voltou o bastante para correr de novo.
     pub is_spent: bool,
-    /// Ainda ofega, até quase recuperar tudo.
-    is_panting: bool,
-    /// Até a próxima arfada.
-    next_pant: f32,
 }
 
 impl Default for Breath {
     fn default() -> Breath {
-        Breath { left: 1.0, is_spent: false, is_panting: false, next_pant: 0.0 }
+        Breath { left: 1.0, is_spent: false }
     }
 }
 
@@ -25,8 +22,9 @@ impl Breath {
         !self.is_spent
     }
 
-    /// Um passo do tempo, correndo ou não.
-    pub fn tick(&mut self, t: BreathTuning, runs: bool, delta: f32) {
+    /// Um passo do tempo, correndo ou não. True no instante em que acaba.
+    pub fn tick(&mut self, t: BreathTuning, runs: bool, delta: f32) -> bool {
+        let was_spent = self.is_spent;
         self.left += if runs { -delta / t.run_seconds } else { delta / t.recovery_seconds };
         self.left = self.left.clamp(0.0, 1.0);
         if self.left <= 0.0 {
@@ -34,31 +32,12 @@ impl Breath {
         } else if self.left >= t.second_wind {
             self.is_spent = false
         }
+        self.is_spent && !was_spent
     }
 
     /// Que parte da corrida as pernas ainda dão: perto do fim, cada vez menos.
     pub fn pace(&self, t: BreathTuning) -> f32 {
         t.tired_pace + (1.0 - t.tired_pace) * (self.left / t.tires_below).min(1.0)
-    }
-
-    pub fn is_panting(&self) -> bool {
-        self.is_panting
-    }
-
-    /// Se uma arfada começa agora, e com que força, de 0 a 1.
-    pub fn pant(&mut self, t: BreathTuning, delta: f32) -> Option<f32> {
-        self.is_panting = self.left < t.pants_below || self.is_panting && self.left < t.calm_above;
-        self.next_pant -= delta;
-        if !self.is_panting {
-            self.next_pant = self.next_pant.max(0.0);
-            return None;
-        }
-        if self.next_pant > 0.0 {
-            return None;
-        }
-        let strength = 1.0 - self.left / t.calm_above;
-        self.next_pant = t.slow_pant + (t.fast_pant - t.slow_pant) * strength;
-        Some(strength)
     }
 }
 
@@ -105,21 +84,13 @@ mod tests {
         assert!(at(0.1) < at(0.2) && at(0.0) == t.tired_pace)
     }
 
+    /// Uma vez por esgotamento, e nada enquanto volta.
     #[test]
-    fn it_is_heard_more_often_the_less_there_is_and_stops_once_it_is_back() {
+    fn it_gives_out_once_and_comes_back_in_silence() {
         let t = BreathTuning::default();
-        let count = |left: f32| {
-            let mut b = Breath { left, ..Breath::default() };
-            (0..600).filter(|_| b.pant(t, STEP).is_some()).count()
-        };
-        assert!(count(1.0) == 0 && count(0.05) > count(0.45) && count(0.45) > 0);
-        let mut b = Breath { left: 0.1, ..Breath::default() };
-        assert!(b.pant(t, STEP).is_some());
-        b.left = 0.7;
-        b.pant(t, STEP);
-        assert!(b.is_panting());
-        b.left = 0.95;
-        b.pant(t, STEP);
-        assert!(!b.is_panting())
+        let mut b = Breath::default();
+        assert_eq!((0..420).filter(|_| b.tick(t, true, STEP)).count(), 1);
+        assert_eq!((0..420).filter(|_| b.tick(t, false, STEP)).count(), 0);
+        assert_eq!((0..420).filter(|_| b.tick(t, true, STEP)).count(), 1)
     }
 }

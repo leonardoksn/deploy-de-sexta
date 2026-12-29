@@ -251,7 +251,9 @@ impl Office {
         }
         // Escondido ou de passagem para o esconderijo também se recupera.
         let runs = self.player.running && self.player.velocity.length() > self.player.tuning.walk_speed;
-        self.player.breath.tick(self.player.tuning.breath, runs, delta);
+        if self.player.breath.tick(self.player.tuning.breath, runs, delta) {
+            self.sting(S_OUT_OF_BREATH, -14.0)
+        }
         self.player.flicker_left -= delta;
         if self.player.flicker_left <= 0.0 {
             self.player.flicker_left = self.rng.range_f32(0.04, 0.14);

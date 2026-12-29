@@ -493,19 +493,11 @@ impl Office {
 
     /// Hurt, the breath is heavy: it is how the life shows, with the picture.
     fn tick_breath(&mut self, delta: f32) {
-        // Quem ofega não geme: uma respiração por vez.
-        if let Some(strength) = self.player.breath.pant(self.player.tuning.breath, delta) {
-            self.sting(PANTS[self.breaths % PANTS.len()], -17.0 + 12.0 * strength);
-            self.breaths += 1
-        }
         if !self.life.is_hurt() {
             self.breath_left = 0.0;
             return;
         }
         self.breath_left -= delta;
-        if self.player.breath.is_panting() {
-            self.breath_left = self.breath_left.max(0.6)
-        }
         if self.breath_left <= 0.0 {
             self.breath_left = HURT_BREATH_SECONDS;
             self.sting(HURT_BREATHS[self.breaths % HURT_BREATHS.len()], -8.0);

@@ -82,12 +82,12 @@ fn sounds_all_the_files_are_there_and_the_loops_are_known() {
 
 #[test]
 fn sounds_the_second_players_point_to_the_right_files() {
-    assert!(SOUNDS.len() == PANTS[2] + 1 && S_CHARGE_UP == S_ROLLBACK_READY + 1 && PANTS[0] == S_REFORM + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_PRINT_DONE + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
+    assert!(SOUNDS.len() == S_OUT_OF_BREATH + 1 && S_CHARGE_UP == S_ROLLBACK_READY + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_PRINT_DONE + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
     assert!(SOUNDS[S_SERVER_EAST].file == "server_hum" && SOUNDS[S_VENDING].file == "lamp_hum");
     assert!(SOUNDS[S_DENIED_NEAR].file == "reader_denied" && SOUNDS[S_LAMP_HUM_3].file == "lamp_hum");
     assert!(SOUNDS[S_MUG].file == "mug_break" && SOUNDS[S_STAPLER].file == "stapler_drop");
     assert!(SOUNDS[S_CLAW_UP].file == "claw_up" && SOUNDS[S_CLAW_BACK].file == "claw_back" && SOUNDS[S_VOICE].file == "murmur_1a");
-    assert!(SOUNDS[S_CHARGE_UP].file == "charge_up" && SOUNDS[S_REFORM].file == "reform");
+    assert!(SOUNDS[S_CHARGE_UP].file == "charge_up" && SOUNDS[S_REFORM].file == "reform" && SOUNDS[S_OUT_OF_BREATH].file == "out_of_breath");
     assert!(SOUNDS[S_SHOT].file == "gun_shot" && SOUNDS[S_VICTORY].file == "victory");
     assert!(SOUNDS[S_STATIC].file == "phone_static" && SOUNDS[S_STATIC].reach == 0.0);
     assert!(SOUNDS[S_PANEL_KEY].file == "panel_key" && SOUNDS[S_PANEL_WRONG].file == "panel_wrong");

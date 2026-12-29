@@ -264,12 +264,6 @@ pub struct BreathTuning {
     /// Abaixo desta parte as pernas falham, até sobrar `tired_pace` da corrida.
     pub tires_below: f32,
     pub tired_pace: f32,
-    /// Começa a ofegar abaixo de uma e só para acima da outra.
-    pub pants_below: f32,
-    pub calm_above: f32,
-    /// Segundos entre uma arfada e outra, com quase todo o ar e sem nenhum.
-    pub slow_pant: f32,
-    pub fast_pant: f32,
 }
 
 impl Default for BreathTuning {
@@ -280,10 +274,6 @@ impl Default for BreathTuning {
             second_wind: 0.3,
             tires_below: 0.25,
             tired_pace: 0.8,
-            pants_below: 0.5,
-            calm_above: 0.9,
-            slow_pant: 1.9,
-            fast_pant: 0.75,
         }
     }
 }

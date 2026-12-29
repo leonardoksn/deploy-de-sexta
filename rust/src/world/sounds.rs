@@ -142,8 +142,8 @@ pub const S_SHARD_UP: usize = 99;
 pub const S_SHARD: usize = 100;
 pub const S_SHARD_HIT: usize = 101;
 pub const S_REFORM: usize = 102;
-/// Quem joga sem fôlego, uma arfada depois da outra.
-pub const PANTS: [usize; 3] = [103, 104, 105];
+/// A tomada de ar de quando o fôlego acaba, uma vez só: a volta dele é em silêncio.
+pub const S_OUT_OF_BREATH: usize = 103;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -161,7 +161,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 106] = [
+pub const SOUNDS: [SoundSpec; 104] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -267,9 +267,7 @@ pub const SOUNDS: [SoundSpec; 106] = [
     spec("shard", 9.0, 40.0),
     spec("shard_hit", 7.0, 34.0),
     spec("reform", 9.0, 34.0),
-    spec("pant_1", 0.0, 0.0),
-    spec("pant_2", 0.0, 0.0),
-    spec("pant_3", 0.0, 0.0),
+    spec("out_of_breath", 0.0, 0.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -397,9 +395,7 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "shard",
             "shard_hit",
             "reform",
-            "pant_1",
-            "pant_2",
-            "pant_3",
+            "out_of_breath",
         ]
     }
 }

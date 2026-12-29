@@ -78,7 +78,7 @@ Diante de um golpe, o que há é sair da frente: a investida e a tira vêm em li
 
 ### O fôlego
 
-Uns 6 s correndo o esvaziam, e uns 5 s andando ou parado o devolvem. Quem o esgota só volta a correr com um terço dele. Nada na tela o mostra: ouve-se a respiração, e o passo pesa. Os números estão em `BreathTuning`, em `src/rules/tuning.rs`.
+Uns 6 s correndo o esvaziam, e uns 5 s andando ou parado o devolvem. Quem o esgota só volta a correr com um terço dele. Nada na tela o mostra: o passo pesa e, quando acaba, ouve-se uma tomada de ar, uma vez só. Os números estão em `BreathTuning`, em `src/rules/tuning.rs`.
 
 ### Os esconderijos
 

@@ -259,14 +259,13 @@ fn breath_runs_out_after_six_seconds_and_running_becomes_walking() {
         assert!(run < 8.0)
     }
     assert!((5.5..6.6).contains(&run), "{run}");
-    assert!(PANTS.iter().map(|id| heard(&o, *id)).sum::<usize>() >= 2);
+    assert_eq!(heard(&o, S_OUT_OF_BREATH), 1);
     stay(&mut o, 0.5);
     o.tick(STEP, Controls { ahead: 1.0, run: true, ..Default::default() });
     assert!(!o.player.running);
     stay(&mut o, 5.2);
-    let before = PANTS.iter().map(|id| heard(&o, *id)).sum::<usize>();
-    stay(&mut o, 3.0);
-    assert!(o.player.breath.left == 1.0 && PANTS.iter().map(|id| heard(&o, *id)).sum::<usize>() == before)
+    // A volta é em silêncio.
+    assert!(o.player.breath.left == 1.0 && heard(&o, S_OUT_OF_BREATH) == 1)
 }
 
 /// Como quem joga chega à frente dele antes de parar.
