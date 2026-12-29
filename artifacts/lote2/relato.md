@@ -98,3 +98,82 @@ Dois testes de espera ganharam tempo: 10 para 20 s e 20 para 45 s, porque ele re
 
 - **Sugestão, não aplicada:** a esquiva quase se sustenta sozinha. Quem só se esquiva evita 97% dos golpes, porque o terço gasto volta em 1,7 s. Se ficar fácil, o número a mexer é uma pausa de cerca de 1 s antes de o fôlego começar a voltar.
 - Arma, pé de cabra, criaturas menores e escada ficaram de fora, como pedido.
+
+## Retorno do lote 2
+
+Executável recompilado em `bevy/target/release/deploy-de-sexta-bevy`. `./test.sh --tudo` (82 testes do Bevy, 629 das regras) e clippy passam.
+
+O que o dono pediu depois de jogar. Onde esta seção contradiz o texto de cima (esquiva, arremesso como defesa, `Alt`, a sugestão de pausa no fôlego), vale esta.
+
+| Pedido | Como ficou | Commit |
+| --- | --- | --- |
+| Som ofegante | Os ofegos repetidos saíram. Fica uma respiração só, de 0,4 s, ao esgotar o fôlego. A de quem está ferido não mudou | 6811b7f |
+| Esquiva | Saiu, com a tecla `Alt` | d4274e5 |
+| Arremesso como defesa | Saiu. Arremessar para distraí-lo continua | 848a46e |
+| Primeira pessoa | Saiu, com a tecla `V`, as mãos diante dos olhos e a sensibilidade do mouse, que só servia para olhar | 5c2d9b0 |
+| Computador usado agachado ao lado | Computador, terminal do RH e servidor antigo só de pé e de frente. Abaixar fecha o painel. Agachado de frente, a tela diz "Fique em pé para usar" | 84ce775 |
+| Notebook | É um computador de mesa: gabinete, monitor com pé e teclado solto, também na tela de perto | 57e28b2 |
+| Grunhido | O laço grave deu lugar a 9 gravações falhadas, cinco para a ronda e quatro para quando ele está mais quebrado | 2f8f977 |
+| Curativo | Som novo, em ordem: papel rasgado duas vezes, fita, três voltas de pano, aperto e respiração | 90fd57a |
+| Luz nas costas dele | Ele se vira | 819d185 |
+| Desiste cedo | Vai até onde viu você por último | 819d185 |
+| Roda a mesa sem fim | Percebe a volta e corta pelo outro lado, ou atira por cima | 819d185, d1b497b |
+
+Fotos em `retorno/antes` e `retorno/depois`: o computador, a tela dele e as opções.
+
+**Ninguém ouviu os sons.** O grunhido foi conferido por duração (1,5 a 2,3 s), volume e espectro, e em 8 noites simuladas: 20 a 27 por noite inteira, 12 a 19 deles audíveis, um a cada 37 a 60 s. O curativo antigo era um chiado de 3,05 s com quase metade da energia acima de 2 kHz; o novo tem 3,30 s, é 7 dB mais baixo e tem 13% ali.
+
+### Primeira pessoa
+
+- Opções e salvamentos antigos abrem: o que era dela é ignorado e o resto vale. Há um teste para cada arquivo.
+- Os avisos diziam "Segure" para a porta da escada e as esperas do rollback. Um toque já bastava, então a palavra saiu. Outro toque larga.
+- Os testes que olhavam pelas duas câmeras ficaram só com a mão. Saíram os que só verificavam a primeira pessoa.
+- **A troca mostrou um defeito que já existia:** o grampeador podia parar no vão de uma porta ou ao lado de um armário, e `E` era sempre da porta ou do armário. Aconteceu em 14 de 1.500 arremessos; agora em nenhum (afeae0b).
+- **O confronto com a arma é mais fácil na câmera de hoje do que o teste dizia.** O tiro perdoa 12 graus, e o erro de mouse do robô de mãos ruins cabia todo aí: ele vencia 100% das lutas. Troquei o erro pelo de quem vira o corpo em oito direções, e ele vence 42%, dentro do limite de sempre (35 a 75%). Quem mira bem vence 100%. Essa luta não abre no jogo de hoje; o lote 3 decide (3849efd).
+- O teste da noite pelo teclado joga sem mouse, como o jogo.
+
+### As três causas da caçada
+
+1. **Luz nas costas.** Ele só via num cone de 100° à frente. A luz aumentava o alcance dentro do cone e, atrás, só contava quem estivesse a 1,4 m. Agora, luz a até 7,5 m o faz virar e perseguir em 0,4 s; de 7,5 a 13 m, ele vem ver depois de 0,9 s.
+2. **Desistência.** As 19 perseguições medidas acabaram pelo relógio, 1,3 s depois de perder a vista, sem ele chegar ao último lugar. Agora 21 de 25 acabam lá, com 4,2 s sem ver (mediana).
+3. **Volta na mesa.** O estado era o de **conferir barulho**, por até 25 de cada 30 s: no escuro ele enxerga metade, mas ouve a corrida a 14 m, e ia sempre ao ponto do último passo. Na perseguição, a garra saía do outro lado da mesa e não alcançava.
+
+Rodando 32 móveis por 30 s, 6 vezes cada:
+
+| Sem levar golpe | Antes | Agora |
+| --- | --- | --- |
+| ele vê quem roda | 23 de 192 | 3 de 192 |
+| ele começa de costas | 48 de 192 | 23 de 192 |
+
+Cinco testes novos falham no código antigo. O sexto, de quem empurra uma parede, protege contra um erro da minha primeira versão.
+
+### Os robôs, em 48 noites
+
+Mesmas sementes, nenhum limite baixado.
+
+| Vitórias | Fim do lote 2 | Sem esquiva e arremesso, robô antigo | O mesmo jogo, robô de hoje | Agora |
+| --- | --- | --- | --- | --- |
+| Sabe onde tudo está | 45 | 37 | 43 | 41 |
+| Faz o rollback | 44 | 32 | 34 | 35 |
+| Perdido | 40 | 32 | 44 | 36 |
+| Perdido, sem o monstro | 48 | 48 | 48 | 48 |
+| Correndo com luz | 0 | 1 | 4 | 0 |
+
+O robô também foi corrigido: ele recuava bem na linha da investida. Por isso a comparação justa é entre as duas últimas colunas. Nela o monstro novo tira 9 vitórias em 144 noites (121 para 112), quase todas de quem ainda não sabe onde os objetos estão. Nada foi afrouxado para compensar.
+
+| Fuga que dá certo | Fim do lote 2 | Agora |
+| --- | --- | --- |
+| Só correr | 59% | 56% |
+| Correr e bater a porta | 74% | 55% |
+| Golpes evitados recuando como gente | 68% | 68% |
+
+Parte da queda de quem bate a porta vem da câmera: a medida antiga era na primeira pessoa. Com a caçada nova e ainda nela, eram 61%.
+
+### O que olhar jogando
+
+1. O grunhido e o curativo, de ouvido.
+2. Se ele ficou difícil demais: virar com a luz e persistir pesam mais para quem ainda procura os objetos.
+3. Rodar uma mesa redonda de 2 m: é onde ele mais demora a acertar.
+4. Usar o computador vindo dos lados: ele pede para ficar de frente.
+
+Pendência antiga, não mexida: nas fotos `n-02-escada-*`, a câmera fixa da escada não mostra o corpo de quem joga. Já era assim nas fotos de `artifacts/partida`.
