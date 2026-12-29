@@ -145,7 +145,7 @@ pub fn press(
     match s.screen {
         Screen::Title => entered.0.confirm = keys.shown > TITLE_SECONDS,
         Screen::Playing => {
-            // Um quadro sem passo do jogo, ou a passagem por uma porta: nada mudou para ele decidir de novo.
+            // Um quadro sem passo do jogo: nada mudou para ele decidir de novo.
             if keys.decided == Some(s.office.elapsed) {
                 entered.0.controls = keys.held;
                 return;
@@ -201,7 +201,6 @@ mod tests {
             .init_resource::<crate::entrada::Entered>()
             .init_resource::<Kept>()
             .init_resource::<Thought>()
-            .init_resource::<crate::porta::Passage>()
             .insert_non_send(Sound::new(false))
             .insert_non_send(Keys::new(&plan, seed))
             .add_systems(Update, (press, play).chain());
