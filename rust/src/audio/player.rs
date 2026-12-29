@@ -73,7 +73,7 @@ impl SoundSpec {
 
 /// His steps, his claw and his throat are the only ones that walls muffle, as in the Godot version.
 fn is_villains(id: usize) -> bool {
-    (S_STEP_MANAGER..S_STEP_MANAGER + 3).contains(&id) || (S_CLAW_UP..=S_CLAW_BACK).contains(&id) || id == S_GROWL || id == S_SCREECH
+    (S_STEP_MANAGER..S_STEP_MANAGER + 3).contains(&id) || (S_CLAW_UP..=S_CLAW_BACK).contains(&id) || (S_CHARGE_UP..=S_REFORM).contains(&id) || id == S_GROWL || id == S_SCREECH
 }
 
 /// The voices of all the sounds of the game. The recordings are part of the program, so a missing

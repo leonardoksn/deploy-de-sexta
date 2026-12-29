@@ -716,6 +716,17 @@ stand = key()
 make('parado', keyed([(0, stand), (1, stand)]), step=30)
 make('andando', gait(walk, walking, flare=.16, trail=.12), True)
 make('correndo', gait(run, running, flare=.20, trail=.62), True)
+
+
+def charging():
+    # o corpo todo para a frente, a cabeça de chifres abaixada e os dois braços abertos para agarrar
+    turn('spine_01', X, -16)
+    turn('spine_02', X, -8)
+    turn('neck_01', X, 6)
+    arms(*both_arms((.52, .72, -.30), (.10, .96, .06)), .12)
+
+
+make('investindo', gait(run, charging, flare=.24, trail=.85), True)
 make('estreito', gait(walk, closed, flare=.10, trail=.16), True)
 make('estreito_correndo', gait(run, closed, flare=.10, trail=.50), True)
 
@@ -754,6 +765,44 @@ thrust = key(hits, twist=30, lean=28, la=((-.10, -.62, -.75), (-.02, -.10, -.99)
              lf=(-.13, 1.30, .13, 0), rf=(.14, .36, .29, 48), flare=.04, trail=.30)
 leaves = key(drawn, hip=(0, .34, -.16), lean=16, twist=-8, lf=(-.13, .72, .22, -10), rf=(.14, -.08, .20, 35), trail=.2)
 make('golpeando_porta', keyed([(0, mix(leaves, thrust, .55)), (2, thrust), (7, thrust), (11, stuck), (28, stuck)]))
+
+# ---------------------------------------------------------------- os outros golpes
+
+# A investida: desce de uma vez, com os braços para trás e o rosto em quem joga; um pé raspa o chão.
+crouched = key(hip=(0, -.20, -.40), lean=50, nod=2, la=((-.62, -.66, -.30), (-.42, -.84, .12)), ra=((.62, -.66, -.30), (.42, -.84, .12)),
+               lf=(-.24, .26, .13, 0), rf=(.25, -.34, .22, 36), flare=.36)
+coiled = key(crouched, hip=(0, -.30, -.50), lean=58, nod=0, la=((-.60, -.72, -.10), (-.44, -.80, .34)), ra=((.60, -.72, -.10), (.44, -.80, .34)),
+             rf=(.25, -.56, .24, 42))
+make('preparando', keyed([(0, mix(stand, crouched, .75)), (3, crouched), (10, key(coiled, rf=(.25, -.30, .22, 36))), (16, coiled), (26, coiled)]))
+# Contra a parede: a cabeça vai para trás, e ele fica de pé por pouco, de um lado para o outro.
+bounced = key(hip=(0, -.20, -.10), lean=-24, roll=-9, nod=-30, look=-24, la=((-.86, .10, .25), (-.60, .45, .60)),
+              ra=((.80, .20, -.25), (.55, .60, .10)), lf=(-.21, .06, .13, 0), rf=(.24, -.36, .15, 12), flare=.32)
+slumped = key(bounced, hip=(-.10, -.04, -.26), lean=40, roll=12, nod=44, look=16, la=((-.30, .30, -.90), (-.12, .25, -.96)),
+              ra=((.52, .55, -.10), (-.55, .30, .78)), rf=(.25, -.22, .14, 6), flare=.18)
+swaying = key(slumped, hip=(.12, -.02, -.20), lean=32, roll=-12, nod=36, look=-14, la=((-.50, .30, -.80), (-.35, .45, -.82)))
+make('atordoado', keyed([(0, mix(stand, bounced, .8)), (3, bounced), (12, slumped), (22, slumped), (32, swaying), (41, key(swaying, lean=18, roll=-3, nod=14)), (47, stand)]))
+# A varredura: o tronco torce, com o braço da garra atravessado no peito; e solta tudo de uma vez para o lado e para trás.
+wrapped = key(hip=(0, -.04, -.26), lean=16, twist=48, roll=-6, nod=8, la=((-.62, -.60, -.50), (-.50, -.40, -.77)),
+              ra=((-.22, .78, -.34), (-.96, .16, .02)), lf=(-.26, .10, .13, 0), rf=(.27, -.12, .14, 8), flare=.12)
+tight = key(wrapped, twist=58, hip=(0, -.06, -.31), lean=20)
+make('recolhendo', keyed([(0, mix(stand, wrapped, .7)), (3, wrapped), (8, tight), (14, tight)]))
+across = key(wrapped, twist=0, lean=14, ra=((.35, .92, -.05), (.10, .99, .02)), flare=.34)
+swept = key(hip=(0, .02, -.22), lean=10, twist=-62, roll=6, nod=8, look=-30, la=((-.70, .62, -.20), (-.40, .88, -.10)),
+            ra=((.96, .05, .02), (.99, -.08, .06)), lf=(-.28, .16, .13, 0), rf=(.28, -.10, .15, 12), flare=.46, trail=.10)
+make('varrendo', keyed([(0, mix(across, swept, .45)), (2, swept), (7, key(swept, twist=-74)), (14, key(swept, twist=-70, lean=18)), (24, stand)]))
+# O estilhaço: a mão vai ao peito e arranca a tira; o outro braço aponta, e o da tira recua inteiro.
+torn = key(hip=(0, -.02, -.08), lean=14, twist=18, nod=10, la=((-.40, .10, -.90), (-.20, .50, -.84)),
+           ra=at_hand('r', (.02, .40, 1.42), (1, -.2, .3)), flare=.22)
+ripped = key(torn, lean=2, twist=-16, ra=at_hand('r', (.58, .24, 1.62), (1, -.6, .1)), la=((-.32, .72, -.55), (-.10, .96, -.10)))
+drawn_back = key(hip=(0, -.16, -.16), lean=-9, twist=-44, nod=8, la=((-.42, .90, .06), (.10, .98, .12)),
+                 ra=((.84, -.50, .20), (.46, -.50, .73)), lf=(-.22, .36, .13, 0), rf=(.26, -.40, .18, 16), flare=.34)
+make('mirando', keyed([(0, mix(stand, torn, .7)), (3, torn), (7, torn), (12, ripped), (18, drawn_back), (32, key(drawn_back, twist=-49, lean=-12))]))
+hand = pose['hand_r'].head
+print('A MÃO DE QUEM MIRA (lado, frente, altura): %.2f %.2f %.2f' % tuple(hand))
+loosed = key(hip=(0, .26, -.18), lean=24, twist=34, nod=8, la=((-.62, -.55, -.55), (-.50, -.50, -.70)),
+             ra=((.02, .99, .04), (-.12, .98, -.10)), lf=(-.21, .56, .13, 0), rf=(.24, -.20, .24, 40), flare=.30, trail=.25)
+past = key(loosed, hip=(0, .28, -.26), lean=38, twist=48, ra=((-.20, .72, -.66), (-.55, .40, -.72)), trail=.05)
+make('lancando', keyed([(0, mix(drawn_back, loosed, .6)), (2, loosed), (7, past), (12, past), (20, stand)]))
 
 # ---------------------------------------------------------------- ferido e no chão
 

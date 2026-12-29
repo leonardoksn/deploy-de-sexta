@@ -1,7 +1,9 @@
 //! The rules alone, without geometry: what the villain thinks, the mission, the helps and the settings.
 
 mod battery;
+mod blows;
 mod brain;
+mod breath;
 #[cfg(test)]
 mod brain_tests;
 mod detection;
@@ -39,7 +41,9 @@ mod settings_tests;
 mod tuning;
 
 pub use battery::*;
+pub use blows::*;
 pub use brain::*;
+pub use breath::*;
 pub use detection::*;
 pub use director::*;
 pub use endings::*;

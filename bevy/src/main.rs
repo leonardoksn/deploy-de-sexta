@@ -292,6 +292,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
         app.add_plugins(bevy::render::diagnostic::RenderDiagnosticsPlugin);
     }
     app.init_resource::<personagens::Pale>()
+        .init_resource::<personagens::Ember>()
         .init_resource::<terceira::Chase>()
         .init_resource::<gestos::Lamp>()
         .init_resource::<olhar::Look>();
@@ -308,7 +309,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     app.configure_sets(Update, (Turn::Read, Turn::Play, Turn::Show).chain())
         .add_systems(Startup, (luzes::raise, interface::raise, spawn_floor).after(camera::raise))
         .add_systems(PreUpdate, (receive_stock, personagens::receive_files))
-        .add_systems(Update, personagens::keep_the_skin.in_set(Turn::Show))
+        .add_systems(Update, (personagens::keep_the_skin, personagens::light_the_slit).in_set(Turn::Show))
         .add_systems(
             Update,
             (

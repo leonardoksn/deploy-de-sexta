@@ -22,6 +22,7 @@ mod collision;
 #[cfg(test)]
 mod collision_tests;
 mod cupboards;
+mod dodge;
 #[cfg(test)]
 mod cupboards_tests;
 mod villain;
@@ -40,6 +41,8 @@ mod floor;
 mod floor_tests;
 mod forms;
 mod furniture;
+#[cfg(test)]
+mod blows_tests;
 #[cfg(test)]
 mod strike_tests;
 mod habits;
@@ -119,6 +122,9 @@ mod search;
 mod search_tests;
 #[cfg(test)]
 mod through_wall_tests;
+mod reform;
+#[cfg(test)]
+mod reform_tests;
 // Fora dos testes, só a versão no Bevy joga com ele.
 mod robot;
 #[cfg(test)]
@@ -137,6 +143,7 @@ mod showdown_tests;
 mod snapshot;
 #[cfg(test)]
 mod snapshot_tests;
+mod shard;
 mod sounds;
 mod speech;
 mod strike;
@@ -164,6 +171,7 @@ pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
 pub use cupboards::*;
+pub use dodge::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;
@@ -193,6 +201,7 @@ pub use panel_hand::*;
 pub use puzzles::*;
 pub use reaching::*;
 #[cfg_attr(not(test), allow(unused_imports))]
+pub use reform::*;
 pub use robot::*;
 pub use search::*;
 pub use rollback::*;
@@ -200,6 +209,7 @@ pub use sabotagem::*;
 pub use scenery::*;
 pub use script::*;
 pub use showdown::*;
+pub use shard::*;
 pub use sounds::*;
 pub use speech::*;
 pub use strike::*;

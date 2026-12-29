@@ -28,6 +28,16 @@ pub enum Stance {
     Crawl,
     /// Depois do golpe que mata: solta a garra e se curva sobre quem caiu.
     Defeat,
+    /// A investida: o corpo que se abaixa, a corrida e a tontura de quem bateu na parede.
+    Brace,
+    Rush,
+    Dazed,
+    /// A varredura: o braço que se recolhe atravessado no corpo, e ele que dá a volta.
+    Coil,
+    Sweep,
+    /// O estilhaço: o braço que recua com a tira na mão, e o arremesso.
+    Aim,
+    Hurl,
 }
 
 /// What is drawn: few poses per second, detached from the smooth body.
@@ -212,8 +222,8 @@ impl Office {
             self.villain.is_occluded = !line_clear(&self.solids, self.villain.eye(), self.eye(), BLOCKS_BODY);
         }
         self.villain.animate(delta, self.stance());
-        if self.may_warn() {
-            self.warn()
+        if let Some(kind) = self.next_blow() {
+            self.warn(kind)
         }
     }
 

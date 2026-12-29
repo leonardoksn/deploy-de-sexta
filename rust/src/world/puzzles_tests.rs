@@ -194,7 +194,7 @@ fn puzzle_a_blow_closes_the_panel() {
     let mut o = at_panel(3, Job::Network);
     o.summon(o.player.at.add(v3(1.0, 0.0, 0.0)), 0.0);
     o.villain.brain.start_chase(Reason::Sight);
-    o.warn();
+    o.warn(BlowKind::Claw);
     stay(&mut o, 0.5);
     assert!(o.panel.is_some(), "o aviso ainda não");
     stay(&mut o, 0.2);

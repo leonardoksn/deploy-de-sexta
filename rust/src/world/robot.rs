@@ -30,6 +30,8 @@ pub struct Robot {
     pub door_rest: usize,
     pub was_chased: bool,
     pub unseen: f32,
+    /// Onde estava quando ele o viu pela última vez, numa perseguição, e em que segundo da noite.
+    pub last_seen: Option<(Vec3, f32)>,
     pub hides: usize,
     pub chases: usize,
     /// The longest time without any sign of the villain, once he is on the floor.
@@ -68,6 +70,7 @@ impl Default for Robot {
             door_rest: 0,
             was_chased: false,
             unseen: 0.0,
+            last_seen: None,
             hides: 0,
             chases: 0,
             quietest: 0.0,
@@ -92,13 +95,23 @@ pub fn order_for(_seed: usize) -> Vec<Job> {
 
 /// Quanto quem está atento demora para reagir à garra que sobe.
 pub const DODGE_DELAY: f32 = 0.3;
+/// Por quanto tempo ele ainda pode estar abrindo o que há em volta, e a folga de quem calcula a distância no olho.
+const SEARCH_LASTS: f32 = 40.0;
+const SEARCH_MARGIN: f32 = 1.5;
 /// Radianos por segundo de um giro às pressas.
 const DODGE_TURN: f32 = 7.0;
 
-/// Os controles de quem viu ou ouviu o aviso: para onde der mais distância dele, sem esperar o corpo virar.
+/// Os controles de quem viu ou ouviu o aviso e se esquiva: enquanto há fôlego, a tecla; o resto é sair da frente.
 pub fn dodge(o: &Office, delay: f32) -> Option<Controls> {
+    back_off(o, delay).map(|c| Controls { dodge_pressed: !o.villain.strike.dodged, ..c })
+}
+
+/// Só sair da frente, sem a tecla e sem esperar o corpo virar: para onde der mais distância dele, ou, do que vem em linha
+/// reta, para o lado.
+pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
     let strike = &o.villain.strike;
-    if !strike.is_warning() || strike.time < delay || o.player.spot.is_some() || o.player.passage.is_some() {
+    let is_coming = matches!(strike.blow, Some(Blow::Warning)) && strike.time >= delay || strike.blow == Some(Blow::Rush);
+    if !is_coming || o.player.spot.is_some() || o.player.passage.is_some() {
         return None;
     }
     let p = &o.player;
@@ -106,7 +119,13 @@ pub fn dodge(o: &Office, delay: f32) -> Option<Controls> {
         (0..6).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY))
     };
     let ways = (0..16).map(|i| turn_y(Vec3::Z, i as f32 * TAU / 16.0));
-    let far = |way: &Vec3| flat_distance(reached(*way), o.villain.at);
+    let him = o.villain.at;
+    let line = him.add(p.at.sub(him).normalize_or_zero().scale(20.0));
+    let is_straight = matches!(strike.kind, BlowKind::Charge | BlowKind::Shard);
+    let far = |way: &Vec3| {
+        let at = reached(*way);
+        if is_straight { segment_gap(v3(at.x, him.y, at.z), him, v3(line.x, him.y, line.z)) } else { flat_distance(at, him) }
+    };
     let best = ways.max_by(|a, b| far(a).total_cmp(&far(b)))?;
     let forward = forward_of(p.yaw);
     let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-DODGE_TURN * STEP_SECONDS, DODGE_TURN * STEP_SECONDS);
@@ -155,6 +174,9 @@ impl Robot {
         self.keys = Controls { turn: 0.0, tilt: 0.0, use_pressed: false, light_pressed: false, step: 0, lift: 0, ..self.keys };
         if self.first_job.is_none() && JOBS_IN_ORDER.iter().any(|job| o.sabotage.is_done(*job)) {
             self.first_job = Some(o.elapsed)
+        }
+        if o.villain.active && o.villain.sees_player && o.villain.brain.mood == Mood::Chase {
+            self.last_seen = Some((o.player.at, o.elapsed))
         }
         if o.villain.active {
             self.quietest = self.quietest.max(o.director.quiet_time);
@@ -715,8 +737,8 @@ impl Robot {
         self.light(o, false);
         self.unseen = 0.0;
         while o.running && self.is_chased(o) {
-            let spot = self.best_spot(o, 60.0);
-            let goal = if let Some(i) = spot { o.hideouts[i].place.entrance } else { self.point_away(o, 15.0) };
+            let (way, spot) = way_out(o, |i| self.is_fresh(o, i)).unwrap_or_default();
+            let goal = way.last().copied().unwrap_or_else(|| self.point_away(o, 15.0));
             self.set_course(o, goal);
             for _ in 0..30 {
                 if !o.running || flat_distance(o.player.at, goal) < 0.4 {
@@ -754,6 +776,19 @@ impl Robot {
         }
     }
 
+    /// Um esconderijo que ainda serve: a um já usado ele volta.
+    fn is_fresh(&self, o: &Office, i: usize) -> bool {
+        let entrance = o.hideouts[i].place.entrance;
+        !o.memory.is_worn(i) && !o.is_shut_away(entrance) && !self.will_be_searched(o, entrance)
+    }
+
+    /// Perto de onde ele perdeu quem joga, todo esconderijo é aberto: ali não adianta entrar.
+    fn will_be_searched(&self, o: &Office, entrance: Vec3) -> bool {
+        self.last_seen.is_some_and(|(at, when)| {
+            o.elapsed - when < SEARCH_LASTS && flat_distance(at, entrance) < o.villain.tuning.inspect_radius + SEARCH_MARGIN
+        })
+    }
+
     /// Nearest by path, discarding those closer to him than to the player.
     pub fn best_spot(&self, o: &Office, reach: f32) -> Option<usize> {
         let mut best: Option<usize> = None;
@@ -761,7 +796,7 @@ impl Robot {
         for i in 0..o.closed_hideouts {
             let entrance = o.hideouts[i].place.entrance;
             let his = o.villain.at.distance(entrance);
-            if o.is_shut_away(entrance) || his < 3.0 || o.player.at.distance(entrance) >= best_cost {
+            if !self.is_fresh(o, i) || his < 3.0 || o.player.at.distance(entrance) >= best_cost {
                 continue;
             }
             let way = forward_way(o, o.player.at, entrance);
@@ -780,7 +815,7 @@ impl Robot {
         let mut best_length: f32 = 32.0;
         for i in 0..o.closed_hideouts {
             let entrance = o.hideouts[i].place.entrance;
-            if o.is_shut_away(entrance) || o.player.at.distance(entrance) >= best_length {
+            if !self.is_fresh(o, i) || o.player.at.distance(entrance) >= best_length {
                 continue;
             }
             let way = forward_way(o, o.player.at, entrance);
@@ -797,6 +832,75 @@ impl Robot {
         }
         best
     }
+}
+
+/// Para onde fugir: perto, logo fora da vista dele e não na direção dele. O caminho, e o esconderijo no fim, se há um.
+pub fn way_out(o: &Office, may_hide: impl Fn(usize) -> bool) -> Option<(Vec<Vec3>, Option<usize>)> {
+    let him = o.villain.at;
+    let gap = flat_distance(him, o.player.at);
+    let mut best = f32::MAX;
+    let mut chosen = None;
+    let mut consider = |goal: Vec3, spot: Option<usize>| {
+        // No way is shorter than the straight line.
+        if flat_distance(o.player.at, goal) > 40.0 {
+            return;
+        }
+        let way = forward_way(o, o.player.at, goal);
+        let length = length_of(&way);
+        let least = if spot.is_some() { 3.0 } else { 8.0 };
+        if way.len() < 2 || length < least || length > 40.0 {
+            return;
+        }
+        // How much of the way he would see from where he is, and who gets first to each point.
+        let mut walked = 0.0;
+        let mut in_sight = 0.0;
+        let mut risk: f32 = 0.0;
+        for i in 1..way.len() {
+            let leg = way[i - 1].distance(way[i]);
+            let parts = leg.ceil();
+            for k in 1..=(parts as usize) {
+                let at = way[i - 1].lerp(way[i], k as f32 / parts);
+                let run = walked + leg * k as f32 / parts;
+                risk = risk.max(run + 1.5 - flat_distance(him, at));
+                if line_clear(&o.solids, him.add(v3(0.0, 1.9, 0.0)), at.add(v3(0.0, 1.5, 0.0)), BLOCKS_SIGHT) {
+                    in_sight += leg / parts;
+                }
+            }
+            walked += leg;
+        }
+        let bonus = if spot.is_some() { 8.0 } else { 0.0 };
+        // Not even the best possible head start would make this the choice.
+        if in_sight * 0.5 + risk.max(0.0) * 6.0 - 15.0 - bonus >= best {
+            return;
+        }
+        // Seconds between getting there and him getting there.
+        let mine = length / o.player.tuning.run_speed;
+        let spare = length_of(&forward_way(o, him, goal)) / o.villain.tuning.chase_speed - mine;
+        // To get in unseen takes a moment, and there is no other way out of a room with one door.
+        if (spare < 3.0 && spot.is_some()) || (is_dead_end(goal) && (spare < 4.0 || o.villain.sees_player)) {
+            return;
+        }
+        let cost = in_sight * 0.5 + risk.max(0.0) * 6.0 - spare.min(5.0) * 3.0 - bonus;
+        if cost < best {
+            best = cost;
+            chosen = Some((way, spot));
+        }
+    };
+    for (i, h) in o.hideouts.iter().take(o.closed_hideouts).enumerate() {
+        if may_hide(i) {
+            consider(h.place.entrance, Some(i))
+        }
+    }
+    for p in patrol_points() {
+        if flat_distance(p, him) > gap {
+            consider(p, None)
+        }
+    }
+    chosen
+}
+
+fn is_dead_end(at: Vec3) -> bool {
+    [SERVERS, BATHROOM].iter().any(|room| room.holds(at))
 }
 
 pub fn segment_gap(p: Vec3, a: Vec3, b: Vec3) -> f32 {
@@ -885,6 +989,18 @@ impl Robot {
         }
         // With him near, it does not stand up to open the door.
         self.keys.crouch = o.villain.active && gap_to_him(o) < 14.0 && !self.was_chased;
+        // Numa fileira de armários, a mão pega o do lado: mais um passo, até ser este.
+        for _ in 0..60 {
+            if !o.assisted || !o.running || o.target() == Some(Target::Place(spot)) || flat_distance(o.player.at, place.entrance) < 0.06 {
+                break;
+            }
+            let way = place.entrance.sub(o.player.at);
+            let turn = angle_difference(o.player.yaw, yaw_of(way));
+            self.keys.turn = turn.clamp(-DODGE_TURN * STEP_SECONDS, DODGE_TURN * STEP_SECONDS);
+            self.keys.ahead = if turn.abs() < 0.4 { 0.6 } else { 0.0 };
+            self.step(o)
+        }
+        self.keys.ahead = 0.0;
         self.use_it(o, hideout_aim(place));
         if o.player.spot.is_some() {
             self.hides += 1;

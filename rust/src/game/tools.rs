@@ -400,7 +400,69 @@ impl Shots<'_> {
         }
     }
 
-    /// The villain in everything he does, three metres away, from the front and from the side.
+    /// Os golpes novos jogados de verdade, um a cada décimo de segundo: a investida que pega e a que acaba na parede, a
+    /// varredura, a tira que acerta, a que crava e o arremesso que corta o aviso.
+    fn blows(&mut self) {
+        let (north, south) = (v3(7.5, 0.0, -26.0), v3(7.5, 0.0, -20.0));
+        for (name, kind, player, him, shots) in [
+            ("investida", BlowKind::Charge, north, south, 26),
+            ("parede", BlowKind::Charge, v3(7.5, 0.0, -13.0), v3(7.5, 0.0, -18.5), 34),
+            ("varredura", BlowKind::Sweep, north, north.add(v3(0.9, 0.0, 0.9)), 14),
+            ("estilhaco", BlowKind::Shard, north, north.add(v3(0.0, 0.0, 8.0)), 18),
+            ("estilhaco-longe", BlowKind::Shard, north, north.add(v3(0.0, 0.0, 11.8)), 20),
+            ("cravada", BlowKind::Shard, north, north.add(v3(0.0, 0.0, 6.0)), 22),
+            ("cortado", BlowKind::Charge, north, north.add(v3(0.0, 0.0, 4.5)), 20),
+        ] {
+            self.pose(player, him.add(v3(0.0, 1.5, 0.0)), true);
+            self.session().hud = Hud::default();
+            let o = self.office();
+            o.life.heal(4);
+            o.shard = None;
+            o.arrived = true;
+            // Na varredura, quem joga está ao lado dele.
+            let turned = if kind == BlowKind::Sweep { radians(100.0) } else { 0.0 };
+            o.summon(him, yaw_of(player.sub(him)) + turned);
+            o.villain.brain.start_chase(Reason::Sight);
+            o.warn(kind);
+            for i in 0..shots {
+                self.session().hud = Hud::default();
+                self.save(&format!("seq-{name}-{i:02}"));
+                if name == "cortado" && i == 4 {
+                    self.office().flinch()
+                }
+                for tick in 0..6 {
+                    // Depois da esquiva, os olhos voltam para ele.
+                    if matches!((name, i), ("parede", 9..) | ("cravada", 11..)) {
+                        let o = self.office();
+                        o.player.yaw = yaw_of(o.villain.at.sub(o.player.at))
+                    }
+                    // Quem escapa se esquiva para o lado logo antes do fim do aviso.
+                    let dodges = matches!((name, i), ("parede", 7) | ("cravada", 9)) && tick == 0;
+                    let right = f32::from(dodges);
+                    self.session().play(TICK, Controls { right, dodge_pressed: dodges, ..Default::default() });
+                }
+            }
+            self.session().screen = Screen::Playing;
+            self.session().locked_left = 0.0;
+        }
+    }
+
+    /// A tira de perto: no ar, vindo para quem joga, e cravada na parede.
+    fn strips(&mut self) {
+        for (name, at, look, tip, way) in [
+            ("no-ar", v3(7.5, 0.0, -26.0), v3(7.5, 1.5, -20.0), v3(7.3, 1.3, -23.0), v3(0.0, 0.0, -1.0)),
+            ("de-lado", v3(7.5, 0.0, -26.0), v3(7.5, 1.5, -20.0), v3(7.9, 1.3, -23.6), v3(1.0, 0.0, 0.0)),
+            ("na-parede", v3(7.2, 0.0, -20.0), v3(8.7, 1.3, -22.0), v3(8.62, 1.35, -22.0), v3(0.8, -0.05, -0.6)),
+        ] {
+            self.pose(at, look, true);
+            self.office().without_villain();
+            self.session().hud = Hud::default();
+            self.office().shard = Some(Shard { at: tip, velocity: Vec3::ZERO, way, dodged: true, time: 0.0 });
+            self.save(&format!("12-tira-{name}"))
+        }
+    }
+
+    /// The villain in everything he does, three metres away (a varredura e o arremesso da tira, em `blows`), from the front and from the side.
     fn poses(&mut self) {
         let at = v3(7.5, 0.0, -26.6);
         for (name, stance, stride) in [
@@ -419,6 +481,11 @@ impl Shots<'_> {
             ("levanta", Stance::Rise, 0.0),
             ("arrasta", Stance::Crawl, 0.4),
             ("derrota", Stance::Defeat, 0.0),
+            ("prepara", Stance::Brace, 0.0),
+            ("investe", Stance::Rush, 0.3),
+            ("atordoado", Stance::Dazed, 0.0),
+            ("recolhe", Stance::Coil, 0.0),
+            ("mira", Stance::Aim, 0.0),
         ] {
             for (side, yaw) in [("frente", 0.0), ("lado", 100.0)] {
                 self.pose(v3(7.5, 0.0, -29.3), at.add(v3(0.0, 1.0, 0.0)), true);
@@ -2471,6 +2538,8 @@ impl Game {
         shots.signals();
         shots.cupboards();
         shots.strikes();
+        shots.blows();
+        shots.strips();
         shots.standing();
         shots.all_saved
     }

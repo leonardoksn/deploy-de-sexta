@@ -45,7 +45,8 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Tecla | Ação |
 | --- | --- |
 | WASD e mouse | andar e olhar |
-| Shift, dos dois lados | correr |
+| Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
+| Alt, dos dois lados, com WASD | esquivar: um passo rápido para o lado apertado, que gasta um terço do fôlego |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma, em terceira pessoa | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
@@ -73,6 +74,22 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Bater a porta | Segura o vilão por 3 s, se ele estiver do outro lado | a mesma porta só segura de novo depois de 30 s; quando ela abre, ele procura você como se tivesse acabado de perdê-lo de vista; faz barulho a 8 m |
 | Disjuntor | São 8, um por setor. Apaga as luzes por 25 s, e ele enxerga metade da distância | não vale com a lanterna acesa; descansa 45 s, ou 20 s se o setor tiver fusível; faz barulho a 6 m |
 | Embaixo das mesas | Qualquer mesa serve, agachado | a frente é aberta: a até 2,6 m, de frente e olhando para lá, ele vê você e vai tirá-lo dali |
+
+O que se faz diante de um golpe:
+
+| Defesa | O que faz | Limite |
+| --- | --- | --- |
+| Esquivar | um passo de 1,6 m para qualquer lado; o golpe em curso erra, também o que ainda está no ar | um terço do fôlego; só de pé e com lugar para o passo; ouve-se a 4 m |
+| Arremessar nele | acertado durante o aviso, ele perde o golpe | gasta o que foi arremessado, inclusive o grampeador |
+| Sair da frente | a investida e a tira vêm em linha reta: um móvel, uma quina ou uma porta seguram | |
+
+### O fôlego
+
+Uns 6 s correndo o esvaziam, e uns 5 s andando ou parado o devolvem. Quem o esgota só volta a correr com um terço dele. Nada na tela o mostra: ouve-se a respiração, e o passo pesa. Os números estão em `BreathTuning`, em `src/rules/tuning.rs`.
+
+### Os esconderijos
+
+Cada um serve uma vez por noite: voltar a um que já serviu chama o vilão. Ao perder quem joga, ele abre todos os que ficam a até 6 m de onde o viu por último, e olha embaixo das mesas. Parado e apagado, só se está escondido atrás de um móvel ou a mais de 3 m dele.
 
 ## O andar
 
@@ -142,11 +159,11 @@ Com ele a menos de 15 m, o celular chia, no bolso ou na mão, através das pared
 
 ## O golpe
 
-O monstro não agarra: ergue a garra, avisa, dá um passo à frente e golpeia. Só golpeia quem está perseguindo, e nada na tela avisa: é o manto que sobe, os dedos que estalam e o corpo dele.
+O monstro não agarra: avisa e golpeia. São quatro golpes, cada um com a sua pose e o seu som. A garra é a de sempre, e a tabela seguinte é dela; os outros vêm depois. Só golpeia quem está perseguindo, e nada na tela avisa: é o manto que sobe, os dedos que estalam e o corpo dele.
 
 | Momento | Como é |
 | --- | --- |
-| Aviso | 0,6 s com a garra no alto. Começa a 1,8 m, sem nada no meio, ou antes se o jogador vem correndo na direção dele (ele conta com 0,5 s do passo). Contra quem está parado, ele se planta; atrás de quem corre, ainda avança nos primeiros 0,3 s (no confronto, 0,4 s) |
+| Aviso | 0,6 s com a garra no alto. Começa a 1,8 m, sem nada no meio, ou antes se o jogador vem correndo na direção dele (ele conta com 0,5 s do passo), mas só de onde alcança quem parar ali: quem fica parado apanha sempre, e o que faz errar é sair da frente. Contra quem está parado, ele se planta; atrás de quem corre, ainda avança nos primeiros 0,3 s (no confronto, 0,4 s) |
 | Direção | acompanha o jogador por 0,4 s e trava nos últimos 0,2 s |
 | Passo | nesses 0,2 s o corpo anda até 0,69 m na direção travada, ou até a garra chegar ao jogador. Atrás de quem corria ele não freia, e o passo vai a 0,95 m; no confronto é um bote de até 1,5 m |
 | Alcance | a garra chega a 1,23 m do meio dele, e pega o corpo do jogador a 1,51 m. Com o passo, 2,2 m, num arco de 60 graus |
@@ -156,13 +173,25 @@ O monstro não agarra: ergue a garra, avisa, dá um passo à frente e golpeia. S
 | O que protege | sair da frente, uma porta fechada no meio (até fechada durante o aviso), um móvel que impeça o passo dele (ele dá a volta) e um tiro que acerte durante o aviso. Agachar, apagar a luz ou ficar parado não protegem |
 | No esconderijo | só golpeia se viu o jogador entrar ou se abriu para revistar; o jogador é tirado de lá, e o esconderijo não quebra |
 
-Parado há 0,5 s e com a luz apagada, fora de uma perseguição, o jogador só é achado a 1 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
+| Outro golpe | De onde | Aviso | O que tira | Se erra |
+| --- | --- | --- | --- | --- |
+| Investida | de 4 a 7 m, em linha reta | 0,8 s: desce de uma vez, com os braços para trás; a direção trava no último quarto de segundo | metade | corre até a parede, ou por 14 m, e fica atordoado 1,5 s |
+| Varredura | ao lado ou atrás dele, a até 1,5 m | 0,4 s: torce o tronco, com o braço atravessado no peito | um quarto | 0,6 s para se recompor |
+| Estilhaço | de 3,5 a 12 m, com quem joga à vista, parado ou andando devagar | 1 s: a fenda se acende, ele arranca uma tira do manto e recua o braço | um quarto | a tira crava onde bater |
+
+A tira aponta para onde quem anda vai estar se seguir como vai. No confronto do fim só há a garra. Investida e estilhaço descansam 10 e 8 s, e um nunca vem a menos de 3 s do outro.
+
+Parado há 0,5 s e com a luz apagada, atrás de um móvel e fora de uma perseguição, o jogador só é achado a 1 m; sem nada na frente, a 3 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
 O monstro não fala nem manda mensagem. Por perto ele ronca baixo; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
 
 Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Dá para ver: a fenda pisca, apaga com o corpo, e por esse instante o manto fica de pé sem ninguém dentro. Se a garra estiver no alto, o golpe só atrasa.
 
-As regras estão em `src/world/strike.rs` e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
+### Ele se refaz
+
+Se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem depois do rollback. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
+
+As regras do golpe estão em `src/world/strike.rs`, `shard.rs` e `dodge.rs`, e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 
 ## A vida
 
@@ -170,7 +199,7 @@ O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respi
 
 | O quê | Como é |
 | --- | --- |
-| Golpe | tira metade: dois matam. O segundo derruba o jogador em 0,9 s; o monstro solta a garra e se curva por cima, e a noite acaba 2,9 s depois do golpe. Nesse tempo nenhuma tecla vale |
+| Golpe | a garra e a investida tiram metade; a varredura e o estilhaço, um quarto. O último derruba o jogador em 0,9 s; o monstro solta a garra e se curva por cima, e a noite acaba 2,9 s depois do golpe. Nesse tempo nenhuma tecla vale |
 | Curativo | gaze e faixa: cada um devolve metade da vida. São quatro na noite, e nenhum volta: dois soltos no andar e um em cada caixa de primeiros socorros |
 | Enfaixar | 3 s parado, com as duas mãos ocupadas. Andar, apertar `E` ou levar um golpe larga; o curativo não se perde, e recomeça do zero. Sem ferimento, ele não se gasta. Conta como movimento para quem procura o jogador no escuro |
 | Caixas de primeiros socorros | uma na parede leste da recepção e uma na cozinha, ao lado da porta. `E` abre e leva o curativo; com a mochila cheia, ele fica lá |

@@ -84,6 +84,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         working: _,
         acting: _,
         flight: _,
+        shard: _,
+        // Nunca salvos: os relógios recomeçam, e quem se refaz volta já refeito, no lugar novo.
+        reform: _,
         // Never saved: the panel on screen, closed when the game comes back, and what it sounds.
         panel: _,
         panel_alarm: _,
@@ -199,6 +202,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         height: _,
         aiming: _,
         running: _,
+        // Nunca salvos: voltam em segundos.
+        breath: _,
+        dodge: _,
         lit: _,
         dark: _,
         spot: _,

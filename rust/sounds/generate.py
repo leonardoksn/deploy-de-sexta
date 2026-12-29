@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, a garra, o ronco e o guincho do monstro, o rollback e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o ronco e o guincho do monstro, o rollback e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -552,16 +552,167 @@ def screech() -> list[float]:
     return out
 
 
+def layered(out: list[float], pitches: list[float], formants: tuple, rng: random.Random, start: float, loud: float, shape) -> None:
+    """Soma a garganta dele ao que já há, com a força de `shape`, de 0 a 1 no tempo."""
+    first, voice = int(RATE * start), throat(pitches, formants, rng, 0.35, 0.8)
+    for i in range(min(len(voice), len(out) - first)):
+        out[first + i] += loud * math.tanh(2.2 * voice[i]) * shape(i / len(voice))
+
+
+DEEP = ((95, 90, 1.0), (270, 130, 0.8), (560, 220, 0.5), (1250, 400, 0.22))
+
+
+def charge_up() -> list[float]:
+    """O aviso da investida: o corpo que desce, os pés que raspam para firmar e o ar puxado fundo, subindo."""
+    rng, long = random.Random(201), 0.82
+    out, count = [0.0] * int(RATE * long), int(RATE * 0.78)
+    layered(out, [30 + 44 * (i / count) ** 1.6 for i in range(count)], DEEP, rng, 0.0, 1.5, lambda t: 0.25 + 0.75 * t)
+    rasp(out, rng, 0.05, 0.2, 0.9, 900, 400, 46)
+    rasp(out, rng, 0.38, 0.24, 1.1, 1000, 380, 41)
+    thud(out, rng, 0.3, 0.5, (48, 90), 24, 0.4)
+    cloth(out, rng, 0.0, 0.7, 2.6, 250, 1200, 9)
+    return out
+
+
+def charge() -> list[float]:
+    """A corrida: passadas pesadas cada vez mais juntas, e o manto que bate no ar."""
+    rng, out = random.Random(202), [0.0] * int(RATE * 1.5)
+    at, gap = 0.0, 0.2
+    while at < 1.3:
+        thud(out, rng, at, 1.25 - 0.3 * at, (46, 83), 19, 0.6)
+        at, gap = at + gap, max(0.13, gap * 0.93)
+    cloth(out, rng, 0.0, 1.45, 3.4, 350, 1900, 15)
+    return out
+
+
+def charge_wall() -> list[float]:
+    """Ele contra a parede: o baque do corpo inteiro, o reboco que cai e o manto que assenta."""
+    rng, out = random.Random(203), [0.0] * int(RATE * 1.3)
+    thud(out, rng, 0.0, 1.9, (38, 67, 121), 11, 1.0)
+    thud(out, rng, 0.07, 0.8, (55, 140), 18, 0.7)
+    for _ in range(16):
+        crack(out, rng, 0.12 + abs(rng.gauss(0.0, 0.28)), rng.uniform(0.06, 0.28))
+    cloth(out, rng, 0.2, 0.9, 1.9, 260, 1000, 6)
+    return out
+
+
+def sweep_up() -> list[float]:
+    """O aviso da varredura: seco e curto. O braço estala inteiro de uma vez e o manto se enrola nele."""
+    rng, out = random.Random(204), [0.0] * int(RATE * 0.42)
+    for k in range(6):
+        crack(out, rng, 0.012 * k + 0.01, 0.9 - 0.09 * k)
+    cloth(out, rng, 0.04, 0.34, 5.0, 900, 3000, 24)
+    return out
+
+
+def sweep() -> list[float]:
+    """A volta do braço: um rasgo largo de ar, que passa de um lado para o outro."""
+    rng, out = random.Random(205), [0.0] * int(RATE * 0.7)
+    cloth(out, rng, 0.0, 0.3, 6.0, 500, 2800, 0)
+    rasp(out, rng, 0.05, 0.26, 1.0, 700, 2400, 60)
+    thud(out, rng, 0.16, 0.7, (60, 110), 24, 0.4)
+    cloth(out, rng, 0.26, 0.4, 2.2, 300, 1200, 8)
+    return out
+
+
+def shard_up() -> list[float]:
+    """O aviso do estilhaço: pano que se rasga devagar, fio por fio, cada vez mais agudo, sobre um tom que não assenta."""
+    rng, out = random.Random(206), [0.0] * int(RATE * 1.02)
+    for k in range(5):
+        rasp(out, rng, 0.14 * k, 0.26, 0.45 + 0.16 * k, 700 + 420 * k, 1100 + 760 * k, 58 + 13 * k)
+    low = high = 0.0
+    for i in range(len(out)):
+        t = i / len(out)
+        low += (150 + 210 * t * t) / RATE
+        high += (159 + 236 * t * t) / RATE
+        out[i] += 0.5 * t * (math.sin(math.tau * low) + math.sin(math.tau * high)) * min(1.0, (1 - t) * 25)
+    return out
+
+
+def shard() -> list[float]:
+    """A tira no ar: um silvo de pano duro que treme."""
+    rng, out = random.Random(207), [0.0] * int(RATE * 0.65)
+    cloth(out, rng, 0.0, 0.12, 6.0, 900, 3800, 0)
+    cloth(out, rng, 0.05, 0.58, 3.4, 1500, 4600, 33)
+    return out
+
+
+def shard_hit() -> list[float]:
+    """Ela chega: a ponta que crava e o pano que ainda bate duas vezes."""
+    rng, out = random.Random(208), [0.0] * int(RATE * 0.5)
+    crack(out, rng, 0.0, 1.0)
+    thud(out, rng, 0.0, 1.1, (120, 265), 34, 0.8)
+    cloth(out, rng, 0.04, 0.36, 2.6, 500, 2100, 21)
+    return out
+
+
+def flinch() -> list[float]:
+    """Atingido no meio do aviso: o ar que sai da garganta de uma vez, caindo."""
+    rng, count = random.Random(209), int(RATE * 0.6)
+    out = [0.0] * int(RATE * 0.72)
+    thud(out, rng, 0.0, 0.9, (90, 180), 30, 0.7)
+    layered(out, [150 * math.exp(-i / count * 1.3) + 26 for i in range(count)], ((420, 160, 1.0), (980, 220, 0.8), (2100, 380, 0.4)), rng, 0.02, 1.5,
+            lambda t: min(1.0, t * 14) * (1 - t) ** 1.5)
+    cloth(out, rng, 0.1, 0.55, 2.4, 300, 1400, 10)
+    return out
+
+
+def reform() -> list[float]:
+    """Ele se refaz em outro lugar: três segundos de pano que se junta do chão para cima, ossos que voltam ao lugar cada vez
+    mais depressa e, no fim, um passo."""
+    rng, long = random.Random(210), 3.1
+    out, count = [0.0] * int(RATE * long), int(RATE * 2.8)
+    layered(out, [24 + 16 * (i / count) ** 2 for i in range(count)], DEEP, rng, 0.0, 1.3, lambda t: t ** 1.4 * min(1.0, (1 - t) * 14))
+    for k in range(6):
+        cloth(out, rng, 0.42 * k, 0.6, 1.1 + 0.5 * k, 220 + 60 * k, 900 + 260 * k, 7 + 2 * k)
+    at, gap = 0.7, 0.42
+    while at < 2.75:
+        crack(out, rng, at, 0.25 + 0.2 * at)
+        at, gap = at + gap * rng.uniform(0.8, 1.2), max(0.05, gap * 0.8)
+    thud(out, rng, 2.82, 1.3, (44, 81), 17, 0.6)
+    return out
+
+
+def pant(seed: int, depth: float) -> list[float]:
+    """Uma arfada de quem correu demais: o ar que entra curto, pela boca, e sai mais longo e mais grave."""
+    rng, out = random.Random(seed), [0.0] * int(RATE * 0.78)
+    for start, long, loud, bands in ((0.0, 0.27, 0.7, (980, 1900)), (0.33, 0.4 * depth, 1.0, (430, 1050))):
+        first, lows = int(RATE * start), [[0.0, 0.0, 0.0] for _ in bands]
+        for i in range(min(int(RATE * long), len(out) - first)):
+            t = i / RATE
+            noise = rng.uniform(-1, 1)
+            for band, state in zip(bands, lows):
+                turn = 2 * math.sin(math.pi * band / RATE)
+                state[0] += turn * state[1]
+                state[1] += turn * (noise - state[0] - 0.55 * state[1])
+                # Outra volta pelo mesmo filtro: sem ela, sobra chiado.
+                state[2] += 0.22 * (state[1] - state[2])
+                out[first + i] += loud * state[2] * math.sin(math.pi * min(1.0, t / long)) ** 0.8
+    return out
+
+
+def dodge() -> list[float]:
+    """A esquiva: a sola que canta no piso, a roupa e o pé que firma."""
+    rng, out = random.Random(214), [0.0] * int(RATE * 0.42)
+    rasp(out, rng, 0.0, 0.1, 0.6, 1500, 2100, 90)
+    cloth(out, rng, 0.02, 0.24, 3.2, 700, 2600, 0)
+    thud(out, rng, 0.24, 0.8, (95, 170), 36, 0.6)
+    return out
+
+
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
+BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, flinch, reform, dodge)
 AID = (gauze, aid_open)
 ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + AID + ROLLBACK:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + ROLLBACK:
         save(make.__name__, make())
+    for i, depth in enumerate((1.0, 0.85, 1.1)):
+        save(f"pant_{i + 1}", pant(211 + i, depth))
     save("growl", growl(), loops=True)
     save("screech", screech())
     save("key", key())

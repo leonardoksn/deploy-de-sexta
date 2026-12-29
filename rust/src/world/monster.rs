@@ -84,20 +84,31 @@ fn poses() -> Vec<(Stance, usize)> {
     STANCES.into_iter().flat_map(|stance| (0..count(stance)).map(move |step| (stance, step))).collect()
 }
 
+/// O corpo de reserva não tem pose própria para os golpes que só o arquivo desenha: usa a mais parecida.
+fn closest(stance: Stance) -> Stance {
+    match stance {
+        Stance::Brace | Stance::Coil => Stance::Draw,
+        Stance::Rush | Stance::Sweep | Stance::Hurl => Stance::Strike,
+        Stance::Dazed => Stance::Hurt,
+        Stance::Aim => Stance::Raise,
+        other => other,
+    }
+}
+
 /// Which of the bodies shows a pose.
 pub fn body_of(pose: Pose) -> usize {
     let step = ((pose.stride * 0.5).rem_euclid(1.0) * STEPS as f32) as usize % STEPS;
     let chosen = match pose.stance {
         Stance::Walk if !pose.moving => (Stance::Walk, STEPS),
         Stance::Walk | Stance::Chase => (pose.stance, step),
-        other => (other, 0),
+        other => (closest(other), 0),
     };
     poses().iter().position(|p| *p == chosen).unwrap()
 }
 
 fn posture(stance: Stance, step: usize) -> Posture {
     let stride = (step % STEPS) as f32 / STEPS as f32;
-    match stance {
+    match closest(stance) {
         Stance::Walk if step == STEPS => UPRIGHT,
         Stance::Walk => Posture { stride, pace: 1.0, ..UPRIGHT },
         Stance::Chase => Posture { stride, pace: 1.35, reach: 1.0, offer: 1.0, bend: 13.0, nod: 12.0, drop: 0.04, ..UPRIGHT },
@@ -200,6 +211,7 @@ fn posture(stance: Stance, step: usize) -> Posture {
             hands: Some([v3(-0.66, 1.02, 0.06), v3(0.6, 0.86, 0.05)]),
             ..UPRIGHT
         },
+        Stance::Brace | Stance::Rush | Stance::Dazed | Stance::Coil | Stance::Sweep | Stance::Aim | Stance::Hurl => UPRIGHT,
     }
 }
 

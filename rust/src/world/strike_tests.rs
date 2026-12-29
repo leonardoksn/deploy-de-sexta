@@ -13,6 +13,11 @@ fn sounds_of(o: &Office, wanted: usize) -> usize {
     o.cues.iter().filter(|c| matches!(c, Cue::Sound { id, .. } if *id == wanted)).count()
 }
 
+/// Os golpes de longe têm os testes deles, em `blows_tests.rs`.
+pub fn only_claws(o: &mut Office) {
+    (o.villain.strike.charge_rest, o.villain.strike.shard_rest) = (f32::MAX, f32::MAX)
+}
+
 /// Passa o tempo até o começo do próximo aviso, sem ninguém nos controles.
 fn until_warned(o: &mut Office) {
     assert!(wait_for(o, 20.0, |o| o.villain.strike.is_warning()), "não avisou")
@@ -24,6 +29,7 @@ fn faced(seed: usize) -> Office {
     o.player.at = v3(7.4, 0.0, -20.0);
     o.summon(v3(7.4, 0.0, -14.0), 0.0);
     o.villain.brain.start_chase(Reason::Sight);
+    only_claws(&mut o);
     o
 }
 
@@ -159,7 +165,7 @@ fn strike_a_shut_door_in_between_stops_it() {
     face(&mut o);
     assert!(o.may_warn() && o.claw_hits());
     // Batida durante o aviso, é ela que leva o golpe.
-    o.warn();
+    o.warn(BlowKind::Claw);
     o.set_door(door, false);
     stay(&mut o, StrikeTuning::default().warning_seconds + 0.05);
     assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Missed))
@@ -278,6 +284,7 @@ fn strike_pulls_the_player_out_of_the_hiding_place_he_saw_them_get_into() {
     o.player.at = v3(-28.7, 0.0, -58.0);
     o.summon(v3(-23.5, 0.0, -58.0), PI * 0.5);
     o.villain.brain.start_chase(Reason::Sight);
+    only_claws(&mut o);
     stay(&mut o, 0.1);
     use_at(&mut o, v3(-29.6, 1.4, -58.0));
     finish_passage(&mut o);
@@ -345,6 +352,7 @@ fn strike_after_the_rollback_the_chase_is_slower() {
         o.player.at = v3(7.4, 0.0, -44.0);
         o.summon(v3(7.4, 0.0, -14.0), 0.0);
         o.villain.brain.start_chase(Reason::Sight);
+        only_claws(&mut o);
         stay(&mut o, 1.0);
         let from = o.villain.at;
         for _ in 0..(7.0 / STEP) as usize {

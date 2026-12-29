@@ -170,6 +170,7 @@ impl Office {
             throw_pressed: false,
             fire_pressed: false,
             slam_pressed: false,
+            dodge_pressed: false,
             slot_pressed: None,
             step: 0,
             lift: 0,

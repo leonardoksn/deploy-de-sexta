@@ -2,8 +2,11 @@
 //! (`scripts/tuning/*.gd`, with nothing overridden in `resources/tuning/*.tres`),
 //! except for the chase: his in `ManagerTuning`, set by `escape_tests.rs`.
 
+use super::blows::BlowKind;
+
 #[derive(Clone, Copy)]
 pub struct ManagerTuning {
+    pub reform: ReformTuning,
     pub patrol_speed: f32,
     pub investigate_speed: f32,
     pub search_speed: f32,
@@ -90,6 +93,7 @@ pub struct ManagerTuning {
 impl Default for ManagerTuning {
     fn default() -> ManagerTuning {
         ManagerTuning {
+            reform: ReformTuning::default(),
             patrol_speed: 1.45,
             investigate_speed: 3.2,
             search_speed: 1.7,
@@ -154,6 +158,13 @@ impl Default for ManagerTuning {
 
 #[derive(Clone, Copy)]
 pub struct PlayerTuning {
+    pub breath: BreathTuning,
+    /// A esquiva: até onde vai, em quanto tempo, o mínimo de lugar para valer, até poder dar outra e o quanto se ouve.
+    pub dodge_distance: f32,
+    pub dodge_seconds: f32,
+    pub dodge_least: f32,
+    pub dodge_rest: f32,
+    pub dodge_noise: f32,
     pub walk_speed: f32,
     pub run_speed: f32,
     pub crouch_speed: f32,
@@ -186,6 +197,12 @@ pub struct PlayerTuning {
 impl Default for PlayerTuning {
     fn default() -> PlayerTuning {
         PlayerTuning {
+            breath: BreathTuning::default(),
+            dodge_distance: 1.6,
+            dodge_seconds: 0.28,
+            dodge_least: 0.5,
+            dodge_rest: 0.4,
+            dodge_noise: 4.0,
             walk_speed: 2.3,
             run_speed: 4.6,
             crouch_speed: 1.15,
@@ -211,6 +228,77 @@ impl Default for PlayerTuning {
             radians_per_pixel: 0.0025,
             use_reach: 2.0,
             hidden_look_degrees: 38.0,
+        }
+    }
+}
+
+/// Quando ele se desfaz longe e se refaz perto.
+#[derive(Clone, Copy)]
+pub struct ReformTuning {
+    /// Sem perceber quem joga por tanto tempo, e com tanto caminho até lá.
+    pub after_seconds: f32,
+    pub farther_than: f32,
+    /// A que distância de quem joga, em linha reta; e a folga para quem andou enquanto o som tocava.
+    pub nearest: f32,
+    pub farthest: f32,
+    pub slack: f32,
+    /// O caminho dali acaba a esta distância de quem joga: escondido, não se chega em cima.
+    pub gets_near: f32,
+    pub warning_seconds: f32,
+    /// De uma vez até a outra, no mínimo.
+    pub rest_seconds: f32,
+}
+
+impl Default for ReformTuning {
+    fn default() -> ReformTuning {
+        ReformTuning {
+            after_seconds: 90.0,
+            farther_than: 25.0,
+            nearest: 12.0,
+            farthest: 15.0,
+            slack: 2.5,
+            gets_near: 2.0,
+            warning_seconds: 3.0,
+            rest_seconds: 120.0,
+        }
+    }
+}
+
+/// Quanto dura a corrida e quanto se leva para recuperar.
+#[derive(Clone, Copy)]
+pub struct BreathTuning {
+    /// Correndo sem parar, e andando ou parado até recuperar tudo.
+    pub run_seconds: f32,
+    pub recovery_seconds: f32,
+    /// Quem ficou sem ar só volta a correr com esta parte dele.
+    pub second_wind: f32,
+    /// Abaixo desta parte as pernas falham, até sobrar `tired_pace` da corrida.
+    pub tires_below: f32,
+    pub tired_pace: f32,
+    /// Começa a ofegar abaixo de uma e só para acima da outra.
+    pub pants_below: f32,
+    pub calm_above: f32,
+    /// Segundos entre uma arfada e outra, com quase todo o ar e sem nenhum.
+    pub slow_pant: f32,
+    pub fast_pant: f32,
+    /// O que uma esquiva gasta.
+    pub dodge_part: f32,
+}
+
+impl Default for BreathTuning {
+    fn default() -> BreathTuning {
+        BreathTuning {
+            run_seconds: 6.0,
+            recovery_seconds: 5.0,
+            second_wind: 0.3,
+            tires_below: 0.25,
+            tired_pace: 0.8,
+            pants_below: 0.5,
+            calm_above: 0.9,
+            slow_pant: 1.9,
+            fast_pant: 0.75,
+            // Um terço, com a folga que a soma de três pede.
+            dodge_part: 0.333,
         }
     }
 }
@@ -484,9 +572,91 @@ pub struct StrikeTuning {
     /// Depois do rollback, de quanto em quanto ele trava, e por quanto tempo.
     pub stall_every: f32,
     pub stall_seconds: f32,
+    /// Atingido por um arremesso no meio do aviso: quanto cambaleia, e quanto mais até poder avisar de novo.
+    pub flinch_seconds: f32,
+    pub flinch_rest: f32,
+    /// Entre dois golpes de longe, seja qual for o próximo.
+    pub between_seconds: f32,
+    pub charge: ChargeTuning,
+    pub sweep: SweepTuning,
+    pub shard: ShardTuning,
+}
+
+/// A investida: em linha reta, e a parede o para. Custa o mesmo que a garra.
+#[derive(Clone, Copy)]
+pub struct ChargeTuning {
+    pub least: f32,
+    pub most: f32,
+    /// Em graus, quanto quem joga pode estar fora da frente dele.
+    pub ahead: f32,
+    pub warning_seconds: f32,
+    pub lock_seconds: f32,
+    pub speed: f32,
+    /// De meio a meio dos dois corpos, o que já é bater.
+    pub touch: f32,
+    /// Sem parede nenhuma, para aqui.
+    pub farthest: f32,
+    pub dazed_seconds: f32,
+    pub rest_seconds: f32,
+}
+
+/// A varredura, para quem está do lado ou atrás.
+#[derive(Clone, Copy)]
+pub struct SweepTuning {
+    pub reach: f32,
+    /// Em graus, a partir da frente dele.
+    pub beside: f32,
+    pub warning_seconds: f32,
+    pub lock_seconds: f32,
+    pub damage: u8,
+    pub landed_seconds: f32,
+    pub missed_seconds: f32,
+}
+
+/// A tira do manto, atirada em quem está à vista e não corre.
+#[derive(Clone, Copy)]
+pub struct ShardTuning {
+    pub least: f32,
+    pub most: f32,
+    /// Mais devagar do que isto, e há quanto tempo.
+    pub slow_speed: f32,
+    pub steady_seconds: f32,
+    pub warning_seconds: f32,
+    /// Em quanto tempo a fenda chega ao brilho inteiro.
+    pub glow_seconds: f32,
+    pub lock_seconds: f32,
+    pub speed: f32,
+    pub touch: f32,
+    pub damage: u8,
+    pub after_seconds: f32,
+    pub rest_seconds: f32,
 }
 
 impl StrikeTuning {
+    pub fn warning_of(&self, kind: BlowKind) -> f32 {
+        match kind {
+            BlowKind::Claw => self.warning_seconds,
+            BlowKind::Charge => self.charge.warning_seconds,
+            BlowKind::Sweep => self.sweep.warning_seconds,
+            BlowKind::Shard => self.shard.warning_seconds,
+        }
+    }
+
+    /// O fim do aviso, em que a direção já não muda.
+    pub fn lock_of(&self, kind: BlowKind) -> f32 {
+        match kind {
+            BlowKind::Claw => self.lock_seconds,
+            BlowKind::Charge => self.charge.lock_seconds,
+            BlowKind::Sweep => self.sweep.lock_seconds,
+            BlowKind::Shard => self.shard.lock_seconds,
+        }
+    }
+
+    /// Quanto do aviso ele ainda avança: a direção trava antes do fim.
+    pub fn lunge_of(&self, fights: bool) -> f32 {
+        (if fights { self.fight_lunge_seconds } else { self.lunge_seconds }).min(self.warning_seconds - self.lock_seconds)
+    }
+
     pub fn step_of(&self, on_the_heels: bool, in_the_fight: bool) -> f32 {
         match (on_the_heels, in_the_fight) {
             (false, _) => self.step,
@@ -529,6 +699,44 @@ impl Default for StrikeTuning {
             defeat_seconds: 2.9,
             stall_every: 3.5,
             stall_seconds: 0.4,
+            flinch_seconds: 0.8,
+            flinch_rest: 0.8,
+            between_seconds: 3.0,
+            charge: ChargeTuning {
+                least: 4.0,
+                most: 7.0,
+                ahead: 35.0,
+                warning_seconds: 0.8,
+                lock_seconds: 0.25,
+                speed: 9.0,
+                touch: 0.75,
+                farthest: 14.0,
+                dazed_seconds: 1.5,
+                rest_seconds: 10.0,
+            },
+            sweep: SweepTuning {
+                reach: 1.5,
+                beside: 60.0,
+                warning_seconds: 0.4,
+                lock_seconds: 0.1,
+                damage: 1,
+                landed_seconds: 1.2,
+                missed_seconds: 0.6,
+            },
+            shard: ShardTuning {
+                least: 3.5,
+                most: 12.0,
+                slow_speed: 2.4,
+                steady_seconds: 0.4,
+                warning_seconds: 1.0,
+                glow_seconds: 0.35,
+                lock_seconds: 0.3,
+                speed: 14.0,
+                touch: 0.42,
+                damage: 1,
+                after_seconds: 0.6,
+                rest_seconds: 8.0,
+            },
         }
     }
 }

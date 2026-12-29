@@ -135,6 +135,11 @@ Todos gerados pelos scripts do repositório.
 | `gauze` | Curativo: o pacote que se rasga, a faixa que dá voltas e a ponta que se aperta | feito para o curativo |
 | `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |
 | `claw_up`, `claw_down`, `claw_back` | Garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida depois do erro | feitos para o golpe |
+| `charge_up`, `charge`, `charge_wall` | Investida: o aviso, a corrida e o corpo na parede | feitos para os golpes novos, por `rust/sounds/generate.py`. **Ninguém ouviu**: conferidos por duração, envelope e espectro, como os quatro grupos abaixo |
+| `sweep_up`, `sweep` | Varredura: o tronco que torce e o braço que passa | idem |
+| `shard_up`, `shard`, `shard_hit` | Estilhaço: o pano que rasga, a tira no ar e ela cravando | idem |
+| `flinch`, `reform` | O golpe cortado por um arremesso; ele se refazendo por perto | idem |
+| `pant_1` a `pant_3`, `dodge` | A falta de fôlego e o passo da esquiva | idem |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 
 `typing` e `rollback_done`, em `assets/sounds/`, não tocam mais; ficam como referência de volume.

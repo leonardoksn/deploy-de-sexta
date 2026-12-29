@@ -29,6 +29,7 @@ fn saving_rooms_do_not_stop_him() {
         o.set_door(DOORS_OF_THEM[i], false);
         o.summon(OUTSIDE[i], 0.0);
         o.villain.brain.start_chase(Reason::Sight);
+        only_claws(&mut o);
         assert!(wait_for(&mut o, 30.0, |o| !o.life.is_full()), "sala {i}: ele não chegou a quem estava dentro");
         assert_eq!(zone_of(o.villain.at), Some(SAVE_ZONES[i]));
     }

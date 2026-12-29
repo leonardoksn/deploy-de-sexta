@@ -27,6 +27,8 @@ enum Conduct {
     BacksOff,
     /// O mesmo, com a demora de gente: de 0,2 a 0,4 s, outra a cada golpe.
     BacksOffLikePeople,
+    /// A mesma demora de gente, com a tecla da esquiva enquanto há fôlego.
+    Dodges,
 }
 
 #[derive(Clone, Copy)]
@@ -60,10 +62,6 @@ fn meetings(o: &Office) -> Vec<Meeting> {
     all
 }
 
-fn is_dead_end(at: Vec3) -> bool {
-    [SERVERS, BATHROOM].iter().any(|room| room.holds(at))
-}
-
 struct Runaway {
     plan: Conduct,
     /// Quanto demora para reagir ao próximo aviso.
@@ -78,72 +76,10 @@ struct Runaway {
 }
 
 impl Runaway {
-    /// Where to run: near, soon out of his sight and not towards him.
     fn choose(&mut self, o: &Office) {
-        let him = o.villain.at;
-        let gap = flat_distance(him, o.player.at);
-        let mut best = f32::MAX;
-        let mut chosen = None;
-        let mut consider = |goal: Vec3, spot: Option<usize>| {
-            // No way is shorter than the straight line.
-            if flat_distance(o.player.at, goal) > 40.0 {
-                return;
-            }
-            let way = forward_way(o, o.player.at, goal);
-            let length = length_of(&way);
-            let least = if spot.is_some() { 3.0 } else { 8.0 };
-            if way.len() < 2 || length < least || length > 40.0 {
-                return;
-            }
-            // How much of the way he would see from where he is, and who gets first to each point.
-            let mut walked = 0.0;
-            let mut in_sight = 0.0;
-            let mut risk: f32 = 0.0;
-            for i in 1..way.len() {
-                let leg = way[i - 1].distance(way[i]);
-                let parts = leg.ceil();
-                for k in 1..=(parts as usize) {
-                    let at = way[i - 1].lerp(way[i], k as f32 / parts);
-                    let run = walked + leg * k as f32 / parts;
-                    risk = risk.max(run + 1.5 - flat_distance(him, at));
-                    if line_clear(&o.solids, him.add(v3(0.0, 1.9, 0.0)), at.add(v3(0.0, 1.5, 0.0)), BLOCKS_SIGHT) {
-                        in_sight += leg / parts;
-                    }
-                }
-                walked += leg;
-            }
-            let bonus = if spot.is_some() { 8.0 } else { 0.0 };
-            // Not even the best possible head start would make this the choice.
-            if in_sight * 0.5 + risk.max(0.0) * 6.0 - 15.0 - bonus >= best {
-                return;
-            }
-            // Seconds between getting there and him getting there.
-            let mine = length / o.player.tuning.run_speed;
-            let spare = length_of(&forward_way(o, him, goal)) / o.villain.tuning.chase_speed - mine;
-            // To get in unseen takes a moment, and there is no other way out of a room with one door.
-            if (spare < 3.0 && spot.is_some()) || (is_dead_end(goal) && (spare < 4.0 || o.villain.sees_player)) {
-                return;
-            }
-            let cost = in_sight * 0.5 + risk.max(0.0) * 6.0 - spare.min(5.0) * 3.0 - bonus;
-            if cost < best {
-                best = cost;
-                self.way = way;
-                chosen = spot;
-            }
-        };
-        if matches!(self.plan, Conduct::Flees | Conduct::SlamsDoors) {
-            for (i, h) in o.hideouts.iter().take(o.closed_hideouts).enumerate() {
-                if self.spot != Some(i) {
-                    consider(h.place.entrance, Some(i))
-                }
-            }
-        }
-        for p in patrol_points() {
-            if flat_distance(p, him) > gap {
-                consider(p, None)
-            }
-        }
-        self.spot = chosen;
+        let hides = matches!(self.plan, Conduct::Flees | Conduct::SlamsDoors);
+        let last = self.spot;
+        (self.way, self.spot) = way_out(o, |i| hides && last != Some(i)).unwrap_or_default();
         self.way.reverse();
     }
 
@@ -174,6 +110,9 @@ impl Runaway {
 
     fn controls(&mut self, o: &Office, time: f32) -> Controls {
         if matches!(self.plan, Conduct::BacksOff | Conduct::BacksOffLikePeople) {
+            return back_off(o, self.delay).unwrap_or_default();
+        }
+        if self.plan == Conduct::Dodges {
             return dodge(o, self.delay).unwrap_or_default();
         }
         if self.plan == Conduct::Stands || time < REACTION {
@@ -190,6 +129,12 @@ impl Runaway {
         }
         if o.player.spot.is_some() {
             return Controls::default();
+        }
+        // Diante do aviso, a esquiva, se ainda há fôlego para ela; sem ele, continua correndo.
+        if o.player.breath.left > o.player.tuning.breath.dodge_part
+            && let Some(aside) = dodge(o, self.delay)
+        {
+            return aside;
         }
         let chased = o.villain.brain.mood == Mood::Chase;
         self.unseen = if o.villain.sees_player { 0.0 } else { self.unseen + STEP };
@@ -263,6 +208,8 @@ struct Score {
     where_caught: std::collections::BTreeMap<&'static str, usize>,
     /// Quantas vezes ele ergueu a garra, em quantos encontros, e em quantos o primeiro golpe acertou.
     warnings: usize,
+    /// Quantos golpes feriram: os de um quarto não acabam com ninguém sozinhos.
+    hits: usize,
     warned: usize,
     hit_at_first: usize,
 }
@@ -274,15 +221,16 @@ impl Score {
 
     /// Dos golpes que ele começou, quantos não acertaram.
     fn avoided(&self) -> f32 {
-        1.0 - self.caught as f32 / self.warnings.max(1) as f32
+        1.0 - self.hits as f32 / self.warnings.max(1) as f32
     }
 }
 
 struct End {
     end: Option<Reason>,
     after: f32,
-    /// Quantas vezes ele ergueu a garra.
+    /// Quantas vezes ele avisou um golpe, e quantos feriram.
     warnings: usize,
+    hits: usize,
 }
 
 /// How it ended, after how long.
@@ -299,7 +247,8 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.powered = true;
     o.player.at = m.player;
     // One blow from the end: what is measured is being struck, as before there was any life.
-    o.life.hurt(StrikeTuning::default().damage);
+    // A quarter is all that is left: some of his blows take no more than that.
+    o.life.hurt(o.life.quarters - 1);
     o.player.tuning = balance.player;
     // Walking, with his back to him or not: the way the player looks is not what matters.
     o.player.yaw = yaw_of(m.player.sub(m.villain));
@@ -310,16 +259,18 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.villain.brain.start_chase(Reason::Sight);
     let mut r = Runaway { plan: what, delay: DODGE_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
-    let (mut warnings, mut was) = (0, false);
+    let (mut warnings, mut was, mut hits) = (0, false, 0);
     let mut pace = Rng::seeded(seed as u64 + 7000);
     // Back to his patrol, he gave up: whatever comes next is another meeting.
     while o.running && o.elapsed < FOLLOWED && o.villain.brain.mood != Mood::Patrol {
         let c = Controls { slam_pressed: r.slams(&o), ..r.controls(&o, o.elapsed) };
+        let before = o.life.quarters;
         o.tick(STEP, c);
+        hits += usize::from(o.life.quarters < before);
         let warns = o.villain.strike.is_warning();
         if warns && !was {
             warnings += 1;
-            if what == Conduct::BacksOffLikePeople {
+            if matches!(what, Conduct::BacksOffLikePeople | Conduct::Dodges) {
                 r.delay = pace.range_f32(0.2, 0.4)
             }
         }
@@ -329,7 +280,7 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
         }
     }
     let end = caught_by(&o);
-    End { end, after: if end.is_some() { o.elapsed } else { lost }, warnings }
+    End { end, after: if end.is_some() { o.elapsed } else { lost }, warnings, hits }
 }
 
 /// Every meeting, shared by some cores of the machine.
@@ -352,8 +303,9 @@ fn measure(balance: Balance, what: Conduct) -> Score {
         halves.into_iter().flat_map(|h| h.join().unwrap()).collect()
     });
     let mut s = Score { chases: ends.len(), ..Default::default() };
-    for (m, End { end, after, warnings }) in ends {
+    for (m, End { end, after, warnings, hits }) in ends {
         s.warnings += warnings;
+        s.hits += hits;
         s.warned += usize::from(warnings > 0);
         s.hit_at_first += usize::from(warnings == 1 && end.is_some());
         if let Some(reason) = end {
@@ -379,10 +331,11 @@ fn room_of(at: Vec3) -> &'static str {
     }
 }
 
-/// The chase of when the breath ran out, now that it does not.
+/// The chase of when the breath ran out, without running out of it.
 fn old_balance() -> Balance {
     Balance {
         manager: ManagerTuning { chase_speed: 3.2, chase_warning: 0.7, chase_timeout: 3.0, ..Default::default() },
+        player: PlayerTuning { breath: BreathTuning { run_seconds: f32::MAX, ..Default::default() }, ..Default::default() },
         ..new_balance()
     }
 }
@@ -465,6 +418,15 @@ fn escape_backing_off_from_the_raised_claw_works_more_often_than_not() {
     // Quem reage sempre em 0,3 s escapa mais, mas ficar ali aparando golpes ainda acaba mal.
     let sharp = told("agora", new_balance(), Conduct::BacksOff);
     assert!(sharp.avoided() > avoided && sharp.escapes() < 0.1, "{}", sharp.avoided());
+}
+
+/// A esquiva faz errar mais golpes do que sair da frente, mas quem fica ali se esquivando acaba pior do que quem foge.
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_dodging_avoids_more_blows_than_backing_off() {
+    let s = told("agora", new_balance(), Conduct::Dodges);
+    let without = told("agora", new_balance(), Conduct::BacksOffLikePeople);
+    assert!(s.avoided() > without.avoided() && s.escapes() < flees_today().escapes(), "{} {}", s.avoided(), s.escapes())
 }
 
 /// Why he got faster: at the speed he had, running without end got away almost every time.

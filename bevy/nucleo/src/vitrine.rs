@@ -23,6 +23,8 @@ pub enum Shape {
     BloodDrop,
     BloodPool,
     BulletHole,
+    /// A tira do manto que ele atira.
+    CloakStrip,
     Batteries,
     PanelTube,
     StripTube,
@@ -136,6 +138,7 @@ impl Shape {
             BloodDrop,
             BloodPool,
             BulletHole,
+            CloakStrip,
             Batteries,
             PanelTube,
             StripTube,
@@ -177,6 +180,7 @@ impl Shape {
             Shape::BloodDrop => m.blood_drop(here),
             Shape::BloodPool => m.blood_pool(here),
             Shape::BulletHole => m.bullet_hole(here),
+            Shape::CloakStrip => cloak_strip(&mut m),
             Shape::Batteries => m.batteries(here),
             Shape::PanelTube => m.lamp_tube(here, false),
             Shape::StripTube => m.lamp_tube(here, true),
@@ -213,6 +217,32 @@ fn sheet_of_paper(m: &mut Mesh) {
             c.at.y += 0.035 * (c.at.z / long * 2.0).powi(2) * (0.6 + c.at.x * 3.0) + 0.001 * side
         }
     }
+}
+
+/// Uma tira de pano retesada, com a ponta na origem e o resto para trás (+z): larga onde rasgou, fina na ponta, o avesso
+/// vermelho como o forro do manto.
+fn cloak_strip(m: &mut Mesh) {
+    const LONG: f32 = 0.85;
+    const CUTS: usize = 12;
+    for (side, tint) in [(1.0_f32, v3(0.95, 0.5, 0.5)), (-1.0, v3(3.4, 0.3, 0.34))] {
+        let first = m.vertices.len();
+        let look = Look { tint, ..stuff(T_TROUSERS, WHITE, 1.5) };
+        m.sheet(v3(-0.5 * side, 0.0, LONG), v3(side, 0.0, 0.0), v3(0.0, 0.0, -LONG), (2, CUTS), Vec2::new(0.0, 0.0), Vec2::new(0.2, 1.0), look);
+        for c in &mut m.vertices[first..] {
+            let far = c.at.z / LONG;
+            // As bordas rasgadas: cada corte tem a sua largura.
+            let torn = 1.0 + 0.3 * (far * 23.0 + c.at.x.signum() * 1.7).sin();
+            let (across, twist) = (c.at.x * 0.22 * far.powf(0.6) * torn, far * 1.1);
+            c.at.x = across * twist.cos();
+            c.at.y = across * twist.sin() + 0.035 * (far * 7.0).sin() * far + 0.0015 * side
+        }
+    }
+}
+
+/// Um modelo que aponta para -z, com a ponta em `tip` e virado para `way`.
+fn pointed(tip: Vec3, way: Vec3) -> Transform {
+    let level = v3(way.x, 0.0, way.z).length();
+    placed(tip, v3(way.y.atan2(level).to_degrees(), yaw_of(way).to_degrees(), 0.0))
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -272,7 +302,7 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     let strike = &o.villain.strike;
     let (has_slit, has_body) = (strike.has_slit(), !strike.is_stalled());
     let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
-    o.arrived.then_some(villain).into_iter().collect()
+    (o.arrived && !o.is_reforming()).then_some(villain).into_iter().collect()
 }
 
 /// O que se mexe ou muda no andar, onde quer que esteja: quem desenha descarta o que não se vê.
@@ -336,6 +366,7 @@ fn loose_things(o: &Office, all: &mut Vec<Shown>) {
         all.push(one(shape, placed_yaw(p.spot.at, p.spot.yaw)))
     }
     all.extend(o.loose.iter().map(|l| one(Shape::Thing(l.thing as usize), placed_yaw(l.at, l.yaw))));
+    all.extend(o.strips().into_iter().map(|(tip, way)| one(Shape::CloakStrip, pointed(tip, way))));
     if let Some(f) = o.flight {
         let spin = o.elapsed * 700.0;
         all.push(one(Shape::Thing(f.thing as usize), placed(f.at, v3(spin, spin * 0.3, 0.0))))
@@ -410,6 +441,15 @@ mod tests {
         let plan = Plan::build(Font { glyphs: Vec::new() });
         let session = Session::new(&plan, 7);
         (plan, session)
+    }
+
+    #[test]
+    fn the_strip_points_where_it_flies() {
+        for way in [v3(0.0, 0.0, -1.0), v3(1.0, 0.0, 0.0), v3(0.6, -0.4, 0.69), v3(-0.3, -0.9, 0.3)] {
+            let way = way.normalize_or_zero();
+            let at = pointed(v3(1.0, 2.0, 3.0), way);
+            assert!(at.z.scale(-1.0).distance(way) < 0.01, "{way:?} {:?}", at.z)
+        }
     }
 
     #[test]

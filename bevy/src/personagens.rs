@@ -30,6 +30,9 @@ const SELF_LIT: f32 = 0.1;
 
 /// Uma peça do vilão que emite mais do que isto é a fenda do rosto.
 const EMBER: f32 = 1.0;
+/// Quanto a fenda cresce de luz enquanto ele mira, em vezes, e até onde então aparece: o tiro chega a doze metros.
+const EMBER_GAIN: f32 = 5.0;
+const AIMING_SEEN: std::ops::Range<f32> = 15.0..19.0;
 /// O nome do material do manto no arquivo: é o que sobra dele no fim.
 const CLOAK: &str = "manto";
 /// Quanto o manto vazio tomba, em radianos: a barra ainda fica um pouco no ar.
@@ -73,7 +76,19 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
         Stance::Rise => "levantando",
         Stance::Crawl => CRAWL,
         Stance::Defeat => "derrota",
+        Stance::Brace => "preparando",
+        Stance::Rush => "investindo",
+        Stance::Dazed => "atordoado",
+        Stance::Coil => "recolhendo",
+        Stance::Sweep => "varrendo",
+        Stance::Aim => "mirando",
+        Stance::Hurl => "lancando",
     }
+}
+
+/// Até onde a fenda se vê, com `glow` de 0 a 1.
+fn ember_seen(glow: f32) -> std::ops::Range<f32> {
+    EMBER_SEEN.start.lerp(AIMING_SEEN.start, glow)..EMBER_SEEN.end.lerp(AIMING_SEEN.end, glow)
 }
 
 const IDLE: &str = "parado";
@@ -86,7 +101,7 @@ const STARE: &str = "encarando";
 /// escolhe é a regra.
 const IN_DOORWAY: [(&str, &str); 2] = [("andando", "estreito"), ("correndo", "estreito_correndo")];
 /// As que vão até a última pose e ficam nela, em vez de recomeçar.
-const ONCE: [&str; 12] = [
+const ONCE: [&str; 18] = [
     "erguendo",
     "erguendo_porta",
     "golpeando",
@@ -99,6 +114,12 @@ const ONCE: [&str; 12] = [
     "abaixando",
     STARE,
     "derrota",
+    "preparando",
+    "atordoado",
+    "recolhendo",
+    "varrendo",
+    "mirando",
+    "lancando",
 ];
 /// Quanto a cintura avança nas animações do golpe, em metros, até que segundo de `presa` ela fica lá, e quando ele já
 /// está de pé outra vez.
@@ -114,7 +135,7 @@ const DOORWAY: (f32, f32) = (0.8, 1.5);
 /// não o relógio: assim o pé não escorrega.
 fn phase_of(clip: &str, stride: f32) -> Option<f32> {
     match clip {
-        "andando" | "correndo" | "agachado_andando" | "estreito" | "estreito_correndo" | CRAWL => {
+        "andando" | "correndo" | "agachado_andando" | "estreito" | "estreito_correndo" | "investindo" | CRAWL => {
             Some((stride * 0.5).rem_euclid(1.0))
         }
         FALL => Some(stride.clamp(0.0, 0.999)),
@@ -136,6 +157,7 @@ fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
 fn blend_of(from: &str, to: &str) -> f32 {
     match (from, to) {
         ("", _) | (_, "erguendo" | "erguendo_porta" | "golpeando" | "golpeando_porta" | "ferido" | FALL) => 0.0,
+        (_, "preparando" | "investindo" | "atordoado" | "recolhendo" | "varrendo" | "mirando" | "lancando") => 0.0,
         // A última pose de uma é a primeira da outra.
         ("golpeando" | "golpeando_porta", "presa" | "derrota") => 0.0,
         // Do chão até de pé.
@@ -165,11 +187,16 @@ fn advance_of(clip: &str, second: f32) -> f32 {
 fn blow_clip(o: &jogo::Office, stance: Stance) -> Option<(&'static str, f32)> {
     const LEAD: f32 = 1.2 / POSES;
     let time = o.blow_shown(stance)?;
-    let falls_at = o.villain.strike.tuning.warning_seconds - LEAD;
+    let strike = &o.villain.strike;
+    let falls_at = strike.tuning.warning_of(strike.kind) - LEAD;
     Some(match stance {
         Stance::Raise if time >= falls_at => (clip_of(Stance::Strike, false), time - falls_at),
         Stance::Draw if time >= falls_at => (clip_of(Stance::Thrust, false), time - falls_at),
-        Stance::Strike | Stance::Thrust => (clip_of(stance, false), time + LEAD),
+        Stance::Coil if time >= falls_at => (clip_of(Stance::Sweep, false), time - falls_at),
+        Stance::Aim if time >= falls_at => (clip_of(Stance::Hurl, false), time - falls_at),
+        // Correndo, quem conta é o chão que passa.
+        Stance::Rush => return None,
+        Stance::Strike | Stance::Thrust | Stance::Sweep | Stance::Hurl => (clip_of(stance, false), time + LEAD),
         // O erro da regra é mais curto: só o segundo puxão, e ele está de pé quando ela o solta.
         Stance::Missed => (clip_of(stance, false), time + SECOND_TUG),
         _ => (clip_of(stance, false), time),
@@ -274,6 +301,9 @@ pub struct Actor {
     /// Do monstro: as partes do corpo sem o manto, e a fenda.
     flesh: Vec<Entity>,
     slit: Vec<Entity>,
+    /// A luz com que a fenda está agora, e o miolo que a mostra de longe.
+    ember: f32,
+    core: Option<Entity>,
 }
 
 impl Actor {
@@ -295,6 +325,8 @@ struct Cue {
     under: f32,
     /// O monstro que se desfaz, no fim.
     has_slit: bool,
+    /// Quanto a fenda se acendeu além do de sempre, enquanto ele mira.
+    ember: f32,
     has_body: bool,
 }
 
@@ -349,6 +381,7 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             held,
             under: 0.0,
             has_slit: foe.has_slit,
+            ember: if foe.undoing.is_none() { o.villain.strike.slit_glow() } else { 0.0 },
             has_body: foe.has_body,
         }
     });
@@ -386,6 +419,7 @@ fn player_cue(o: &jogo::Office) -> Cue {
         held: None,
         under: figure.under,
         has_slit: true,
+        ember: 0.0,
         has_body: true,
     }
 }
@@ -585,6 +619,20 @@ pub fn direct(
                 commands.entity(*part).insert(if is_there { Visibility::Inherited } else { Visibility::Hidden });
             }
         }
+        if let Some(core) = actor.core {
+            let (eye, lens) = if chase.active { (chase.eye, chase.lens) } else { (vec(now.camera.eye), 1.0) };
+            let wide = core_width(eye.distance(cue.root.translation), lens);
+            let lit = cue.ember > 0.0 && cue.has_slit;
+            let shape = Transform::from_translation(SLIT_AT).with_scale(Vec3::new(wide, SLIT_HALF.y.max(wide), 0.02));
+            commands.entity(core).insert((shape, if lit { Visibility::Inherited } else { Visibility::Hidden }));
+        }
+        if actor.ember != cue.ember {
+            actor.ember = cue.ember;
+            for part in &actor.slit {
+                let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: ember_seen(cue.ember), use_aabb: false };
+                commands.entity(*part).insert(range);
+            }
+        }
         let (name, clip) = match rig.clips.get(cue.clip) {
             Some(clip) => (cue.clip, clip),
             None => match rig.clips.get(IDLE) {
@@ -661,6 +709,8 @@ pub fn direct(
             lamp: None,
             flesh: Vec::new(),
             slit: Vec::new(),
+            ember: 0.0,
+            core: None,
         };
         let actor = commands.spawn((actor, cue.root, Visibility::default(), ChildOf(*floor))).id();
         // Os arquivos olham para -Z, como tudo no jogo.
@@ -671,6 +721,43 @@ pub fn direct(
 /// A cor da pele do vilão como veio do arquivo, para escurecê-la de perto.
 #[derive(Resource, Default)]
 pub struct Pale(bevy::platform::collections::HashMap<AssetId<StandardMaterial>, (Handle<StandardMaterial>, LinearRgba)>, u32);
+
+/// O material da fenda como veio do arquivo, o do miolo, e a luz que ela tem agora: acende e apaga aos poucos, sem piscar.
+#[derive(Resource, Default)]
+pub struct Ember {
+    slit: Option<(Handle<StandardMaterial>, LinearRgba)>,
+    core: Option<Handle<StandardMaterial>>,
+    glow: f32,
+}
+
+/// O meio da fenda visto do osso da cabeça, meia altura dela, e a menor meia largura do miolo, em pixels do retrô: a oito
+/// metros a fenda é mais fina do que um, e sumia de um quadro para o outro.
+const SLIT_AT: Vec3 = Vec3::new(0.0, 0.146, -0.16);
+const SLIT_HALF: Vec2 = Vec2::new(0.02, 0.098);
+const CORE_PIXELS: f32 = 0.75;
+/// A tangente de meia altura do quadro, com a lente de sempre.
+const HALF_VIEW: f32 = 0.7265;
+
+/// A meia largura do miolo a esta distância, com a câmera nesta lente.
+fn core_width(distance: f32, lens: f32) -> f32 {
+    let line = 2.0 * HALF_VIEW * lens * distance / crate::retro::LINES as f32;
+    SLIT_HALF.x.max(line * CORE_PIXELS)
+}
+
+pub fn light_the_slit(now: Res<Match>, mut ember: ResMut<Ember>, mut materials: ResMut<Assets<StandardMaterial>>) {
+    let glow = now.office().villain.strike.slit_glow();
+    if ember.glow == glow {
+        return;
+    }
+    let Some((handle, own)) = &ember.slit else { return };
+    if let Some(mut material) = materials.get_mut(handle) {
+        material.emissive = *own * (1.0 + (EMBER_GAIN - 1.0) * glow);
+    }
+    if let Some(mut core) = ember.core.as_ref().and_then(|core| materials.get_mut(core)) {
+        core.base_color = Color::LinearRgba((*own * (EMBER_GAIN * glow)).with_alpha(1.0))
+    }
+    ember.glow = glow
+}
 
 /// A lanterna cai com o quadrado da distância: daqui para perto, a pele clara dele viraria um borrão branco.
 const PALE_FROM: f32 = 4.0;
@@ -739,6 +826,8 @@ fn find_player(
     mut look: ResMut<crate::olhar::Look>,
     mut reacher: ResMut<crate::alcance::Reacher>,
     mut pale: ResMut<Pale>,
+    mut ember: ResMut<Ember>,
+    mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let (mut flesh, mut slit) = (Vec::new(), Vec::new());
     for part in children.iter_descendants(ready.entity) {
@@ -770,6 +859,9 @@ fn find_player(
             pale.0.entry(material.0.id()).or_insert((material.0.clone(), own.base_color.to_linear()));
             if own.emissive.red > EMBER {
                 own.fog_enabled = false;
+                if ember.slit.is_none() {
+                    ember.slit = Some((material.0.clone(), own.emissive))
+                }
                 let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: EMBER_SEEN, use_aabb: false };
                 commands.entity(part).insert((range, NotShadowCaster));
                 slit.push(part)
@@ -785,6 +877,22 @@ fn find_player(
     }
     let Ok(parent) = parents.get(ready.entity) else { return };
     let Ok(mut actor) = actors.get_mut(parent.parent()) else { return };
+    if actor.role == Role::Manager
+        && let Some(head) =
+            children.iter_descendants(ready.entity).find(|e| named.get(*e).is_ok_and(|(n, _)| n.as_str() == "head"))
+    {
+        // Soma luz ao que está atrás: apagado, não se vê.
+        let look = StandardMaterial {
+            base_color: Color::BLACK,
+            unlit: true,
+            fog_enabled: false,
+            alpha_mode: AlphaMode::Add,
+            ..default()
+        };
+        let look = ember.core.get_or_insert_with(|| materials.add(look)).clone();
+        let core = (Mesh3d(meshes.add(Sphere::new(1.0))), MeshMaterial3d(look), Transform::from_translation(SLIT_AT));
+        actor.core = Some(commands.spawn((core, Visibility::Hidden, NotShadowCaster, NoFrustumCulling, ChildOf(head))).id())
+    }
     (actor.flesh, actor.slit) = (flesh, slit);
     let Some(rig) = cast.ready.get(&actor.role) else { return };
     let Some(player) = children.iter_descendants(ready.entity).find(|child| players.contains(*child)) else { return };
@@ -978,7 +1086,35 @@ mod tests {
         o.villain.strike.blow = Some(jogo::Blow::Landed);
         o.villain.strike.time = 0.0;
         assert!(blow_clip(&o, Stance::Strike).is_some_and(|(_, second)| held_at(second, 0.9) > 0.05));
-        assert_eq!(blow_clip(&o, Stance::Walk), None)
+        assert_eq!(blow_clip(&o, Stance::Walk), None);
+        // Os outros golpes também: o desenho do aviso acaba quando a regra acerta, seja qual for a duração dele.
+        for (kind, stance, lands) in
+            [(jogo::BlowKind::Sweep, Stance::Coil, "varrendo"), (jogo::BlowKind::Shard, Stance::Aim, "lancando")]
+        {
+            o.villain.strike.blow = Some(jogo::Blow::Warning);
+            o.villain.strike.kind = kind;
+            o.villain.strike.time = 0.1;
+            assert!(blow_clip(&o, stance).is_some_and(|(clip, _)| clip != lands));
+            o.villain.strike.time = o.villain.strike.tuning.warning_of(kind) - 0.05;
+            assert!(blow_clip(&o, stance).is_some_and(|(clip, _)| clip == lands))
+        }
+    }
+
+    /// De onde ele atira, o miolo cobre sempre o meio de um pixel: não some de um quadro para o outro.
+    #[test]
+    fn the_lit_slit_is_never_thinner_than_a_pixel() {
+        for (distance, lens) in [(3.5, 1.0), (8.0, 0.75), (14.0, 1.0), (20.0, 0.5)] {
+            let line = 2.0 * HALF_VIEW * lens * distance / crate::retro::LINES as f32;
+            assert!(core_width(distance, lens) * 2.0 >= line * 1.4)
+        }
+        assert_eq!(core_width(1.0, 1.0), SLIT_HALF.x)
+    }
+
+    #[test]
+    fn the_slit_is_seen_from_as_far_as_he_throws() {
+        let reach = jogo::StrikeTuning::default().shard.most;
+        assert!(ember_seen(0.0) == EMBER_SEEN && ember_seen(1.0).start > reach + 2.0);
+        assert!(ember_seen(0.5).start > EMBER_SEEN.start && ember_seen(0.5).start < ember_seen(1.0).start)
     }
 
     #[test]
@@ -998,7 +1134,8 @@ mod tests {
         let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
         let stances = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen]
             .into_iter()
-            .chain([Stance::Raise, Stance::Strike, Stance::Draw, Stance::Thrust, Stance::Missed, Stance::Rise, Stance::Defeat]);
+            .chain([Stance::Raise, Stance::Strike, Stance::Draw, Stance::Thrust, Stance::Missed, Stance::Rise, Stance::Defeat])
+            .chain([Stance::Brace, Stance::Rush, Stance::Dazed, Stance::Coil, Stance::Sweep, Stance::Aim, Stance::Hurl]);
         let asked = stances.flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
         for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL]) {
             assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")

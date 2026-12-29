@@ -200,6 +200,8 @@ pub struct Office {
     pub unlocking: f32,
     pub he_locks: bool,
     pub flight: Option<Flight>,
+    pub shard: Option<Shard>,
+    pub reform: Reform,
     /// One for each of the `SECTORS`.
     pub breakers: [Breaker; SECTORS.len()],
     pub showdown: Showdown,
@@ -356,6 +358,8 @@ impl Office {
             unlocking: 0.0,
             he_locks: HE_LOCKS_DOORS,
             flight: None,
+            shard: None,
+            reform: Reform::default(),
             breakers: Default::default(),
             showdown: Showdown::default(),
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
@@ -468,7 +472,9 @@ impl Office {
         if self.running {
             self.tick_showdown(delta)
         }
+        self.tick_shard(delta);
         if self.running {
+            self.tick_reform(delta);
             self.tick_villain(delta)
         }
         self.tick_tension(delta);
@@ -487,11 +493,19 @@ impl Office {
 
     /// Hurt, the breath is heavy: it is how the life shows, with the picture.
     fn tick_breath(&mut self, delta: f32) {
+        // Quem ofega não geme: uma respiração por vez.
+        if let Some(strength) = self.player.breath.pant(self.player.tuning.breath, delta) {
+            self.sting(PANTS[self.breaths % PANTS.len()], -17.0 + 12.0 * strength);
+            self.breaths += 1
+        }
         if !self.life.is_hurt() {
             self.breath_left = 0.0;
             return;
         }
         self.breath_left -= delta;
+        if self.player.breath.is_panting() {
+            self.breath_left = self.breath_left.max(0.6)
+        }
         if self.breath_left <= 0.0 {
             self.breath_left = HURT_BREATH_SECONDS;
             self.sting(HURT_BREATHS[self.breaths % HURT_BREATHS.len()], -8.0);
@@ -526,6 +540,7 @@ impl Office {
     pub fn summon(&mut self, at: Vec3, yaw: f32) {
         self.announced = true;
         self.arrived = true;
+        self.reform.now = None;
         self.villain.appear(at, yaw);
         self.villain.region_center = self.his_region();
         self.on_villain_step();

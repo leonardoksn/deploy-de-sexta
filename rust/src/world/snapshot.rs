@@ -82,8 +82,8 @@ impl Office {
             arrived: self.arrived,
             arrival_time: self.arrival_time,
             pending_noise: self.pending_noise.map(|at| [at.x, at.y, at.z]),
-            villain_active: self.villain.active,
-            villain: [self.villain.at.x, self.villain.at.z, self.villain.yaw],
+            villain_active: self.villain.active || self.is_reforming(),
+            villain: self.reform.now.map_or([self.villain.at.x, self.villain.at.z, self.villain.yaw], |now| [now.at.x, now.at.z, now.yaw]),
         }
     }
 

@@ -356,6 +356,7 @@ impl Office {
         self.villain.yaw = yaw;
         self.villain.pose = Pose { at: self.villain.at, yaw, stance: Stance::Fallen, stride: 0.0, moving: false };
         self.villain.strike.blow = None;
+        self.shard = None;
         self.chat(Speaker::Player, PLAYER_FIGHT, 2);
         self.sound(S_BODY_FALL, self.villain.at, 4.0)
     }

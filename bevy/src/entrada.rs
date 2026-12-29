@@ -46,6 +46,7 @@ pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>, m
         throw_pressed: keys.just_pressed(KeyR),
         fire_pressed: keys.just_pressed(Space) || mouse.just_pressed(MouseButton::Left),
         slam_pressed: keys.just_pressed(KeyQ),
+        dodge_pressed: keys.any_just_pressed([AltLeft, AltRight]),
         phone_pressed: keys.just_pressed(Tab),
         pack_pressed: keys.just_pressed(KeyB),
         slot_pressed: SLOTS.iter().position(|key| keys.just_pressed(*key)),
@@ -182,6 +183,19 @@ mod tests {
         assert!(with(&[KeyCode::KeyR], &[]).throw_pressed && !with(&[KeyCode::KeyR], &[]).slam_pressed);
         assert!(with(&[KeyCode::KeyQ], &[]).slam_pressed && !with(&[KeyCode::KeyQ], &[]).throw_pressed);
         assert!(with(&[], &[MouseButton::Left]).fire_pressed && !with(&[], &[MouseButton::Left]).throw_pressed)
+    }
+
+    /// Uma vez por toque, dos dois lados, e com a direção que está apertada.
+    #[test]
+    fn alt_dodges_to_where_one_is_going() {
+        for alt in [KeyCode::AltLeft, KeyCode::AltRight] {
+            let c = with(&[alt, KeyCode::KeyA], &[]);
+            assert!(c.dodge_pressed && c.right == -1.0 && !c.run && !c.crouch)
+        }
+        let mut down = ButtonInput::default();
+        down.press(KeyCode::AltLeft);
+        down.clear();
+        assert!(!controls(&down, &ButtonInput::default(), Vec2::ZERO).dodge_pressed)
     }
 
     #[test]

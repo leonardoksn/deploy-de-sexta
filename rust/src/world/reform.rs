@@ -1,0 +1,156 @@
+//! O monstro que se desfaz longe e se refaz perto, fora da vista, para a noite não esvaziar. Três segundos antes, ouve-se
+//! de onde ele vem.
+
+use crate::prelude::*;
+
+/// Ele se refazendo.
+#[derive(Clone, Copy)]
+pub struct Reforming {
+    pub at: Vec3,
+    pub yaw: f32,
+    /// Há quanto tempo o som começou.
+    pub time: f32,
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct Reform {
+    /// Há quanto tempo ele não percebe quem joga.
+    pub unnoticed: f32,
+    /// Até poder de novo, e até procurar outra vez um lugar que sirva.
+    pub rest_left: f32,
+    look_left: f32,
+    pub now: Option<Reforming>,
+}
+
+/// As alturas dele que não podem aparecer.
+const HEIGHTS: [f32; 3] = [0.3, 1.2, 2.1];
+/// Quem joga em terceira pessoa vê de trás do corpo, e um passo muda o que se vê de uma quina.
+const AROUND: [f32; 2] = [1.3, 2.6];
+const WAYS: usize = 32;
+const LOOKS_EVERY: f32 = 1.0;
+
+impl Office {
+    pub fn is_reforming(&self) -> bool {
+        self.reform.now.is_some()
+    }
+
+    /// Só na noite comum: nem no confronto, nem depois do rollback, nem no fim.
+    fn may_reform(&self) -> bool {
+        self.showdown.stage == Stage::Peace && !self.rollback_confirmed && self.undoing.is_none() && self.downed.is_none()
+    }
+
+    pub fn tick_reform(&mut self, delta: f32) {
+        self.reform.rest_left = (self.reform.rest_left - delta).max(0.0);
+        self.reform.look_left = (self.reform.look_left - delta).max(0.0);
+        if let Some(now) = self.reform.now {
+            self.go_on_reforming(now, delta);
+            return;
+        }
+        let brain = &self.villain.brain;
+        let notices = self.villain.sees_player || brain.is_suspicious() || brain.mood != Mood::Patrol;
+        self.reform.unnoticed = if !self.villain.active || notices { 0.0 } else { self.reform.unnoticed + delta };
+        let t = self.villain.tuning.reform;
+        if self.reform.unnoticed < t.after_seconds || self.reform.rest_left > 0.0 || self.reform.look_left > 0.0 || !self.may_reform() {
+            return;
+        }
+        self.reform.look_left = LOOKS_EVERY;
+        let way = self.his_grid.path(self.villain.at, self.player.at);
+        if way_from(self.villain.at, &way) <= t.farther_than || !self.is_out_of_sight(self.villain.at) {
+            return;
+        }
+        if let Some((at, yaw)) = self.reforming_place() {
+            self.villain.active = false;
+            self.villain.velocity = Vec3::ZERO;
+            self.chore = None;
+            self.announce_reforming(at, yaw)
+        }
+    }
+
+    fn announce_reforming(&mut self, at: Vec3, yaw: f32) {
+        self.reform.now = Some(Reforming { at, yaw, time: 0.0 });
+        self.sound(S_REFORM, at.add(v3(0.0, 1.0, 0.0)), 5.0)
+    }
+
+    fn go_on_reforming(&mut self, mut now: Reforming, delta: f32) {
+        if !self.may_reform() {
+            self.appear_again(now);
+            return;
+        }
+        now.time += delta;
+        self.reform.now = Some(now);
+        if now.time < self.villain.tuning.reform.warning_seconds || self.reform.look_left > 0.0 {
+            return;
+        }
+        if self.serves_to_reform(now.at) {
+            self.appear_again(now);
+            return;
+        }
+        // Quem joga andou, e já o veria ali: recomeça em outro lugar, com o aviso inteiro.
+        self.reform.look_left = LOOKS_EVERY;
+        if let Some((at, yaw)) = self.reforming_place() {
+            self.announce_reforming(at, yaw)
+        }
+    }
+
+    fn appear_again(&mut self, now: Reforming) {
+        self.reform = Reform { rest_left: self.villain.tuning.reform.rest_seconds, ..Reform::default() };
+        let v = &mut self.villain;
+        v.appear(now.at, now.yaw);
+        (v.path_target, v.door, v.noise) = (None, None, None);
+        v.path.clear();
+        v.stuck_time = 0.0;
+        v.sees_player = false;
+        v.sight = Sight::default();
+        self.villain.region_center = self.his_region();
+        self.villain.replan();
+        if let Some(noise) = self.pending_noise.take() {
+            self.make_noise(noise, self.tuning.rollback_noise_radius)
+        }
+    }
+
+    /// Fora da vista, e com caminho dali até quem joga. O mais perto do meio da faixa, sorteado entre os que servem.
+    fn reforming_place(&mut self) -> Option<(Vec3, f32)> {
+        let t = self.villain.tuning.reform;
+        let rings = [0.2, 0.5, 0.8].map(|part| t.nearest.lerp(t.farthest, part));
+        let first = self.rng.below(WAYS);
+        let points = (0..WAYS).flat_map(|i| rings.map(|far| (i, far)));
+        for (i, far) in points {
+            let way = turn_y(Vec3::Z, ((first + i * 13) % WAYS) as f32 * TAU / WAYS as f32);
+            let at = self.his_grid.nearest_point(self.player.at.add(way.scale(far)));
+            if self.serves_to_reform(at) {
+                let to = self.his_grid.path(at, self.player.at);
+                return Some((at, to.last().map_or(0.0, |next| yaw_of(next.sub(at)))));
+            }
+        }
+        None
+    }
+
+    fn serves_to_reform(&self, at: Vec3) -> bool {
+        let t = self.villain.tuning.reform;
+        // Quem anda enquanto o som toca pode chegar um pouco mais perto ou ir um pouco mais longe.
+        let slack = if self.is_reforming() { t.slack } else { 0.0 };
+        let gap = flat_distance(at, self.player.at);
+        (t.nearest - slack..=t.farthest + slack).contains(&gap)
+            && zone_of(at) != zone_of(self.player.at)
+            && self.is_out_of_sight(at)
+            && {
+                let way = self.his_grid.path(at, self.player.at);
+                way.first().is_some_and(|end| flat_distance(*end, self.player.at) < t.gets_near)
+            }
+    }
+
+    /// Nem dos olhos de quem joga, nem de um passo em volta dele, se vê alguém em pé ali.
+    pub fn is_out_of_sight(&self, at: Vec3) -> bool {
+        let eye = self.eye();
+        let around = AROUND.into_iter().flat_map(|far| (0..8).map(move |i| turn_y(Vec3::Z, i as f32 * TAU / 8.0).scale(far)));
+        let eyes = around.map(|step| eye.add(step)).filter(|p| line_clear(&self.solids, eye, *p, BLOCKS_BODY));
+        std::iter::once(eye).chain(eyes).all(|from| {
+            HEIGHTS.iter().all(|high| !line_clear(&self.solids, from, at.add(v3(0.0, *high, 0.0)), BLOCKS_BODY))
+        })
+    }
+}
+
+/// O comprimento de um caminho dado como o `path` o devolve, do fim para o começo.
+fn way_from(from: Vec3, way: &[Vec3]) -> f32 {
+    way.iter().rev().fold((0.0, from), |(long, last), next| (long + flat_distance(last, *next), *next)).0
+}
