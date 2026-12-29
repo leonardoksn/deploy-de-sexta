@@ -1,0 +1,195 @@
+
+running 14 tests
+MEDIDA corrida de início a ponto: 5 s
+MEDIDA corrida de ponto a rede: 9 s
+MEDIDA portas 23: 0 para nada, 0 só para um esconderijo
+MEDIDA corrida de rede a quadro geral: 17 s
+MEDIDA corrida de quadro geral a arma: 16 s
+test world::robot_tests::medida_das_portas_para_nada ... ok
+test world::cupboards_tests::cupboards_a_robot_opens_the_drawer_to_read_what_is_in_it ... ok
+MEDIDA corrida de arma a saída: 5 s
+test world::robot_tests::hiding_every_hiding_place_is_entered_with_the_key_standing_or_crouched ... ok
+MEDIDA corrida mais longa entre dois objetivos: 20 s, quadro geral a ponto
+test world::robot_tests::medida_da_corrida_entre_objetivos ... ok
+cauteloso sabe sem ele venceu 1, pego 0: 2:venceu/3/308s/0
+test world::robot_tests::a_player_who_knows_the_floor_reads_his_way_through_a_night ... ok
+cauteloso perdido sem ele venceu 1, pego 0: 2:venceu/3/406s/0
+test world::robot_tests::a_lost_player_finds_every_paper_of_a_night ... ok
+cauteloso sabe sem ele venceu 3, pego 0: 4:venceu/3/263s/0 5:venceu/3/297s/0 6:venceu/3/257s/0
+cauteloso sabe sem ele venceu 3, pego 0: 7:venceu/3/298s/0 8:venceu/3/257s/0 9:venceu/3/271s/0
+cauteloso sabe sem ele venceu 3, pego 0: 10:venceu/3/300s/0 11:venceu/3/260s/0 12:venceu/3/261s/0
+cauteloso sabe sem ele venceu 3, pego 0: 1:venceu/3/296s/0 2:venceu/3/308s/0 3:venceu/3/263s/0
+cauteloso sabe venceu 3, pego 0: 4:venceu/3/394s/116 5:venceu/3/392s/105 6:venceu/3/491s/89
+cauteloso perdido sem ele venceu 3, pego 0: 4:venceu/3/397s/0 5:venceu/3/394s/0 6:venceu/3/388s/0
+cauteloso sabe venceu 3, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93
+descuidado sabe venceu 3, pego 5: 9:pego(Noise)/3/128s/4 10:pego(Noise)/2/123s/8 11:venceu/3/168s/34 12:pego(Noise)/3/132s/6 13:pego(Noise)/2/100s/1 14:venceu/3/159s/19 15:venceu/3/164s/51 16:pego(Noise)/3/130s/4
+cauteloso perdido sem ele venceu 3, pego 0: 10:venceu/3/398s/0 11:venceu/3/394s/0 12:venceu/3/393s/0
+descuidado sabe venceu 2, pego 6: 1:pego(Noise)/3/162s/67 2:pego(Noise)/3/158s/43 3:venceu/3/165s/23 4:pego(Noise)/2/100s/1 5:pego(Noise)/3/159s/46 6:pego(Noise)/3/128s/4 7:venceu/3/186s/51 8:pego(Noise)/3/144s/49
+descuidado sabe venceu 4, pego 4: 41:pego(Showdown)/3/174s/50 42:pego(Noise)/2/100s/1 43:venceu/3/183s/51 44:venceu/3/181s/52 45:venceu/3/166s/6 46:pego(Showdown)/3/166s/52 47:pego(Noise)/2/106s/4 48:venceu/3/168s/53
+descuidado sabe venceu 2, pego 6: 33:pego(Noise)/2/114s/1 34:venceu/3/164s/5 35:venceu/3/185s/53 36:pego(Noise)/3/128s/4 37:pego(Showdown)/3/153s/18 38:pego(Noise)/2/128s/15 39:pego(Noise)/2/103s/4 40:pego(Noise)/2/103s/4
+cauteloso sabe venceu 2, pego 1: 10:pego(Proximity)/2/311s/37 11:venceu/3/434s/46 12:venceu/3/556s/96
+descuidado sabe venceu 1, pego 7: 25:pego(Noise)/2/101s/0 26:pego(Noise)/3/166s/52 27:pego(Noise)/3/156s/40 28:pego(Showdown)/3/159s/41 29:pego(Noise)/2/128s/15 30:venceu/3/183s/52 31:pego(Noise)/2/101s/2 32:pego(Showdown)/3/145s/32
+descuidado sabe venceu 1, pego 7: 17:pego(Noise)/2/102s/3 18:pego(Noise)/2/142s/15 19:venceu/3/175s/6 20:pego(Noise)/3/164s/49 21:pego(Showdown)/3/174s/63 22:pego(Noise)/3/128s/3 23:pego(Noise)/2/102s/3 24:pego(Showdown)/3/164s/54
+test world::robot_tests::robot_running_with_the_light_on_caught_in_half_or_more ... ok
+cauteloso sabe venceu 4, pego 0: 21:venceu/3/424s/62 22:venceu/3/426s/58 23:venceu/3/392s/90 24:venceu/3/428s/54
+cauteloso perdido sem ele venceu 3, pego 0: 7:venceu/3/396s/0 8:venceu/3/388s/0 9:venceu/3/401s/0
+cauteloso perdido sem ele venceu 3, pego 0: 1:venceu/3/394s/0 2:venceu/3/406s/0 3:venceu/3/397s/0
+cauteloso sabe venceu 4, pego 0: 33:venceu/3/445s/81 34:venceu/3/343s/99 35:venceu/3/407s/60 36:venceu/3/417s/111
+cauteloso sabe venceu 4, pego 0: 45:venceu/3/414s/43 46:venceu/3/548s/49 47:venceu/3/637s/93 48:venceu/3/371s/89
+cauteloso sabe venceu 4, pego 0: 5:venceu/3/392s/105 6:venceu/3/491s/89 7:venceu/3/597s/60 8:venceu/3/436s/49
+cauteloso sabe venceu 4, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93 4:venceu/3/394s/116
+cauteloso sabe venceu 3, pego 1: 41:pego(Noise)/3/337s/84 42:venceu/3/481s/107 43:venceu/3/539s/93 44:venceu/3/474s/87
+cauteloso sabe venceu 3, pego 1: 25:venceu/3/422s/88 26:pego(Inspection)/2/328s/38 27:venceu/3/384s/69 28:venceu/3/456s/101
+cauteloso sabe venceu 4, pego 0: 13:venceu/3/514s/99 14:venceu/3/344s/104 15:venceu/3/461s/134 16:venceu/3/427s/75
+cauteloso perdido venceu 3, pego 0: 10:venceu/3/598s/175 11:venceu/3/633s/118 12:venceu/3/639s/60
+cauteloso perdido venceu 2, pego 1: 1:pego(Sight)/2/387s/39 2:venceu/3/542s/96 3:venceu/3/580s/112
+cauteloso sabe venceu 3, pego 0: 7:venceu/3/597s/60 8:venceu/3/436s/49 9:venceu/3/561s/61
+cauteloso perdido venceu 2, pego 1: 7:venceu/3/667s/80 8:venceu/3/802s/91 9:pego(Sight)/2/560s/56
+cauteloso sabe venceu 4, pego 0: 29:venceu/3/532s/100 30:venceu/3/583s/54 31:venceu/3/345s/84 32:venceu/3/356s/110
+cauteloso sabe venceu 4, pego 0: 17:venceu/3/529s/86 18:venceu/3/546s/70 19:venceu/3/582s/121 20:venceu/3/465s/97
+cauteloso sabe venceu 3, pego 1: 9:venceu/3/561s/61 10:pego(Proximity)/2/311s/37 11:venceu/3/434s/46 12:venceu/3/556s/96
+cauteloso sabe venceu 4, pego 0: 37:venceu/3/601s/75 38:venceu/3/437s/91 39:venceu/3/487s/103 40:venceu/3/480s/115
+MEDIDA sabe, com ele: venceu 45/48, pego 3; 1a sabotagem (93, 115, 159); noite vencida (343, 445, 637)
+cauteloso perdido venceu 3, pego 0: 4:venceu/3/663s/122 5:venceu/3/581s/64 6:venceu/3/647s/114
+test world::robot_tests::medida_de_doze_noites_de_cada_robo ... ok
+cauteloso sabe venceu 8, pego 0: 25:venceu/3/508s/73 26:venceu/3/508s/109 27:venceu/3/501s/38 28:venceu/3/432s/134 29:venceu/3/488s/105 30:venceu/3/446s/42 31:venceu/3/578s/73 32:venceu/3/372s/111
+cauteloso sabe venceu 6, pego 2: 1:venceu/3/534s/65 2:venceu/3/407s/77 3:pego(Noise)/2/248s/22 4:venceu/3/449s/119 5:venceu/3/412s/106 6:venceu/3/507s/122 7:venceu/3/531s/106 8:pego(Sight)/1/178s/21
+cauteloso sabe venceu 6, pego 2: 57:venceu/3/386s/86 58:venceu/3/502s/77 59:venceu/3/491s/71 60:venceu/3/499s/92 61:venceu/3/579s/40 62:pego(Sight)/1/185s/22 63:venceu/3/445s/92 64:pego(Hiding)/1/175s/22
+cauteloso sabe venceu 8, pego 0: 33:venceu/3/445s/81 34:venceu/3/343s/99 35:venceu/3/407s/60 36:venceu/3/417s/111 37:venceu/3/601s/75 38:venceu/3/437s/91 39:venceu/3/487s/103 40:venceu/3/480s/115
+cauteloso sabe venceu 8, pego 0: 25:venceu/3/508s/73 26:venceu/3/508s/109 27:venceu/3/501s/38 28:venceu/3/432s/134 29:venceu/3/488s/105 30:venceu/3/446s/42 31:venceu/3/578s/73 32:venceu/3/372s/111
+cauteloso sabe venceu 6, pego 2: 33:pego(Noise)/3/418s/82 34:venceu/3/562s/85 35:venceu/3/452s/72 36:venceu/3/405s/115 37:venceu/3/529s/76 38:pego(Showdown)/3/510s/93 39:venceu/3/502s/103 40:venceu/3/498s/116
+cauteloso sabe venceu 7, pego 1: 65:venceu/3/466s/118 66:venceu/3/415s/73 67:venceu/3/588s/57 68:venceu/3/542s/42 69:venceu/3/430s/42 70:venceu/3/444s/78 71:pego(Sight)/2/262s/22 72:venceu/3/629s/51
+cauteloso sabe venceu 7, pego 1: 41:pego(Noise)/3/337s/84 42:venceu/3/481s/107 43:venceu/3/539s/93 44:venceu/3/474s/87 45:venceu/3/414s/43 46:venceu/3/548s/49 47:venceu/3/637s/93 48:venceu/3/371s/89
+cauteloso perdido sem ele venceu 8, pego 0: 25:venceu/3/403s/0 26:venceu/3/411s/0 27:venceu/3/406s/0 28:venceu/3/405s/0 29:venceu/3/395s/0 30:venceu/3/397s/0 31:venceu/3/398s/0 32:venceu/3/393s/0
+cauteloso sabe venceu 6, pego 2: 1:venceu/3/534s/65 2:venceu/3/407s/77 3:pego(Noise)/2/248s/22 4:venceu/3/449s/119 5:venceu/3/412s/106 6:venceu/3/507s/122 7:venceu/3/531s/106 8:pego(Sight)/1/178s/21
+cauteloso sabe venceu 7, pego 1: 25:venceu/3/422s/88 26:pego(Inspection)/2/328s/38 27:venceu/3/384s/69 28:venceu/3/456s/101 29:venceu/3/532s/100 30:venceu/3/583s/54 31:venceu/3/345s/84 32:venceu/3/356s/110
+cauteloso sabe venceu 8, pego 0: 9:venceu/3/456s/132 10:venceu/3/520s/48 11:venceu/3/445s/46 12:venceu/3/630s/51 13:venceu/3/614s/79 14:venceu/3/508s/75 15:venceu/3/389s/85 16:venceu/3/483s/104
+cauteloso perdido sem ele venceu 8, pego 0: 41:venceu/3/410s/0 42:venceu/3/397s/0 43:venceu/3/396s/0 44:venceu/3/399s/0 45:venceu/3/391s/0 46:venceu/3/399s/0 47:venceu/3/388s/0 48:venceu/3/395s/0
+cauteloso sabe venceu 6, pego 2: 33:pego(Noise)/3/418s/82 34:venceu/3/562s/85 35:venceu/3/452s/72 36:venceu/3/405s/115 37:venceu/3/529s/76 38:pego(Showdown)/3/510s/93 39:venceu/3/502s/103 40:venceu/3/498s/116
+cauteloso sabe venceu 8, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93 4:venceu/3/394s/116 5:venceu/3/392s/105 6:venceu/3/491s/89 7:venceu/3/597s/60 8:venceu/3/436s/49
+cauteloso perdido sem ele venceu 8, pego 0: 9:venceu/3/401s/0 10:venceu/3/398s/0 11:venceu/3/394s/0 12:venceu/3/393s/0 13:venceu/3/396s/0 14:venceu/3/402s/0 15:venceu/3/388s/0 16:venceu/3/403s/0
+cauteloso sabe venceu 7, pego 1: 41:venceu/3/524s/91 42:venceu/3/478s/111 43:venceu/3/615s/63 44:venceu/3/498s/72 45:venceu/3/422s/44 46:pego(Inspection)/3/487s/52 47:venceu/3/593s/80 48:venceu/3/478s/103
+cauteloso perdido sem ele venceu 8, pego 0: 1:venceu/3/394s/0 2:venceu/3/406s/0 3:venceu/3/397s/0 4:venceu/3/397s/0 5:venceu/3/394s/0 6:venceu/3/388s/0 7:venceu/3/396s/0 8:venceu/3/388s/0
+cauteloso sabe venceu 7, pego 1: 49:venceu/3/434s/50 50:pego(Noise)/3/373s/83 51:venceu/3/473s/92 52:venceu/3/508s/128 53:venceu/3/432s/48 54:venceu/3/492s/95 55:venceu/3/473s/44 56:venceu/3/429s/110
+cauteloso sabe venceu 7, pego 1: 17:venceu/3/488s/115 18:venceu/3/695s/67 19:venceu/3/580s/59 20:venceu/3/454s/97 21:venceu/3/458s/63 22:pego(Sight)/1/182s/20 23:venceu/3/474s/89 24:venceu/3/439s/55
+cauteloso sabe venceu 7, pego 1: 17:venceu/3/488s/115 18:venceu/3/695s/67 19:venceu/3/580s/59 20:venceu/3/454s/97 21:venceu/3/458s/63 22:pego(Sight)/1/182s/20 23:venceu/3/474s/89 24:venceu/3/439s/55
+cauteloso sabe venceu 7, pego 1: 41:venceu/3/524s/91 42:venceu/3/478s/111 43:venceu/3/615s/63 44:venceu/3/498s/72 45:venceu/3/422s/44 46:pego(Inspection)/3/487s/52 47:venceu/3/593s/80 48:venceu/3/478s/103
+test world::robot_tests::robot_in_third_person_leaves_in_as_many_nights ... ok
+cauteloso perdido sem ele venceu 8, pego 0: 33:venceu/3/398s/0 34:venceu/3/391s/0 35:venceu/3/397s/0 36:venceu/3/402s/0 37:venceu/3/402s/0 38:venceu/3/394s/0 39:venceu/3/398s/0 40:venceu/3/400s/0
+cauteloso sabe venceu 8, pego 0: 17:venceu/3/529s/86 18:venceu/3/546s/70 19:venceu/3/582s/121 20:venceu/3/465s/97 21:venceu/3/424s/62 22:venceu/3/426s/58 23:venceu/3/392s/90 24:venceu/3/428s/54
+cauteloso sabe venceu 8, pego 0: 9:venceu/3/456s/132 10:venceu/3/520s/48 11:venceu/3/445s/46 12:venceu/3/630s/51 13:venceu/3/614s/79 14:venceu/3/508s/75 15:venceu/3/389s/85 16:venceu/3/483s/104
+test world::robot_tests::robot_in_third_person_never_stands_stuck_in_72_nights ... ok
+cauteloso perdido sem ele venceu 8, pego 0: 17:venceu/3/408s/0 18:venceu/3/396s/0 19:venceu/3/398s/0 20:venceu/3/398s/0 21:venceu/3/405s/0 22:venceu/3/398s/0 23:venceu/3/409s/0 24:venceu/3/409s/0
+test world::robot_tests::robot_lost_with_nobody_around_ends_the_night_in_nearly_all_of_48 ... ok
+cauteloso sabe venceu 7, pego 1: 9:venceu/3/561s/61 10:pego(Proximity)/2/311s/37 11:venceu/3/434s/46 12:venceu/3/556s/96 13:venceu/3/514s/99 14:venceu/3/344s/104 15:venceu/3/461s/134 16:venceu/3/427s/75
+test world::robot_tests::robot_cautious_plays_the_whole_night_and_leaves_in_16_of_48 ... ok
+cauteloso perdido venceu 4, pego 0: 21:venceu/3/620s/152 22:venceu/3/588s/135 23:venceu/3/762s/114 24:venceu/3/584s/179
+cauteloso perdido venceu 3, pego 1: 1:pego(Sight)/2/387s/39 2:venceu/3/542s/96 3:venceu/3/580s/112 4:venceu/3/663s/122
+cauteloso perdido venceu 3, pego 1: 29:venceu/3/626s/84 30:venceu/3/591s/80 31:pego(Sight)/2/452s/126 32:venceu/3/737s/102
+cauteloso perdido venceu 1, pego 3: 37:pego(Showdown)/3/629s/167 38:venceu/3/764s/78 39:pego(Inspection)/2/434s/67 40:pego(Inspection)/2/395s/77
+cauteloso perdido venceu 4, pego 0: 13:venceu/3/673s/162 14:venceu/3/594s/75 15:venceu/3/663s/139 16:venceu/3/772s/87
+cauteloso perdido venceu 3, pego 1: 9:pego(Sight)/2/560s/56 10:venceu/3/598s/175 11:venceu/3/633s/118 12:venceu/3/639s/60
+cauteloso perdido venceu 4, pego 0: 33:venceu/3/668s/67 34:venceu/3/631s/76 35:venceu/3/643s/111 36:venceu/3/770s/79
+cauteloso perdido venceu 7, pego 1: 17:venceu/3/701s/69 18:pego(Showdown)/3/577s/145 19:venceu/3/918s/74 20:venceu/3/683s/144 21:venceu/3/620s/152 22:venceu/3/588s/135 23:venceu/3/762s/114 24:venceu/3/584s/179
+cauteloso perdido venceu 4, pego 0: 25:venceu/3/749s/84 26:venceu/3/685s/92 27:venceu/3/705s/128 28:venceu/3/696s/100
+cauteloso perdido venceu 4, pego 0: 45:venceu/3/674s/104 46:venceu/3/578s/89 47:venceu/3/652s/72 48:venceu/3/871s/156
+cauteloso perdido venceu 7, pego 1: 25:venceu/3/749s/84 26:venceu/3/685s/92 27:venceu/3/705s/128 28:venceu/3/696s/100 29:venceu/3/626s/84 30:venceu/3/591s/80 31:pego(Sight)/2/452s/126 32:venceu/3/737s/102
+cauteloso perdido venceu 3, pego 1: 41:venceu/3/702s/169 42:pego(Sight)/2/546s/90 43:venceu/3/830s/60 44:venceu/3/738s/99
+cauteloso perdido venceu 3, pego 1: 17:venceu/3/701s/69 18:pego(Showdown)/3/577s/145 19:venceu/3/918s/74 20:venceu/3/683s/144
+cauteloso perdido venceu 7, pego 1: 9:pego(Sight)/2/560s/56 10:venceu/3/598s/175 11:venceu/3/633s/118 12:venceu/3/639s/60 13:venceu/3/673s/162 14:venceu/3/594s/75 15:venceu/3/663s/139 16:venceu/3/772s/87
+cauteloso perdido venceu 7, pego 1: 1:pego(Sight)/2/387s/39 2:venceu/3/542s/96 3:venceu/3/580s/112 4:venceu/3/663s/122 5:venceu/3/581s/64 6:venceu/3/647s/114 7:venceu/3/667s/80 8:venceu/3/802s/91
+cauteloso perdido venceu 4, pego 0: 5:venceu/3/581s/64 6:venceu/3/647s/114 7:venceu/3/667s/80 8:venceu/3/802s/91
+MEDIDA perdido, com ele: venceu 40/48, pego 8; 1a sabotagem (95, 116, 153); noite vencida (542, 668, 918)
+cauteloso perdido venceu 5, pego 3: 33:venceu/3/668s/67 34:venceu/3/631s/76 35:venceu/3/643s/111 36:venceu/3/770s/79 37:pego(Showdown)/3/629s/167 38:venceu/3/764s/78 39:pego(Inspection)/2/434s/67 40:pego(Inspection)/2/395s/77
+test world::robot_tests::medida_do_ritmo_da_noite has been running for over 60 seconds
+test world::robot_tests::robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows has been running for over 60 seconds
+cauteloso perdido venceu 7, pego 1: 41:venceu/3/702s/169 42:pego(Sight)/2/546s/90 43:venceu/3/830s/60 44:venceu/3/738s/99 45:venceu/3/674s/104 46:venceu/3/578s/89 47:venceu/3/652s/72 48:venceu/3/871s/156
+cauteloso perdido sem ele venceu 4, pego 0: 33:venceu/3/398s/0 34:venceu/3/391s/0 35:venceu/3/397s/0 36:venceu/3/402s/0
+cauteloso perdido sem ele venceu 4, pego 0: 5:venceu/3/394s/0 6:venceu/3/388s/0 7:venceu/3/396s/0 8:venceu/3/388s/0
+cauteloso perdido sem ele venceu 4, pego 0: 25:venceu/3/403s/0 26:venceu/3/411s/0 27:venceu/3/406s/0 28:venceu/3/405s/0
+cauteloso perdido sem ele venceu 4, pego 0: 37:venceu/3/402s/0 38:venceu/3/394s/0 39:venceu/3/398s/0 40:venceu/3/400s/0
+cauteloso perdido sem ele venceu 4, pego 0: 45:venceu/3/391s/0 46:venceu/3/399s/0 47:venceu/3/388s/0 48:venceu/3/395s/0
+cauteloso perdido sem ele venceu 4, pego 0: 29:venceu/3/395s/0 30:venceu/3/397s/0 31:venceu/3/398s/0 32:venceu/3/393s/0
+cauteloso perdido sem ele venceu 4, pego 0: 41:venceu/3/410s/0 42:venceu/3/397s/0 43:venceu/3/396s/0 44:venceu/3/399s/0
+cauteloso perdido sem ele venceu 4, pego 0: 9:venceu/3/401s/0 10:venceu/3/398s/0 11:venceu/3/394s/0 12:venceu/3/393s/0
+cauteloso perdido sem ele venceu 4, pego 0: 13:venceu/3/396s/0 14:venceu/3/402s/0 15:venceu/3/388s/0 16:venceu/3/403s/0
+cauteloso perdido sem ele venceu 4, pego 0: 21:venceu/3/405s/0 22:venceu/3/398s/0 23:venceu/3/409s/0 24:venceu/3/409s/0
+cauteloso perdido sem ele venceu 4, pego 0: 1:venceu/3/394s/0 2:venceu/3/406s/0 3:venceu/3/397s/0 4:venceu/3/397s/0
+cauteloso perdido sem ele venceu 4, pego 0: 17:venceu/3/408s/0 18:venceu/3/396s/0 19:venceu/3/398s/0 20:venceu/3/398s/0
+MEDIDA perdido, sem ele: venceu 48/48, pego 0; 1a sabotagem (94, 96, 99); noite vencida (388, 398, 411)
+descuidado sabe venceu 0, pego 4: 25:pego(Noise)/2/101s/0 26:pego(Noise)/3/166s/52 27:pego(Noise)/3/156s/40 28:pego(Showdown)/3/159s/41
+descuidado sabe venceu 1, pego 3: 1:pego(Noise)/3/162s/67 2:pego(Noise)/3/158s/43 3:venceu/3/165s/23 4:pego(Noise)/2/100s/1
+descuidado sabe venceu 0, pego 4: 37:pego(Showdown)/3/153s/18 38:pego(Noise)/2/128s/15 39:pego(Noise)/2/103s/4 40:pego(Noise)/2/103s/4
+descuidado sabe venceu 1, pego 3: 29:pego(Noise)/2/128s/15 30:venceu/3/183s/52 31:pego(Noise)/2/101s/2 32:pego(Showdown)/3/145s/32
+descuidado sabe venceu 0, pego 4: 21:pego(Showdown)/3/174s/63 22:pego(Noise)/3/128s/3 23:pego(Noise)/2/102s/3 24:pego(Showdown)/3/164s/54
+descuidado sabe venceu 2, pego 2: 13:pego(Noise)/2/100s/1 14:venceu/3/159s/19 15:venceu/3/164s/51 16:pego(Noise)/3/130s/4
+descuidado sabe venceu 1, pego 3: 9:pego(Noise)/3/128s/4 10:pego(Noise)/2/123s/8 11:venceu/3/168s/34 12:pego(Noise)/3/132s/6
+descuidado sabe venceu 2, pego 2: 45:venceu/3/166s/6 46:pego(Showdown)/3/166s/52 47:pego(Noise)/2/106s/4 48:venceu/3/168s/53
+descuidado sabe venceu 2, pego 2: 41:pego(Showdown)/3/174s/50 42:pego(Noise)/2/100s/1 43:venceu/3/183s/51 44:venceu/3/181s/52
+descuidado sabe venceu 1, pego 3: 5:pego(Noise)/3/159s/46 6:pego(Noise)/3/128s/4 7:venceu/3/186s/51 8:pego(Noise)/3/144s/49
+descuidado sabe venceu 2, pego 2: 33:pego(Noise)/2/114s/1 34:venceu/3/164s/5 35:venceu/3/185s/53 36:pego(Noise)/3/128s/4
+descuidado sabe venceu 1, pego 3: 17:pego(Noise)/2/102s/3 18:pego(Noise)/2/142s/15 19:venceu/3/175s/6 20:pego(Noise)/3/164s/49
+MEDIDA correndo com luz: venceu 13/48, pego 35; 1a sabotagem (60, 61, 64); noite vencida (159, 168, 186)
+cauteloso sabe venceu 3, pego 1: 21:venceu/3/458s/63 22:pego(Sight)/1/182s/20 23:venceu/3/474s/89 24:venceu/3/439s/55
+cauteloso sabe venceu 7, pego 1: 25:venceu/3/422s/88 26:pego(Inspection)/2/328s/38 27:venceu/3/384s/69 28:venceu/3/456s/101 29:venceu/3/532s/100 30:venceu/3/583s/54 31:venceu/3/345s/84 32:venceu/3/356s/110
+cauteloso sabe venceu 4, pego 0: 29:venceu/3/488s/105 30:venceu/3/446s/42 31:venceu/3/578s/73 32:venceu/3/372s/111
+cauteloso sabe venceu 4, pego 0: 13:venceu/3/614s/79 14:venceu/3/508s/75 15:venceu/3/389s/85 16:venceu/3/483s/104
+cauteloso sabe venceu 8, pego 0: 33:venceu/3/445s/81 34:venceu/3/343s/99 35:venceu/3/407s/60 36:venceu/3/417s/111 37:venceu/3/601s/75 38:venceu/3/437s/91 39:venceu/3/487s/103 40:venceu/3/480s/115
+cauteloso sabe venceu 3, pego 1: 33:pego(Noise)/3/418s/82 34:venceu/3/562s/85 35:venceu/3/452s/72 36:venceu/3/405s/115
+cauteloso sabe venceu 3, pego 1: 5:venceu/3/412s/106 6:venceu/3/507s/122 7:venceu/3/531s/106 8:pego(Sight)/1/178s/21
+cauteloso sabe venceu 4, pego 0: 9:venceu/3/456s/132 10:venceu/3/520s/48 11:venceu/3/445s/46 12:venceu/3/630s/51
+cauteloso sabe venceu 3, pego 1: 37:venceu/3/529s/76 38:pego(Showdown)/3/510s/93 39:venceu/3/502s/103 40:venceu/3/498s/116
+cauteloso sabe venceu 4, pego 0: 25:venceu/3/508s/73 26:venceu/3/508s/109 27:venceu/3/501s/38 28:venceu/3/432s/134
+cauteloso sabe venceu 4, pego 0: 41:venceu/3/524s/91 42:venceu/3/478s/111 43:venceu/3/615s/63 44:venceu/3/498s/72
+cauteloso sabe venceu 7, pego 1: 41:pego(Noise)/3/337s/84 42:venceu/3/481s/107 43:venceu/3/539s/93 44:venceu/3/474s/87 45:venceu/3/414s/43 46:venceu/3/548s/49 47:venceu/3/637s/93 48:venceu/3/371s/89
+cauteloso sabe venceu 3, pego 1: 1:venceu/3/534s/65 2:venceu/3/407s/77 3:pego(Noise)/2/248s/22 4:venceu/3/449s/119
+cauteloso sabe venceu 3, pego 1: 45:venceu/3/422s/44 46:pego(Inspection)/3/487s/52 47:venceu/3/593s/80 48:venceu/3/478s/103
+cauteloso sabe venceu 8, pego 0: 1:venceu/3/392s/85 2:venceu/3/451s/78 3:venceu/3/353s/93 4:venceu/3/394s/116 5:venceu/3/392s/105 6:venceu/3/491s/89 7:venceu/3/597s/60 8:venceu/3/436s/49
+cauteloso sabe venceu 4, pego 0: 17:venceu/3/488s/115 18:venceu/3/695s/67 19:venceu/3/580s/59 20:venceu/3/454s/97
+MEDIDA sabe, com ele, terceira pessoa: venceu 42/48, pego 6; 1a sabotagem (117, 130, 158); noite vencida (372, 498, 695)
+cauteloso sabe venceu 7, pego 1: 9:venceu/3/561s/61 10:pego(Proximity)/2/311s/37 11:venceu/3/434s/46 12:venceu/3/556s/96 13:venceu/3/514s/99 14:venceu/3/344s/104 15:venceu/3/461s/134 16:venceu/3/427s/75
+cauteloso sabe venceu 8, pego 0: 17:venceu/3/529s/86 18:venceu/3/546s/70 19:venceu/3/582s/121 20:venceu/3/465s/97 21:venceu/3/424s/62 22:venceu/3/426s/58 23:venceu/3/392s/90 24:venceu/3/428s/54
+test world::robot_tests::robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows ... ok
+cauteloso perdido venceu 3, pego 1: 25:venceu/3/654s/111 26:pego(Inspection)/3/562s/93 27:venceu/3/654s/74 28:venceu/3/628s/190
+cauteloso perdido venceu 2, pego 2: 33:pego(Sight)/1/154s/22 34:venceu/3/678s/82 35:venceu/3/670s/84 36:pego(Sight)/2/662s/79
+cauteloso perdido venceu 4, pego 0: 9:venceu/3/694s/109 10:venceu/3/582s/166 11:venceu/3/706s/120 12:venceu/3/727s/74
+cauteloso perdido venceu 3, pego 1: 45:venceu/3/654s/157 46:venceu/3/737s/89 47:venceu/3/684s/94 48:pego(Inspection)/1/284s/39
+cauteloso perdido venceu 3, pego 1: 21:venceu/3/571s/101 22:pego(Noise)/1/184s/21 23:venceu/3/807s/79 24:venceu/3/586s/181
+cauteloso perdido venceu 3, pego 1: 13:venceu/3/677s/77 14:venceu/3/540s/81 15:venceu/3/579s/86 16:pego(Inspection)/2/441s/31
+cauteloso perdido venceu 4, pego 0: 29:venceu/3/713s/179 30:venceu/3/833s/80 31:venceu/3/695s/92 32:venceu/3/669s/178
+cauteloso perdido venceu 3, pego 1: 5:pego(Sight)/2/345s/41 6:venceu/3/679s/80 7:venceu/3/756s/132 8:venceu/3/811s/79
+cauteloso perdido venceu 4, pego 0: 1:venceu/3/720s/125 2:venceu/3/678s/75 3:venceu/3/961s/82 4:venceu/3/722s/173
+cauteloso perdido venceu 3, pego 1: 41:venceu/3/713s/107 42:venceu/3/787s/112 43:venceu/3/707s/62 44:pego(Flashlight)/2/614s/44
+cauteloso perdido venceu 4, pego 0: 17:venceu/3/946s/90 18:venceu/3/648s/119 19:venceu/3/761s/78 20:venceu/3/672s/168
+cauteloso perdido venceu 4, pego 0: 37:venceu/3/689s/81 38:venceu/3/729s/82 39:venceu/3/850s/96 40:venceu/3/725s/104
+MEDIDA perdido, com ele, terceira pessoa: venceu 40/48, pego 8; 1a sabotagem (103, 125, 153); noite vencida (540, 695, 961)
+cauteloso perdido sem ele venceu 4, pego 0: 37:venceu/3/410s/0 38:venceu/3/415s/0 39:venceu/3/420s/0 40:venceu/3/421s/0
+cauteloso perdido sem ele venceu 4, pego 0: 5:venceu/3/413s/0 6:venceu/3/410s/0 7:venceu/3/417s/0 8:venceu/3/410s/0
+cauteloso perdido sem ele venceu 4, pego 0: 25:venceu/3/416s/0 26:venceu/3/420s/0 27:venceu/3/419s/0 28:venceu/3/418s/0
+cauteloso perdido sem ele venceu 4, pego 0: 45:venceu/3/414s/0 46:venceu/3/420s/0 47:venceu/3/409s/0 48:venceu/3/417s/0
+cauteloso perdido sem ele venceu 4, pego 0: 13:venceu/3/417s/0 14:venceu/3/410s/0 15:venceu/3/408s/0 16:venceu/3/411s/0
+cauteloso perdido sem ele venceu 4, pego 0: 33:venceu/3/419s/0 34:venceu/3/413s/0 35:venceu/3/419s/0 36:venceu/3/409s/0
+cauteloso perdido sem ele venceu 4, pego 0: 1:venceu/3/416s/0 2:venceu/3/416s/0 3:venceu/3/418s/0 4:venceu/3/417s/0
+cauteloso perdido sem ele venceu 4, pego 0: 41:venceu/3/416s/0 42:venceu/3/420s/0 43:venceu/3/418s/0 44:venceu/3/418s/0
+cauteloso perdido sem ele venceu 4, pego 0: 29:venceu/3/417s/0 30:venceu/3/419s/0 31:venceu/3/419s/0 32:venceu/3/416s/0
+cauteloso perdido sem ele venceu 4, pego 0: 21:venceu/3/415s/0 22:venceu/3/412s/0 23:venceu/3/419s/0 24:venceu/3/415s/0
+cauteloso perdido sem ele venceu 4, pego 0: 9:venceu/3/411s/0 10:venceu/3/419s/0 11:venceu/3/415s/0 12:venceu/3/414s/0
+cauteloso perdido sem ele venceu 4, pego 0: 17:venceu/3/417s/0 18:venceu/3/417s/0 19:venceu/3/412s/0 20:venceu/3/420s/0
+MEDIDA perdido, sem ele, terceira pessoa: venceu 48/48, pego 0; 1a sabotagem (103, 105, 107); noite vencida (408, 417, 421)
+descuidado sabe venceu 0, pego 4: 29:pego(Sight)/1/91s/1 30:pego(Noise)/1/90s/3 31:pego(Sight)/1/93s/2 32:pego(Sight)/1/91s/1
+descuidado sabe venceu 0, pego 4: 45:pego(Sight)/1/91s/1 46:pego(Sight)/1/93s/2 47:pego(Sight)/1/90s/1 48:pego(Sight)/1/91s/1
+descuidado sabe venceu 0, pego 4: 33:pego(Sight)/1/91s/1 34:pego(Sight)/1/92s/2 35:pego(Sight)/1/92s/2 36:pego(Sight)/1/92s/2
+descuidado sabe venceu 0, pego 4: 25:pego(Sight)/1/91s/1 26:pego(Noise)/1/90s/3 27:pego(Sight)/1/92s/3 28:pego(Sight)/1/91s/1
+descuidado sabe venceu 0, pego 4: 41:pego(Sight)/1/92s/2 42:pego(Sight)/1/92s/2 43:pego(Sight)/1/93s/2 44:pego(Noise)/1/91s/3
+descuidado sabe venceu 0, pego 4: 9:pego(Sight)/1/92s/2 10:pego(Sight)/1/92s/3 11:pego(Sight)/1/91s/1 12:pego(Noise)/1/90s/3
+descuidado sabe venceu 0, pego 4: 5:pego(Sight)/1/92s/2 6:pego(Sight)/1/92s/2 7:pego(Sight)/1/92s/2 8:pego(Sight)/1/91s/1
+descuidado sabe venceu 0, pego 4: 21:pego(Sight)/1/91s/1 22:pego(Sight)/1/92s/2 23:pego(Noise)/1/91s/3 24:pego(Sight)/1/91s/1
+descuidado sabe venceu 0, pego 4: 13:pego(Sight)/1/92s/2 14:pego(Sight)/1/91s/1 15:pego(Sight)/1/91s/1 16:pego(Sight)/1/92s/3
+descuidado sabe venceu 0, pego 4: 1:pego(Sight)/1/91s/1 2:pego(Sight)/1/93s/2 3:pego(Sight)/1/91s/1 4:pego(Sight)/1/92s/2
+descuidado sabe venceu 0, pego 4: 17:pego(Noise)/1/91s/3 18:pego(Sight)/1/91s/1 19:pego(Sight)/1/91s/1 20:pego(Sight)/1/92s/3
+descuidado sabe venceu 1, pego 3: 37:pego(Sight)/1/91s/1 38:pego(Sight)/1/91s/1 39:pego(Noise)/2/138s/4 40:venceu/3/181s/52
+MEDIDA correndo com luz, terceira pessoa: venceu 1/48, pego 47; 1a sabotagem (67, 69, 71); noite vencida (181, 181, 181)
+test world::robot_tests::medida_do_ritmo_da_noite ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 580 filtered out; finished in 109.08s
+

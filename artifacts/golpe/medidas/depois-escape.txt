@@ -1,0 +1,26 @@
+
+running 10 tests
+test world::handset_tests::handset_escape_goes_back_one_screen_and_then_puts_it_away ... ok
+test world::puzzles_tests::puzzle_escape_leaves_the_panel_and_keeps_what_was_done ... ok
+agora, Stands: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 3.6 s; 186 golpes em 186 encontros, erra 0%, o primeiro 0%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+agora, RunsStraight: escapa em 1% de 186 (185 pegos, 0 em revista; perde de vista em 5.9 s; pego em 4.9 s; 187 golpes em 185 encontros, erra 1%, o primeiro 1%) {"aberto": 68, "corredor": 33, "mesas": 28, "sala": 56}
+test world::escape_tests::escape_running_in_a_straight_line_is_not_a_way_out ... ok
+agora, WalksStraight: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 4.2 s; 186 golpes em 186 encontros, erra 0%, o primeiro 0%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+test world::escape_tests::escape_standing_still_or_walking_straight_is_always_caught ... ok
+agora, BacksOffLikePeople: escapa em 0% de 186 (186 pegos, 0 em revista; perde de vista em 0.0 s; pego em 7.9 s; 575 golpes em 186 encontros, erra 68%, o primeiro 72%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 56}
+antes, OnlyRuns: escapa em 85% de 186 (27 pegos, 0 em revista; perde de vista em 9.0 s; pego em 15.4 s; 88 golpes em 71 encontros, erra 69%, o primeiro 70%) {"aberto": 9, "corredor": 3, "mesas": 8, "sala": 7}
+agora, BacksOff: escapa em 1% de 186 (185 pegos, 0 em revista; perde de vista em 60.0 s; pego em 17.6 s; 1474 golpes em 186 encontros, erra 87%, o primeiro 99%) {"aberto": 69, "corredor": 33, "mesas": 28, "sala": 55}
+test world::escape_tests::escape_backing_off_from_the_raised_blade_works_more_often_than_not ... ok
+agora, OnlyRuns: escapa em 66% de 186 (64 pegos, 0 em revista; perde de vista em 15.6 s; pego em 13.9 s; 209 golpes em 130 encontros, erra 69%, o primeiro 63%) {"aberto": 21, "corredor": 13, "mesas": 11, "sala": 19}
+test world::escape_tests::escape_running_out_of_sight_works_without_any_hiding_place ... ok
+com café, Flees: escapa em 77% de 186 (43 pegos, 0 em revista; perde de vista em 6.3 s; pego em 18.2 s; 102 golpes em 85 encontros, erra 58%, o primeiro 60%) {"aberto": 19, "corredor": 8, "mesas": 5, "sala": 11}
+agora, SlamsDoors: escapa em 73% de 186 (50 pegos, 0 em revista; perde de vista em 7.7 s; pego em 16.3 s; 127 golpes em 95 encontros, erra 61%, o primeiro 60%) {"aberto": 18, "corredor": 10, "mesas": 9, "sala": 13}
+test world::escape_tests::escape_slamming_the_doors_is_no_formality_either ... ok
+agora, Flees: escapa em 66% de 186 (64 pegos, 0 em revista; perde de vista em 15.6 s; pego em 13.9 s; 209 golpes em 130 encontros, erra 69%, o primeiro 63%) {"aberto": 21, "corredor": 13, "mesas": 11, "sala": 19}
+test world::escape_tests::escape_those_who_react_get_away_but_not_always ... ok
+test world::escape_tests::escape_with_a_coffee_is_easier ... ok
+agora, OnlyRuns: escapa em 66% de 186 (64 pegos, 0 em revista; perde de vista em 15.6 s; pego em 13.9 s; 209 golpes em 130 encontros, erra 69%, o primeiro 63%) {"aberto": 21, "corredor": 13, "mesas": 11, "sala": 19}
+test world::escape_tests::escape_at_the_old_speed_running_would_be_too_much ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 584 filtered out; finished in 39.82s
+
