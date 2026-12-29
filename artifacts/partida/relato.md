@@ -1,3 +1,61 @@
+# Segunda junção: curativos, demônio animado e derrota
+
+Traz `4072444` (golpe, já com o monstro) para `leonardoksn/partida`. Compara com a junção anterior, `639523f`.
+
+## Robôs, 48 noites por linha
+
+Vitórias e, só das noites vencidas, tempo em segundos (menor, média, maior).
+
+| Robô | Junção anterior | **Agora** | Tempo anterior | Tempo agora |
+| --- | --- | --- | --- | --- |
+| Sabe o caminho | 39 | **39** | 376, 550, 828 | 376, 550, 828 |
+| Sabe e faz o rollback | 36 | **36** | 549, 737, 1030 | 549, 734, 1030 |
+| Perdido | 37 | **37** | 528, 685, 1042 | 528, 679, 1042 |
+| Perdido, sem o monstro | 48 | **48** | 353, 362, 372 | 353, 362, 372 |
+| Correndo com a luz acesa | 4 | **4** | 168, 170, 170 | 168, 170, 170 |
+| Terceira pessoa, sabe | 37 | **37** | 418, 598, 873 | 418, 598, 873 |
+| Terceira pessoa, perdido | 33 | **34** | 486, 680, 1151 | 486, 693, 1151 |
+| Terceira pessoa, perdido, sem o monstro | 48 | **48** | 372, 381, 391 | 372, 381, 391 |
+| Terceira pessoa, correndo com a luz | 2 | **2** | 185, 205, 205 | 185, 205, 205 |
+
+**Quase igual porque o robô mal usa o curativo.** Nas 48 noites de quem sabe o caminho, 3 usaram um e nenhuma abriu uma caixa da parede. A tabela mostra que a troca não quebrou nada, mas não diz se 4 curativos soltos e 2 caixas são a conta certa. Isso só se vê jogando.
+
+## Fuga, 186 encontros por linha
+
+| O que faz | Junção anterior | **Agora** |
+| --- | --- | --- |
+| Foge e se esconde | 61% escapa | **61%** |
+| Só corre | 61% | **61%** |
+| Corre em linha reta | 1% | **1%** |
+| Fica parado | 0% | **0%** |
+| Recua como gente (golpes evitados) | 70% | **70%** |
+| Recua com 0,3 s fixos (golpes evitados) | 91% | **91%** |
+| Corre e bate portas | 70% | **70%** |
+| Com café | 72% | saiu: o curativo não acelera |
+| Confronto, atira e corre | 100% | **100%** |
+| Confronto, mãos ruins | 69% | **69%** |
+
+Nenhum limite foi baixado. Suíte completa: 588 + 79 testes passaram, clippy limpo. Recuar segue no teto do teste (70%).
+
+## O que fiz
+
+- **Derrota vista de perto:** quem cai ergue os olhos conforme a distância, e o rosto dele fica no quadro, abaixo do título. Um teste cobre de 0,6 a 2,2 m.
+- **Derrota em terceira pessoa:** corte seco para uma câmera baixa, ao lado de quem caiu, no lado mais livre. Ele ocupa metade da altura ou mais; antes, cerca de um quarto. Em troca, o corpo de quem joga quase não aparece.
+- **Vapor:** sem café nem extintor, nada mais o produzia. Saiu de `ar.rs` e do shader.
+- **Textos:** nenhuma fala cita café, extintor, agarrão ou lâmina, nem as 17 novas. Restam a cafeteira e a mancha de café, que são cenário, e a caneca do exame.
+- **Final B:** conferido de novo em foto, já com a garra erguida do modelo novo.
+
+## O que ficou
+
+- Ele se curva a uns 2 m de quem caiu, e não por cima: depende da animação.
+- O peito estoura em branco quando a lanterna bate de muito perto.
+- 1,6 s sem controle depois do golpe: decidir jogando.
+- Ninguém ouviu os sons novos nem as falas.
+
+Fotos em `fotos/`: `derrota-*`, e `j-*` refeitas em terceira pessoa.
+
+---
+
 # Junção da fase 1: partida, golpe e demônio
 
 Juntei `leonardoksn/golpe` (até `67d8679`, a garra) e `leonardoksn/monstro` (até `d0fe0a8`). O ajuste da garra já estava em commit quando o juntei; o aviso do coordenador não tinha chegado. O que o agente `golpe` fazia depois disso, ainda sem commit, não entrou.
