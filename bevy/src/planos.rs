@@ -148,6 +148,8 @@ const DOOR_LEGIBLE: f32 = 12.0;
 const FARTHEST: f32 = 6.5;
 /// Até onde uma coisa na frente da lente ainda atrapalha, em metros.
 const CROWD: f32 = 2.0;
+/// Até esta distância do vão, quem sai de uma sala ainda está no plano dela.
+const STILL_LEAVING: f32 = 1.3;
 /// A lente fica pelo menos isto do vão de uma porta.
 const CLEAR_OF_DOOR: f32 = 1.6;
 
@@ -199,7 +201,7 @@ impl Fixed {
         let p = &o.player;
         let wanted = match p.spot.or_else(|| p.passage.map(|way| way.place)) {
             Some(i) => Some(Held::Hideout(i)),
-            None => porta::room_of(p.at).filter(|zone| porta::has_passage(*zone)).map(Held::Room),
+            None => porta::room_of(p.at).filter(|zone| porta::is_closed(*zone)).or_else(|| self.leaving(o)).map(Held::Room),
         };
         if wanted != self.held {
             self.held = wanted;
@@ -217,6 +219,55 @@ impl Fixed {
         }
         self.views.get(self.current).map(|(_, still)| *still)
     }
+
+    /// A sala cujo plano está na tela.
+    pub fn room(&self) -> Option<usize> {
+        match self.held {
+            Some(Held::Room(zone)) => Some(zone),
+            _ => None,
+        }
+    }
+
+    /// Saindo pela porta, o plano da sala ainda vale até dar espaço à câmera que segue, enquanto a lente vê quem sai.
+    fn leaving(&self, o: &jogo::Office) -> Option<usize> {
+        let (zone, eye) = (self.room()?, self.views.get(self.current)?.1.eye);
+        let at = o.player.at;
+        let is_by_the_door = doors_of(o, zone).iter().any(|door| jogo::flat_distance(door.middle, at) < STILL_LEAVING);
+        (is_by_the_door && sees(&o.solids, eye, jogo::Vec3 { y: 1.4, ..at })).then_some(zone)
+    }
+}
+
+/// Um plano fixo é 25% mais fechado do que a lente de sempre; de longe, um pouco mais, para quem joga não sumir no fundo.
+const TIGHTER: f32 = 0.75;
+/// A partir desta distância começa o "um pouco mais", e até onde ele vai.
+const FROM_HERE: f32 = 4.5;
+const TIGHTEST: f32 = 0.7;
+/// A tangente do meio quadro numa tela 4:3, e a folga, em radianos, do que não pode sair dele.
+const HALF_TAN: f32 = 0.9687;
+const MARGIN: f32 = 0.09;
+/// O mais que a lente de um plano de sala abre para caber o que precisa.
+const OPENEST: f32 = 1.3;
+
+/// Quanto a lente fecha com quem joga a esta distância dela. 1 é a lente de sempre.
+pub fn lens_at(distance: f32) -> f32 {
+    TIGHTER * (FROM_HERE / distance.max(0.1)).sqrt().clamp(TIGHTEST, 1.0)
+}
+
+/// Para onde virar, no chão, e quanto fechar a lente para ter quem joga e `others` no quadro. Se não couber tudo, quem
+/// joga fica.
+pub fn framing(eye: jogo::Vec3, at: jogo::Vec3, others: &[jogo::Vec3], lens: f32) -> (f32, f32) {
+    let toward = |to: jogo::Vec3| jogo::yaw_of(jogo::v3(to.x - eye.x, 0.0, to.z - eye.z));
+    let yaw = toward(at);
+    let (low, high) = others.iter().fold((0.0_f32, 0.0_f32), |(low, high), to| {
+        let off = jogo::angle_difference(yaw, toward(*to));
+        (low.min(off), high.max(off))
+    });
+    let (low, high) = (low - MARGIN, high + MARGIN);
+    let lens = lens.max((((high - low) * 0.5).min(1.4)).tan() / HALF_TAN).min(OPENEST.max(lens));
+    let half = (HALF_TAN * lens).atan();
+    // Vira o mínimo: quem joga fica o mais no meio que dá.
+    let turn = if high - low >= half * 2.0 { (low + high) * 0.5 } else { 0.0_f32.clamp(high - half, low + half) };
+    (yaw + turn.clamp(MARGIN - half, half - MARGIN), lens)
 }
 
 /// A sala cortada ao comprido, se ele for grande demais para um plano só.
@@ -721,7 +772,7 @@ mod tests {
     }
 
     fn closed() -> Vec<usize> {
-        (0..jogo::ZONES.len()).filter(|zone| porta::has_passage(*zone)).collect()
+        (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)).collect()
     }
 
     #[test]
@@ -801,7 +852,7 @@ mod tests {
             if place.low {
                 desks += usize::from(![0.45, 0.6, 0.25].iter().any(|y| sees(&o.solids, still.eye, mouth(&o, i, *y))));
             }
-            if let Some(zone) = porta::room_of(place.entrance).filter(|zone| porta::has_passage(*zone)) {
+            if let Some(zone) = porta::room_of(place.entrance).filter(|zone| porta::is_closed(*zone)) {
                 if doors_of(&o, zone).iter().all(|door| jogo::flat_distance(door.middle, body) >= DOOR_LEGIBLE) {
                     continue;
                 }
@@ -884,7 +935,7 @@ mod tests {
             for i in 0..o.hideouts.len() {
                 assert_eq!(hideout_view(&o, i), hideout_view_among(&o, i, Some(&o.solids)), "{doors}: esconderijo {i}")
             }
-            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::has_passage(*zone)) {
+            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)) {
                 let of = |views: Vec<(jogo::Area, Still)>| views.into_iter().map(|(_, still)| still).collect::<Vec<_>>();
                 let all = of(room_views_among(&o, zone, &o.solids));
                 assert_eq!(of(room_views(&o, zone)), all, "{doors}: {}", jogo::ZONES[zone].name)
@@ -914,7 +965,7 @@ mod tests {
             for i in 0..o.hideouts.len() {
                 timed("esconderijo", i, &|| vec![hideout_view(&o, i)])
             }
-            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::has_passage(*zone)) {
+            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)) {
                 timed(jogo::ZONES[zone].name, zone, &|| room_views(&o, zone).into_iter().map(|(_, still)| still).collect())
             }
             println!("{} caixas no andar", o.solids.len())

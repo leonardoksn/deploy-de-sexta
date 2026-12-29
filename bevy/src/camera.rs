@@ -250,6 +250,10 @@ pub fn look(
             let aspect = (size.x as f32 / size.y as f32).max(1.0);
             fov = fov.max(2.0 * (chase.half_of_shot.tan() / aspect).atan())
         }
+        // E os das salas a fecham em quem joga.
+        if chase.active {
+            fov = 2.0 * ((fov * 0.5).tan() * chase.lens).atan()
+        }
         if let Projection::Perspective(lens) = &mut *projection
             && lens.fov != fov
         {

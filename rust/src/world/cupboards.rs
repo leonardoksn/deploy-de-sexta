@@ -325,31 +325,26 @@ impl Office {
         })
     }
 
-    /// O plano próximo do aberto que se olha, por cima do ombro: de onde, e para onde.
+    /// O plano do aberto que se olha, de cima e de perto, com o interior enchendo a tela: de onde, e para onde.
     // Só a câmera do Bevy usa.
     pub fn cupboard_shot(&self) -> Option<(Vec3, Vec3)> {
         let c = self.cupboards[self.peering?];
-        // Uma gaveta se vê de lado e de cima, com o corpo de perfil e a mão à vista; um armário baixo, de frente,
-        // que as folhas abertas tapam os lados. Cada plano: para trás, para o lado e a altura.
-        let (shots, look): ([(f32, f32, f32); 4], Vec3) = match c.case {
-            Case::File => ([(0.5, 1.25, 1.8), (0.5, -1.25, 1.8), (1.2, 0.5, 1.85), (0.85, -0.5, 1.85)], c.inside()),
-            Case::Pedestal => ([(0.45, 1.2, 1.7), (0.45, -1.2, 1.7), (1.15, 0.5, 1.8), (0.8, -0.5, 1.8)], c.inside()),
-            Case::Doors => {
-                ([(1.45, 0.5, 1.5), (1.45, -0.5, 1.5), (1.0, 0.5, 1.5), (1.0, -0.5, 1.5)], c.inside().sub(v3(0.0, 0.1, 0.0)))
-            }
+        // Uma gaveta se vê quase a prumo; um armário baixo tem tampo, e se olha por cima, para dentro dele. Quanto a
+        // lente fica para fora do que se olha, e acima.
+        let look = c.inside();
+        let (out, up) = match c.case {
+            Case::File => (0.24, 0.86),
+            Case::Pedestal => (0.14, 0.62),
+            Case::Doors => (0.85, 0.82),
         };
-        let across = turn_y(Vec3::X, radians(c.stand.yaw));
-        // Do lado em que o corpo não está; e mais perto, se houver algo no meio.
-        let local = turn_y(self.player.at.sub(c.before(0.0)), -radians(c.stand.yaw));
-        let aside = if local.x > 0.0 { -1.0 } else { 1.0 };
-        let eyes = shots.map(|(back, side, high)| {
-            let at = c.before(back).add(across.scale(side * aside));
-            v3(at.x, high, at.z)
-        });
+        // Mais para um lado, se houver algo no meio.
+        let eyes = [0.0, 0.2, -0.2, 0.4, -0.4]
+            .map(|side| look.add(turn_y(v3(side, up, out), radians(c.stand.yaw))));
         let over = look.add(v3(0.0, 0.25, 0.0));
         let is_free = |eye: &Vec3| line_clear(&self.solids, *eye, over, ON_WORLD) && zone_of(*eye).is_some();
-        Some((eyes.into_iter().find(is_free).unwrap_or(eyes[2]), look))
+        Some((eyes.into_iter().find(is_free).unwrap_or(eyes[0]), look))
     }
+
     /// Quanto está aberto para quem desenha, em poucas poses.
     fn cupboard_out(&self, i: usize) -> f32 {
         let shut = self.shuts[i];

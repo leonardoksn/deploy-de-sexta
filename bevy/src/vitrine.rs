@@ -84,12 +84,6 @@ impl Dresser<'_, '_, '_> {
         let root = self.commands.spawn((placed(one.at), Visibility::default(), ChildOf(parent))).id();
         let parts: Vec<Entity> =
             model.iter().map(|piece| part_of(self.commands, root, piece, one.glow, self.paint, self.materials)).collect();
-        // O lampejo é luz: não faz sombra.
-        if matches!(one.shape, Shape::GlintPaper | Shape::GlintItem) {
-            for part in &parts {
-                self.commands.entity(*part).insert(NotShadowCaster);
-            }
-        }
         if in_hand {
             // A lanterna está ao lado da mão: a sombra dela taparia metade da imagem.
             for part in &parts {

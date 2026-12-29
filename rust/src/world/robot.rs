@@ -1076,22 +1076,22 @@ impl Gunslinger {
 }
 
 // --- Sem saber onde estão os papéis
-/// Até que ângulo da frente um lampejo se nota andando.
+/// Até que ângulo da frente um papel se nota andando.
 const SIGHT_SIDE: f32 = 1.0;
 /// De quanto em quanto, dentro de uma marca, para e olha em volta.
 const SEARCH_GRID: f32 = 3.0;
 
 impl Robot {
-    /// Guarda os lampejos de papel que entram na vista: ao alcance, na frente e sem nada na frente.
+    /// Guarda os papéis que entram na vista: ao alcance, na frente e sem nada na frente.
     pub fn watch(&mut self, o: &Office) {
         let eye = o.eye();
         let ahead = forward_of(o.player.yaw);
-        for (at, clue) in o.glint_spots() {
+        for (at, clue) in o.special_spots() {
             // Passa reto pelos papéis do dia a dia.
             let Some(clue) = clue.filter(|clue| clue.job().is_some()) else { continue };
-            // O que pisca na porta do armário ainda não é um papel que se leia.
+            // O que está atrás da porta do armário ainda não é um papel que se leia.
             let is_there = o.is_clue_out(clue) || o.clue_cupboard(clue).is_some();
-            if !is_there || self.seen.iter().any(|(known, _)| *known == clue) || flat_distance(o.player.at, at) > GLINT_REACH {
+            if !is_there || self.seen.iter().any(|(known, _)| *known == clue) || flat_distance(o.player.at, at) > SPECIAL_REACH {
                 continue;
             }
             let to = v3(at.x - eye.x, 0.0, at.z - eye.z).normalize_or_zero();
@@ -1166,9 +1166,9 @@ impl Robot {
         }
     }
 
-    /// Vai até o lampejo que viu, por onde der para chegar nele, e lê.
+    /// Vai até o papel que viu, por onde der para chegar nele, e lê.
     fn read_seen(&mut self, o: &mut Office, clue: Clue, at: Vec3) {
-        // Piscou na gaveta fechada: abre, e o papel pisca de novo, já à vista.
+        // Na gaveta fechada: abre, e o papel fica à vista.
         if !o.is_clue_out(clue) {
             self.open_for(o, clue);
             self.seen.retain(|(c, _)| *c != clue);
