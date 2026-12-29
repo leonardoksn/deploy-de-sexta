@@ -39,19 +39,22 @@ fn search_the_camera_closes_in_on_what_the_flashlight_shows() {
     let mut o = quiet_office(5);
     o.loose.clear();
     o.sees_in_the_dark = false;
-    let place = o.clue_place(Clue::Email);
-    o.player.at = v3(place.at.x, 0.0, place.at.z + 1.5);
-    o.player.yaw = 0.0;
-    let to = place.at.sub(o.eye());
-    o.player.pitch = to.y.atan2(to.x.hypot(to.z));
+    // Um à mostra que nenhuma lâmpada ilumina.
+    let is_dark = |clue: &Clue| o.is_clue_out(*clue) && !o.is_lit(o.clue_face(o.clue_place(*clue)));
+    let place = o.clue_place(CLUES.into_iter().find(is_dark).expect("há papel no escuro"));
+    o.player.at = place.front;
+    let away = place.front.sub(place.at);
+    o.player.yaw = yaw_of(place.at.sub(o.player.at));
     o.player.battery.is_on = true;
-    let found = o.special_near().expect("na luz e perto");
-    assert!(flat_distance(found, place.at) < 0.3);
+    // Só o papel: o que estiver em volta não conta aqui.
+    let face = o.clue_face(place);
+    let sees_it = |o: &Office| o.special_near().is_some_and(|at| at.distance(face) < 0.01);
+    assert!(sees_it(&o), "na luz e perto");
     o.player.battery.is_on = false;
-    assert_eq!(o.special_near(), None, "no escuro");
+    assert!(!sees_it(&o), "no escuro");
     o.player.battery.is_on = true;
-    o.player.at.z = place.at.z + SPECIAL_NEAR + 1.0;
-    assert_eq!(o.special_near(), None, "longe");
+    o.player.at = place.at.add(v3(away.x, 0.0, away.z).normalize_or_zero().scale(SPECIAL_NEAR + 1.0));
+    assert!(!sees_it(&o), "longe");
     // Diante de uma gaveta fechada com um papel dentro.
     let i = o.cupboards.iter().position(|c| matches!(c.holds, Holds::Clue(_))).expect("há uma assim");
     let Holds::Clue(inside) = o.cupboards[i].holds else { return };

@@ -69,7 +69,11 @@ corredor principal, SALA 1 e SALA 3) um plano encenado toma o lugar dela. Com o 
 vista ou perseguindo, ela volta a seguir. Nas salas fechadas e nos esconderijos a câmera fica parada e só
 gira. `X` recentra atrás do personagem e `V` troca para a primeira pessoa. Os planos estão em `src/planos.rs`.
 
-Cruzar a porta aberta de uma sala de paredes opacas (depósito, RH, banheiro, servidores, despensa, SALA 2 e SALA 5) corta a cena; onde há parede de vidro não há corte, porque já se vê o que está dentro. No corte, escurece, soa a porta e a imagem volta do outro lado, com a câmera do mesmo lado de quem joga. O jogo para durante o corte e o gerente leva 1,2 s para poder pegar alguém. As regras estão em `src/porta.rs`.
+Cruzar a porta de uma sala de paredes opacas (depósito, RH, banheiro, servidores, despensa, SALA 2 e SALA 5) não escurece nem para nada: o plano da sala fica enquanto quem joga está no vão e a lente o vê, e então corta para o de fora. As regras estão em `src/porta.rs` e `src/planos.rs`.
+
+Nas salas a lente fecha cerca de 25% e só abre ou vira o bastante para caber o monstro que se aproxima; quem joga nunca sai do quadro. Perto de uma coisa que conta (papel, chave, ferramenta), acesa pela lanterna, ela chega mais um pouco: é assim que se nota, porque nada pisca. Abrir uma gaveta ou um armário corta para um plano de cima, com o interior enchendo a tela.
+
+Na derrota, a lente recua atrás de quem caiu, para o corpo e o monstro caberem juntos.
 
 ## Print
 
@@ -84,6 +88,8 @@ estava.
 - `DEPLOY_TELA=1920x1080`: o tamanho das imagens sem janela.
 - `DEPLOY_JANELA=1`: `janela` não ocupa a tela inteira.
 - `DEPLOY_SEM=ssr,ssao,taa,nevoa,contato,final,adiado,retro`: desliga essas partes.
+- `DEPLOY_SEM=derramada,recuo,facho`: o derramado da lanterna sem sombra, a luz sem recuar da parede e sem a máscara do escuro.
+- `DEPLOY_OLHO=x,y,z,x,y,z`: nas fotos, põe a câmera no primeiro ponto, olhando o segundo.
 - `DEPLOY_ROBO=1`: o mesmo que `robo`. Ele usa as suas opções, mas não grava nem elas nem a partida.
 - `DEPLOY_RITMO=arquivo.csv`: grava a cada segundo os quadros, a sala e o estado da partida, em qualquer modo com janela.
 - `DEPLOY_CONTA=1`: o tempo de cada etapa da placa de vídeo.

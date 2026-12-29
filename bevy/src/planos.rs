@@ -677,6 +677,29 @@ mod tests {
         Threat { distance: Some(NEAR - 1.0), ..calm() }
     }
 
+    /// Mais perto que a lente de sempre a qualquer distância, e nunca tanto que quem joga encha a tela.
+    #[test]
+    fn the_lens_of_a_room_is_a_quarter_closer_and_never_opens_with_distance() {
+        assert!(lens_at(1.0) <= 0.75 && lens_at(4.5) <= 0.75 && lens_at(20.0) >= 0.5);
+        assert!((1..20).all(|m| lens_at(m as f32 + 1.0) <= lens_at(m as f32)))
+    }
+
+    #[test]
+    fn who_approaches_is_kept_in_the_frame_and_the_player_never_leaves_it() {
+        let eye = jogo::v3(0.0, 2.4, 0.0);
+        for (side, comes) in [(0.0, true), (2.0, true), (-3.0, true), (5.0, true), (40.0, false)] {
+            let (player, him) = (jogo::v3(0.0, 0.0, -5.0), jogo::v3(side, 0.0, -6.0));
+            let (yaw, lens) = framing(eye, player, &[him], 0.75);
+            let half = (HALF_TAN * lens).atan();
+            let off = |at: jogo::Vec3| jogo::angle_difference(yaw, jogo::yaw_of(jogo::v3(at.x, 0.0, at.z))).abs();
+            assert!(off(player) <= half, "quem joga saiu com ele a {side} m");
+            assert!(!comes || off(him) <= half, "ele a {side} m ficou fora")
+        }
+        // Sem ninguém por perto, quem joga fica no meio e a lente não abre.
+        let (yaw, lens) = framing(eye, jogo::v3(0.0, 0.0, -5.0), &[], 0.75);
+        assert!(yaw.abs() < 0.01 && lens == 0.75)
+    }
+
     #[test]
     fn each_area_has_its_shot_and_it_comes_in_smoothly() {
         for (shot, its) in SHOTS.iter().enumerate() {
