@@ -376,7 +376,10 @@ impl Office {
             return "[E] Sair (agachado, sem barulho)".to_string();
         }
         let Some(target) = self.target() else {
-            return "".to_string();
+            return match self.must_stand_for() {
+                Some(_) => "Fique em pé para usar".to_string(),
+                None => String::new(),
+            };
         };
         match target {
             Target::SaveSpot(_) if self.can_save() => "[E] Salvar a partida".to_string(),

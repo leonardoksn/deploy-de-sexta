@@ -196,6 +196,7 @@ pub use look::*;
 pub use mesh::*;
 pub use monster::*;
 pub use navigation::*;
+pub use obstruction::standing_place;
 pub use office::*;
 pub use pack::*;
 pub use pieces::*;

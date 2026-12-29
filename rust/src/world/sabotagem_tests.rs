@@ -122,3 +122,79 @@ fn sabotagem_without_any_done_a_capture_starts_the_match_over() {
     s.try_again();
     assert!(s.seed == seed + 1 && s.office.goal() == Goal::Network);
 }
+
+/// Os aparelhos de tela e teclado que a noite usa, cada um pronto para responder.
+fn machines() -> Vec<(Office, Target)> {
+    let ready = |version: bool, prepared: bool| {
+        let mut o = quiet_office(3);
+        o.assisted = true;
+        o.finish_job(Job::Power);
+        o.pockets.take(Find::Card);
+        if version {
+            o.finish_job(Job::Version)
+        }
+        if prepared {
+            o.rollback.prepared = o.tuning.prepare_seconds
+        }
+        // Só o aparelho: nada em volta disputa o `E`.
+        (o.pickups, o.loose) = (Vec::new(), Vec::new());
+        o
+    };
+    vec![
+        (ready(false, false), Target::Task(Job::Version)),
+        (ready(true, false), Target::Step(Stretch::Prepare)),
+        (ready(true, true), Target::Step(Stretch::Confirm)),
+        (ready(false, false), Target::Task(Job::Mail)),
+    ]
+}
+
+/// Agachado ao lado da mesa ele abria o computador. Só em pé e de frente, onde alguém se sentaria.
+#[test]
+fn sabotagem_a_machine_with_a_keyboard_is_only_used_standing_and_from_its_front() {
+    for (mut o, target) in machines() {
+        let (stand, front) = standing_place(target).expect("um aparelho de teclado");
+        let mut answers = |local: Vec3, crouching: bool| {
+            put(&mut o, stand.point(local));
+            o.player.crouching = crouching;
+            o.player.yaw = o.yaw_to(stand.at);
+            o.is_unobstructed(target)
+        };
+        assert!(answers(v3(0.0, 0.0, front + 0.45), false), "{target:?}: em pé e de frente");
+        assert!(answers(v3(0.4, 0.0, front + 0.45), false), "{target:?}: um passo para o lado");
+        assert!(!answers(v3(0.0, 0.0, front + 0.45), true), "{target:?}: agachado");
+        for x in [-1.0, 1.0] {
+            assert!(!answers(v3(x, 0.0, front + 0.1), false), "{target:?}: ao lado, {x}");
+            assert!(!answers(v3(x, 0.0, front - 0.6), false), "{target:?}: ao lado e atrás, {x}");
+        }
+        assert!(!answers(v3(0.0, 0.0, -0.6), false), "{target:?}: por trás");
+    }
+}
+
+/// O lugar exato em que o dono estava, na foto das 19:10: agachado, à esquerda da mesa.
+#[test]
+fn sabotagem_the_computer_does_not_answer_from_beside_the_desk() {
+    for crouching in [true, false] {
+        let (mut o, target) = machines().remove(0);
+        put(&mut o, v3(-28.23, 0.0, -25.49));
+        (o.player.yaw, o.player.crouching) = (radians(-76.4), crouching);
+        assert_ne!(o.near_target(), Some(target), "agachado: {crouching}");
+        o.use_target(false);
+        assert!(o.panel.is_none())
+    }
+}
+
+/// Quem está de frente e agachado lê o que falta; e quem se abaixa com o painel aberto sai dele.
+#[test]
+fn sabotagem_ducking_at_the_computer_leaves_it() {
+    let (mut o, target) = machines().remove(0);
+    put(&mut o, COMPUTER.point(v3(0.0, 0.0, 1.0)));
+    o.player.yaw = o.yaw_to(COMPUTER.at);
+    assert_eq!(o.near_target(), Some(target));
+    o.player.crouching = true;
+    assert_eq!(o.shown_prompt(), "Fique em pé para usar");
+    o.player.crouching = false;
+    o.use_target(false);
+    assert_eq!(o.panel, Some(Panel::Job(Job::Version)));
+    o.tick(STEP_SECONDS, Controls { crouch: true, ..Controls::default() });
+    assert!(o.panel.is_none())
+}

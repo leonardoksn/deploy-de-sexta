@@ -136,7 +136,8 @@ fn everything_still_answers_to_whoever_is_on_its_own_side() {
     let mut o = office(false);
     let mut deaf = Vec::new();
     for (target, center) in things(&mut o) {
-        o.player.crouching = true;
+        // Embaixo de uma mesa só se entra agachado; um aparelho de teclado só se usa em pé.
+        o.player.crouching = standing_place(target).is_none();
         let mut places = (-12..=12).flat_map(|i| (-12..=12).map(move |k| v3(center.x + i as f32 * 0.2, 0.0, center.z + k as f32 * 0.2)));
         let answers = places.any(|at| {
             if !can_stand(&o, at) {

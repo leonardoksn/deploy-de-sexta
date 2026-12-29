@@ -99,6 +99,8 @@ A noite começa às 21:47, junto da porta da escada, que bateu e não abre por d
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída e no rollback.
 4. **Saída**: encostar o crachá e forçar a porta segurando `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Soltar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
+O relógio de ponto, o computador da TI e o servidor antigo só se usam em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não os acha, e quem se abaixa com um deles aberto sai dele. O quadro de força e o rack não são de teclado, e continuam valendo agachado.
+
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
 ### A primeira aparição

@@ -115,7 +115,7 @@ impl Office {
         self.call_him_to(job.stand().at)
     }
 
-    /// Com o painel aberto as teclas são dele: sobram o agachar e a lanterna. O andar não espera.
+    /// Com o painel aberto as teclas são dele: sobram a lanterna e o agachar, que larga os que se usam em pé. O andar não espera.
     pub fn tick_panel(&mut self, delta: f32, c: Controls) -> Controls {
         self.panel_alarm = (self.panel_alarm - delta).max(0.0);
         self.tick_hand(delta);
@@ -124,6 +124,12 @@ impl Office {
         };
         // O celular, a planta e a mochila tomam o lugar dele.
         if c.phone_pressed || c.plan_pressed || c.pack_pressed || self.player.spot.is_some() {
+            self.close_panel();
+            return c;
+        }
+        // Um aparelho de tela e teclado se usa em pé: quem se abaixa sai dele.
+        let ducks = if self.crouch_toggle { c.crouch_pressed } else { c.crouch };
+        if ducks && matches!(panel, Panel::Job(job) if standing_place(Target::Task(job)).is_some()) {
             self.close_panel();
             return c;
         }

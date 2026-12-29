@@ -5,7 +5,7 @@
 use crate::prelude::*;
 
 /// Até onde a mão alcança, medido no chão até a caixa do que se usa.
-const NEAR: f32 = 1.1;
+pub(crate) const NEAR: f32 = 1.1;
 /// O que se pega se alcança mais longe: o meio de uma mesa de dois metros fica a mais de `NEAR` de quem
 /// encosta nela.
 pub const ITEM_REACH: f32 = 1.4;
@@ -20,7 +20,7 @@ const TRACK: f32 = 14.0;
 
 impl Office {
     /// Quanto falta andar no chão até a caixa, se não há parede no meio.
-    fn near(&self, lo: Vec3, hi: Vec3, reach: f32) -> Option<f32> {
+    pub(crate) fn near(&self, lo: Vec3, hi: Vec3, reach: f32) -> Option<f32> {
         self.near_from(self.player.at, self.eye(), lo, hi, reach)
     }
 
@@ -141,7 +141,7 @@ impl Office {
         }
     }
 
-    fn yaw_to(&self, at: Vec3) -> f32 {
+    pub(crate) fn yaw_to(&self, at: Vec3) -> f32 {
         yaw_of(v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z))
     }
 

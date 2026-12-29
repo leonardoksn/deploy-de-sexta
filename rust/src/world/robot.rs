@@ -519,7 +519,7 @@ impl Robot {
             if !o.running || o.panel != Some(Panel::Job(job)) || self.is_in_danger(o) || self.is_chased(o) {
                 break;
             }
-            self.keys.crouch = !self.careless && self.hears(o);
+            self.keys.crouch = !self.careless && self.hears(o) && standing_place(Target::Task(job)).is_none();
             wait -= STEP_SECONDS;
             if wait <= 0.0
                 && let Some(press) = o.known_press()

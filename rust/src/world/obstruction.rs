@@ -7,6 +7,20 @@ use crate::prelude::*;
 /// a pane, a shut door or something as tall as a locker.
 const HEIGHT_OF_THE_LINE: f32 = 1.45;
 
+/// Até onde, para cada lado do meio de um aparelho, se está de frente para ele.
+const FRONT_HALF: f32 = 0.62;
+
+/// Os aparelhos de tela e teclado, que só se usam em pé e de frente: onde ficam, e a que distância do meio deles
+/// começa a frente.
+pub fn standing_place(target: Target) -> Option<(Stand, f32)> {
+    match target {
+        Target::Task(job @ (Job::Mail | Job::Screen)) => Some((job.stand(), 0.2)),
+        Target::Task(Job::Version) | Target::Step(Stretch::Prepare) => Some((COMPUTER, 0.4)),
+        Target::Step(Stretch::Confirm) => Some((OLD_SERVER, 0.42)),
+        _ => None,
+    }
+}
+
 impl Office {
     /// Whether there is a way of the hand from where the player is to the place where the thing is used.
     pub fn is_unobstructed(&self, target: Target) -> bool {
@@ -30,6 +44,9 @@ impl Office {
                 return false;
             }
         }
+        if standing_place(target).is_some() && (self.player.crouching || !self.is_facing_the_keys(target)) {
+            return false;
+        }
         let level = |p: Vec3| v3(p.x, HEIGHT_OF_THE_LINE, p.z);
         self.use_points(target).into_iter().any(|point| {
             let (from, to) = (level(at), level(point));
@@ -39,6 +56,23 @@ impl Office {
                 is_own || s.layer & BLOCKS_BODY == 0 || s.hit(from, to).is_none()
             })
         })
+    }
+
+    /// Do lado do teclado, onde alguém se sentaria, e não ao lado nem atrás.
+    fn is_facing_the_keys(&self, target: Target) -> bool {
+        standing_place(target).is_some_and(|(stand, front)| {
+            let local = turn_y(self.player.at.sub(stand.at), -radians(stand.yaw));
+            local.z > front && local.x.abs() < FRONT_HALF
+        })
+    }
+
+    /// Se é só ficar em pé para alcançar um aparelho.
+    pub fn must_stand_for(&self) -> Option<Target> {
+        if !self.player.crouching {
+            return None;
+        }
+        let near = |(target, b): &(Target, Solid)| self.is_facing_the_keys(*target) && self.near(b.lo, b.hi, crate::world::assist::NEAR).is_some();
+        self.fixtures_to_use().into_iter().find(near).map(|(target, _)| target)
     }
 
     /// Where the hand goes to use a thing: in front of it, clear of its own box and of the wall it is on.
