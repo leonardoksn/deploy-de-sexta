@@ -1,0 +1,15 @@
+t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,religados,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33
+1.0,34.8,28.71,217.93,218.0,RECEPÇÃO,-13.7,-36.4,Playing,Network,0,Patrol,15.4,2962,0.000,0.000,5
+2.0,96.8,10.33,28.35,162.6,RECEPÇÃO,-13.5,-34.1,Playing,Network,0,Patrol,13.2,2963,0.000,0.000,0
+3.0,124.7,8.02,11.62,138.9,RECEPÇÃO,-13.4,-31.8,Playing,Network,0,Patrol,11.2,2965,0.000,0.000,0
+4.0,79.9,12.51,29.77,126.1,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,9.5,2963,0.000,0.000,0
+5.0,60.2,16.61,25.08,126.1,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,8.2,2963,0.000,0.000,0
+6.1,58.1,17.23,26.57,44.2,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,7.7,2963,0.000,0.000,0
+7.1,53.1,18.85,38.07,38.1,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,8.4,2965,0.000,0.000,1
+8.1,61.0,16.40,25.14,38.1,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,9.3,2963,0.000,0.000,0
+9.1,58.7,17.04,33.14,33.2,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,10.3,2963,0.000,0.000,0
+10.1,60.5,16.54,25.19,33.2,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,11.5,2965,0.000,0.000,0
+11.1,58.9,16.99,27.82,30.0,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,11.5,2965,0.000,0.000,0
+12.1,60.9,16.43,22.59,29.8,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,11.6,2963,0.000,0.000,0
+13.1,55.5,18.03,27.35,29.8,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,12.8,2963,0.000,0.000,0
+14.1,60.4,16.56,24.42,29.7,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,14.1,2965,0.000,0.000,0
