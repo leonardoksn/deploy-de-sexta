@@ -277,6 +277,7 @@ impl Office {
             lit: p.lit,
             dark: p.dark,
             still: p.still_time >= self.villain.tuning.still_seconds,
+            covered: !self.villain.sight.waist,
         }
     }
 
@@ -436,7 +437,11 @@ impl Office {
         if wants_to_move && self.is_door_in_the_way(direction) {
             direction = Vec3::ZERO;
         }
-        let speed = speed_for(tuning, self.villain.brain.mood) + self.showdown.rush();
+        let brain = &self.villain.brain;
+        // From desk to desk he does not creep, as he does to a door that shuts.
+        let is_at_desks = brain.mood == Mood::Inspect && brain.inspected_spot.is_some_and(|spot| spot >= brain.open_from);
+        let pace = if is_at_desks { tuning.desk_speed } else { speed_for(tuning, brain.mood) };
+        let speed = pace + self.showdown.rush();
         self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(speed), tuning.acceleration * delta);
         let before = self.villain.at;
         self.villain.at = slide(&self.solids, before, self.villain.velocity.scale(delta), 0.28, 2.0, BLOCKS_WALKER);

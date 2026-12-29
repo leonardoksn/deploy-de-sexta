@@ -26,8 +26,10 @@ pub struct ManagerTuning {
     pub dark_range_factor: f32,
     /// Notices the player even from behind.
     pub proximity_range: f32,
-    /// Com a luz apagada e parado há `still_seconds`, só daqui para perto ele acha alguém.
+    /// Com a luz apagada, parado há `still_seconds` e atrás de um móvel, só daqui para perto ele acha alguém.
     pub still_range: f32,
+    /// O mesmo sem nada na frente do corpo: em campo aberto, mais perto do que isto ficar parado não esconde.
+    pub open_still_range: f32,
     pub still_seconds: f32,
     pub notice_time_near: f32,
     pub notice_time_far: f32,
@@ -52,12 +54,16 @@ pub struct ManagerTuning {
     pub search_duration: f32,
     pub search_wait: f32,
     pub search_radius: f32,
-    /// Chance of looking inside a hiding place after losing the player near it.
-    pub inspect_chance: f32,
+    /// After losing the player he looks into every hiding place this near to where he last saw them.
     pub inspect_radius: f32,
-    /// Stops, with a crack of the fingers, before walking to it.
+    /// Stops, with a crack of the fingers, before walking to the first one, and before each of the others.
     pub inspect_warning: f32,
+    pub inspect_next: f32,
+    /// Under a desk he only stoops: how long each of the two parts takes.
+    pub desk_step_time: f32,
     pub inspect_speed: f32,
+    /// From one desk to the next.
+    pub desk_speed: f32,
     pub inspect_open_time: f32,
     pub inspect_look_time: f32,
     pub inspect_timeout: f32,
@@ -102,6 +108,7 @@ impl Default for ManagerTuning {
             dark_range_factor: 0.5,
             proximity_range: 1.4,
             still_range: 1.0,
+            open_still_range: 3.0,
             still_seconds: 0.5,
             notice_time_near: 0.25,
             notice_time_far: 1.3,
@@ -120,13 +127,15 @@ impl Default for ManagerTuning {
             search_duration: 10.0,
             search_wait: 1.3,
             search_radius: 9.0,
-            inspect_chance: 0.4,
             inspect_radius: 6.0,
             inspect_warning: 2.4,
+            inspect_next: 0.4,
+            desk_step_time: 0.5,
             inspect_speed: 1.3,
+            desk_speed: 2.0,
             inspect_open_time: 1.2,
             inspect_look_time: 1.0,
-            inspect_timeout: 14.0,
+            inspect_timeout: 22.0,
             player_bias: 0.45,
             patrol_memory: 2,
             arrive_distance: 0.6,
@@ -531,6 +540,8 @@ pub struct StageTuning {
     pub revisit_radius: f32,
     /// This much farther before the next pass counts.
     pub rearm_margin: f32,
+    /// De até aqui ele vai conferir o esconderijo a que quem joga voltou.
+    pub worn_radius: f32,
     /// He forgets a hiding place this long after he last found somebody there.
     pub mark_seconds: f32,
     /// A second thing thrown within this long does not fool him.
@@ -542,7 +553,15 @@ pub struct StageTuning {
 
 impl Default for StageTuning {
     fn default() -> StageTuning {
-        StageTuning { revisit_radius: 6.0, rearm_margin: 2.0, mark_seconds: 180.0, trick_window: 60.0, static_begins: 15.0, static_full: 4.0 }
+        StageTuning {
+            revisit_radius: 6.0,
+            rearm_margin: 2.0,
+            worn_radius: 15.0,
+            mark_seconds: 180.0,
+            trick_window: 60.0,
+            static_begins: 15.0,
+            static_full: 4.0,
+        }
     }
 }
 

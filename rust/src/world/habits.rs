@@ -38,7 +38,8 @@ impl Office {
         self.note_hideout();
         self.tick_chore();
         if looked {
-            self.watch_doors()
+            self.watch_doors();
+            self.look_under_on_the_way()
         }
         self.search_remembered()
     }
@@ -55,13 +56,28 @@ impl Office {
         }
     }
 
+    /// The desks he sees under while going from one hiding place to another need no stop of their own.
+    fn look_under_on_the_way(&mut self) {
+        if !matches!(self.villain.brain.mood, Mood::Search | Mood::Inspect) {
+            return;
+        }
+        for spot in self.villain.brain.to_inspect.clone() {
+            // With somebody under it, he stops there and looks properly.
+            if self.player.spot != Some(spot) && self.has_under_desk_in_view(spot) {
+                self.villain.brain.has_looked_into(spot)
+            }
+        }
+    }
+
     fn search_remembered(&mut self) {
         let brain = &self.villain.brain;
         let free = !matches!(brain.mood, Mood::Chase | Mood::Inspect)
             && !brain.is_suspicious()
-            && self.has_habit(Habit::Hideouts);
-        let (him, hideouts) = (self.villain.at, &self.hideouts);
-        if let Some(spot) = self.memory.pass_by(self.elapsed, |i| flat_distance(him, hideouts[i].place.entrance), free) {
+            && self.showdown.stage == Stage::Peace;
+        let learned = self.has_habit(Habit::Hideouts);
+        let (him, hideouts, inside) = (self.villain.at, &self.hideouts, self.player.spot);
+        let gap = |i: usize| flat_distance(him, hideouts[i].place.entrance);
+        if let Some(spot) = self.memory.pass_by(self.elapsed, gap, free, inside, learned) {
             self.chore = None;
             self.villain.brain.revisit(spot, self.hideouts[spot].place.entrance)
         }

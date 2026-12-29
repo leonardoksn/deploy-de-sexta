@@ -307,6 +307,7 @@ impl Office {
         let grid = plan.navigation();
         let desks = open_desks(&plan.covers, &grid);
         let places = plan.places.iter().chain(&desks);
+        let entrances = places.clone().map(|place| place.entrance).collect();
         let mut o = Office {
             solids,
             doors,
@@ -364,7 +365,7 @@ impl Office {
             rollback_confirmed: false,
             // A porta ficou para trás; diante dele, a recepção e a planta no chão.
             player: Player { yaw: yaw_of(PLAN_AT.sub(START_AT)), ..Player::new(START_AT) },
-            villain: Villain::new(seed, plan.places.iter().map(|place| place.entrance).collect::<Vec<_>>()),
+            villain: Villain::new(seed, entrances),
             speech: Speech::new(seed),
             memory: Memory::default(),
             chore: None,
@@ -398,6 +399,7 @@ impl Office {
             heartbeat_left: 0.0,
             lamp_clock: 0.0,
         };
+        o.villain.brain.open_from = o.closed_hideouts;
         o.stock_cupboards();
         o.choose_emergency_lamps();
         o.keep_one_key(seed);

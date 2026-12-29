@@ -195,6 +195,9 @@ impl Office {
         self.player.passage = None;
         self.player.battery.turn_off();
         self.player.spot = Some(i);
+        if self.villain.active {
+            self.memory.wear_out(i)
+        }
         self.player.at = v3(place.view.x, 0.0, place.view.z);
         self.player.yaw = radians(place.yaw + 180.0);
         self.player.pitch = 0.0;

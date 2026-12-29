@@ -328,6 +328,12 @@ impl Office {
     /// with nothing in between.
     pub fn is_seen_under_desk(&self, i: usize) -> bool {
         let place = self.hideouts[i].place;
+        self.has_under_desk_in_view(i) && in_cone(self.villain.at, forward_of(self.villain.yaw), place.at, self.villain.tuning.vision_angle)
+    }
+
+    /// The same, wherever he is turned to.
+    pub fn has_under_desk_in_view(&self, i: usize) -> bool {
+        let place = self.hideouts[i].place;
         if !place.open {
             return false;
         }
@@ -336,7 +342,6 @@ impl Office {
         let to_him = v3(him.x - place.at.x, 0.0, him.z - place.at.z);
         let near = to_him.length() <= self.tuning.open_desk_sight;
         near && to_him.normalize_or_zero().dot(front) > 0.35
-            && in_cone(him, forward_of(self.villain.yaw), place.at, self.villain.tuning.vision_angle)
             && line_clear(&self.solids, self.villain.eye(), place.entrance.add(v3(0.0, 0.4, 0.0)), BLOCKS_BODY)
     }
 }

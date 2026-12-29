@@ -281,7 +281,7 @@ fn busy_night() -> Office {
     o.rollback = Rollback { prepared: 20.0, confirming: 10.0, since: 350.0 };
     o.rollback_confirmed = true;
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
-    o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0 }], &[Some(false), None, Some(true)], Some(380.0));
+    o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
     o
 }
 

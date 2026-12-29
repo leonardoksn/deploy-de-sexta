@@ -177,17 +177,25 @@ pub struct SavedMark {
     pub spot: usize,
     pub armed: bool,
     pub seen: f32,
+    pub wear: Wear,
 }
+
+const WEARS: [Wear; 4] = [Wear::None, Wear::Once, Wear::Passed, Wear::Again];
 
 impl Stored for SavedMark {
     fn write(&self) -> String {
-        let SavedMark { spot, armed, seen } = self;
-        format!("{spot}:{}:{seen}", armed.write())
+        let SavedMark { spot, armed, seen, wear } = self;
+        format!("{spot}:{}:{seen}:{}", armed.write(), *wear as usize)
     }
     fn read(text: &str) -> Option<SavedMark> {
         let mut parts = text.split(':');
-        let mark =
-            SavedMark { spot: usize::read(parts.next()?)?, armed: bool::read(parts.next()?)?, seen: f32::read(parts.next()?)? };
+        let mark = SavedMark {
+            spot: usize::read(parts.next()?)?,
+            armed: bool::read(parts.next()?)?,
+            seen: f32::read(parts.next()?)?,
+            // Os salvamentos de antes não o têm.
+            wear: parts.next().map_or(Some(Wear::None), |text| WEARS.get(usize::read(text)?).copied())?,
+        };
         parts.next().is_none().then_some(mark)
     }
 }

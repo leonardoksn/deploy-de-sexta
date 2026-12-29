@@ -276,3 +276,29 @@ fn habits_the_phone_hisses_by_how_near_he_is_and_not_when_he_is_down() {
     o.showdown.stage = Stage::Fallen(0.0);
     assert_eq!(o.static_level(), 0.0);
 }
+
+/// Só mede: quantos esconderijos há a seis metros de cada ponto da ronda, e quanto dura a revista de todos.
+#[test]
+#[ignore = "medida: cargo test --release medida_ -- --ignored --nocapture"]
+fn medida_da_revista() {
+    let mut all = Vec::new();
+    for (i, point) in patrol_points().into_iter().enumerate() {
+        let mut o = quiet_office(40 + i);
+        o.player.at = START_AT;
+        if flat_distance(point, START_AT) < 14.0 {
+            continue;
+        }
+        o.summon(point, 0.0);
+        stay(&mut o, 0.03);
+        o.villain.brain.start_chase(Reason::Sight);
+        o.villain.brain.target = point;
+        o.villain.brain.unseen_time = 1.0;
+        let count = o.villain.brain.planner.inspections(&o.villain.brain.entrances, point).len();
+        let began = o.elapsed;
+        wait_for(&mut o, 200.0, |o| o.villain.brain.mood == Mood::Patrol);
+        all.push((count, o.elapsed - began));
+        eprintln!("  {:.0},{:.0}: {count} em {:.0} s", point.x, point.z, o.elapsed - began);
+    }
+    let sum: f32 = all.iter().map(|(_, s)| s).sum();
+    eprintln!("MEDIDA revista: {:.1} s em média, {:?}", sum / all.len() as f32, all.iter().map(|(n, _)| *n).max());
+}

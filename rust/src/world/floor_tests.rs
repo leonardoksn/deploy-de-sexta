@@ -147,12 +147,8 @@ fn elevator_is_only_a_shut_door() {
 }
 
 /// The chase ends at `last_known`: he knows that place and nothing else.
-pub fn losing(last_known: Vec3, spot: usize, chance: f32, seed: usize) -> Office {
+pub fn losing(last_known: Vec3, spot: usize, seed: usize) -> Office {
     let mut o = quiet_office(seed);
-    if chance >= 0.0 {
-        let tuning = ManagerTuning { inspect_chance: chance, ..o.villain.tuning };
-        o.villain.brain.retune(tuning, o.director.tuning);
-    }
     o.enter_hiding(spot);
     stay(&mut o, 0.05);
     o.summon(last_known, 0.0);
@@ -167,14 +163,14 @@ pub fn losing(last_known: Vec3, spot: usize, chance: f32, seed: usize) -> Office
 #[test]
 fn inspection_he_stops_warns_and_whoever_stays_inside_is_pulled_out_after_four_seconds() {
     for case in [(12_usize, v3(-27.5, 0.0, -58.3)), (1_usize, v3(3.4, 0.0, -27.0))] {
-        let mut o = losing(case.1, case.0, 1.0, 4);
+        let mut o = losing(case.1, case.0, 4);
         assert!(wait_for(&mut o, 10.0, |x| x.villain.brain.mood == Mood::Inspect));
         assert!(o.villain.at.distance(o.hideouts[case.0].place.entrance) > 1.2);
         stay(&mut o, 0.1);
         // Mudo, avisa com o manto e os dedos.
         assert!(o.cues.iter().any(|c| matches!(c, Cue::Sound { id: S_CLAW_UP, .. })));
         let started = o.elapsed;
-        assert!(wait_for(&mut o, 20.0, |x| !x.running));
+        assert!(wait_for(&mut o, 45.0, |x| !x.running));
         assert_eq!(caught_by(&o), Some(Reason::Inspection));
         assert!(o.elapsed - started >= 3.9);
     }
@@ -182,7 +178,7 @@ fn inspection_he_stops_warns_and_whoever_stays_inside_is_pulled_out_after_four_s
 
 #[test]
 fn inspection_opens_the_empty_locker_goes_back_to_patrol_and_the_locker_closes() {
-    let mut o = losing(v3(-27.5, 0.0, -58.3), 5, 1.0, 4);
+    let mut o = losing(v3(-27.5, 0.0, -58.3), 5, 4);
     let mut widest: f32 = 0.0;
     let mut back = false;
     for _ in 0..3600 {
@@ -201,7 +197,7 @@ fn inspection_opens_the_empty_locker_goes_back_to_patrol_and_the_locker_closes()
 #[test]
 fn inspection_hidden_far_from_where_he_lost_the_player_or_unseen_one_is_safe() {
     for i in 0..6 {
-        let mut o = losing(v3(7.4, 0.0, -22.0), 3, -1.0, 100 + i);
+        let mut o = losing(v3(7.4, 0.0, -22.0), 3, 100 + i);
         stay(&mut o, 45.0);
         assert!(o.running);
     }

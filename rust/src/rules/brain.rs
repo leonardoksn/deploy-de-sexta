@@ -111,12 +111,17 @@ pub struct ManagerBrain {
     /// Read and emptied by the body.
     pub events: Vec<BrainEvent>,
     pub entrances: Vec<Vec3>,
+    /// From this index on they are open desks: he only stoops to look under them.
+    pub open_from: usize,
     pub state_time: f32,
     pub unseen_time: f32,
     pub sees_player: bool,
     /// Reversed, so that the next one is popped from the end.
     pub search_queue: Vec<Vec3>,
-    pub spot_to_inspect: Option<usize>,
+    /// The hiding places still to look into, the next one first.
+    pub to_inspect: Vec<usize>,
+    /// He already warned that he is looking into them.
+    pub has_warned: bool,
     /// Where to stand to look into the place he went back to, which may not be one of the `entrances`.
     pub revisit_at: Option<Vec3>,
     pub inspect_time: f32,
@@ -140,11 +145,13 @@ impl ManagerBrain {
             found_in_hiding: false,
             events: Vec::new(),
             entrances: Vec::new(),
+            open_from: usize::MAX,
             state_time: 0.0,
             unseen_time: 0.0,
             sees_player: false,
             search_queue: Vec::new(),
-            spot_to_inspect: None,
+            to_inspect: Vec::new(),
+            has_warned: false,
             revisit_at: None,
             inspect_time: 0.0,
             lead: Reason::Noise,
@@ -305,7 +312,8 @@ impl ManagerBrain {
         } else if senses.arrived || senses.blocked || self.unseen_time >= self.tuning.chase_timeout {
             self.search_queue = self.planner.search_points(self.target);
             self.search_queue.reverse();
-            self.spot_to_inspect = self.planner.pick_inspection(&self.entrances, self.target);
+            self.to_inspect = self.planner.inspections(&self.entrances, self.target);
+            self.has_warned = false;
             self.enter(Mood::Search)
         }
     }
@@ -314,21 +322,25 @@ impl ManagerBrain {
         if self.try_investigate(senses) {
             return;
         }
-        if self.state_time >= self.tuning.search_duration {
+        let is_late = self.state_time >= self.tuning.search_duration;
+        if is_late && self.to_inspect.is_empty() {
             self.enter(Mood::Patrol);
             return;
         }
-        if !senses.arrived && !senses.blocked {
-            return;
+        // Between one hiding place and the next he does not stop.
+        let goes_on = self.has_warned && !self.to_inspect.is_empty();
+        if !goes_on && !is_late {
+            if !senses.arrived && !senses.blocked {
+                return;
+            }
+            self.wait -= delta;
+            if self.wait > 0.0 && !senses.blocked {
+                return;
+            }
         }
-        self.wait -= delta;
-        if self.wait > 0.0 && !senses.blocked {
-            return;
-        }
-        if let Some(spot) = self.spot_to_inspect {
+        if !self.to_inspect.is_empty() {
             self.revisit_at = None;
-            self.inspected_spot = Some(spot);
-            self.spot_to_inspect = None;
+            self.inspected_spot = Some(self.to_inspect.remove(0));
             self.enter(Mood::Inspect);
             return;
         }
@@ -346,9 +358,13 @@ impl ManagerBrain {
             return;
         }
         self.inspect_time += delta;
+        let is_desk = self.inspected_spot.is_some_and(|spot| spot >= self.open_from);
+        let part = |seconds: f32| if is_desk { self.tuning.desk_step_time } else { seconds };
+        let (open_time, look_time) = (part(self.tuning.inspect_open_time), part(self.tuning.inspect_look_time));
         match self.inspect_step {
             InspectStep::Warn => {
-                if self.inspect_time >= self.tuning.inspect_warning {
+                if self.inspect_time >= if self.has_warned { self.tuning.inspect_next } else { self.tuning.inspect_warning } {
+                    self.has_warned = true;
                     if let Some(at) = self.revisit_at.take() {
                         self.target = at;
                     } else if let Some(spot) = self.inspected_spot {
@@ -365,7 +381,7 @@ impl ManagerBrain {
                 }
             }
             InspectStep::Open => {
-                if self.inspect_time >= self.tuning.inspect_open_time {
+                if self.inspect_time >= open_time {
                     if senses.player_in_inspected_spot {
                         self.found_in_hiding = true;
                         self.reason = Reason::Inspection;
@@ -374,7 +390,7 @@ impl ManagerBrain {
                 }
             }
             InspectStep::Look => {
-                if self.inspect_time >= self.tuning.inspect_look_time {
+                if self.inspect_time >= look_time {
                     self.enter(Mood::Search)
                 }
             }
@@ -401,9 +417,15 @@ impl ManagerBrain {
     pub fn revisit(&mut self, spot: usize, entrance: Vec3) {
         self.inspected_spot = Some(spot);
         self.revisit_at = Some(entrance);
-        self.spot_to_inspect = None;
+        self.to_inspect.retain(|other| *other != spot);
+        self.has_warned = false;
         self.search_queue.clear();
         self.enter(Mood::Inspect)
+    }
+
+    /// He looked at it on the way to another one.
+    pub fn has_looked_into(&mut self, spot: usize) {
+        self.to_inspect.retain(|other| *other != spot)
     }
 
     /// A noise only gives away a place.

@@ -23,6 +23,23 @@ pub fn knows(stage: usize, habit: Habit) -> bool {
     }
 }
 
+/// Quanto um esconderijo já serviu a quem joga. Cada um vale uma vez.
+#[derive(Clone, Copy, PartialEq, PartialOrd, Debug, Default)]
+pub enum Wear {
+    /// Nunca serviu: o que há nele é só o que o vilão viu.
+    #[default]
+    None,
+    /// Serve agora, e ele ainda não passou por ali.
+    Once,
+    /// Ele já passou uma vez: quando voltar, confere.
+    Passed,
+    /// Quem joga voltou a ele.
+    Again,
+}
+
+/// `seen` de um esconderijo em que ele nunca viu ninguém.
+const NEVER: f32 = -1.0e6;
+
 #[derive(Clone, Copy)]
 struct Mark {
     spot: usize,
@@ -30,6 +47,7 @@ struct Mark {
     armed: bool,
     /// When he last found the player there, or saw them going in or out.
     seen: f32,
+    wear: Wear,
 }
 
 /// Kept from the start of the night, whether or not he already acts on it.
@@ -47,18 +65,32 @@ impl Memory {
     pub fn mark(&mut self, spot: usize, he_is_near: bool, now: f32) {
         match self.marks.iter_mut().find(|m| m.spot == spot) {
             Some(mark) => mark.seen = now,
-            None => self.marks.push(Mark { spot, armed: !he_is_near, seen: now }),
+            None => self.marks.push(Mark { spot, armed: !he_is_near, seen: now, wear: Wear::None }),
         }
+    }
+
+    /// Quem joga acaba de se esconder ali. Da segunda vez em diante, ele vai conferir assim que puder.
+    pub fn wear_out(&mut self, spot: usize) {
+        match self.marks.iter_mut().find(|m| m.spot == spot) {
+            Some(mark) if mark.wear == Wear::None => mark.wear = Wear::Once,
+            Some(mark) => (mark.wear, mark.armed) = (Wear::Again, true),
+            None => self.marks.push(Mark { spot, armed: false, seen: NEVER, wear: Wear::Once }),
+        }
+    }
+
+    /// Se ele já serviu, e não vale mais.
+    pub fn is_worn(&self, spot: usize) -> bool {
+        self.marks.iter().any(|m| m.spot == spot && m.wear != Wear::None)
     }
 
     /// What a saved game keeps: the marks, the doors as he saw them and the last throw.
     pub fn saved(&self) -> (Vec<SavedMark>, Vec<Option<bool>>, Option<f32>) {
-        let marks = self.marks.iter().map(|m| SavedMark { spot: m.spot, armed: m.armed, seen: m.seen }).collect();
+        let marks = self.marks.iter().map(|m| SavedMark { spot: m.spot, armed: m.armed, seen: m.seen, wear: m.wear }).collect();
         (marks, self.doors.clone(), self.thrown)
     }
 
     pub fn restore(marks: &[SavedMark], doors: &[Option<bool>], thrown: Option<f32>) -> Memory {
-        let marks = marks.iter().map(|m| Mark { spot: m.spot, armed: m.armed, seen: m.seen }).collect();
+        let marks = marks.iter().map(|m| Mark { spot: m.spot, armed: m.armed, seen: m.seen, wear: m.wear }).collect();
         Memory { marks, doors: doors.to_vec(), thrown, ..Memory::default() }
     }
 
@@ -67,16 +99,22 @@ impl Memory {
         self.marks.iter().any(|m| m.spot == spot)
     }
 
-    /// The marked place he is passing by, if he is free to look. `gap` tells how far each one is.
-    pub fn pass_by(&mut self, now: f32, gap: impl Fn(usize) -> f32, free: bool) -> Option<usize> {
+    /// The marked place he is passing by, if he is free to look. `gap` tells how far each one is; `inside`, where the
+    /// player is hidden: a worn place only calls him with somebody in it. `learned`, whether what he saw counts too.
+    pub fn pass_by(&mut self, now: f32, gap: impl Fn(usize) -> f32, free: bool, inside: Option<usize>, learned: bool) -> Option<usize> {
         let t = self.tuning;
-        self.marks.retain(|m| now - m.seen < t.mark_seconds);
+        self.marks.retain(|m| m.wear != Wear::None || now - m.seen < t.mark_seconds);
         let mut found = None;
         for mark in &mut self.marks {
             let gap = gap(mark.spot);
-            if gap > t.revisit_radius + t.rearm_margin {
-                mark.armed = true;
-            } else if gap <= t.revisit_radius && mark.armed && free && found.is_none() {
+            let was_seen = now - mark.seen < t.mark_seconds;
+            let calls = was_seen && learned || mark.wear >= Wear::Passed && inside == Some(mark.spot);
+            let radius = if mark.wear == Wear::Again { t.worn_radius } else { t.revisit_radius };
+            if gap > radius + t.rearm_margin {
+                mark.armed |= was_seen || mark.wear >= Wear::Passed;
+            } else if gap <= t.revisit_radius && mark.wear == Wear::Once && inside == Some(mark.spot) {
+                mark.wear = Wear::Passed;
+            } else if gap <= radius && mark.armed && calls && free && found.is_none() {
                 mark.armed = false;
                 found = Some(mark.spot);
             }

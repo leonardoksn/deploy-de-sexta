@@ -61,6 +61,21 @@ fn vision_has_a_range_that_light_posture_and_a_chase_change() {
     assert!(!sees(reach * 0.5, true, SOUTH, Exposure::default()));
 }
 
+/// Parado, apagado: atrás de um móvel, só de encostar; em campo aberto, a três metros, agachado ou não.
+#[test]
+fn standing_still_in_the_dark_only_hides_behind_something_or_beyond_three_metres() {
+    let still = Exposure { still: true, dark: true, ..Default::default() };
+    for how in [still, Exposure { crouching: true, ..still }, Exposure { crouching: true, still: false, ..still }] {
+        assert!(sees(2.9, true, NORTH, how) && sees(1.3, true, SOUTH, how), "{:?}", (how.crouching, how.still));
+    }
+    assert!(!sees(3.1, true, NORTH, still));
+    let covered = Exposure { covered: true, ..still };
+    assert!(!sees(1.1, true, NORTH, covered) && sees(0.9, true, SOUTH, covered));
+    // Com a luz acesa ou já perseguido, o móvel não muda nada.
+    assert!(sees(5.0, true, NORTH, Exposure { flashlight_on: true, ..covered }));
+    assert!(sees(4.0, true, NORTH, Exposure { chasing: true, ..covered }));
+}
+
 /// A little farther than the phone: the beam of the torch ends at 13 m, the old fog at 9.
 #[test]
 fn the_torch_is_seen_from_farther_than_the_phone() {

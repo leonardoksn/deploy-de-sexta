@@ -120,31 +120,21 @@ impl PatrolPlanner {
         kept
     }
 
-    /// The hiding place he looks into after losing the player at `last_known`. The nearest ones are
-    /// likelier; those out of the radius are never chosen.
-    pub fn pick_inspection(&mut self, entrances: &[Vec3], last_known: Vec3) -> Option<usize> {
-        if self.rng.unit_f32() >= self.tuning.inspect_chance {
-            return None;
+    /// The hiding places he looks into after losing the player at `last_known`: all of those within the radius, each
+    /// one the nearest to the one before.
+    pub fn inspections(&self, entrances: &[Vec3], last_known: Vec3) -> Vec<usize> {
+        let is_near = |at: Vec3| at.distance(last_known) <= self.tuning.inspect_radius && self.may_go(at);
+        let mut left: Vec<usize> = (0..entrances.len()).filter(|i| is_near(entrances[*i])).collect();
+        let mut from = last_known;
+        let mut round = Vec::new();
+        while let Some(k) = (0..left.len()).min_by(|a, b| {
+            entrances[left[*a]].distance(from).total_cmp(&entrances[left[*b]].distance(from))
+        }) {
+            let next = left.remove(k);
+            from = entrances[next];
+            round.push(next)
         }
-        let mut weights: Vec<f32> = Vec::new();
-        let mut total: f32 = 0.0;
-        for entrance in entrances {
-            let distance = entrance.distance(last_known);
-            let weight: f32 = if distance <= self.tuning.inspect_radius && self.may_go(*entrance) { 1.0 / (1.0 + distance * distance) } else { 0.0 };
-            weights.push(weight);
-            total += weight;
-        }
-        if total == 0.0 {
-            return None;
-        }
-        let mut draw = self.rng.unit_f32() * total;
-        for i in 0..weights.len() {
-            draw -= weights[i];
-            if weights[i] > 0.0 && draw <= 0.0 {
-                return Some(i);
-            }
-        }
-        None
+        round
     }
 
     /// Points around the place where the player vanished, in random order.

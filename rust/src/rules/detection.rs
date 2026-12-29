@@ -17,11 +17,18 @@ pub struct Exposure {
     pub dark: bool,
     /// Imóvel há um instante. Só conta com a luz apagada e fora de uma perseguição.
     pub still: bool,
+    /// Um móvel esconde o corpo dos olhos dele, ainda que a cabeça apareça por cima.
+    pub covered: bool,
 }
 
-/// Parado no escuro, fora de uma perseguição: só esbarrando nele.
-fn is_unnoticed(how: Exposure) -> bool {
+/// Parado no escuro, fora de uma perseguição.
+fn is_quiet(how: Exposure) -> bool {
     how.still && !how.flashlight_on && !how.chasing
+}
+
+/// E atrás de um móvel: só esbarrando nele.
+fn is_unnoticed(how: Exposure) -> bool {
+    is_quiet(how) && how.covered
 }
 
 pub fn sight_range(tuning: ManagerTuning, how: Exposure) -> f32 {
@@ -42,7 +49,16 @@ pub fn sight_range(tuning: ManagerTuning, how: Exposure) -> f32 {
     if how.dark && !how.flashlight_on {
         reach *= tuning.dark_range_factor;
     }
-    if is_unnoticed(how) { reach.min(tuning.still_range) } else { reach }
+    if is_unnoticed(how) {
+        reach.min(tuning.still_range)
+    } else if how.covered || how.chasing {
+        reach
+    } else if is_quiet(how) {
+        tuning.open_still_range
+    } else {
+        // Em campo aberto, parar ou se abaixar perto dele nunca esconde.
+        reach.max(tuning.open_still_range)
+    }
 }
 
 /// Vision cone on the horizontal plane.

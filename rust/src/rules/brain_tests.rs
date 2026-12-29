@@ -84,23 +84,31 @@ fn patrol_guarding_keeps_to_the_points_whatever_the_director_asks() {
 }
 
 #[test]
-fn inspection_likelier_near_where_he_lost_the_player_never_far_from_it() {
-    let entrances: Vec<Vec3> = vec![v3(1.0, 0.0, 0.0), v3(4.0, 0.0, 0.0), v3(30.0, 0.0, 0.0)];
-    let mut counts: Vec<usize> = vec![0, 0, 0];
-    let mut p = PatrolPlanner::new(ManagerTuning::default(), DirectorTuning::default(), line_of_points(10), 9);
-    let mut some: usize = 0;
-    for _ in 0..2000 {
-        if let Some(i) = p.pick_inspection(&entrances, Vec3::ZERO) {
-            counts[i] += 1;
-            some += 1;
+fn inspection_goes_through_every_hiding_place_near_where_he_lost_the_player_and_no_other() {
+    let entrances: Vec<Vec3> = vec![v3(4.0, 0.0, 0.0), v3(-5.9, 0.0, 0.0), v3(1.0, 0.0, 0.0), v3(6.2, 0.0, 0.0), v3(5.0, 0.0, 2.0)];
+    let p = PatrolPlanner::new(ManagerTuning::default(), DirectorTuning::default(), line_of_points(10), 9);
+    // From each one to the nearest of those left.
+    assert_eq!(p.inspections(&entrances, Vec3::ZERO), [2, 0, 4, 1]);
+    assert!(p.inspections(&entrances, v3(30.0, 0.0, 0.0)).is_empty());
+}
+
+#[test]
+fn inspection_looks_into_all_of_them_and_warns_at_length_only_before_the_first() {
+    let mut b = inspecting_near(&[SPOT, SPOT.add(v3(1.0, 0.0, 0.0)), SPOT.add(v3(2.0, 0.0, 0.0))]);
+    b.open_from = 1;
+    let mut looked = Vec::new();
+    for _ in 0..6000 {
+        b.tick(STEP, beside(false, true));
+        for event in std::mem::take(&mut b.events) {
+            if event == BrainEvent::Step(InspectStep::Open) {
+                looked.push((b.inspected_spot.unwrap(), b.state_time))
+            }
         }
     }
-    assert!(((some as f32) / 2000.0 - ManagerTuning::default().inspect_chance).abs() < 0.05);
-    assert!(counts[0] > counts[1] * 2 && counts[1] > 0);
-    assert!(counts[2] == 0);
-    for _ in 0..500 {
-        assert!(p.pick_inspection(&entrances, v3(15.0, 0.0, 0.0)).is_none());
-    }
+    let spots: Vec<usize> = looked.iter().map(|(spot, _)| *spot).collect();
+    assert_eq!(spots, [0, 1, 2]);
+    assert!(looked[0].1 > b.tuning.inspect_warning && looked[1].1 < 1.0 && looked[2].1 < 1.0, "{looked:?}");
+    assert!(b.mood == Mood::Patrol);
 }
 
 pub fn new_brain() -> ManagerBrain {
@@ -310,10 +318,14 @@ fn chase_he_stops_for_a_moment_before_running() {
 
 /// Lost the player at (3, 0, -3), with one hiding place beside it.
 pub fn inspecting() -> ManagerBrain {
-    let tuning = ManagerTuning { inspect_chance: 1.0, ..Default::default() };
+    inspecting_near(&[SPOT])
+}
+
+fn inspecting_near(entrances: &[Vec3]) -> ManagerBrain {
+    let tuning = ManagerTuning::default();
     let mut b =
         ManagerBrain::new(tuning, PatrolPlanner::new(tuning, DirectorTuning::default(), line_of_points(10), 3), Vec3::ZERO);
-    b.entrances = [SPOT].to_vec();
+    b.entrances = entrances.to_vec();
     advance(&mut b, tuning.notice_time_far + 0.1, beside(true, false));
     advance(&mut b, tuning.chase_grace + 0.1, beside(false, false));
     b.tick(STEP, beside(false, true));

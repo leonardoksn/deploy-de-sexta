@@ -393,9 +393,9 @@ fn strike_the_cry_comes_at_once_and_the_heavy_breaths_take_turns_after_it() {
     assert_eq!(voice(&o), [S_HURT_GASP, a, b, c, a]);
 }
 
-/// Parado no escuro, só esbarrando. Com a luz acesa, andando ou já perseguido, como sempre.
+/// Parado no escuro, em campo aberto, só a mais de três metros. Com a luz acesa, andando ou já perseguido, como sempre.
 #[test]
-fn senses_still_in_the_dark_only_a_touch_finds_the_player() {
+fn senses_still_in_the_dark_the_open_floor_does_not_hide_the_player() {
     let gap_seen = |light: bool, gap: f32| {
         let mut o = quiet_office(5);
         o.player.at = v3(7.4, 0.0, -20.0);
@@ -407,7 +407,7 @@ fn senses_still_in_the_dark_only_a_touch_finds_the_player() {
         stay(&mut o, 2.0);
         o.villain.brain.awareness > 0.0 || o.villain.brain.mood != Mood::Patrol
     };
-    assert!(!gap_seen(false, 1.3) && gap_seen(false, 0.8));
+    assert!(!gap_seen(false, 3.4) && gap_seen(false, 2.6) && gap_seen(false, 0.8));
     assert!(gap_seen(true, 1.3) && gap_seen(true, 5.0));
     let mut o = quiet_office(5);
     stay(&mut o, 0.6);
