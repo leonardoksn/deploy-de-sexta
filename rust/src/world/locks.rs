@@ -4,7 +4,7 @@
 use crate::prelude::*;
 
 /// Do estágio 1 em diante o vilão tranca as portas corta-fogo por onde passa.
-pub const HE_LOCKS_DOORS: bool = true;
+pub const HE_LOCKS_DOORS: bool = false;
 /// Quanto se segura `E` para o crachá destrancar o que ele trancou.
 pub const UNLOCK_SECONDS: f32 = 2.5;
 /// Tão longe ele já passou, e a porta que fechou pode ser trancada.

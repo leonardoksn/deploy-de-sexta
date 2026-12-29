@@ -27,24 +27,8 @@ pub const PLAYER_HIDDEN: Pool = Pool(0, "Escondido");
 pub const PLAYER_ESCAPED: Pool = Pool(0, "Depois de escapar");
 pub const PLAYER_FIGHT: Pool = Pool(0, "Arma");
 
-pub const HE_ARRIVES: Pool = Pool(1, "Chegando");
-pub const HE_ROAMS: Pool = Pool(1, "Rondando");
-pub const HE_SPOTS: Pool = Pool(1, "Te viu");
-pub const HE_CHASES: Pool = Pool(1, "Perseguindo");
-pub const HE_SEARCHES: Pool = Pool(1, "Procurando");
-pub const HE_KNOCKS: Pool = Pool(1, "Batendo");
-pub const HE_CATCHES: Pool = Pool(1, "Ao te pegar");
-pub const HE_FIGHTS: Pool = Pool(1, "No confronto");
-pub const HE_FALLS: Pool = Pool(1, "Caindo");
-/// What he says when each of the first two stages begins.
-pub const HE_TAKES_NOTES: Pool = Pool(1, "Depois da primeira");
-pub const HE_HATES_REWORK: Pool = Pool(1, "Depois da segunda");
-
 pub const FROM_THE_BOARD: Pool = Pool(2, "Diretoria");
 pub const FROM_THE_SYSTEM: Pool = Pool(2, "Alertas");
-/// And what he sends.
-pub const INVITE: Pool = Pool(2, "Agenda");
-pub const TICKET: Pool = Pool(2, "Chamados");
 
 pub const OBJECTIVES: Pool = Pool(3, "Objetivos");
 pub const ENDINGS: Pool = Pool(3, "Finais");
@@ -139,19 +123,6 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_HIDDEN, &[0]),
     (PLAYER_ESCAPED, &[1]),
     (PLAYER_FIGHT, &[1, 2, 4, 5]),
-    (HE_ARRIVES, &[0, 1, 2]),
-    (HE_ROAMS, &[1, 3, 4, 5]),
-    (HE_SPOTS, &[0, 1, 2]),
-    (HE_CHASES, &[0, 1, 3]),
-    (HE_SEARCHES, &[1, 2]),
-    (HE_KNOCKS, &[0]),
-    (HE_CATCHES, &[0, 1, 2]),
-    (HE_FIGHTS, &[0, 1, 2]),
-    (HE_FALLS, &[0, 1]),
-    (HE_TAKES_NOTES, &[0]),
-    (HE_HATES_REWORK, &[0]),
-    (INVITE, &[0]),
-    (TICKET, &[0]),
     (FROM_THE_BOARD, &[0]),
     (FROM_THE_SYSTEM, &[0]),
     (OBJECTIVES, &[0, 1, 2]),
@@ -180,16 +151,14 @@ pub fn reading_seconds(text: &str) -> f32 {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Speaker {
-    /// The player.
+    /// The player. O monstro é mudo: não tem voz, nem fala, nem mensagem.
     Player,
-    Villain,
 }
 
 impl Speaker {
     pub fn name(self) -> &'static str {
         match self {
             Speaker::Player => &names().player,
-            Speaker::Villain => &names().manager,
         }
     }
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, o fogo e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+grampeador que cai, os do confronto com a pistola, o fogo, a lâmina do monstro e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -366,18 +366,56 @@ def cupboard_shut() -> list[float]:
     return out
 
 
+def blade_up() -> list[float]:
+    """O aviso do golpe: a lâmina se arranca do piso e sobe raspando, com um metal fino que cresce até parar seco."""
+    rng, out = random.Random(71), [0.0] * int(RATE * 0.62)
+    thud(out, rng, 0.0, 0.7, (150, 610, 1720), 60, 1.2)
+    rasp(out, rng, 0.02, 0.4, 1.6, 700, 5200, 27)
+    phases = [0.0, 0.0, 0.0]
+    for i in range(int(RATE * 0.5)):
+        t = i / RATE
+        shape = min(1.0, t / 0.36) ** 2 * (1.0 if t < 0.38 else math.exp(-(t - 0.38) * 24))
+        for k, tone in enumerate((1180, 1913, 2787)):
+            phases[k] += tone * (1 + 0.35 * t + 0.012 * math.sin(math.tau * 37 * t)) / RATE
+            out[int(RATE * 0.02) + i] += 0.2 / (k + 1) * shape * math.sin(math.tau * phases[k])
+    return out
+
+
+def blade_down() -> list[float]:
+    """O golpe: o ar cortado, a ponta que bate no piso e o metal que fica vibrando."""
+    rng, out = random.Random(72), [0.0] * int(RATE * 0.9)
+    rasp(out, rng, 0.0, 0.07, 0.9, 5200, 1400, 0)
+    thud(out, rng, 0.06, 1.3, (58, 131, 420), 19, 1.4)
+    thud(out, rng, 0.065, 0.35, (873, 1460, 2350), 9, 0.0)
+    for _ in range(14):
+        thud(out, rng, 0.08 + abs(rng.gauss(0.0, 0.12)), rng.uniform(0.04, 0.16), (rng.uniform(900, 3200),), 110, 1.0)
+    return out
+
+
+def blade_free() -> list[float]:
+    """A ponta que se solta do piso: range, cede e respinga caco."""
+    rng, out = random.Random(73), [0.0] * int(RATE * 0.5)
+    rasp(out, rng, 0.0, 0.2, 0.9, 500, 1700, 33)
+    thud(out, rng, 0.2, 0.9, (190, 720, 1650), 48, 1.3)
+    for _ in range(6):
+        thud(out, rng, 0.24 + rng.uniform(0.0, 0.16), rng.uniform(0.05, 0.15), (rng.uniform(1200, 3600),), 130, 0.8)
+    return out
+
+
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
+BLADE = (blade_up, blade_down, blade_free)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS:
+    for make in PANELS + CUPBOARDS + BLADE:
         save(make.__name__, make())
     save("psst", psst())
     save("spray", spray())
     save("gulp", gulp())
     save("key", key())
-    for k, speaker in enumerate(SPEAKERS):
+    # O 0 era a voz do monstro, que hoje é mudo.
+    for k, speaker in list(enumerate(SPEAKERS))[1:]:
         for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
             save(f"murmur_{k}{name}", murmur(speaker, seconds, 100 + 10 * k + ord(name)))
     save("mug_break", mug())

@@ -16,21 +16,8 @@ pub fn every_pool() -> Vec<Pool> {
         PLAYER_HIDDEN,
         PLAYER_ESCAPED,
         PLAYER_FIGHT,
-        HE_ARRIVES,
-        HE_ROAMS,
-        HE_SPOTS,
-        HE_CHASES,
-        HE_SEARCHES,
-        HE_KNOCKS,
-        HE_CATCHES,
-        HE_FIGHTS,
-        HE_FALLS,
-        HE_TAKES_NOTES,
-        HE_HATES_REWORK,
         FROM_THE_BOARD,
         FROM_THE_SYSTEM,
-        INVITE,
-        TICKET,
         OBJECTIVES,
         ENDINGS,
     ];
@@ -48,10 +35,9 @@ fn script_every_moment_is_in_the_file_with_all_its_lines() {
 fn script_every_line_fits_in_two_rows_and_has_every_letter() {
     let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
     let one = font.layout("A", 0.0, false).height;
-    let speakers = [Speaker::Player.name(), Speaker::Villain.name()];
-    for pool in every_pool().into_iter().filter(|pool| pool.0 < speakers.len()) {
+    for pool in every_pool().into_iter().filter(|pool| pool.0 == PLAYER_START.0) {
         for line in lines_of(pool) {
-            let text = format!("{}: {line}", speakers[pool.0]);
+            let text = format!("{}: {line}", Speaker::Player.name());
             let height = font.layout(&text, SUBTITLE_WIDTH, true).height;
             assert!(height <= one * 2.0 + 0.1, "{text}");
             let known = font.layout(&text, 0.0, false).letters.len();
@@ -136,7 +122,7 @@ fn subtitles_stay_clear_of_the_prompt_and_of_the_corner() {
 }
 
 // --- What does not wait, and what does
-/// In the middle of a long line, the call comes when it should: before him, and in sight.
+/// In the middle of a long line, what is urgent comes when it should. He sends nothing.
 #[test]
 fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
     let mut o = new_office(5);
@@ -148,7 +134,7 @@ fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
     stay(&mut o, 8.5);
     o.speech.busy = 30.0;
     assert!(wait_for(&mut o, 1.0, |o| o.announced));
-    assert!(messages(&o).contains("convocou você. Agora."), "{}", messages(&o));
+    assert!(!messages(&o).contains(&format!("{}: ", names().manager)), "{}", messages(&o));
     let told = o.elapsed;
     assert!(!o.villain.active && wait_for(&mut o, 10.0, |o| o.villain.active));
     assert!(o.elapsed - told > 3.9);
@@ -160,23 +146,6 @@ fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
         h.update(TICK)
     }
     assert!(h.message_left < 4.1);
-}
-
-/// The robots talk to everybody on the way: he never arrives before his own call.
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn phone_the_call_always_comes_before_him() {
-    for seed in 1..=8 {
-        let mut o = Office::new(empty_plan(), seed);
-        o.begin();
-        let mut r = Robot { seed, order: order_for(seed), ..Default::default() };
-        r.play(&mut o, 85.0);
-        // The robot never takes the phone out: the call is the buzz in the pocket.
-        let is_call = |cue: &Cue| matches!(cue, Cue::Vibrate);
-        let is_him = |cue: &Cue| matches!(cue, Cue::Line { who: Speaker::Villain, .. });
-        let (call, him) = (o.cues.iter().position(is_call), o.cues.iter().position(is_him));
-        assert!(call.is_some() && him.is_none_or(|him| call.unwrap() < him), "{seed}: {call:?} {him:?}");
-    }
 }
 
 /// Hardly begun, it comes again after the urgent one.
@@ -194,29 +163,13 @@ fn phone_what_an_urgent_message_covers_comes_back() {
 }
 
 #[test]
-fn villain_asks_for_his_agent_only_once() {
-    let mut o = quiet_office(5);
-    o.villain.active = true;
-    o.villain.anger = 2;
-    for _ in 0..4 {
-        o.vent();
-        stay(&mut o, 6.0)
-    }
-    let said = subtitles(&o);
-    assert!((4..=5).all(|i| said.matches(line_of(HE_ROAMS, i)).count() == 1), "{said}");
-}
-
-#[test]
-fn voices_every_line_of_both_is_recorded_and_the_subtitle_outlasts_it() {
-    let both = [PLAYER_START, PLAYER_EXPLORES, PLAYER_IN_THE_DARK, PLAYER_AFRAID, PLAYER_HIDDEN, PLAYER_ESCAPED, PLAYER_FIGHT];
-    let his = every_pool().into_iter().filter(|pool| pool.0 == HE_ARRIVES.0);
-    for pool in both.into_iter().chain([Pool(0, "Itens")]).chain(his) {
-        let (who, other) = [(Speaker::Player, Speaker::Villain), (Speaker::Villain, Speaker::Player)][pool.0];
+fn voices_every_line_of_the_player_is_recorded_and_the_subtitle_outlasts_it() {
+    let spoken = [PLAYER_START, PLAYER_EXPLORES, PLAYER_IN_THE_DARK, PLAYER_AFRAID, PLAYER_HIDDEN, PLAYER_ESCAPED, PLAYER_FIGHT];
+    for pool in spoken.into_iter().chain([Pool(0, "Itens")]) {
         for line in lines_of(pool) {
-            let clip = recording_of(who, line).unwrap_or_else(|| panic!("{line}"));
+            let clip = recording_of(Speaker::Player, line).unwrap_or_else(|| panic!("{line}"));
             let heard = clip.len() as f32 / SAMPLE_RATE as f32;
-            assert!(heard > 1.0 && line_seconds(who, line) > heard, "{line}: {heard}");
-            assert!(recording_of(other, line).is_none());
+            assert!(heard > 1.0 && line_seconds(Speaker::Player, line) > heard, "{line}: {heard}");
         }
     }
     // Every file has a line of the script.

@@ -25,15 +25,11 @@ impl Office {
             loose.push(SavedLoose { thing: flight.thing, at, yaw: 0.0, thrown: true, charge: 1.0 })
         }
         let (marks, doors_seen, last_throw) = self.memory.saved();
-        let lesson = self.later.iter().find_map(|(_, later)| match later {
-            Later::Lesson(stage) => Some(*stage),
-            _ => None,
-        });
         Snapshot {
             marks,
             doors_seen,
             last_throw,
-            lesson,
+            rollback_confirmed: self.rollback_confirmed,
             seed: self.seed as u64,
             // Who counts it is the session.
             play_time: 0.0,
@@ -155,9 +151,7 @@ impl Office {
         o.skip_news();
         o.haven = haven_at(o.player.at);
         o.begin();
-        if let Some(stage) = s.lesson.filter(|_| with_villain) {
-            o.after(1.0, Later::Lesson(stage))
-        }
+        o.rollback_confirmed = s.rollback_confirmed;
         if with_villain && s.arrived && s.villain_active {
             o.bring_him_back(v3(s.villain[0], 0.0, s.villain[1]), s.villain[2])
         }

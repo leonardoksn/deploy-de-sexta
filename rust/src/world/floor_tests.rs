@@ -19,6 +19,8 @@ fn senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player
         o.set_door(2, open);
         stay(&mut o, 0.7);
         put(&mut o, v3(11.0, 0.0, -20.5));
+        // Com a luz acesa: parado no escuro, ele só o acharia esbarrando.
+        o.player.battery.is_on = true;
         o.summon(v3(8.0, 0.0, -20.5), -PI * 0.5);
         stay(&mut o, 1.5);
         assert!((o.villain.brain.mood == Mood::Chase) == open);
@@ -31,7 +33,7 @@ fn senses_a_closed_door_blocks_sight_and_through_the_open_one_he_sees_the_player
 #[test]
 fn glass_he_sees_through_it_does_not_catch_through_it_and_walks_around_by_the_door() {
     let mut o = face_off(v3(9.38, 0.0, -42.5), v3(8.45, 0.0, -42.5), -PI * 0.5);
-    assert!(o.villain.at.distance(o.player.at) < o.villain.brain.tuning.catch_distance);
+    assert!(o.villain.at.distance(o.player.at) < StrikeTuning::default().reach);
     assert!(wait_for(&mut o, 3.0, |x| x.villain.brain.mood == Mood::Chase));
     stay(&mut o, 0.7);
     assert!(o.running);
@@ -78,6 +80,7 @@ fn cover_crouched_against_the_desks_he_does_not_see_the_player_standing_there_he
     for crouch in [true, false] {
         let mut o = quiet_office(6);
         o.player.at = v3(0.8, 0.0, -21.1);
+        o.player.battery.is_on = !crouch;
         for _ in 0..40 {
             o.tick(STEP, Controls { crouch, ..Default::default() })
         }
@@ -185,10 +188,12 @@ fn inspection_he_stops_warns_and_whoever_stays_inside_is_pulled_out_after_four_s
         assert!(wait_for(&mut o, 10.0, |x| x.villain.brain.mood == Mood::Inspect));
         assert!(o.villain.at.distance(o.hideouts[case.0].place.entrance) > 1.2);
         stay(&mut o, 0.1);
-        assert!(!subtitles(&o).is_empty());
+        // Mudo, avisa com a lâmina no chão.
+        assert!(o.cues.iter().any(|c| matches!(c, Cue::Sound { id: S_BLADE_UP, .. })));
         let started = o.elapsed;
         assert!(wait_for(&mut o, 20.0, |x| !x.running));
-        assert!(caught_by(&o) == Some(Reason::Inspection) && o.elapsed - started >= 3.9);
+        assert_eq!(caught_by(&o), Some(Reason::Inspection));
+        assert!(o.elapsed - started >= 3.9);
     }
 }
 
@@ -227,16 +232,18 @@ fn inspection_hidden_far_from_where_he_lost_the_player_or_unseen_one_is_safe() {
 }
 
 #[test]
-fn rhythm_a_minute_alone_the_announcement_and_villain_by_a_minute_and_a_half() {
+fn rhythm_a_minute_alone_the_elevator_and_villain_by_a_minute_and_a_half() {
     let mut o = new_office(6);
     // They are read with the phone in the hand.
     o.take_phone_out();
     stay(&mut o, 60.0);
     // The messages that explain the night, and nothing from him.
     let first = messages(&o);
-    assert!(first.contains(line_of(FROM_THE_SYSTEM, 0)) && first.contains("Portaria: ") && !first.contains("convocou"));
+    assert!(first.contains(line_of(FROM_THE_SYSTEM, 0)) && first.contains("Portaria: "));
     assert!(!o.villain.active);
-    assert!(wait_for(&mut o, 30.0, |x| messages(x).contains("convocou você. Agora.")));
+    // Só o elevador o anuncia.
+    let came = |x: &Office| x.cues.iter().any(|c| matches!(c, Cue::Sound { id: S_ELEVATOR, .. }));
+    assert!(!came(&o) && wait_for(&mut o, 30.0, came));
     assert!(!o.villain.active);
     assert!(wait_for(&mut o, 15.0, |x| x.villain.active));
     assert!(o.elapsed <= 90.0);

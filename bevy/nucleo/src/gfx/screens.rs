@@ -43,9 +43,9 @@ impl Screens {
                 ui.draw_chest(o, &s.hud)
             }
             ui.draw_hud(&s.hud, o, s.screen == Screen::Paused);
-            // Agarrado, a imagem fica vermelha e volta ao normal enquanto ele se solta.
-            if s.screen == Screen::Playing && o.grabbed_left > 0.0 {
-                ui.cover(ink(0.5, 0.0, 0.0, 0.12 * o.grabbed_left / o.life.tuning.grab_seconds))
+            // Atingido, a imagem fica vermelha, e volta ao normal com o controle.
+            if s.screen == Screen::Playing && o.helpless_left > 0.0 {
+                ui.cover(ink(0.5, 0.0, 0.0, 0.1 * o.helpless_left / o.villain.strike.tuning.helpless_seconds))
             }
             if s.screen == Screen::Playing && s.hud.fade > 0.0 {
                 ui.cover(ink(0.0, 0.0, 0.0, s.hud.fade))
@@ -118,10 +118,6 @@ impl Screens {
             Screen::Caught => {
                 ui.text(defeat_heading(s.reason, s.attempts), 160.0, 14.0, 316.0, Anchor::Middle, 2.0, red);
                 line(&reason_text(s.reason), 180.0, 296.0, pale);
-                // A última coisa que ele diz.
-                if s.reason != Reason::Fire {
-                    line(&s.hud.subtitle, 152.0, 300.0, ink(0.95, 0.72, 0.6, 1.0));
-                }
             }
             Screen::Won => {
                 let gold = ink(1.0, 0.82, 0.3, 1.0);

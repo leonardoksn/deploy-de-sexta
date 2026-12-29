@@ -5,9 +5,9 @@
 
 use crate::prelude::*;
 
-pub const SAVE_VERSION: u32 = 2;
-/// The first one of this floor.
-pub const OLDEST_VERSION: u32 = 2;
+pub const SAVE_VERSION: u32 = 3;
+/// The first one of this floor and of this story.
+pub const OLDEST_VERSION: u32 = 3;
 
 fn version_of(text: &str) -> Option<u32> {
     text.lines().next()?.strip_prefix("version=")?.parse().ok()
@@ -294,8 +294,8 @@ saved_fields! {
     marks: Vec<SavedMark> = Vec::new(),
     doors_seen: Vec<Option<bool>> = Vec::new(),
     last_throw: Option<f32> = None,
-    /// The stage he has still to announce.
-    lesson: Option<usize> = None,
+    /// O rollback opcional já foi feito: o monstro falha.
+    rollback_confirmed: bool = false,
     villain_active: bool = false,
     /// x, z and yaw.
     villain: [f32; 3] = [MANAGER_ENTRY.x, MANAGER_ENTRY.z, MANAGER_YAW],

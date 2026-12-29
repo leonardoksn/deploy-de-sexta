@@ -21,6 +21,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         elapsed,
         doors,
         life,
+        rollback_confirmed,
         brewers,
         pickups,
         loose,
@@ -45,7 +46,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         intro_sent,
         pending_noise,
         memory,
-        later,
+        // Never saved: só falas de quem joga.
+        later: _,
         pockets,
         stashes,
         // Never saved: the furniture of the plan.
@@ -77,9 +79,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         // Never saved: lasts a few seconds, and he comes back patrolling.
         chore: _,
         grace: _,
-        grabbed_left: _,
-        stagger_left: _,
-        grip: _,
+        helpless_left: _,
+        downed: _,
         breath_left: _,
         working: _,
         acting: _,
@@ -102,7 +103,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         crouch_toggle: _,
         with_villain: _,
         rng: _,
-        grips: _,
         // Never saved: its patience starts again, resting.
         director: _,
         #[cfg(test)]
@@ -117,9 +117,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, pending_noise.map(|p| [p.x, p.y, p.z]));
     let (marks, doors_seen, last_throw) = memory.saved();
     saved!(all, marks, doors_seen, last_throw);
-    // Of what is to come, only the lesson of a stage is kept.
-    let lesson = later.iter().any(|(_, later)| matches!(later, Later::Lesson(_)));
-    saved!(all, lesson);
+    saved!(all, rollback_confirmed);
     let doors: Vec<(bool, bool, bool, bool, bool)> = doors
         .iter()
         .map(|door| {
@@ -213,6 +211,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         flicker_left: _,
         step_left: _,
         bob: _,
+        // Never saved: volta a contar.
+        still_time: _,
     } = player;
     let Battery { charge, is_on, tuning: _ } = battery;
     saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, coffee_left, charge, is_on);
@@ -277,7 +277,7 @@ fn busy_night() -> Office {
         o.finish_job(job);
     }
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0 }], &[Some(false), None, Some(true)], Some(380.0));
-    o.later = vec![(5.0, Later::Lesson(2))];
+    o.rollback_confirmed = true;
     o
 }
 
@@ -358,7 +358,7 @@ fn snapshot_after_the_gun_there_is_no_saving() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=2", "version=1", 1);
+    let old = text.replacen("version=3", "version=2", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

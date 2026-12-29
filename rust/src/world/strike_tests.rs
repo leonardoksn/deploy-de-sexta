@@ -1,0 +1,360 @@
+//! O golpe: avisa antes, acerta uma vez, erra quem sai da frente. O primeiro custa metade da vida, o segundo a noite.
+
+use crate::prelude::*;
+
+/// Quanto quem está atento demora para sair da frente.
+const DELAY: f32 = 0.3;
+
+pub fn strikes(o: &Office) -> usize {
+    o.cues.iter().filter(|c| matches!(c, Cue::Struck)).count()
+}
+
+fn sounds_of(o: &Office, wanted: usize) -> usize {
+    o.cues.iter().filter(|c| matches!(c, Cue::Sound { id, .. } if *id == wanted)).count()
+}
+
+/// Passa o tempo até o começo do próximo aviso, sem ninguém nos controles.
+fn until_warned(o: &mut Office) {
+    assert!(wait_for(o, 20.0, |o| o.villain.strike.is_warning()), "não avisou")
+}
+
+/// Diante dele, parado, com a perseguição já começada.
+fn faced(seed: usize) -> Office {
+    let mut o = new_office(seed);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.summon(v3(7.4, 0.0, -14.0), 0.0);
+    o.villain.brain.start_chase(Reason::Sight);
+    o
+}
+
+/// Parado até o primeiro golpe acertar.
+fn struck(seed: usize) -> Office {
+    let mut o = faced(seed);
+    assert!(wait_for(&mut o, 20.0, |o| strikes(o) > 0));
+    o
+}
+
+#[test]
+fn strike_he_warns_first_and_the_blade_comes_down_when_the_warning_is_over() {
+    let mut o = faced(5);
+    until_warned(&mut o);
+    let t = o.villain.strike.tuning;
+    assert!(flat_distance(o.villain.at, o.player.at) <= t.start_distance && sounds_of(&o, S_BLADE_UP) == 1);
+    let (at, was) = (o.villain.at, o.elapsed);
+    stay(&mut o, t.warning_seconds - 0.05);
+    // Plantado, com a lâmina à vista, e nada ainda.
+    assert!(o.life.is_full() && o.villain.pose.stance == Stance::Raise && sounds_of(&o, S_BLADE_DOWN) == 0);
+    assert!(flat_distance(at, o.villain.at) < 0.01);
+    assert!(wait_for(&mut o, 0.2, |o| strikes(o) == 1));
+    assert!(o.elapsed - was >= t.warning_seconds - STEP && sounds_of(&o, S_BLADE_DOWN) == 1);
+    assert_eq!(o.life.quarters, o.life.tuning.full - t.damage);
+    assert!(o.running && caught_by(&o).is_none() && o.villain.pose.stance == Stance::Strike)
+}
+
+#[test]
+fn strike_only_in_a_chase_and_never_over_the_look_that_comes_before_it() {
+    let mut o = quiet_office(5);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.summon(v3(7.4, 0.0, -18.8), 0.0);
+    for mood in [Mood::Patrol, Mood::Investigate, Mood::Search, Mood::Inspect] {
+        o.villain.brain.mood = mood;
+        o.villain.brain.state_time = 5.0;
+        assert!(!o.may_warn(), "{mood:?}");
+    }
+    o.villain.brain.start_chase(Reason::Sight);
+    assert!(!o.may_warn(), "ainda encarando");
+    o.villain.brain.state_time = o.villain.tuning.chase_warning + 0.01;
+    assert!(o.may_warn())
+}
+
+#[test]
+fn strike_hits_once_then_he_stands_and_only_warns_again_after_the_rest() {
+    let mut o = struck(5);
+    let t = o.villain.strike.tuning;
+    let he_was = o.villain.at;
+    stay(&mut o, t.landed_seconds - 0.1);
+    assert!(flat_distance(o.villain.at, he_was) < 0.01 && strikes(&o) == 1);
+    // Ele volta a andar antes, e mesmo ao lado não avisa antes da hora.
+    stay(&mut o, t.rest_seconds - t.landed_seconds - 0.05);
+    assert!(o.running && strikes(&o) == 1 && sounds_of(&o, S_BLADE_UP) == 1);
+    until_warned(&mut o)
+}
+
+/// Quem anda para trás assim que vê o aviso sai do alcance, e a ponta fica presa.
+#[test]
+fn strike_misses_whoever_backs_off_and_the_tip_stays_in_the_floor() {
+    let mut o = faced(5);
+    o.player.yaw = PI;
+    until_warned(&mut o);
+    let t = o.villain.strike.tuning;
+    stay(&mut o, DELAY);
+    for _ in 0..((t.warning_seconds - DELAY) / STEP) as usize + 2 {
+        o.tick(STEP, Controls { ahead: -1.0, ..Default::default() })
+    }
+    assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Stuck), "{:?}", o.villain.strike.blow);
+    let he_was = o.villain.at;
+    stay(&mut o, 0.6);
+    assert!(o.villain.pose.stance == Stance::Stuck);
+    stay(&mut o, t.stuck_seconds - 0.7);
+    assert!(flat_distance(o.villain.at, he_was) < 0.01 && o.villain.strike.blow.is_some());
+    stay(&mut o, 0.2);
+    assert!(o.villain.strike.blow.is_none() || o.villain.strike.is_warning());
+    assert_eq!(sounds_of(&o, S_BLADE_FREE), 1)
+}
+
+/// Até os últimos instantes ele acompanha; depois, quem passa para o lado dele escapa.
+#[test]
+fn strike_follows_the_player_and_then_keeps_its_direction() {
+    let around = |o: &Office, degrees: f32| {
+        let to = turn_y(o.player.at.sub(o.villain.at), degrees.to_radians());
+        o.villain.at.add(to)
+    };
+    let mut early = faced(5);
+    until_warned(&mut early);
+    let t = early.villain.strike.tuning;
+    early.player.at = around(&early, 45.0);
+    stay(&mut early, t.warning_seconds + 0.05);
+    assert_eq!(strikes(&early), 1);
+    let mut late = faced(5);
+    until_warned(&mut late);
+    stay(&mut late, t.warning_seconds - t.lock_seconds + 0.02);
+    late.player.at = around(&late, 45.0);
+    stay(&mut late, t.lock_seconds + 0.05);
+    assert!(strikes(&late) == 0 && late.villain.strike.blow == Some(Blow::Stuck))
+}
+
+/// Nem a luz apagada nem agachar tiram ninguém da frente.
+#[test]
+fn strike_the_dark_and_crouching_do_not_protect() {
+    let mut o = faced(5);
+    until_warned(&mut o);
+    o.player.battery.is_on = false;
+    for _ in 0..40 {
+        o.tick(STEP, Controls { crouch: true, ..Default::default() })
+    }
+    assert_eq!(strikes(&o), 1)
+}
+
+#[test]
+fn strike_a_shut_door_in_between_stops_it() {
+    let door = ROOM_DOORS.start;
+    let mut o = quiet_office(5);
+    o.set_door(door, false);
+    let spot = placed_yaw(o.doors[door].spot.at, o.doors[door].spot.yaw);
+    let (a, b) = (spot.transform_point3(v3(0.0, 0.0, 0.7)), spot.transform_point3(v3(0.0, 0.0, -0.7)));
+    let face = |o: &mut Office| {
+        o.player.at = v3(a.x, 0.0, a.z);
+        o.summon(v3(b.x, 0.0, b.z), yaw_of(a.sub(b)));
+        o.villain.brain.start_chase(Reason::Sight);
+        o.villain.brain.state_time = 1.0;
+        o.grace = 0.0;
+    };
+    face(&mut o);
+    assert!(!o.may_warn() && !o.blade_hits());
+    o.set_door(door, true);
+    face(&mut o);
+    assert!(o.may_warn() && o.blade_hits());
+    // Batida durante o aviso, é ela que leva o golpe.
+    o.warn();
+    o.set_door(door, false);
+    stay(&mut o, StrikeTuning::default().warning_seconds + 0.05);
+    assert!(o.life.is_full() && o.villain.strike.blow == Some(Blow::Stuck))
+}
+
+#[test]
+fn strike_a_shot_that_hits_takes_the_blade_down() {
+    let mut o = faced(5);
+    until_warned(&mut o);
+    o.showdown.stage = Stage::Fight;
+    let at = o.villain.at.add(v3(0.0, 1.3, 0.0));
+    o.hit_villain(at);
+    assert!(!o.villain.strike.is_warning());
+    stay(&mut o, 0.3);
+    assert!(strikes(&o) == 0 && sounds_of(&o, S_BLADE_DOWN) == 0)
+}
+
+#[test]
+fn strike_the_second_one_without_coffee_knocks_the_player_down_and_ends_the_night() {
+    let mut o = struck(5);
+    assert!(wait_for(&mut o, 20.0, |o| o.downed.is_some()));
+    // Ainda cai: a noite acaba quando chega ao chão, com os olhos lá embaixo.
+    assert!(o.running && o.life.is_over() && !o.can_save());
+    let eyes = o.eye().y;
+    let run = Controls { ahead: 1.0, run: true, ..Default::default() };
+    while o.running {
+        o.tick(STEP, run)
+    }
+    assert!(o.eye().y < 0.6 && eyes > 1.4 && strikes(&o) == 1);
+    assert!(caught_by(&o) == Some(Reason::Sight));
+    // De frente para ele.
+    assert!(forward_of(o.player.yaw).dot(o.villain.at.sub(o.player.at).normalize_or_zero()) > 0.8)
+}
+
+#[test]
+fn strike_with_a_coffee_in_between_the_second_one_is_survived_too() {
+    let mut o = struck(5);
+    o.life.heal(o.life.tuning.coffee_heal);
+    assert!(wait_for(&mut o, 30.0, |o| strikes(o) > 1));
+    assert!(o.running && o.life.quarters == 2)
+}
+
+#[test]
+fn strike_throws_the_player_back_without_controls_for_a_moment_and_says_what_it_cost() {
+    let mut o = struck(5);
+    let t = o.villain.strike.tuning;
+    let (at, gap) = (o.player.at, flat_distance(o.player.at, o.villain.at));
+    let toward = Controls { ahead: 1.0, run: true, ..Bot::look_at(&o, o.villain.at) };
+    for _ in 0..(t.helpless_seconds / STEP) as usize - 1 {
+        o.tick(STEP, Controls { turn: 0.0, tilt: 0.0, ..toward })
+    }
+    assert!(flat_distance(o.player.at, o.villain.at) > gap + 0.5);
+    assert!(o.cues.iter().any(|c| matches!(c, Cue::Notice(text) if text.contains("café"))));
+    // As teclas voltam a valer.
+    stay(&mut o, 0.1);
+    let loose = o.player.at;
+    for _ in 0..40 {
+        o.tick(STEP, Controls { ahead: 1.0, run: true, ..Default::default() })
+    }
+    assert!(flat_distance(o.player.at, loose) > 0.8 && flat_distance(at, loose) > 0.5)
+}
+
+#[test]
+fn strike_pulls_the_player_out_of_the_hiding_place_he_saw_them_get_into() {
+    let mut o = new_office(5);
+    o.player.at = v3(-28.7, 0.0, -58.0);
+    o.summon(v3(-23.5, 0.0, -58.0), PI * 0.5);
+    o.villain.brain.start_chase(Reason::Sight);
+    stay(&mut o, 0.1);
+    use_at(&mut o, v3(-29.6, 1.4, -58.0));
+    finish_passage(&mut o);
+    assert!(o.player.spot.is_some());
+    until_warned(&mut o);
+    assert!(o.player.spot.is_some() && o.life.is_full());
+    stay(&mut o, 0.7);
+    assert!(strikes(&o) == 1 && o.player.spot.is_none() && o.running);
+    assert_eq!(o.life.quarters, 2)
+}
+
+/// Aberto por acaso, na revista, também: mas quem está lá dentro ainda ouve a lâmina subir.
+#[test]
+fn strike_in_a_hiding_place_he_opened_comes_after_the_warning_too() {
+    let mut o = quiet_office(3);
+    let place = o.hideouts[4].place;
+    o.summon(place.entrance, 0.0);
+    o.enter_hiding(4);
+    assert!(!o.may_warn(), "ele não sabe");
+    o.villain.brain.found_in_hiding = true;
+    stay(&mut o, 0.1);
+    assert!(o.villain.strike.is_warning() && o.player.spot.is_some());
+    stay(&mut o, 0.7);
+    assert!(strikes(&o) == 1 && o.player.spot.is_none())
+}
+
+/// Depois do rollback ele trava de tempos em tempos, até com a lâmina no alto: atrasa, e não perde o golpe.
+#[test]
+fn strike_after_the_rollback_he_stalls_and_a_raised_blade_waits() {
+    let mut o = faced(5);
+    o.rollback_confirmed = true;
+    until_warned(&mut o);
+    let t = o.villain.strike.tuning;
+    o.villain.strike.stall_clock = t.stall_every - t.stall_seconds - 0.05;
+    let was = o.elapsed;
+    assert!(wait_for(&mut o, 3.0, |o| strikes(o) == 1));
+    let took = o.elapsed - was;
+    assert!((took - t.warning_seconds - t.stall_seconds).abs() < 0.06, "{took}")
+}
+
+/// Travando, ele persegue em média a uns 3,5 m/s em vez de 3,9.
+#[test]
+fn strike_after_the_rollback_the_chase_is_slower() {
+    let run = |stalls: bool| {
+        let mut o = quiet_office(5);
+        o.rollback_confirmed = stalls;
+        o.player.at = v3(7.4, 0.0, -44.0);
+        o.summon(v3(7.4, 0.0, -14.0), 0.0);
+        o.villain.brain.start_chase(Reason::Sight);
+        stay(&mut o, 1.0);
+        let from = o.villain.at;
+        for _ in 0..(7.0 / STEP) as usize {
+            // Sempre à vista e longe.
+            o.villain.brain.start_chase(Reason::Sight);
+            o.villain.brain.state_time = 1.0;
+            o.villain.brain.target = o.player.at;
+            o.tick(STEP, Controls::default());
+            if flat_distance(o.villain.at, o.player.at) < 3.0 {
+                break;
+            }
+        }
+        (flat_distance(o.villain.at, from), o.elapsed)
+    };
+    let ((whole, a), (stalled, b)) = (run(false), run(true));
+    let (fast, slow) = (whole / (a - 1.0), stalled / (b - 1.0));
+    eprintln!("perseguindo: {fast:.2} m/s; depois do rollback: {slow:.2} m/s");
+    assert!(slow < fast * 0.93 && slow > fast * 0.84, "{fast} {slow}")
+}
+
+/// Mudo: do começo da noite ao fim dela, a única voz é a de quem joga.
+#[test]
+fn strike_he_never_speaks_nor_sends_messages() {
+    let o = struck(5);
+    assert!(o.cues.iter().all(|c| !matches!(c, Cue::Line { who, .. } if *who != Speaker::Player)));
+    assert!(lines_of(Pool(1, "Vendo o jogador")).is_empty() && !HE_LOCKS_DOORS)
+}
+
+#[test]
+fn coffee_drinking_one_gives_half_of_the_life_back() {
+    let mut o = new_office(5);
+    o.life.hurt(2);
+    o.hold_only(Thing::Coffee);
+    o.tick(STEP, Controls { fire_pressed: true, ..Default::default() });
+    stay(&mut o, DRINK_SECONDS + 0.1);
+    assert!(o.life.is_full())
+}
+
+/// The sounds of the player's own voice, in the order they were asked for.
+fn voice(o: &Office) -> Vec<usize> {
+    let is_voice = |id: &usize| *id == S_HURT_GASP || HURT_BREATHS.contains(id) || *id == S_FIRE_GASP;
+    o.cues.iter().filter_map(|c| if let Cue::Sound { id, .. } = c { Some(*id) } else { None }).filter(is_voice).collect()
+}
+
+#[test]
+fn strike_the_cry_comes_at_once_and_the_heavy_breaths_take_turns_after_it() {
+    let mut o = struck(5);
+    assert_eq!(voice(&o), [S_HURT_GASP]);
+    // Nothing over the cry.
+    stay(&mut o, 1.0);
+    assert_eq!(voice(&o), [S_HURT_GASP]);
+    // Without him around, or the second blow would end the night.
+    o.villain.active = false;
+    stay(&mut o, 7.5);
+    let [a, b, c] = HURT_BREATHS;
+    assert_eq!(voice(&o), [S_HURT_GASP, a, b, c, a]);
+}
+
+/// Parado no escuro, só esbarrando. Com a luz acesa, andando ou já perseguido, como sempre.
+#[test]
+fn senses_still_in_the_dark_only_a_touch_finds_the_player() {
+    let gap_seen = |light: bool, gap: f32| {
+        let mut o = quiet_office(5);
+        o.player.at = v3(7.4, 0.0, -20.0);
+        o.player.battery.is_on = light;
+        stay(&mut o, 0.6);
+        o.summon(v3(7.4, 0.0, -20.0 + gap), 0.0);
+        o.villain.tuning.patrol_speed = 0.0;
+        o.villain.tuning.investigate_speed = 0.0;
+        stay(&mut o, 2.0);
+        o.villain.brain.awareness > 0.0 || o.villain.brain.mood != Mood::Patrol
+    };
+    assert!(!gap_seen(false, 1.3) && gap_seen(false, 0.8));
+    assert!(gap_seen(true, 1.3) && gap_seen(true, 5.0));
+    let mut o = quiet_office(5);
+    stay(&mut o, 0.6);
+    assert!(o.exposure().still);
+    o.tick(STEP, Controls { ahead: 1.0, ..Default::default() });
+    stay(&mut o, 0.2);
+    assert!(!o.exposure().still);
+    // Com o celular na mão, a tela entrega.
+    o.take_phone_out();
+    stay(&mut o, 1.0);
+    assert!(!o.exposure().still)
+}

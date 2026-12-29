@@ -11,7 +11,7 @@ Sexta à noite, você é o protagonista, preso no escritório com o vilão, o ge
 3. **Pegar o crachá** no bolso dele. O escritório começa a pegar fogo.
 4. **Fugir** pela escada, ao lado da Recepção, antes que o fogo feche o caminho.
 
-Cada sabotagem deixa o vilão mais esperto. Ele vê, ouve, revista esconderijos e tranca portas atrás de si. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
+Cada sabotagem deixa o vilão mais esperto. Ele vê, ouve, revista esconderijos e golpeia: a lâmina erguida é o único aviso. Você se defende com barulho, escuridão e o que couber em quatro espaços de mochila. O depósito e a despensa são salas seguras, com impressora para salvar e baú.
 
 As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 

@@ -26,6 +26,9 @@ pub struct ManagerTuning {
     pub dark_range_factor: f32,
     /// Notices the player even from behind.
     pub proximity_range: f32,
+    /// Com a luz apagada e parado há `still_seconds`, só daqui para perto ele acha alguém.
+    pub still_range: f32,
+    pub still_seconds: f32,
     pub notice_time_near: f32,
     pub notice_time_far: f32,
     pub awareness_decay: f32,
@@ -52,7 +55,7 @@ pub struct ManagerTuning {
     /// Chance of looking inside a hiding place after losing the player near it.
     pub inspect_chance: f32,
     pub inspect_radius: f32,
-    /// Stops and speaks before walking to it.
+    /// Stops, with a scrape of the blade, before walking to it.
     pub inspect_warning: f32,
     pub inspect_speed: f32,
     pub inspect_open_time: f32,
@@ -62,7 +65,6 @@ pub struct ManagerTuning {
     pub player_bias: f32,
     /// How many recent points are not repeated.
     pub patrol_memory: usize,
-    pub catch_distance: f32,
     pub arrive_distance: f32,
     /// How often he checks what is between his eyes and somebody. Everything else about his senses
     /// counts at every step.
@@ -74,11 +76,8 @@ pub struct ManagerTuning {
     pub chase_step_distance: f32,
     /// Low on purpose: stiff, stop-motion movement.
     pub pose_fps: f32,
-    pub voice_interval_min: f32,
-    pub voice_interval_max: f32,
-    pub subtitle_distance: f32,
     pub occluded_volume_db: f32,
-    /// Low-pass of his steps and voice behind a wall, in hertz.
+    /// Low-pass of his steps behind a wall, in hertz.
     pub occluded_cutoff: f32,
 }
 
@@ -88,7 +87,7 @@ impl Default for ManagerTuning {
             patrol_speed: 1.45,
             investigate_speed: 3.2,
             search_speed: 1.7,
-            chase_speed: 3.8,
+            chase_speed: 4.2,
             acceleration: 9.0,
             turn_speed: 7.0,
             vision_range: 7.5,
@@ -102,6 +101,8 @@ impl Default for ManagerTuning {
             lit_range_factor: 1.35,
             dark_range_factor: 0.5,
             proximity_range: 1.4,
+            still_range: 1.0,
+            still_seconds: 0.5,
             notice_time_near: 0.25,
             notice_time_far: 1.3,
             awareness_decay: 0.4,
@@ -128,7 +129,6 @@ impl Default for ManagerTuning {
             inspect_timeout: 14.0,
             player_bias: 0.45,
             patrol_memory: 2,
-            catch_distance: 1.0,
             arrive_distance: 0.6,
             sight_interval: 1.0 / 15.0,
             stuck_seconds: 1.2,
@@ -137,9 +137,6 @@ impl Default for ManagerTuning {
             step_distance: 1.05,
             chase_step_distance: 1.45,
             pose_fps: 9.0,
-            voice_interval_min: 7.0,
-            voice_interval_max: 15.0,
-            subtitle_distance: 14.0,
             occluded_volume_db: -9.0,
             occluded_cutoff: 900.0,
         }
@@ -196,7 +193,7 @@ impl Default for PlayerTuning {
             eye_offset: 0.12,
             crouch_blend_speed: 9.0,
             coffee_seconds: 10.0,
-            coffee_pace: 1.18,
+            coffee_pace: 1.12,
             coffee_grip: 2.0,
             battery_seconds: 300.0,
             battery_low_ratio: 0.2,
@@ -323,7 +320,6 @@ impl Default for SliceTuning {
 #[derive(Clone, Copy)]
 pub struct DirectorTuning {
     pub step_sign_distance: f32,
-    pub voice_sign_distance: f32,
     /// Behind walls signs carry less.
     pub muffled_factor: f32,
     pub sign_nearness: f32,
@@ -344,8 +340,7 @@ pub struct DirectorTuning {
 impl Default for DirectorTuning {
     fn default() -> DirectorTuning {
         DirectorTuning {
-            step_sign_distance: 14.0,
-            voice_sign_distance: 22.0,
+            step_sign_distance: 15.0,
             muffled_factor: 0.7,
             sign_nearness: 0.3,
             quiet_seconds: 9.0,
@@ -363,13 +358,11 @@ impl Default for DirectorTuning {
 /// What the sabotages change of the Manager.
 pub struct EscalationTuning {
     pub max_inspect_chance: f32,
-    /// From a sabotage until he complains about it.
-    pub vent_delay: f32,
 }
 
 impl Default for EscalationTuning {
     fn default() -> EscalationTuning {
-        EscalationTuning { max_inspect_chance: 0.95, vent_delay: 4.0 }
+        EscalationTuning { max_inspect_chance: 0.95 }
     }
 }
 
@@ -465,19 +458,12 @@ impl Default for FireTuning {
     }
 }
 
-/// The life of the player and what a grab costs. Measured by the robots of `escape_tests.rs`.
+/// The life of the player and what gives it back.
 #[derive(Clone, Copy)]
 pub struct LifeTuning {
     /// In quarters: nothing on the screen counts them.
     pub full: u8,
-    pub grab_damage: u8,
     pub coffee_heal: u8,
-    /// The two of them struggling, with nobody at the controls.
-    pub grab_seconds: f32,
-    /// He stands there after being pushed away.
-    pub stagger_seconds: f32,
-    /// From the grab until he can grab again.
-    pub no_grab_seconds: f32,
     /// A coffee machine grinding.
     pub brew_seconds: f32,
     pub brew_noise_radius: f32,
@@ -488,14 +474,81 @@ impl Default for LifeTuning {
     fn default() -> LifeTuning {
         LifeTuning {
             full: 4,
-            grab_damage: 2,
             coffee_heal: 2,
-            grab_seconds: 1.5,
-            stagger_seconds: 2.5,
-            no_grab_seconds: 5.0,
             brew_seconds: 8.0,
             brew_noise_radius: 15.0,
             brew_rest_seconds: 240.0,
+        }
+    }
+}
+
+/// O golpe do monstro, do aviso à lâmina solta. Medido pelos robôs de `escape_tests.rs`.
+#[derive(Clone, Copy)]
+pub struct StrikeTuning {
+    /// Daqui para perto, em perseguição e sem nada no meio, ele ergue a lâmina.
+    pub start_distance: f32,
+    /// Com quanta antecedência ele julga o passo de quem joga: para quem vem correndo na direção dele, ergue antes.
+    pub foresight_seconds: f32,
+    /// O mesmo, do lugar em que ele para diante de um esconderijo.
+    pub hideout_distance: f32,
+    pub warning_seconds: f32,
+    /// O fim do aviso, em que a direção já não muda.
+    pub lock_seconds: f32,
+    /// O começo dele, em que ainda avança atrás de quem ia mais depressa do que `lunge_after`. Contra quem estava parado
+    /// ele se planta: avançando, ninguém teria como recuar.
+    pub lunge_seconds: f32,
+    /// O mesmo, no confronto: atirando nele, quem corre não ganha distância nenhuma com o aviso.
+    pub fight_lunge_seconds: f32,
+    pub lunge_after: f32,
+    pub reach: f32,
+    /// Em graus, à frente dele.
+    pub arc: f32,
+    /// Em quartos da vida.
+    pub damage: u8,
+    /// Atingido, quem joga é empurrado e fica sem controle.
+    pub helpless_seconds: f32,
+    pub push_speed: f32,
+    /// Parado depois de acertar.
+    pub landed_seconds: f32,
+    /// Com a ponta cravada no piso depois de errar.
+    pub stuck_seconds: f32,
+    /// De um acerto até poder avisar de novo.
+    pub rest_seconds: f32,
+    /// Sem levar outro dano, de ninguém.
+    pub protection_seconds: f32,
+    /// Quanto a lâmina que desceu fica à vista antes de ele mudar de postura.
+    pub swing_seconds: f32,
+    /// Do golpe que mata até o chão.
+    pub fall_seconds: f32,
+    /// Depois do rollback, de quanto em quanto ele trava, e por quanto tempo.
+    pub stall_every: f32,
+    pub stall_seconds: f32,
+}
+
+impl Default for StrikeTuning {
+    fn default() -> StrikeTuning {
+        StrikeTuning {
+            start_distance: 1.8,
+            foresight_seconds: 0.5,
+            hideout_distance: 1.0,
+            warning_seconds: 0.6,
+            lock_seconds: 0.2,
+            lunge_seconds: 0.3,
+            fight_lunge_seconds: 0.6,
+            lunge_after: 1.0,
+            reach: 2.2,
+            arc: 60.0,
+            damage: 2,
+            helpless_seconds: 0.4,
+            push_speed: 2.0,
+            landed_seconds: 2.0,
+            stuck_seconds: 0.9,
+            rest_seconds: 3.5,
+            protection_seconds: 1.0,
+            swing_seconds: 0.35,
+            fall_seconds: 0.9,
+            stall_every: 3.5,
+            stall_seconds: 0.4,
         }
     }
 }
@@ -528,7 +581,7 @@ pub struct HavenTuning {
     pub linger_seconds: f32,
     /// Closer than this to the player, he does not come back from a save where he was.
     pub load_distance: f32,
-    /// Seconds after loading in which he cannot grab.
+    /// Seconds after loading in which he cannot strike.
     pub load_grace: f32,
 }
 

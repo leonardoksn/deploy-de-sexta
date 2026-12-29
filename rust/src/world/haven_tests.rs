@@ -88,7 +88,7 @@ fn haven_in_ten_minutes_inside_he_never_enters_nor_camps_at_the_door() {
 }
 
 #[test]
-fn haven_he_does_not_grab_from_the_doorway_nor_open_the_door() {
+fn haven_he_does_not_strike_from_the_doorway_nor_open_the_door() {
     for i in 0..2 {
         let mut o = new_office(4);
         o.player.at = INSIDE[i];
@@ -105,7 +105,7 @@ fn haven_he_does_not_grab_from_the_doorway_nor_open_the_door() {
     o.summon(v3(8.6, 0.0, -29.0), 0.0);
     o.villain.brain.start_chase(Reason::Sight);
     o.villain.brain.found_in_hiding = true;
-    assert!(!o.can_catch());
+    assert!(!o.may_warn() && !o.blade_hits());
     stay(&mut o, 1.0);
     assert!(o.running && o.life.is_full());
 }

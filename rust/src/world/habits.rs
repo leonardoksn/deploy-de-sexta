@@ -175,18 +175,4 @@ impl Office {
             }
         }
     }
-
-    /// The line and the message that open a stage, with the hint of what changed. Only with him on the floor
-    /// and not running after somebody.
-    pub fn teach(&mut self, stage: usize) {
-        if !self.villain.active || self.is_hunted() || self.showdown.stage != Stage::Peace {
-            self.after(1.0, Later::Lesson(stage));
-            return;
-        }
-        let (pool, mail) = if stage == 1 { (HE_TAKES_NOTES, INVITE) } else { (HE_HATES_REWORK, TICKET) };
-        if self.chat_one_of(Speaker::Villain, pool, spoken(pool)) {
-            self.speech.keep_last()
-        }
-        self.post(Mail::new(name_of(mail), line_of(mail, 0), About::Anything))
-    }
 }

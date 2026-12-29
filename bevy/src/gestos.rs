@@ -150,8 +150,8 @@ impl Arms {
     /// Um quadro. `instant` é para as fotos, que não esperam o braço subir.
     pub fn step(&mut self, o: &jogo::Office, delta: f32, instant: bool) -> Hands {
         let p = &o.player;
-        // Agarrado, mirando ou com a mochila aberta, as mãos são de outra coisa.
-        let free = o.grabbed_left <= 0.0 && !p.aiming && !o.showdown.holds_gun() && !o.pack.is_open;
+        // Atingido, mirando ou com a mochila aberta, as mãos são de outra coisa.
+        let free = o.helpless_left <= 0.0 && !p.aiming && !o.showdown.holds_gun() && !o.pack.is_open;
         let hidden = p.spot.is_some() || p.passage.is_some();
         // Guardando o aparelho para reacender a lanterna, o braço vai direto para ela, sem passar pelo bolso.
         let coming_back = !p.handset.is_out && p.handset.relight && p.handset.raise > 0.0;

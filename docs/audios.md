@@ -25,7 +25,7 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 | `sting_caught` | Captura | `musica/Death Music 108619__nikolino__goodsound.wav` | [nikolino](https://freesound.org/s/108619/) | CC BY 3.0 | nome e forma de onda |
 | `save_room` | Música das salas seguras | `musica/Save Room 263479__orangefreesounds__dreamy-melodic-synth-loop.wav` | [orangefreesounds](https://freesound.org/s/263479/) | CC BY 3.0 | nome apenas |
 | `victory` | Vitória | `musica/Save Room 263479__orangefreesounds__dreamy-melodic-synth-loop.wav` | [orangefreesounds](https://freesound.org/s/263479/) | CC BY 3.0 | nome apenas |
-| `hurt_gasp` | Jogador agarrado (o instante do dano) | `sfx/gritos_e_vozes_de_efeito/Gasp Male 140585__thecluegeek__pain-gasp.wav` | [thecluegeek](https://freesound.org/s/140585/) | **não verificável** (som apagado do freesound) | nome, duração e espectro |
+| `hurt_gasp` | Jogador atingido (o instante do dano) | `sfx/gritos_e_vozes_de_efeito/Gasp Male 140585__thecluegeek__pain-gasp.wav` | [thecluegeek](https://freesound.org/s/140585/) | **não verificável** (som apagado do freesound) | nome, duração e espectro |
 | `hurt_breath_1` | Jogador ferido: respiração 1 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
 | `hurt_breath_2` | Jogador ferido: respiração 2 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
 | `hurt_breath_3` | Jogador ferido: respiração 3 | `sfx/gritos_e_vozes_de_efeito/Bunny Breath 369294__georgisound__creepy-breathing.wav` | [georgisound](https://freesound.org/s/369294/) | CC0 | nome, duração e espectro |
@@ -58,7 +58,7 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 
 Antes havia um só som, `breath` (uma respiração de **cavalo**), para o ferido e para o fogo. Agora:
 
-- No agarrão toca `hurt_gasp`; a primeira respiração de ferido espera 1,2 s.
+- No golpe toca `hurt_gasp`; a primeira respiração de ferido espera 1,2 s.
 - Ferido (meia vida ou menos), `hurt_breath_1`, `2` e `3` se revezam a cada 2,4 s, junto do coração, a -8 dB.
 - Ao pisar no fogo toca `fire_gasp`.
 
@@ -109,12 +109,8 @@ Em `rust/sounds/voices/`, geradas por `rust/sounds/generate_voices.py` (local, s
 | --- | --- | --- |
 | `player_afraid_3.wav` | o nome do vilão | não toca (fora de `SPOKEN`) |
 | `player_hidden_0.wav` | o nome do jogador | toca |
-| `villain_arrives_2.wav` | o nome do jogador | toca |
-| `villain_roams_5.wav` | o nome do jogador | toca |
-| `villain_spots_0.wav` | o nome do jogador | toca |
-| `villain_notes_0.wav` | o nome do jogador | toca |
 
-Os prefixos `player_` e `villain_` são nomes internos das vozes do jogador e do vilão. Para regravar uma, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
+O prefixo `player_` é o nome interno da voz do jogador, a única: o monstro é mudo. Para regravar uma, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
 
 ```sh
 uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py player_afraid_3
@@ -140,7 +136,7 @@ Todos gerados pelos scripts do repositório.
 | `panel_right`, `panel_wrong` | Painel que aceita e que recusa | não há bipe |
 | `fire` | Fogo (loop) | não há fogo |
 | `gulp` | Gole de café | não há gole |
-| `murmur_0a`, `0b`, `0c` | Resmungos do vilão | pedido: manter em português |
+| `blade_up`, `blade_down`, `blade_free` | Lâmina do monstro: o aviso, a ponta no piso e ela se soltando | feitos para o golpe |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 
 O jogo não tem música de esconderijo; `musica/Hiding Theme 9695__suonho__suonho-scaryscape-01.wav` não foi usado, porque pediria um som novo no código.

@@ -82,10 +82,11 @@ fn sounds_all_the_files_are_there_and_the_loops_are_known() {
 
 #[test]
 fn sounds_the_second_players_point_to_the_right_files() {
-    assert!(SOUNDS.len() == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == COUGHS[2] + 1 && S_SAID + 2 == S_STATIC);
+    assert!(SOUNDS.len() == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == COUGHS[2] + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_BLADE_FREE + 1);
     assert!(SOUNDS[S_SERVER_EAST].file == "server_hum" && SOUNDS[S_VENDING].file == "lamp_hum");
     assert!(SOUNDS[S_DENIED_NEAR].file == "reader_denied" && SOUNDS[S_LAMP_HUM_3].file == "lamp_hum");
     assert!(SOUNDS[S_MUG].file == "mug_break" && SOUNDS[S_STAPLER].file == "stapler_drop");
+    assert!(SOUNDS[S_BLADE_UP].file == "blade_up" && SOUNDS[S_BLADE_FREE].file == "blade_free" && SOUNDS[S_VOICE].file == "murmur_1a");
     assert!(SOUNDS[S_SHOT].file == "gun_shot" && SOUNDS[S_VICTORY].file == "victory");
     assert!(SOUNDS[S_STATIC].file == "phone_static" && SOUNDS[S_STATIC].reach == 0.0);
     assert!(SOUNDS[S_PANEL_KEY].file == "panel_key" && SOUNDS[S_PANEL_WRONG].file == "panel_wrong");

@@ -297,7 +297,7 @@ impl Office {
     /// O aberto diante do qual quem joga está: o mesmo de antes enquanto não fecha nem fica longe.
     fn peered(&self) -> Option<usize> {
         let p = &self.player;
-        if p.spot.is_some() || p.passage.is_some() || p.aiming || self.grabbed_left > 0.0 || self.is_hunted() {
+        if p.spot.is_some() || p.passage.is_some() || p.aiming || self.helpless_left > 0.0 || self.is_hunted() {
             return None;
         }
         let is_before = |i: usize, reach: f32| {

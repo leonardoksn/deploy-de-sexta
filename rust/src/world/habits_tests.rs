@@ -168,7 +168,7 @@ fn habits_he_remembers_where_he_pulled_the_player_out_of() {
     o.summon(place.entrance, 0.0);
     o.enter_hiding(4);
     o.villain.brain.found_in_hiding = true;
-    stay(&mut o, 0.1);
+    stay(&mut o, 0.8);
     assert!(o.player.spot.is_none() && o.memory.is_marked(4));
 }
 
@@ -255,22 +255,6 @@ fn habits_a_checkpoint_gives_back_the_memories_of_that_moment() {
     assert!(back.memory.is_marked(4) && !back.memory.is_marked(5));
     assert!(back.memory.see_door(1, true));
     assert!(back.memory.is_old_trick(back.elapsed + 1.0));
-}
-
-#[test]
-fn habits_each_new_stage_is_announced_by_his_voice_and_by_the_phone() {
-    let mut o = staged(0, AISLE, 0.0);
-    // O barulho do ponto, no RH, o traria para cima de quem lê: longe dali.
-    put(&mut o, v3(-27.5, 0.0, -58.0));
-    deaf_to_sight(&mut o);
-    o.take_phone_out();
-    for (job, pool, mail) in [(Job::Mail, HE_TAKES_NOTES, INVITE), (Job::Network, HE_HATES_REWORK, TICKET)] {
-        o.cues.clear();
-        o.finish_job(job);
-        stay(&mut o, 30.0);
-        assert!(subtitles(&o).contains(line_of(pool, 0)), "{}", subtitles(&o));
-        assert!(messages(&o).contains(&format!("{}: {}", name_of(mail), line_of(mail, 0))), "{}", messages(&o));
-    }
 }
 
 #[test]

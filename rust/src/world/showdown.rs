@@ -192,8 +192,6 @@ impl Office {
         self.showdown.stun_left = t.head_start;
         self.villain.brain.start_chase(Reason::Showdown);
         self.villain.brain.events.clear();
-        self.villain.voice_left = 6.0;
-        self.cut_in(Speaker::Villain, HE_FIGHTS, &[1]);
         self.sting(S_SPOTTED, -5.0);
         self.notice("Espaço atira.")
     }
@@ -304,12 +302,11 @@ impl Office {
             self.fell_villain(away);
             return;
         }
-        match self.showdown.hits {
-            1 => self.chat(Speaker::Player, PLAYER_FIGHT, 1),
-            3 => self.chat(Speaker::Villain, HE_FIGHTS, 0),
-            5 => self.chat(Speaker::Villain, HE_FIGHTS, 2),
-            _ => {}
+        if self.showdown.hits == 1 {
+            self.chat(Speaker::Player, PLAYER_FIGHT, 1)
         }
+        // A lâmina erguida não desce.
+        self.cancel_warning();
         let kneels = self.showdown.is_kneeling_hit();
         self.showdown.kneels = kneels || (self.showdown.kneels && self.showdown.stun_left > 0.0);
         let still = if kneels { t.kneel_seconds } else { t.stun_seconds };
@@ -370,7 +367,7 @@ impl Office {
         self.fire_plan = Some(FirePlan::new(stand, FireTuning::default(), self.rng.draw()));
         self.villain.yaw = yaw;
         self.villain.pose = Pose { at: self.villain.at, yaw, stance: Stance::Fallen, stride: 0.0, moving: false };
-        self.cut_in(Speaker::Villain, HE_FALLS, &[0, 1]);
+        self.villain.strike.blow = None;
         self.chat(Speaker::Player, PLAYER_FIGHT, 2);
         self.sound(S_BODY_FALL, self.villain.at, 4.0)
     }

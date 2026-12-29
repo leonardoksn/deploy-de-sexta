@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Falas em inglês do vilão e do jogador, com o som do PS1. A legenda continua a de docs/roteiro.json, em
+"""Falas em inglês do jogador, com o som do PS1. A legenda continua a de docs/roteiro.json, em
 português; o names.cfg não muda o áudio (as falas
 que dizem um nome estão em docs/audios.md).
 
-O vilão: Kokoro-82M (Apache 2.0) na imagem do speaches, com o arranjo "possuído".
-O jogador: Maya1 (Apache 2.0) no llama.cpp com Vulkan, que atua (sussurra, grita, treme), e o decodificador
+O monstro é mudo. O jogador: Maya1 (Apache 2.0) no llama.cpp com Vulkan, que atua (sussurra, grita, treme), e o decodificador
 SNAC (MIT). De cada fala saem várias tomadas; fica a que o transcritor entende e que tem a altura e a
 duração do momento. Baixa 3,5 GB em ~/.cache/maya1 na primeira vez.
 
-Precisa de docker e ffmpeg; o jogador, também de numpy e onnxruntime:
+Precisa de docker, ffmpeg, numpy e onnxruntime; quem transcreve é a imagem do speaches:
   uv run -p 3.12 --with numpy --with onnxruntime sounds/generate_voices.py [alvos]
-Sem alvos grava todas; um alvo é um personagem (player, villain) ou uma fala (player_hidden_0).
-Grava em sounds/voices/<personagem>_<momento>_<número>.wav."""
+Sem alvos grava todas; um alvo é uma fala (player_hidden_0).
+Grava em sounds/voices/player_<momento>_<número>.wav."""
 import array
 import difflib
 import json
@@ -29,67 +28,10 @@ OUT = os.path.join(HERE, "voices")
 IMAGE = "ghcr.io/speaches-ai/speaches:latest-cpu"
 CONTAINER = "kokoro-voz-rust"
 API = "http://127.0.0.1:8798"
-MODEL = "speaches-ai/Kokoro-82M-v1.0-ONNX"
 
-VILLAIN, VILLAIN_SPEED = "am_fenrir", 0.72
 
 # Na ordem do roteiro. Onde o português cita o sistema (SGL), o inglês diz só "the system".
 # Uma tupla traz a velocidade, para as falas que ficariam longas ou que são gritos.
-LINES = {
-    "villain_arrives": [
-        "Good evening, everyone. Anyone got a minute?",
-        "I saw there was a deploy. On a Friday. Let's talk.",
-        "{jogador}? I know you're online.",
-    ],
-    "villain_roams": [
-        "Systematically speaking, Friday is still a business day.",
-        ("The board wants agents. Now we are all agents. No A.I.", 0.8),
-        "An agent with no A.I. would have delivered this already.",
-        "This could have been an e-mail. But it's going to be a meeting.",
-        "Who authorized leaving before me?",
-        "Where is my agent, {jogador}?",
-    ],
-    "villain_spots": [
-        "{jogador}! Got a minute?",
-        ("Found you. Let's sync up.", 0.8),
-        ("Don't you turn your camera off on me!", 0.85),
-    ],
-    "villain_chases": [
-        ("Let's have a meeting!", 0.85),
-        ("It will be real quick! Just one hour!", 0.85),
-        ("That rollback is not on the roadmap!", 0.85),
-        ("If you roll it back, what do I show on Monday?", 0.85),
-    ],
-    "villain_searches": [
-        "Status: away... for now.",
-        "Under the desk does not count as working from home.",
-        "I can see your little green dot.",
-    ],
-    "villain_knocks": [
-        "This is an open door meeting.",
-        "Open up. Systematically speaking, open up.",
-    ],
-    "villain_catches": [
-        "I wrote it down. Let's align on this... forever.",
-        "You've been promoted. To permanent.",
-        "You can keep the badge. You're never leaving.",
-    ],
-    "villain_fights": [
-        ("This is going on your performance review!", 0.85),
-        ("I promised an agent! I PROMISED!", 0.85),
-        "You... don't... have... approval...",
-    ],
-    "villain_falls": [
-        "Just... one... more... minute...",
-        "Monday... we'll... talk...",
-    ],
-    "villain_notes": [
-        ("I take notes on everything, {jogador}. Including where you like to hide.", 0.82),
-    ],
-    "villain_rework": [
-        "Systematically speaking, the same trick twice is rework.",
-    ],
-}
 
 # Como o jogador atua em cada momento: a voz pedida ao modelo e a altura que ela deve ter, em hertz
 # (None é sussurro, que não tem altura).
@@ -167,11 +109,6 @@ MAYA_API = "http://127.0.0.1:8797"
 TAKES_PER_LINE = 10
 
 TRIM = "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse"
-POSSESSED = f"""[0]{TRIM},aresample=24000,asplit=3[a][b][c];
-[a]asetrate=19200,aresample=24000,atempo=1.25[m];
-[b]asetrate=17040,aresample=24000,atempo=1/0.71,adelay=35,volume=0.6[d];
-[c]afftfilt=real='hypot(re,im)*cos(random(0)*6.28)':imag='hypot(re,im)*sin(random(1)*6.28)':win_size=512:overlap=0.75,volume=0.9,adelay=60[w];
-[m][d][w]amix=inputs=3:duration=first:normalize=0,aecho=0.8:0.7:55:0.3,apad=pad_dur=0.4,alimiter=limit=0.9"""
 
 
 def said(text: str) -> str:
@@ -232,16 +169,6 @@ def container(name: str, *args: str) -> None:
 def start_speaches() -> None:
     container(CONTAINER, "-p", "127.0.0.1:8798:8000", "-v", "kokoro-hf:/home/ubuntu/.cache/huggingface/hub", IMAGE)
     wait_for(API + "/health")
-
-
-def villain(name: str, line, tmp: str) -> str:
-    text, speed = line if isinstance(line, tuple) else (line, VILLAIN_SPEED)
-    raw = os.path.join(tmp, "raw.wav")
-    with open(raw, "wb") as file:
-        file.write(post("/v1/audio/speech",
-                        {"model": MODEL, "voice": VILLAIN, "input": text, "response_format": "wav", "speed": speed}))
-    seconds = ps1(raw, os.path.join(OUT, name + ".wav"), POSSESSED, tmp)
-    return f"{seconds:.2f}s  {text}"
 
 
 def start_maya() -> None:
@@ -357,25 +284,20 @@ def chosen(lines: dict, character: str, wanted: list[str]):
 
 if __name__ == "__main__":
     wanted = sys.argv[1:]
-    his, mine = list(chosen(LINES, "villain", wanted)), list(chosen(PLAYER, "player", wanted))
-    if not his and not mine:
+    mine = list(chosen(PLAYER, "player", wanted))
+    if not mine:
         sys.exit("nenhuma fala com esses nomes")
     os.makedirs(OUT, exist_ok=True)
     try:
         start_speaches()
         with tempfile.TemporaryDirectory() as tmp:
-            if his:
-                post(f"/v1/models/{MODEL}")
-                for name, _, line in his:
-                    print(name, villain(name, line, tmp), flush=True)
-            if mine:
-                import onnxruntime
+            import onnxruntime
 
-                start_maya()
-                snac = onnxruntime.InferenceSession(os.path.join(MAYA_CACHE, "snac_decoder.onnx"),
-                                                    providers=["CPUExecutionProvider"])
-                for name, moment, line in mine:
-                    print(name, player(snac, name, moment, line, tmp), flush=True)
+            start_maya()
+            snac = onnxruntime.InferenceSession(os.path.join(MAYA_CACHE, "snac_decoder.onnx"),
+                                                providers=["CPUExecutionProvider"])
+            for name, moment, line in mine:
+                print(name, player(snac, name, moment, line, tmp), flush=True)
     finally:
         for name in (CONTAINER, MAYA_CONTAINER):
             subprocess.run(["docker", "rm", "-f", name], capture_output=True)

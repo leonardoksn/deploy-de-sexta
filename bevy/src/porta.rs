@@ -304,16 +304,16 @@ mod tests {
     }
 
     #[test]
-    fn during_the_respite_he_does_not_catch_and_after_it_he_does() {
+    fn during_the_respite_he_does_not_strike_and_after_it_he_does() {
         let mut o = office();
         o.begin();
         let at = o.player.at;
         o.summon(at.add(jogo::v3(0.5, 0.0, 0.0)), 0.0);
         o.villain.brain.mood = jogo::Mood::Chase;
-        o.villain.brain.found_in_hiding = true;
+        o.villain.brain.state_time = 1.0;
         o.grace = GRACE;
-        assert!(!o.can_catch());
+        assert!(!o.may_warn() && !o.blade_hits());
         o.grace = 0.0;
-        assert!(o.can_catch())
+        assert!(o.may_warn())
     }
 }

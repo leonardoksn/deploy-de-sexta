@@ -196,7 +196,7 @@ impl Office {
     pub fn tick_reach(&mut self, delta: f32, mut c: Controls) -> Controls {
         let Some(mut now) = self.reaching else { return c };
         let p = &self.player;
-        if !self.assisted || p.spot.is_some() || p.passage.is_some() || self.grabbed_left > 0.0 {
+        if !self.assisted || p.spot.is_some() || p.passage.is_some() || self.helpless_left > 0.0 {
             self.reaching = None;
             return c;
         }

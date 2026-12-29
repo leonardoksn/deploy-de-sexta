@@ -301,7 +301,7 @@ impl Office {
     /// Com a folha aberta o andar não espera: anda-se devagar e sem correr. O que precisa das mãos a guarda.
     pub fn tick_plan(&mut self, delta: f32, mut c: Controls) -> Controls {
         let is_taken = self.pack.is_open || self.chest.is_open || self.panel.is_some();
-        let busy = is_taken || self.player.passage.is_some() || self.grabbed_left > 0.0;
+        let busy = is_taken || self.player.passage.is_some() || self.helpless_left > 0.0;
         if c.plan_pressed && !busy {
             if !self.pockets.has(Find::Plan) {
                 self.notice(NO_PLAN)

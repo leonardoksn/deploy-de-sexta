@@ -56,8 +56,19 @@ pub const FALLEN_LIFT: f32 = 0.18;
 
 /// How many poses a pair of steps has.
 pub const STEPS: usize = 8;
-const STANCES: [Stance; 7] =
-    [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen];
+pub const STANCES: [Stance; 11] = [
+    Stance::Walk,
+    Stance::Chase,
+    Stance::Reach,
+    Stance::Stoop,
+    Stance::Hurt,
+    Stance::Kneel,
+    Stance::Fallen,
+    Stance::Raise,
+    Stance::Strike,
+    Stance::Stuck,
+    Stance::Rise,
+];
 
 /// Every pose there is: the stance and which one of its steps; walking, the last one stands still.
 fn poses() -> Vec<(Stance, usize)> {
@@ -111,6 +122,39 @@ fn posture(stance: Stance, step: usize) -> Posture {
             hands: Some([v3(-0.12, 0.78, -0.52), v3(0.42, 0.66, -0.5)]),
             ..UPRIGHT
         },
+        // O braço livre lá em cima e o corpo para trás; depois ele à frente e embaixo.
+        Stance::Raise => Posture {
+            bend: -9.0,
+            nod: 4.0,
+            feet: Some([v3(-0.2, 0.085, -0.26), v3(0.2, 0.085, 0.3)]),
+            hands: Some([v3(-0.34, 2.12, -0.12), v3(0.5, 1.12, -0.28)]),
+            ..UPRIGHT
+        },
+        Stance::Strike => Posture {
+            bend: 34.0,
+            drop: 0.12,
+            nod: 30.0,
+            feet: Some([v3(-0.2, 0.085, -0.42), v3(0.2, 0.085, 0.4)]),
+            hands: Some([v3(-0.16, 0.7, -1.0), v3(0.5, 0.95, -0.2)]),
+            ..UPRIGHT
+        },
+        Stance::Stuck => Posture {
+            bend: 52.0,
+            drop: 0.26,
+            back: 0.2,
+            nod: 40.0,
+            feet: Some([v3(-0.2, 0.085, -0.3), v3(0.2, 0.085, 0.5)]),
+            hands: Some([v3(-0.14, 0.3, -0.85), v3(0.46, 0.7, -0.3)]),
+            ..UPRIGHT
+        },
+        Stance::Rise => Posture {
+            bend: 40.0,
+            drop: 0.3,
+            nod: 30.0,
+            feet: Some([v3(-0.18, 0.085, -0.3), v3(0.16, 0.1, 0.5)]),
+            hands: Some([v3(-0.2, 0.6, -0.55), v3(0.42, 0.6, -0.5)]),
+            ..UPRIGHT
+        },
         Stance::Fallen => Posture {
             limp: 0.35,
             // The chin on the chest: from his feet, the face shows over the belly.
@@ -130,6 +174,10 @@ pub fn phone_spot(stance: Stance) -> Vec3 {
         Stance::Stoop => v3(0.3, 0.6, -0.4),
         Stance::Hurt => v3(0.55, 1.5, -0.2),
         Stance::Kneel => v3(0.4, 0.85, -0.5),
+        Stance::Raise => v3(0.5, 1.12, -0.28),
+        Stance::Strike => v3(0.5, 0.95, -0.2),
+        Stance::Stuck => v3(0.46, 0.7, -0.3),
+        Stance::Rise => v3(0.42, 0.6, -0.5),
         // Face up beside him.
         Stance::Fallen => v3(0.56, 0.3, 0.9),
     }

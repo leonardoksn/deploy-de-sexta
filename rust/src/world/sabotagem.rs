@@ -135,7 +135,6 @@ impl Office {
         if self.sabotage.is_done(job) {
             return;
         }
-        let stage = self.stage();
         self.sabotage.done[job.index()] = true;
         let sound = if job == Job::Screen { S_MEETING_OFF } else { S_ROLLBACK_DONE };
         self.sound(sound, job.stand().point(v3(0.0, 1.4, 0.0)), 6.0);
@@ -146,9 +145,6 @@ impl Office {
             _ => {}
         }
         self.loud_noise(job.stand().at);
-        // A new stage is announced; otherwise he only complains.
-        let next = if self.stage() > stage && self.stage() <= 2 { Later::Lesson(self.stage()) } else { Later::Vent };
-        self.after(EscalationTuning::default().vent_delay, next);
         if self.sabotage.opens_case() && self.mission.open_case() {
             self.notice("Algo destravou no corredor principal.")
         }

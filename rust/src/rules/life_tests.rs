@@ -12,23 +12,22 @@ fn life_starts_full_and_unhurt() {
 }
 
 #[test]
-fn life_survives_one_grab_and_not_two() {
+fn life_survives_one_blow_and_not_two() {
     let mut l = life();
-    let t = l.tuning;
-    assert!(l.hurt(t.grab_damage));
+    assert!(l.hurt(StrikeTuning::default().damage));
     assert!(l.is_hurt() && !l.is_over());
-    assert!(!l.hurt(t.grab_damage));
+    assert!(!l.hurt(StrikeTuning::default().damage));
     assert!(l.is_over())
 }
 
 #[test]
-fn life_with_a_coffee_between_two_grabs_goes_on() {
+fn life_with_a_coffee_between_two_blows_goes_on() {
     let mut l = life();
     let t = l.tuning;
-    l.hurt(t.grab_damage);
+    l.hurt(StrikeTuning::default().damage);
     l.heal(t.coffee_heal);
     assert!(l.is_full());
-    assert!(l.hurt(t.grab_damage))
+    assert!(l.hurt(StrikeTuning::default().damage))
 }
 
 #[test]

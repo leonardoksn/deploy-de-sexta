@@ -177,11 +177,15 @@ fn puzzle_the_phone_takes_the_place_of_the_panel() {
 }
 
 #[test]
-fn puzzle_a_grab_closes_the_panel() {
+fn puzzle_a_blow_closes_the_panel() {
     let mut o = at_panel(3, Job::Network);
     o.summon(o.player.at.add(v3(1.0, 0.0, 0.0)), 0.0);
-    o.grab();
-    assert!(o.panel.is_none());
+    o.villain.brain.start_chase(Reason::Sight);
+    o.warn();
+    stay(&mut o, 0.5);
+    assert!(o.panel.is_some(), "o aviso ainda não");
+    stay(&mut o, 0.2);
+    assert!(strikes(&o) == 1 && o.panel.is_none());
 }
 
 #[test]

@@ -31,7 +31,8 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
     let plan = empty_plan();
     for seed in first..=last {
         let mut o = Office::new(plan, seed);
-        o.he_locks = std::env::var("SEM_TRANCA").is_err();
+        // Desligado no jogo; ligado aqui, mede o hábito antigo.
+        o.he_locks = std::env::var("COM_TRANCA").is_ok();
         if !with_villain {
             o.without_villain()
         }

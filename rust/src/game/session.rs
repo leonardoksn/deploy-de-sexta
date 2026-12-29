@@ -693,14 +693,14 @@ pub fn clock_text(seconds: f32) -> String {
 
 pub fn reason_text(reason: Reason) -> String {
     match reason {
-        Reason::Unknown => format!("{} encontrou você.", names().manager),
-        Reason::Sight => format!("{} viu você no campo de visão dele.", names().manager),
+        Reason::Unknown => "Ele encontrou você.".to_string(),
+        Reason::Sight => "Ele viu você.".to_string(),
         Reason::Flashlight => "A luz da lanterna entregou você de longe.".to_string(),
-        Reason::Noise => format!("{} ouviu um barulho e veio conferir.", names().manager),
+        Reason::Noise => "Ele ouviu um barulho e veio conferir.".to_string(),
         Reason::Proximity => "Você passou perto demais dele.".to_string(),
-        Reason::Hiding => format!("{} viu você entrar no esconderijo.", names().manager),
-        Reason::Showdown => format!("{} alcançou você. Atire de longe e corra para recarregar.", names().manager),
+        Reason::Hiding => "Ele viu você entrar no esconderijo.".to_string(),
+        Reason::Showdown => "Ele alcançou você. Atire de longe e corra para recarregar.".to_string(),
         Reason::Fire => "O fogo fechou o caminho. Corra direto para a escada da Recepção.".to_string(),
-        Reason::Inspection => format!("{} perdeu você ali perto e revistou o esconderijo.", names().manager),
+        Reason::Inspection => "Ele perdeu você ali perto e revistou o esconderijo.".to_string(),
     }
 }

@@ -42,8 +42,12 @@ pub const S_HELD: usize = 27;
 pub const S_ROLLBACK_DONE: usize = 29;
 pub const S_SWITCH: usize = 30;
 pub const S_MEETING_OFF: usize = 31;
-/// Three murmurs for each voice, from the shortest to the longest: the villain and the player.
-pub const S_VOICE: usize = 33;
+/// Three murmurs, from the shortest to the longest.
+/// A lâmina do monstro: o raspado do aviso, a ponta no piso e ela se soltando. Feitos por `rust/sounds/generate.py`.
+pub const S_BLADE_UP: usize = 33;
+pub const S_BLADE_DOWN: usize = 34;
+pub const S_BLADE_FREE: usize = 35;
+pub const S_VOICE: usize = 36;
 pub const MURMURS: usize = 3;
 
 // After the voices, second players of the same files, each with its own place.
@@ -68,8 +72,8 @@ pub const S_GULP: usize = 54;
 /// A fechadura que cedeu à chave.
 pub const S_LOCK_DONE: usize = 55;
 
-/// One mouth for the recorded lines of each voice, the villain and the player: the recording changes with the line.
-pub const S_SAID: usize = 61;
+/// One mouth for the recorded lines: the recording changes with the line.
+pub const S_SAID: usize = 62;
 
 /// The music of the safe rooms.
 pub const S_SAFE: usize = 60;
@@ -126,12 +130,8 @@ pub const S_FIRE_GASP: usize = 59;
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
 
-/// The murmur of a line, by who says it and for how long.
-pub fn murmur_of(who: Speaker, seconds: f32) -> usize {
-    let voice = match who {
-        Speaker::Villain => 0,
-        Speaker::Player => 1,
-    };
+/// The murmur of a line, by how long it is said.
+pub fn murmur_of(seconds: f32) -> usize {
     let long = if seconds < 2.3 {
         0
     } else if seconds < 3.5 {
@@ -139,7 +139,7 @@ pub fn murmur_of(who: Speaker, seconds: f32) -> usize {
     } else {
         2
     };
-    S_VOICE + voice * MURMURS + long
+    S_VOICE + long
 }
 
 /// Without a reach, it plays inside the player's head.
@@ -178,9 +178,9 @@ pub const SOUNDS: [SoundSpec; 97] = [
     spec("switch_off", 5.0, 24.0),
     spec("meeting_off", 12.0, 55.0),
     spec("phone_call", 3.0, 12.0),
-    spec("murmur_0a", 6.0, 30.0),
-    spec("murmur_0b", 6.0, 30.0),
-    spec("murmur_0c", 6.0, 30.0),
+    spec("blade_up", 7.0, 32.0),
+    spec("blade_down", 8.0, 36.0),
+    spec("blade_free", 5.0, 24.0),
     spec("murmur_1a", 0.0, 0.0),
     spec("murmur_1b", 0.0, 0.0),
     spec("murmur_1c", 0.0, 0.0),
@@ -206,8 +206,9 @@ pub const SOUNDS: [SoundSpec; 97] = [
     spec("hurt_breath_3", 0.0, 0.0),
     spec("fire_gasp", 0.0, 0.0),
     spec("save_room", 0.0, 0.0),
-    // Until a line is said, the files of the murmurs hold their places.
-    spec("murmur_0a", 6.0, 30.0),
+    // O lugar da voz que o monstro tinha.
+    spec("murmur_1a", 0.0, 0.0),
+    // Until a line is said, the file of a murmur holds its place.
     spec("murmur_1a", 0.0, 0.0),
     spec("phone_static", 0.0, 0.0),
     spec("brew", 6.0, 26.0),
@@ -348,9 +349,9 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "typing",
         ]
         "../../sounds/": [
-            "murmur_0a",
-            "murmur_0b",
-            "murmur_0c",
+            "blade_up",
+            "blade_down",
+            "blade_free",
             "murmur_1a",
             "murmur_1b",
             "murmur_1c",
