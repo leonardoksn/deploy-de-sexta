@@ -126,8 +126,10 @@ pub const S_RACKS_FALL: usize = 89;
 /// O manto vazio que chega ao chão.
 pub const S_CLOAK_FALLS: usize = 90;
 
-/// O ronco do monstro por perto, em volta; e o guincho de quando ele começa a perseguir.
-pub const S_GROWL: usize = 91;
+/// O grunhido do monstro, que sai estragado: os de quem ronda e os mais quebrados, veja `growl.rs`; e o guincho de quando ele
+/// começa a perseguir.
+pub const GROWLS: [usize; 5] = [91, 104, 105, 106, 107];
+pub const BROKEN_GROWLS: [usize; 4] = [108, 109, 110, 111];
 pub const S_SCREECH: usize = 92;
 /// O bipe do PC que aceita a preparação do rollback.
 pub const S_ROLLBACK_READY: usize = 93;
@@ -161,7 +163,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 104] = [
+pub const SOUNDS: [SoundSpec; 112] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -255,7 +257,7 @@ pub const SOUNDS: [SoundSpec; 104] = [
     spec("power_back", 14.0, 70.0),
     spec("racks_fall", 12.0, 60.0),
     spec("cloak_falls", 5.0, 22.0),
-    spec("growl", 3.5, 13.0),
+    spec("glitch_1", 5.0, 28.0),
     spec("screech", 11.0, 48.0),
     spec("rollback_ready", 5.0, 22.0),
     spec("charge_up", 9.0, 40.0),
@@ -268,6 +270,14 @@ pub const SOUNDS: [SoundSpec; 104] = [
     spec("shard_hit", 7.0, 34.0),
     spec("reform", 9.0, 34.0),
     spec("out_of_breath", 0.0, 0.0),
+    spec("glitch_2", 5.0, 28.0),
+    spec("glitch_3", 5.0, 28.0),
+    spec("glitch_4", 5.0, 28.0),
+    spec("glitch_5", 5.0, 28.0),
+    spec("glitch_6", 5.0, 28.0),
+    spec("glitch_7", 5.0, 28.0),
+    spec("glitch_8", 5.0, 28.0),
+    spec("glitch_9", 5.0, 28.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -381,7 +391,15 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "power_back",
             "racks_fall",
             "cloak_falls",
-            "growl",
+            "glitch_1",
+            "glitch_2",
+            "glitch_3",
+            "glitch_4",
+            "glitch_5",
+            "glitch_6",
+            "glitch_7",
+            "glitch_8",
+            "glitch_9",
             "screech",
             "rollback_work",
             "rollback_ready",

@@ -98,6 +98,7 @@ pub struct Villain {
     pub anger: usize,
     /// O golpe em curso: veja `strike.rs`.
     pub strike: Strike,
+    pub growl: Growl,
     pub arrived: bool,
     /// The next corner is the last one.
     pub path: Vec<Vec3>,
@@ -140,6 +141,7 @@ impl Villain {
             sees_player: false,
             anger: 0,
             strike: Strike::default(),
+            growl: Growl::seeded(seed),
             arrived: false,
             path: Vec::new(),
             path_target: None,
@@ -212,6 +214,7 @@ impl Office {
         {
             self.villain.brain.player_hid(self.hideouts[i].place.entrance)
         }
+        self.tick_growl(delta);
         self.tick_habits(looked);
         self.tidy_up();
         self.follow_brain();

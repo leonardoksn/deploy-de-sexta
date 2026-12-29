@@ -218,6 +218,45 @@ fn medida_do_ritmo_da_noite() {
     }
 }
 
+/// Só mede: quantos grunhidos ele dá numa noite, quantos chegam ao ouvido, e quantos com quem joga escondido.
+#[test]
+#[ignore = "medida: cargo test --release medida_ -- --ignored --nocapture"]
+fn medida_dos_grunhidos_de_uma_noite() {
+    type Heard = std::sync::Arc<std::sync::Mutex<Vec<(f32, f32, bool, bool, f32)>>>;
+    std::thread::scope(|all| {
+        for seed in 1..=8 {
+            all.spawn(move || {
+                let mut o = Office::new(empty_plan(), seed);
+                o.assisted = true;
+                o.begin();
+                let heard = Heard::default();
+                let kept = heard.clone();
+                let clock: Clock = Box::new(move |o, c| {
+                    let from = o.cues.len();
+                    o.tick(STEP_SECONDS, c);
+                    for cue in &o.cues[from.min(o.cues.len())..] {
+                        let Cue::Sound { id, at: Some(at), db, .. } = cue else { continue };
+                        if GROWLS.contains(id) || BROKEN_GROWLS.contains(id) {
+                            let far = at.distance(o.eye());
+                            let level = 20.0 * SOUNDS[*id].loudness(far).max(1e-5).log10() + db + o.villain_volume_db();
+                            kept.lock().unwrap().push((o.elapsed, level, o.player.spot.is_some(), BROKEN_GROWLS.contains(id), far))
+                        }
+                    }
+                });
+                let mut r = Robot { third: true, rolls_back: seed % 2 == 0, seed, clock: Some(clock), ..Default::default() };
+                r.play(&mut o, 1800.0);
+                let heard = heard.lock().unwrap();
+                let near: Vec<_> = heard.iter().filter(|g| g.1 > -24.0).collect();
+                let gaps: Vec<f32> = near.windows(2).map(|w| w[1].0 - w[0].0).collect();
+                let least = gaps.iter().copied().fold(f32::MAX, f32::min);
+                eprintln!("MEDIDA noite {seed}: {:.0} s, {} grunhidos, {} ao ouvido ({} dos quebrados, {} com quem joga escondido); entre dois, de {least:.0} s, em média {:.0} s; níveis {:.0?}",
+                    o.elapsed, heard.len(), near.len(), near.iter().filter(|g| g.3).count(), near.iter().filter(|g| g.2).count(), gaps.iter().sum::<f32>() / gaps.len().max(1) as f32,
+                    near.iter().map(|g| g.1).collect::<Vec<_>>());
+            });
+        }
+    })
+}
+
 /// Só mede: das portas que se abrem, quantas dão para um lugar sem nada, e onde fica cada uma.
 #[test]
 #[ignore = "medida: cargo test --release medida_ -- --ignored --nocapture"]

@@ -176,7 +176,7 @@ A tira aponta para onde quem anda vai estar se seguir como vai. No confronto do 
 
 Parado há 0,5 s e com a luz apagada, atrás de um móvel e fora de uma perseguição, o jogador só é achado a 1 m; sem nada na frente, a 3 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
-O monstro não fala nem manda mensagem. Por perto ele ronca baixo; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
+O monstro não fala nem manda mensagem. De vez em quando ele grunhe, e o grunhido sai estragado, como áudio corrompido: mais vezes e mais quebrado perto de quem está escondido, e sempre assim depois do rollback; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
 
 Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Dá para ver: a fenda pisca, apaga com o corpo, e por esse instante o manto fica de pé sem ninguém dentro. Se a garra estiver no alto, o golpe só atrasa.
 

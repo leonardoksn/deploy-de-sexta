@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o ronco e o guincho do monstro, o rollback e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o grunhido com defeito e o guincho do monstro, o rollback e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -541,19 +541,78 @@ def throat(pitches: list[float], formants: tuple, rng: random.Random, breath: fl
     return [value / peak for value in out]
 
 
-def growl() -> list[float]:
-    """O ronco dele por perto, em volta sem emenda: duas respirações graves, a segunda mais funda."""
-    long, seam = 5.0, 0.5
-    rng, count, tail = random.Random(94), int(RATE * long), int(RATE * seam)
-    pitches = [31 + 7 * math.sin(math.tau * i / count) + 3 * math.sin(math.tau * 3 * i / count) for i in range(count + tail)]
-    raw = throat(pitches, ((95, 90, 1.0), (270, 130, 0.8), (560, 220, 0.5), (1250, 400, 0.22)), rng, 0.3, 0.75)
-    for i in range(len(raw)):
-        t = (i % count) / count
-        # Puxa o ar, solta mais longo; entre um e outro quase cala.
-        swell = 0.12 + (0.6 * math.sin(math.pi * t / 0.36) if t < 0.36 else 0.95 * math.sin(math.pi * (t - 0.36) / 0.64) ** 0.8)
-        raw[i] = math.tanh(2.6 * raw[i] * swell)
-    # O fim se desfaz no começo.
-    return [raw[i] if i >= tail else raw[i] * i / tail + raw[count + i] * (1 - i / tail) for i in range(count)]
+def torn(voice: list[float], rng: random.Random, plan: tuple) -> list[float]:
+    """Estraga uma gravação como arquivo corrompido. Cada passo de `plan`: o que fazer, e de que pedaço (segundos) até qual.
+
+    `ok` toca; `gagueja` repete o pedaço n vezes; `cala` corta seco; `tom` toca no tom errado; `crua` perde quase todos os
+    degraus; `trava` repete um pedaço de milésimos, que vira zumbido."""
+    out: list[float] = []
+
+    def cut(start: float, long: float) -> list[float]:
+        first = int(RATE * start)
+        return voice[first:first + int(RATE * long)]
+
+    for what, start, long, *more in plan:
+        piece = cut(start, long)
+        if what == "gagueja":
+            piece = [value for k in range(more[0]) for value in cut(start, long * (1 - 0.09 * k))]
+        elif what == "cala":
+            piece = [0.0] * int(RATE * long)
+        elif what == "tom":
+            ratio, whole = more[0], piece
+            piece = [whole[int(i * ratio)] for i in range(int(len(whole) / ratio))]
+        elif what == "crua":
+            hold = more[0]
+            piece = [round(piece[i - i % hold] * 4) / 4 for i in range(len(piece))]
+        elif what == "trava":
+            tiny = piece[:int(RATE * more[0])]
+            piece = [tiny[i % len(tiny)] * (1 - 0.5 * i / len(piece)) for i in range(len(piece))]
+        if what not in ("ok", "cala") and out:
+            # A emenda não casa: é o estalo do dado que falta.
+            for i in range(5):
+                piece[i] = rng.choice((-0.8, 0.8)) * (1 - i / 5)
+        out += piece
+    tail = int(RATE * 0.012)
+    return [value * min(1.0, (len(out) - i) / tail) for i, value in enumerate(out)] + [0.0] * int(RATE * 0.05)
+
+
+def snarl(seed: int, long: float, low: float, high: float) -> list[float]:
+    """O grunhido inteiro, antes do defeito: garganta grande, muito grave, que sobe e cai uma vez."""
+    rng, count = random.Random(seed), int(RATE * long)
+    pitches = [low + (high - low) * math.sin(math.pi * min(1.0, i / count * 1.15)) + 2.5 * math.sin(math.tau * 5.3 * i / RATE) for i in range(count)]
+    voice = throat(pitches, ((190, 110, 1.0), (350, 140, 1.0), (760, 240, 0.8), (1650, 420, 0.45)), rng, 0.28, 0.85)
+    # Sem o fundo que caixa pequena nenhuma toca: era o que deixava o ronco antigo fraco.
+    turn, lows, out = math.tau * 120 / RATE, [0.0, 0.0], []
+    for i, value in enumerate(voice):
+        for k in (0, 1):
+            lows[k] += turn * (value - lows[k])
+            value -= lows[k]
+        part = i / count
+        swell = min(1.0, part * 7) * (0.45 + 0.55 * math.sin(math.pi * part) ** 1.5) * min(1.0, (1 - part) * 5)
+        out.append(math.tanh(4.0 * value * swell))
+    return out
+
+
+# Os de quem ronda: um defeito ou dois. Os de quem está perto, e de depois do rollback: quebram o tempo todo.
+GLITCHES = (
+    (301, 2.0, 30, 44, (("ok", 0.0, 0.7), ("gagueja", 0.62, 0.075, 4), ("ok", 0.7, 0.35), ("cala", 0, 0.12), ("tom", 1.0, 0.5, 0.72))),
+    (302, 1.8, 27, 38, (("ok", 0.05, 0.42), ("cala", 0, 0.09), ("ok", 0.4, 0.55), ("crua", 0.95, 0.22, 9), ("ok", 1.17, 0.5))),
+    (303, 2.2, 33, 50, (("tom", 0.1, 0.3, 1.5), ("ok", 0.4, 0.9), ("gagueja", 1.22, 0.11, 3), ("cala", 0, 0.2), ("ok", 1.5, 0.3))),
+    (304, 1.5, 24, 35, (("ok", 0.05, 0.75), ("trava", 0.78, 0.26, 0.017), ("cala", 0, 0.16), ("tom", 0.8, 0.6, 0.8))),
+    (305, 2.1, 36, 47, (("ok", 0.1, 0.25), ("gagueja", 0.3, 0.16, 2), ("ok", 0.5, 0.8), ("tom", 1.3, 0.55, 0.6))),
+)
+BROKEN = (
+    (311, 1.9, 34, 58, (("gagueja", 0.3, 0.05, 6), ("ok", 0.4, 0.3), ("crua", 0.7, 0.3, 14), ("cala", 0, 0.14), ("tom", 0.9, 0.35, 1.7), ("trava", 1.2, 0.3, 0.011))),
+    (312, 2.0, 28, 52, (("ok", 0.2, 0.22), ("cala", 0, 0.05), ("ok", 0.45, 0.12), ("cala", 0, 0.07), ("gagueja", 0.6, 0.09, 4), ("tom", 0.9, 0.6, 0.55), ("crua", 1.4, 0.25, 11))),
+    (313, 1.8, 40, 62, (("tom", 0.2, 0.3, 1.35), ("trava", 0.5, 0.2, 0.023), ("ok", 0.6, 0.25), ("gagueja", 0.85, 0.034, 8), ("cala", 0, 0.24), ("crua", 1.0, 0.3, 18))),
+    (314, 2.1, 26, 45, (("crua", 0.2, 0.18, 7), ("ok", 0.4, 0.35), ("tom", 0.75, 0.25, 0.65), ("cala", 0, 0.1), ("gagueja", 1.1, 0.13, 3), ("trava", 1.3, 0.35, 0.008), ("tom", 1.4, 0.3, 1.9))),
+)
+
+
+def glitch(kind: tuple) -> list[float]:
+    """Um grunhido dele que sai estragado, como quem fala por um sistema que falha. Nunca vira voz."""
+    seed, long, low, high, plan = kind
+    return torn(snarl(seed, long, low, high), random.Random(seed + 50), plan)
 
 
 def screech() -> list[float]:
@@ -718,7 +777,8 @@ ROLLBACK = (rollback_work, rollback_ready, rollback_confirmed)
 if __name__ == "__main__":
     for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + ROLLBACK:
         save(make.__name__, make())
-    save("growl", growl(), loops=True)
+    for i, kind in enumerate(GLITCHES + BROKEN):
+        save(f"glitch_{i + 1}", glitch(kind))
     save("screech", screech())
     save("key", key())
     for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
