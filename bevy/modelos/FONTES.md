@@ -1,30 +1,31 @@
 # De onde vêm os personagens
 
 O jogo leva dois arquivos: `vilao.glb` e `jogador.glb`, um por papel. Os dois são uma malha de poucos polígonos
-presa a um esqueleto: o vilão por `gerador/laminas.py`, o jogador por `gerador/personagem.py`.
+presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão vêm depois, em `gerador/demonio.py`.
 
 ## Malhas e texturas
 
-- **Vilão (o corpo de lâminas):** Tripo H3.1 pela Atlas Cloud (2026-12-28), a partir de uma imagem de conceito gerada só
-  de texto (Nano Banana 2, no mesmo serviço). O dono do projeto mostrou uma ilustração de outra pessoa para dizer o tipo
-  de corpo que queria; ela não foi enviada a serviço nenhum nem está no repositório, e a criatura é outra. Nenhuma foto,
-  nenhuma pessoa real e nenhum personagem de outro jogo. O modelo saiu com 11.926 triângulos; `gerador/reduzir.py` o leva
-  a 2.400 e textura de 256 px e 48 cores, e acerta as cores para a lanterna do jogo (`origem/vilao-laminas.glb`). O
-  original, os pedidos e as imagens estão em `artifacts/monstro/laminas/`.
+- **Vilão (o demônio):** Tripo H3.1 pela Atlas Cloud (2026-12-28), a partir de uma imagem de conceito gerada só de texto
+  (Nano Banana 2, no mesmo serviço). O dono do projeto mostrou uma ilustração de outra pessoa para dizer o tipo de corpo
+  que queria; ela não foi enviada a serviço nenhum nem está no repositório, e a criatura é outra. Nenhuma foto, nenhuma
+  pessoa real e nenhum personagem de outro jogo. `gerador/reduzir.py` leva o modelo de 11.824 triângulos a 2.050 e textura
+  de 256 px e 48 cores (`origem/demonio-tripo.glb`). O manto (320 triângulos, outra textura de 256 px e 48 cores) e a
+  fenda acesa são feitos por código. O original, os pedidos e as imagens estão em `artifacts/monstro/demonio/`.
 - **Jogador:** mesmo serviço, cerca de 1.000 triângulos e textura de 256 px e 48 cores, a partir de imagens de
   referência feitas de fotos do próprio autor do projeto (`origem/jogador-tripo.glb`). **As fotos não estão no
   repositório.**
 
 ## Esqueleto e movimentos
 
-- Vilão: esqueleto de quatro apoios e três poses paradas, `parado`, `estreito` (portas) e `agarrando` (a lâmina erguida),
-  tudo por código em `gerador/laminas.py`. Ainda não anda, não cai e não golpeia: sem o clip, o jogo usa `parado`.
+- Vilão: o esqueleto humano mais sete ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
+  Mixamo com os braços abertos; `estreito` (o andar de manto fechado, nas portas), `agarrando` (o braço erguido) e `golpe`
+  (que o jogo ainda não usa) saem de `gerador/demonio.py`. Ainda não cai nem se fere: sem o clip, o jogo usa `parado`.
 - `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
-  redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão são
-  do corpo anterior, montado com o MakeHuman (CC0, tabela abaixo), e não estão no jogo.
+  redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
+  passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).
 - `gerador/personagem.py` ajusta escala (1,86 m) e ossos, calcula os pesos, desfaz a pose de A e faz os movimentos de agachar e mirar por cinemática inversa.
-- Os seis agarrões em par saem de `gerador/agarrao.py`, medidos no jogador e no **corpo anterior** do vilão
-  (`origem/vilao-tripo.glb`). O vilão de lâminas não tem a metade dele.
+- Os seis agarrões em par saem de `gerador/agarrao.py`, medidos no jogador e num **corpo antigo** do vilão
+  (`origem/vilao-tripo.glb`). O demônio não tem a metade dele.
 
 ## Como refazer
 
@@ -34,8 +35,8 @@ Pede o Blender 5.3. Sem rede, a partir de `origem/`:
 gerador/construir.sh            # grava vilao.glb e jogador.glb
 ```
 
-Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/vilao-laminas.glb`,
-depois acerte as juntas em `SPINE` e `LIMBS`, no `laminas.py`. Conferir: `-P gerador/quieto.py -- pasta [pose] [altura]`.
+Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/demonio-tripo.glb`,
+depois acerte as juntas em `WHO['demonio']`, no `personagem.py`. Conferir: `-P gerador/quieto.py -- pasta [clip[:quadro]] [altura]`.
 Não rode `personagem.py -- vilao` nem o `agarrao.py`: são do corpo anterior, e o primeiro grava por cima do `vilao.glb`.
 
 ## MakeHuman e outros assets (personagens fora do jogo)

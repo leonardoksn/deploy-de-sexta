@@ -6,7 +6,10 @@ cd "$(dirname "$0")"
 [ $# -gt 0 ] || set -- vilao jogador
 for who in "$@"; do
 	case $who in
-	vilao) blender -b --factory-startup --python-exit-code 1 -P laminas.py ;;
+	vilao)
+		blender -b --factory-startup --python-exit-code 1 -P personagem.py -- demonio
+		blender -b --factory-startup --python-exit-code 1 -P demonio.py
+		;;
 	*) blender -b --factory-startup --python-exit-code 1 -P personagem.py -- "$who" ;;
 	esac
 done

@@ -1,5 +1,5 @@
-# Fotos limpas do vilão numa das poses paradas: frente, três quartos, perfil e costas.
-#   blender -b --factory-startup -P quieto.py -- pasta_de_saida [pose] [altura_em_pixels]
+# Fotos limpas do vilão num quadro de um clip (sem ele, o primeiro): frente, três quartos, perfil e costas.
+#   blender -b --factory-startup -P quieto.py -- pasta_de_saida [clip[:quadro]] [altura_em_pixels]
 import math
 import os
 import sys
@@ -8,7 +8,8 @@ import bpy
 from mathutils import Vector as V
 
 args = sys.argv[sys.argv.index('--') + 1:]
-out, clip, tall = os.path.abspath(args[0]), (args[1:] or ['parado'])[0], int((args[2:] or ['1200'])[0])
+out, asked, tall = os.path.abspath(args[0]), (args[1:] or ['parado'])[0], int((args[2:] or ['1200'])[0])
+clip, _, frame = asked.partition(':')
 os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -23,7 +24,7 @@ for track in arm.animation_data.nla_tracks:
 action = bpy.data.actions[clip]
 arm.animation_data.action = action
 arm.animation_data.action_slot = action.slots[0]
-scene.frame_set(int(action.frame_range[0]))
+scene.frame_set(int(frame or action.frame_range[0]))
 
 floor = bpy.data.meshes.new('chao')
 floor.from_pydata([(-3, -3, 0), (3, -3, 0), (3, 3, 0), (-3, 3, 0)], [], [(0, 1, 2, 3)])
@@ -51,5 +52,5 @@ for name, degrees in (('frente', 0), ('tres-quartos', 35), ('perfil', 90), ('cos
     eye.rotation_euler = (math.pi / 2, 0, math.pi + a)
     # a luz acompanha a câmera, do alto e de um lado
     sun.rotation_euler = (math.radians(52), 0, math.pi + a + math.radians(38))
-    scene.render.filepath = os.path.join(out, f'{clip}-{name}.png')
+    scene.render.filepath = os.path.join(out, f'{asked.replace(":", "-")}-{name}.png')
     bpy.ops.render.render(write_still=True)

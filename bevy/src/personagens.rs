@@ -14,7 +14,7 @@ use crate::passos::POSES;
 use bevy::animation::graph::{AnimationGraph, AnimationGraphHandle, AnimationNodeIndex};
 use bevy::animation::{ActiveAnimation, AnimationTargetId, RepeatAnimation};
 use bevy::asset::{LoadState, RenderAssetUsages};
-use bevy::camera::visibility::NoFrustumCulling;
+use bevy::camera::visibility::{NoFrustumCulling, VisibilityRange};
 use bevy::gltf::Gltf;
 use bevy::light::NotShadowCaster;
 use bevy::mesh::{Indices, PrimitiveTopology};
@@ -27,8 +27,11 @@ use std::path::Path;
 
 /// Abaixo disto, a luz própria de uma parte do corpo é só para ele não sumir no escuro.
 const SELF_LIT: f32 = 0.1;
-/// Um material do vilão mais liso do que isto brilha sob a lanterna.
-const POLISHED: f32 = 0.6;
+
+/// Uma peça do vilão que emite mais do que isto é a fenda do rosto.
+const EMBER: f32 = 1.0;
+/// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
+const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
@@ -61,7 +64,7 @@ pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
 
 const IDLE: &str = "parado";
 const FALL: &str = "caindo";
-/// O corpo encolhido, para caber numa porta.
+/// O andar com os braços e o manto fechados, para caber numa porta.
 const NARROW: &str = "estreito";
 /// Até onde do vão ele fica encolhido, para os lados e através dele.
 const DOORWAY: (f32, f32) = (0.8, 0.95);
@@ -70,7 +73,7 @@ const DOORWAY: (f32, f32) = (0.8, 0.95);
 /// não o relógio: assim o pé não escorrega.
 fn phase_of(clip: &str, stride: f32) -> Option<f32> {
     match clip {
-        "andando" | "correndo" | "agachado_andando" => Some((stride * 0.5).rem_euclid(1.0)),
+        "andando" | "correndo" | "agachado_andando" | NARROW => Some((stride * 0.5).rem_euclid(1.0)),
         FALL => Some(stride.clamp(0.0, 0.999)),
         _ => None,
     }
@@ -333,7 +336,8 @@ pub fn direct(
             actor.stride += if gap.abs() > 2.0 { gap } else { gap * (1.0 - (-time.delta_secs() * 16.0).exp()) };
         }
         let Some(mut player) = actor.player.and_then(|p| players.get_mut(p).ok()) else { continue };
-        actor.since += time.delta_secs();
+        // Uma foto não espera o braço subir.
+        actor.since = if chase.instant { 1.0 } else { actor.since + time.delta_secs() };
         // Entre uma pose e outra o esqueleto fica parado; o corpo continua deslizando pelo mundo.
         let is_new_pose = actor.tick != Some(tick);
         if actor.role == Role::Player {
@@ -456,7 +460,7 @@ pub fn direct(
         let changed = actor.playing != name;
         if changed {
             actor.playing = name.to_string();
-            actor.since = 0.0;
+            actor.since = if chase.instant { 1.0 } else { 0.0 };
             show_only(&mut player, node).set_repeat(RepeatAnimation::Forever).pause();
         }
         if !changed && !is_new_pose {
@@ -552,12 +556,14 @@ fn find_player(
                 own.reflectance = 0.0;
             }
         }
-        // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro. O que é polido no arquivo brilha.
-        if !is_player
-            && let Some(mut own) = materials.get_mut(&material.0)
-            && own.perceptual_roughness > POLISHED
-        {
+        // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro.
+        if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
             own.reflectance = 0.0;
+            if own.emissive.red > EMBER {
+                own.fog_enabled = false;
+                let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: EMBER_SEEN, use_aabb: false };
+                commands.entity(part).insert((range, NotShadowCaster));
+            }
         }
         let Some(material) = materials.get(&material.0) else { continue };
         // As pontas dos fios são finas demais para a sombra.
@@ -720,6 +726,7 @@ mod tests {
     fn a_step_goes_around_and_a_fall_only_goes_down() {
         assert_eq!(phase_of("andando", 2.5), Some(0.25));
         assert_eq!(phase_of("andando", 4.5), Some(0.25));
+        assert_eq!(phase_of(NARROW, 2.5), Some(0.25));
         assert!(phase_of(FALL, 1.0).is_some_and(|p| p < 1.0));
         assert_eq!(phase_of("parado", 3.0), None)
     }
