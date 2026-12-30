@@ -30,6 +30,10 @@ pub enum Reading {
 /// Quanto ele se vira da lente no corte, em radianos.
 const THREE_QUARTERS: f32 = 0.75;
 
+/// A força da luz do corte, e a altura em que ela bate nele.
+const CUT_TORCH: f32 = 3.2;
+const LIT_AT: f32 = 2.4;
+
 /// Uma câmera parada, para uma cena.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Shot {
@@ -37,8 +41,9 @@ pub struct Shot {
     pub look: Vec3,
     /// Longe de quem joga: o andar e a luz são os de lá.
     pub is_apart: bool,
-    /// A força da luz que sai dessa câmera, quando está longe dele.
+    /// A força da luz que sai dessa câmera, quando está longe dele, e para onde ela aponta.
     pub torch: f32,
+    pub lit: Vec3,
 }
 
 impl Office {
@@ -138,10 +143,12 @@ impl Office {
     fn shot_of_him(&self) -> Shot {
         let him = lifted(self.villain.at);
         let look = him.add(v3(0.0, 1.5, 0.0));
+        // A luz sobe para o peito e o rosto dela, que ali se vê pela primeira vez.
+        let lit = him.add(v3(0.0, LIT_AT, 0.0));
         let shots = [3.4_f32, 2.7, 2.1].into_iter().flat_map(|far| {
             [0.35_f32, -0.35, 0.0, 0.8, -0.8, 1.4, -1.4, 2.2, -2.2, PI].map(|turn| {
                 let away = forward_of(self.villain.yaw + turn).scale(far);
-                Shot { eye: him.add(v3(away.x, 0.75, away.z)), look, is_apart: true, torch: 1.5 }
+                Shot { eye: him.add(v3(away.x, 0.75, away.z)), look, is_apart: true, torch: CUT_TORCH, lit }
             })
         });
         let is_clear = |shot: &Shot| {
@@ -150,6 +157,6 @@ impl Office {
                 && sides.iter().all(|side| line_clear(&self.solids, shot.eye.add(*side), look, BLOCKS_SIGHT | BLOCKS_BODY))
         };
         let mut all = shots;
-        all.find(is_clear).unwrap_or(Shot { eye: him.add(v3(0.0, 2.4, 1.2)), look, is_apart: true, torch: 1.5 })
+        all.find(is_clear).unwrap_or(Shot { eye: him.add(v3(0.0, 2.4, 1.2)), look, is_apart: true, torch: CUT_TORCH, lit })
     }
 }

@@ -212,7 +212,7 @@ impl Office {
     fn descent_shot(&self) -> Shot {
         let at = self.player.at;
         let chest = lifted(at).add(v3(0.0, 1.15, 0.0));
-        let shot = |x: f32, y: f32, z: f32, look: Vec3| Shot { eye: v3(x, y, z), look, is_apart: false, torch: 0.0 };
+        let shot = |x: f32, y: f32, z: f32, look: Vec3| Shot { eye: v3(x, y, z), look, is_apart: false, torch: 0.0, lit: look };
         if self.descent.is_some_and(|now| now.window.is_some()) {
             let eye = WINDOW_DOOR.point(WINDOW.add(v3(0.0, 0.04, 0.42)));
             // Quase nada de luz: só o bastante para a névoa se abrir até o fundo.
