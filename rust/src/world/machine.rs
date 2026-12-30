@@ -182,7 +182,30 @@ impl Office {
         self.machine.seen = true;
         self.machine.speed = 0.0;
         self.drop_act();
-        self.sting(S_FLASHLIGHT, -12.0)
+        self.sting(S_FLASHLIGHT, -12.0);
+        if self.machine.is_playing() {
+            self.miss_the_paper()
+        }
+    }
+
+    /// Quem chegou aqui sem ler o papel de instalação lembra onde ele deve estar.
+    fn miss_the_paper(&mut self) {
+        if !self.puzzles.has_read(Clue::Install) {
+            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 9)
+        }
+    }
+
+    /// O que as teclas fazem agora, para a beirada da tela.
+    pub fn machine_keys(&self) -> &'static str {
+        let m = &self.machine;
+        match m.plug {
+            _ if self.marcos.has(Marco::FirstDrive) => "",
+            _ if m.is_playing() => "[A] volta  [D] avança  [Shift] depressa  [E] copia",
+            _ if m.has_written() => "[E] passa o pendrive para Escritório",
+            _ if m.disc.is_none() && self.discs.carried.is_some() => "[E] põe o disco",
+            Plug::Away if m.disc.is_some() && self.pockets.has(Find::Drive) => "[E] põe o pendrive",
+            _ => "[E] examina",
+        }
     }
 
     /// `E` diante dela: o que falta primeiro.
@@ -195,6 +218,7 @@ impl Office {
         if m.disc.is_none() {
             let Some(disc) = self.discs.carried.take() else {
                 self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 0);
+                self.miss_the_paper();
                 return;
             };
             self.machine.disc = Some(disc);
@@ -207,7 +231,8 @@ impl Office {
                 return;
             }
             self.machine.plug = Plug::Slot;
-            self.sound(S_PANEL_PLUG, mouth, 0.0)
+            self.sound(S_PANEL_PLUG, mouth, 0.0);
+            self.miss_the_paper()
         } else if !m.has_written() {
             self.copy_piece()
         } else if !self.marcos.has(Marco::FirstDrive) {
@@ -232,7 +257,7 @@ impl Office {
                 Some(beat) if beat < PIECES => 7,
                 _ => 6,
             };
-            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, line);
+            self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[line]);
             return;
         }
         self.machine.pieces += 1;
@@ -241,13 +266,13 @@ impl Office {
         match wanted {
             Beat::Power => {
                 self.mark(Marco::FirstPiece);
-                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 4);
+                self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[4]);
                 // Longe, alguma coisa se mexe.
                 self.sound(S_CLOAK_FALLS, v3(57.5, 0.4, -45.0), -4.0)
             }
             Beat::Spin => {
                 self.mark(Marco::SecondPiece);
-                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 5)
+                self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[5])
             }
             _ => {
                 self.mark(Marco::ThirdPiece);
@@ -383,6 +408,9 @@ impl Office {
 }
 
 // --- O que a tela mostra
+
+/// Os três momentos, como estão no papel de instalação: quem já o leu o prende debaixo da tela.
+pub const MOMENTS: [&str; 3] = ["quando deram força", "quando o disco pegou giro", "quando ela chamou"];
 
 /// Linhas e colunas da tela, em três blocos.
 pub const ROWS: usize = 12;

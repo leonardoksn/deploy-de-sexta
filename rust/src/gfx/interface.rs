@@ -49,6 +49,8 @@ pub fn version_place(frame: Frame, width: f32) -> (f32, f32) {
     (frame.width - width - 4.0, frame.height - LINE_HEIGHT - 2.0)
 }
 
+/// Com um painel aberto, uma fala tem de caber numa linha: abaixo dela acaba a imagem.
+pub const PANEL_SUBTITLE_WIDTH: f32 = 300.0;
 /// Where the last line of a subtitle ends: over whatever is told at the bottom of the screen.
 pub fn subtitle_bottom(fights: bool) -> f32 {
     if fights { AMMO_TOP - 1.0 } else { 194.0 }
@@ -247,6 +249,13 @@ impl Interface {
         }
         if o.showdown.is_on() {
             self.draw_fight(o, sway)
+        }
+        // Nas gavetas e na máquina, a fala é a resposta ao que se fez: fica embaixo das teclas.
+        if matches!(o.panel, Some(Panel::Discs | Panel::Machine)) && h.subtitle_left > 0.0 {
+            self.in_middle(|| {
+                let top = 238.0 - self.font.layout(&h.subtitle, PANEL_SUBTITLE_WIDTH, true).height;
+                self.line(&h.subtitle, 160.0, top, PANEL_SUBTITLE_WIDTH, ink(0.95, 0.72, 0.6, 1.0))
+            })
         }
         // A panel in close is all there is to read.
         if o.panel.is_some() {

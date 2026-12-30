@@ -402,6 +402,9 @@ impl Shots<'_> {
             for press in presses {
                 self.office().press_discs(press)
             }
+            if i == 1 {
+                self.office().puzzles.read_clue(Clue::Photo);
+            }
             self.wait(30);
             self.session().hud = Hud::default();
             self.save(&format!("caminho-discos-{i}"))
@@ -517,6 +520,10 @@ impl Shots<'_> {
         (self.office().marcos, self.office().machine) = Default::default();
         let s = self.office().puzzles.solutions;
         self.office().open_machine();
+        let told = |i: usize| Cue::Line { who: Speaker::Player, text: line_of(PLAYER_AT_THE_MACHINE, i).to_string(), seconds: 5.0, subtitle: true };
+        self.wait(20);
+        self.session().hud.take(&told(9), 5.0);
+        self.save("maquina-painel-0-sem-o-papel");
         let mut shot = |name: &str, change: &dyn Fn(&mut Office)| {
             change(self.office());
             self.wait(12);
@@ -524,6 +531,9 @@ impl Shots<'_> {
             self.save(&format!("maquina-painel-{name}"))
         };
         shot("0-vazia", &|_| {});
+        shot("0-com-o-papel", &|o| {
+            o.puzzles.read_clue(Clue::Install);
+        });
         shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
         let at = |time: f32| {
             move |o: &mut Office| {
@@ -547,6 +557,14 @@ impl Shots<'_> {
             o.machine.decoded = 2.4;
             o.mark(Marco::FirstDrive)
         });
+        // A resposta a um pedaço, como quem joga a vê.
+        let o = self.office();
+        (o.marcos, o.machine) = Default::default();
+        (o.machine.disc, o.machine.plug, o.machine.pieces, o.machine.at) = (Some(s.first_night), Plug::Slot, 1, s.beat_at(Beat::Power) + 2.0);
+        self.wait(12);
+        self.session().hud.take(&told(4), 5.0);
+        self.save("maquina-painel-b-fala");
+        self.session().hud = Hud::default();
         self.office().close_panel()
     }
 

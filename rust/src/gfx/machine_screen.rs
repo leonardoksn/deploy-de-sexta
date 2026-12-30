@@ -5,7 +5,7 @@ use super::coarse::figure;
 use super::early::{Early, make_behind, with_letters};
 use super::exam_screen::{GREY, bytes};
 use super::interface::{Anchor, Interface, ink};
-use super::pen::{Letters, tint};
+use super::pen::{Face, Letters, tint};
 use super::rl::{self, Color, Owner, Rect, Texture};
 use super::sheets::Easel;
 use crate::prelude::*;
@@ -23,22 +23,24 @@ const BANK: (f32, f32) = (239.0, 86.0);
 const LAMP_STEP: f32 = 9.6;
 const HELD: &str = "SAIDA RETIDA. TAREFA 0001.";
 
-const BAY: Area = Area { x: 20.0, z: 177.0, width: 72.0, depth: 25.0 };
-const SLOT: Area = Area { x: 101.0, z: 188.0, width: 20.0, depth: 7.0 };
+const BAY: Area = Area { x: 20.0, z: 178.0, width: 72.0, depth: 25.0 };
+const SLOT: Area = Area { x: 101.0, z: 190.0, width: 20.0, depth: 7.0 };
 const PORTS: [f32; 3] = [161.0, 226.0, 280.0];
 /// O que dizem. A terceira foi arrancada.
 const PLATES: [&str; 3] = ["ESCRITÓRIO", "LOJA", ""];
 const PLATE_STEP: f32 = 6.0;
-const PORT_TOP: f32 = 188.0;
+const PORT_TOP: f32 = 190.0;
+/// O pedaço do papel de instalação, preso com fita entre a tela e as entradas.
+const PAPER: Area = Area { x: 20.0, z: 141.0, width: 170.0, depth: 31.0 };
 
 type Pixels = Vec<[u8; 4]>;
-/// A frente dela, o disco parado e o disco firme no giro.
-type Painted = [(Pixels, usize); 3];
+/// A frente dela, o disco parado, o disco firme no giro e o papel.
+type Painted = [(Pixels, usize); 4];
 
 #[derive(Default)]
 pub struct MachineArt {
     painted: Option<Early<Option<Painted>>>,
-    shown: Option<[Texture; 3]>,
+    shown: Option<[Texture; 4]>,
 }
 
 fn slab(e: &mut Easel, a: Area, round: f32, color: u32) {
@@ -55,8 +57,8 @@ fn paint(letters: &Letters) -> Painted {
     let mut e = Easel::on(letters, (BLOCK.0 * FINE as usize, BLOCK.1 * FINE as usize), 83);
     slab(&mut e, Area { x: 2.0, z: 2.0, width: 316.0, depth: 208.0 }, 10.0, 0x57523f);
     slab(&mut e, Area { x: 4.0, z: 4.0, width: 312.0, depth: 204.0 }, 8.0, 0x8b8468);
-    slab(&mut e, around(GLASS, 9.0), 10.0, 0x6f6a55);
-    slab(&mut e, around(GLASS, 6.0), 12.0, 0x24231d);
+    slab(&mut e, around(GLASS, 7.0), 10.0, 0x6f6a55);
+    slab(&mut e, around(GLASS, 5.0), 12.0, 0x24231d);
     slab(&mut e, GLASS, 14.0, 0x0c0e0c);
     slab(&mut e, around(WINDOW, 4.0), 36.0 * FINE, 0x4a4636);
     slab(&mut e, WINDOW, 32.0 * FINE, 0x060605);
@@ -88,7 +90,23 @@ fn paint(letters: &Letters) -> Painted {
     e.age(1.5);
     let plates = [false, true].map(|is_firm| (paint_platter(letters, is_firm), WINDOW.width as usize * FINE as usize));
     let [still, firm] = plates;
-    [(bytes(&e.leaf), BLOCK.0 * FINE as usize), still, firm]
+    [(bytes(&e.leaf), BLOCK.0 * FINE as usize), still, firm, (paint_paper(letters), PAPER.width as usize * FINE as usize)]
+}
+
+/// A tira do papel de instalação que fala dos três momentos, um em cada linha.
+fn paint_paper(letters: &Letters) -> Pixels {
+    let (width, height) = (PAPER.width * FINE, PAPER.depth * FINE);
+    let mut e = Easel::on(letters, (width as usize, height as usize), 85);
+    e.slab((width * 0.5 + 2.0, height * 0.5 + 3.0), (width - 14.0, height - 8.0), 0.0, 0.0, tint(0x1c1a14, 0.8));
+    e.slab((width * 0.5, height * 0.5 - 1.0), (width - 16.0, height - 8.0), 0.0, 0.0, tint(0xd6cba6, 1.0));
+    for (i, words) in MOMENTS.into_iter().enumerate() {
+        e.write(Face::Type, words, (34.0, 20.0 + 26.0 * i as f32), width - 50.0, 29.0, 28.0, tint(0x1a1815, 1.0));
+    }
+    e.age(0.35);
+    for x in [16.0, width - 16.0] {
+        e.tape((x, height * 0.5), (26.0, 44.0), 3.0)
+    }
+    bytes(&e.leaf)
 }
 
 /// O disco visto pela janela: parado, um prato escuro; no giro firme, anéis de luz inteiros.
@@ -110,7 +128,7 @@ fn paint_platter(letters: &Letters, is_firm: bool) -> Pixels {
 
 fn plate_area(i: usize) -> Area {
     let width = PLATES[i].chars().count().max(6) as f32 * PLATE_STEP + 5.0;
-    Area { x: PORTS[i] - width * 0.5, z: 170.0, width, depth: 12.0 }
+    Area { x: PORTS[i] - width * 0.5, z: 174.0, width, depth: 11.0 }
 }
 
 fn lamp_area(row: usize, column: usize) -> Area {
@@ -127,7 +145,7 @@ impl MachineArt {
         }
     }
 
-    fn textures(&mut self) -> Option<[Texture; 3]> {
+    fn textures(&mut self) -> Option<[Texture; 4]> {
         if self.shown.is_none() {
             let all = self.painted.as_ref()?.get().as_ref()?;
             self.shown = Some(rl::owned_by(Owner::Panel(4), || all.each_ref().map(|(pixels, width)| figure(pixels, *width))))
@@ -142,7 +160,7 @@ impl Interface {
             return;
         }
         self.cover(ink(0.0, 0.0, 0.0, 0.78));
-        let Some([front, still, firm]) = self.machine_art.borrow_mut().textures() else { return };
+        let Some([front, still, firm, paper]) = self.machine_art.borrow_mut().textures() else { return };
         let m = &o.machine;
         let night = o.machine_night();
         // A luz de quem olha, e a que a própria máquina dá.
@@ -157,6 +175,11 @@ impl Interface {
             let whole = Rect { x: 0.0, y: 0.0, width: BLOCK.0 as f32 * FINE, height: BLOCK.1 as f32 * FINE };
             let to = Rect { x: shake, y: 0.0, width: BLOCK.0 as f32, height: BLOCK.1 as f32 };
             rl::draw_texture(front, whole, to, ink(light, light, light, 1.0));
+            if o.puzzles.has_read(Clue::Install) {
+                let from = Rect { x: 0.0, y: 0.0, width: paper.width as f32, height: paper.height as f32 };
+                let to = Rect { x: PAPER.x + shake, y: PAPER.z, width: PAPER.width, height: PAPER.depth };
+                rl::draw_texture(paper, from, to, ink(light, light, light, 1.0))
+            }
             let fill = |a: Area, color: Color| self.fill(a.x + shake, a.z, a.width, a.depth, color);
             self.draw_program(o, &night, shake);
             self.draw_platter(o, &night, [still, firm], (shake, light));
@@ -168,7 +191,7 @@ impl Interface {
                 let (plate, count) = (plate_area(i), name.chars().count() as f32);
                 for (k, letter) in name.chars().enumerate() {
                     let x = PORTS[i] - count * PLATE_STEP * 0.5 + PLATE_STEP * k as f32;
-                    self.symbol(letter, x + shake, plate.z + 1.0, ink(0.09 * light, 0.08 * light, 0.07 * light, 1.0))
+                    self.symbol(letter, x + shake, plate.z, ink(0.09 * light, 0.08 * light, 0.07 * light, 1.0))
                 }
             }
             self.draw_bay(o, shake, light);
@@ -187,8 +210,7 @@ impl Interface {
                 fill(Area { x: x - 1.0, z: PORT_TOP + 1.0, width: 2.0, depth: 2.0 }, led)
             }
             rl::leave_place();
-            let keys = if m.is_playing() { "[A] [D]   [Shift]   [E]" } else { "[E]" };
-            self.text(keys, 146.0, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);
+            self.text(o.machine_keys(), 128.0, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);
             self.text("[Esc] sai", LEAVE.x + LEAVE.width * 0.5, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);
         })
     }
