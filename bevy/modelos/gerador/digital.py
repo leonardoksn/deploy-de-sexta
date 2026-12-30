@@ -71,34 +71,27 @@ def tinted(share, amount):
 TONES = {'escuro': [(0, 0), (1, 0)], 'meio': [(2, 0), (3, 0)], 'claro': [(0, 1), (1, 1)], 'sangue': [(2, 1)], 'partido': [(3, 1)]}
 
 
-# As peles de borda clara. Cada pedaço cobre uma face inteira, para a borda cair numa quina dela.
-EDGES = {'borda': [(i * 12, 128, i * 12 + 10, 144) for i in range(6)], 'garra': [(i * 8, 152, i * 8 + 6, 164) for i in range(6)]}
-
-
+# As peles de quem precisa se ler no escuro, na terceira fileira da folha: `pele` enche o corpo, `borda` é o contorno claro.
+SEEN = {'pele': [(0, 2), (1, 2)], 'borda': [(2, 2), (3, 2)]}
+TONES |= SEEN
 # A luz da borda. `facho.wesl` cobre, a uns metros de quem joga, o que emite menos de 0,35 no canal mais forte: o azul passa
 # disso, e os outros ficam baixos para ela não parecer acesa de perto.
-RIM = np.array([.14, .12, .53], np.float32)
+RIM = np.array([.17, .15, .57], np.float32)
 
 
-def edged(sheet, seed):
-    """Pinta em `sheet` as peles de borda clara e devolve a luz delas."""
+def seen(sheet, seed):
+    """Pinta em `sheet` a pele cheia e a borda, e devolve a luz delas."""
     rng = np.random.default_rng(seed)
     glow = np.zeros_like(sheet)
-    for name, places in EDGES.items():
-        for x0, y0, x1, y1 in places:
-            wide, high = x1 - x0, y1 - y0
-            tile = shards(rng, wide, high, COAL, COAL_SHARE, 3.5)
-            # de um lado só, e falhada: dos dois, o corpo vira zebra
-            left, edge = rng.random() < .5, 2.0
-            for y in range(high):
-                edge = float(np.clip(edge + rng.choice([-1, 0, 0, 1]), 0 if name == 'borda' else 1, wide * .5))
-                for x in range(wide):
-                    if (x if left else wide - 1 - x) < edge or rng.random() < .05:
-                        # de vez em quando, um texel de cor solto
-                        colours, share = (BROKEN[2:], BROKEN_SHARE[2:]) if rng.random() < .16 else (ASH[:3], ASH_SHARE[:3])
-                        tile[y, x] = np.array(colours[rng.choice(len(colours), p=np.array(share) / sum(share))]) * rng.uniform(.9, 1.15)
-                        glow[y0 + y, x0 + x] = encoded(RIM * rng.uniform(.85, 1.1))
-            sheet[y0:y1, x0:x1] = np.clip(tile, 0, 1)
+    for name, places in SEEN.items():
+        for x, y in places:
+            part = np.s_[y * TILE:(y + 1) * TILE, x * TILE:(x + 1) * TILE]
+            if name == 'pele':
+                sheet[part] = shards(rng, TILE, TILE, np.array(ASH + COAL) * .62, [s * .62 for s in ASH_SHARE] + [s * .38 for s in COAL_SHARE], 4.2)
+                glow[part] = encoded(linear(sheet[part]) * .30)
+            else:
+                sheet[part] = shards(rng, TILE, TILE, ASH[:3], ASH_SHARE[:3], 4.2)
+                glow[part] = encoded(RIM * np.clip(sheet[part].mean(-1, keepdims=True) / .43, .92, 1.12))
     return glow
 
 
@@ -138,8 +131,6 @@ class Body:
     def face(self, ids, tone='escuro', stuff='corpo', region=None, turn=0, dense=DENSE, spots=None):
         """`region` estica um retângulo da folha (x0, y0, x1, y1 em texels) na face; sem ela, um pedaço qualquer da pele."""
         at = [self.points[i] for i in ids]
-        if tone in EDGES:
-            region = EDGES[tone][self.rng.integers(len(EDGES[tone]))]
         if spots is not None:
             pass
         elif region:
@@ -225,6 +216,22 @@ class Body:
             rings.append(ring)
         self.solid(rings, tones, caps=caps)
         return rings
+
+    def edged(self, path, out, wide=36, flat=1.0, fill='pele', edge='borda'):
+        """Um galho cheio, com uma faixa de borda, contínua de ponta a ponta, do lado que dá para `out`. `path` é como no
+        `tube`; `wide` é meia largura da faixa, em graus."""
+        rings, spots = [], [V(p) for p, _, _ in path]
+        for i, (_, radius, bone) in enumerate(path):
+            along = (spots[min(i + 1, len(spots) - 1)] - spots[max(i - 1, 0)]).normalized()
+            away = (V(out) - along * V(out).dot(along)).normalized()
+            side = along.cross(away)
+            rings.append([self.point(spots[i] + (away * math.cos(math.radians(a)) + side * math.sin(math.radians(a)) / flat) * radius * self.rng.uniform(.94, 1.06), bone)
+                          for a in (-wide, wide, 120, 240)])
+        for low, high in zip(rings, rings[1:]):
+            middle = sum((self.points[i] for i in low + high), V()) / 8
+            for k in range(4):
+                n = (k + 1) % 4
+                self.outward([low[k], low[n], high[n], high[k]], middle, edge if k == 0 else fill)
 
     def spike(self, base, tip, tones='escuro', stuff='corpo'):
         """Fecha um anel numa ponta."""

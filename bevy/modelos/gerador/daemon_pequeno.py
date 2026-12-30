@@ -1,7 +1,9 @@
 # O corpo de raízes pequeno, do joelho à cintura de quem joga: o anel grande demais para o corpo, braços curtos e poucas tiras.
 # Grava ../daemon_pequeno.glb:
 #   blender -b --factory-startup --python-exit-code 1 -P daemon_pequeno.py
-# Os ossos têm os nomes dos do grande. Para se ler no escuro, a pele é `borda`: quinas claras, fora da névoa. O clarão azul da
+# Os ossos têm os nomes dos do grande. Para se ler no escuro, o material é `borda`, fora da névoa: o corpo é
+# cheio, de `pele`, e cada peça leva uma faixa de borda clara, contínua, do lado
+# de fora. O clarão azul da
 # seta é uma luz, `clarao`, presa à cabeça.
 import math
 import os
@@ -13,7 +15,7 @@ import numpy as np
 from mathutils import Quaternion, Vector as V
 
 import olho
-from digital import RIM, TILE, TONES, X, Y, Z, Body, Rig, body_stuff, edged, encoded, fresh, hide
+from digital import RIM, TILE, TONES, X, Y, Z, Body, Rig, body_stuff, encoded, fresh, hide, seen
 
 fresh()
 body = Body(71)
@@ -27,28 +29,38 @@ m = LOOK.to_matrix()
 BONES = {'raiz': (V((0, 0, .02)), None), 'baixo': (V((0, 0, .15)), 'raiz'), 'meio': (V((.0, -.015, .26)), 'baixo'), 'peito': (V((.0, -.02, .36)), 'meio'),
          'pescoco': (V((.005, -.01, .45)), 'peito'), 'cabeca': (V((.01, .0, .50)), 'pescoco'), 'cursor': (EYE + m @ V((0, .027, 0)), 'cabeca')}
 
-# ---------------------------------------------------------------- o tronco e as tiras do chão
 
-body.tube([(V((0, 0, .012)), .20, 'raiz'), (V((0, 0, .07)), .125, 'raiz'), (V((.004, -.005, .16)), .078, {'raiz': .5, 'baixo': .5}), (V((-.006, -.015, .26)), .058, 'meio'),
-           (V((.0, -.022, .35)), .082, 'peito'), (V((.004, -.018, .43)), .088, 'peito'), (V((.01, .0, .50)), .045, 'cabeca')], 5, 'borda', rough=.12, flat=.85)
+# ---------------------------------------------------------------- o tronco, as tiras que sobem por ele e as do chão
+
+body.tube([(V((0, 0, .012)), .23, 'raiz'), (V((0, 0, .07)), .150, 'raiz'), (V((.004, -.005, .16)), .098, {'raiz': .5, 'baixo': .5}), (V((-.006, -.015, .26)), .076, 'meio'),
+           (V((.0, -.022, .35)), .104, 'peito'), (V((.004, -.018, .43)), .108, 'peito'), (V((.01, .0, .51)), .060, 'cabeca')], 7, 'pele', rough=.08, flat=.85)
+# tiras torcidas em volta da cintura e do peito: o corpo é um feixe delas
+for start in (18, 92, 165, 222, 272, 322):
+    path = []
+    for t, (z, r, bone) in enumerate(((.05, .150, 'raiz'), (.16, .098, 'baixo'), (.27, .078, 'meio'), (.37, .104, 'peito'), (.45, .092, 'peito'))):
+        a = math.radians(start + 14 * t * (1 if start < 200 else -1))
+        path.append((V((math.sin(a) * r, math.cos(a) * r * .85 - .015, z)), (.024, .028, .024, .028, .012)[t], bone))
+    # as dos lados levam a borda: são elas o contorno, de frente
+    a = math.radians(start)
+    body.edged(path, (math.sin(a), math.cos(a), 0), wide=40, edge='borda' if abs(math.sin(a)) > .6 or start == 165 else 'pele')
 for i in range(9):
     a = math.tau * i / 9 + rng.normal(0, .12)
     out, side = V((math.sin(a), math.cos(a), 0)), V((math.cos(a), -math.sin(a), 0))
-    far, high, bend = rng.uniform(.33, .47), rng.uniform(.10, .15) if i % 3 else rng.uniform(.18, .24), side * rng.normal(0, .06)
-    body.tube([(out * .06 + V((0, 0, high)), .022, 'baixo' if high > .17 else 'raiz'), (out * .17 + V((0, 0, high * .5)), .042, 'raiz'), (out * .28 + bend + V((0, 0, .030)), .034, 'raiz'),
-               (out * far + bend * 1.7 + V((0, 0, .007)), .007, 'raiz')], 3, 'partido' if i % 4 == 0 else 'borda', rough=.2, caps=False, flat=.7)
+    far, high, bend = rng.uniform(.34, .47), rng.uniform(.11, .16) if i % 3 else rng.uniform(.19, .25), side * rng.normal(0, .06)
+    body.edged([(out * .07 + V((0, 0, high)), .034, 'baixo' if high > .18 else 'raiz'), (out * .18 + V((0, 0, high * .52)), .058, 'raiz'), (out * .29 + bend + V((0, 0, .036)), .046, 'raiz'),
+               (out * far + bend * 1.7 + V((0, 0, .010)), .010, 'raiz')], Z, wide=36, fill='partido' if i % 4 == 0 else 'pele')
 
 # ---------------------------------------------------------------- os braços curtos e as garras, grandes demais para eles
 
 for side, s in (('d', 1), ('e', -1)):
     low = 0 if s > 0 else .035
     upper, fore, hand, claw, thumb = (f'{n}_{side}' for n in ('braco', 'antebraco', 'mao', 'dedo', 'polegar'))
-    shoulder, elbow, wrist = V((.075 * s, -.015, .43)), V((.185 * s, .0, .37 + low)), V((.215 * s, .085, .255 + low))
+    shoulder, elbow, wrist = V((.075 * s, -.015, .43)), V((.205 * s, .0, .37 + low)), V((.255 * s, .085, .255 + low))
     BONES |= {upper: (shoulder, 'peito'), fore: (elbow, upper), hand: (wrist, fore), claw: (wrist + V((.0, .035, -.03)), hand), thumb: (wrist + V((-.03 * s, .01, -.03)), hand)}
-    body.tube([(shoulder, .036, 'peito'), ((shoulder + elbow) / 2 + V((0, 0, .012)), .028, upper), (elbow, .030, {upper: .5, fore: .5}), (wrist, .027, hand)], 4, 'borda', rough=.14)
-    for start, knee, tip, bone in ((V((.022 * s, .012, -.01)), V((.055 * s, .070, -.055)), V((.035 * s, .095, -.185)), claw), (V((-.004 * s, .018, -.012)), V((.0, .088, -.055)), V((-.012 * s, .115, -.195)), claw),
-                                   (V((-.022 * s, .006, -.01)), V((-.055 * s, .045, -.050)), V((-.050 * s, .060, -.140)), thumb)):
-        body.tube([(wrist + start, .017, hand), (wrist + knee, .016, bone), (wrist + tip, .003, bone)], 3, 'garra', rough=.1, caps=False)
+    body.edged([(shoulder, .052, 'peito'), ((shoulder + elbow) / 2 + V((0, 0, .012)), .042, upper), (elbow, .045, {upper: .5, fore: .5}), ((elbow + wrist) / 2, .036, fore), (wrist, .044, hand), (wrist + V((0, .025, -.025)), .030, hand)], (s * .8, .45, .7))
+    for start, knee, tip, bone in ((V((.022 * s, .012, -.01)), V((.072 * s, .070, -.050)), V((.060 * s, .105, -.200)), claw), (V((-.004 * s, .018, -.012)), V((.0, .088, -.055)), V((-.012 * s, .115, -.195)), claw),
+                                   (V((-.022 * s, .006, -.01)), V((-.066 * s, .050, -.045)), V((-.066 * s, .075, -.150)), thumb)):
+        body.edged([(wrist + start, .026, hand), (wrist + knee, .025, bone), (wrist + tip, .003, bone)], (s * .7, .5, .6), wide=50)
 
 # ---------------------------------------------------------------- os galhos e os blocos soltos
 
@@ -58,19 +70,19 @@ BRANCHES = [('galho_d', 'cabeca', [(.09, -.03, .74), (.17, -.06, .79), (.235, -.
 BONES |= {'galho_d': (V((.09, -.03, .74)), 'cabeca'), 'galho_e': (V((-.06, -.03, .76)), 'cabeca'), 'ramo_e': (V((-.06, -.05, .42)), 'peito'), 'ramo_d': (V((.05, -.06, .40)), 'peito')}
 for bone, first, path, thick in BRANCHES:
     n = len(path) - 1
-    body.tube([(V(p), thick * (1 - .6 * i / n), first if i == 0 else bone) for i, p in enumerate(path)], 3, 'garra', rough=.2, caps=False)
+    body.tube([(V(p), thick * (1 - .6 * i / n), first if i == 0 else bone) for i, p in enumerate(path)], 3, 'pele', rough=.2, caps=False)
 for spot, size, bone in (((.205, -.09, .855), .040, 'galho_d'), ((-.185, -.08, .845), .038, 'galho_e'), ((.285, -.03, .60), .034, 'solto_0'), ((-.255, -.02, .70), .040, 'solto_1'), ((-.29, -.02, .655), .018, 'solto_1')):
     BONES.setdefault(bone, (V(spot), 'cabeca'))
-    body.box(V(spot), (size, size * .7, size * 1.35), bone, 'borda', turn=Quaternion(Y, rng.normal(0, .3)) @ Quaternion(Z, rng.normal(0, .4)))
+    body.box(V(spot), (size, size * .7, size * 1.35), bone, 'pele', turn=Quaternion(Y, rng.normal(0, .3)) @ Quaternion(Z, rng.normal(0, .4)))
 
 # ---------------------------------------------------------------- a cabeça
 
-olho.ring(body, EYE, LOOK, SMALL, light='claro', inner='claro', back='meio')
-body.tube([(EYE + m @ V((0, -.06, .0)), .075, 'cabeca'), (EYE + m @ V((0, -.11, -.03)), .06, 'cabeca'), (V((.01, -.01, .47)), .045, 'pescoco')], 5, 'borda', rough=.15)
+olho.ring(body, EYE, LOOK, SMALL, light='claro', inner='claro', back='pele')
+body.tube([(EYE + m @ V((0, -.06, .0)), .075, 'cabeca'), (EYE + m @ V((0, -.11, -.03)), .06, 'cabeca'), (V((.01, -.01, .47)), .045, 'pescoco')], 5, 'pele', rough=.1)
 olho.lens(body, EYE, LOOK, SMALL)
 
 sheet = hide(71)
-glow = edged(sheet, 72)
+glow = seen(sheet, 72)
 # o anel é cinza claro e também se lê sem luz nenhuma
 for x, y in TONES['claro']:
     part = np.s_[y * TILE:(y + 1) * TILE, x * TILE:(x + 1) * TILE]
