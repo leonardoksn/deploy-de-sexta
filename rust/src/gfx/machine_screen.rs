@@ -13,10 +13,14 @@ use crate::prelude::*;
 const FINE: f32 = 3.0;
 const BLOCK: (usize, usize) = (320, 240);
 /// O vidro da tela, e onde começam as linhas.
-const GLASS: Area = Area { x: 18.0, z: 13.0, width: 284.0, depth: 137.0 };
-const FIRST: (f32, f32) = (27.0, 18.0);
+const GLASS: Area = Area { x: 17.0, z: 13.0, width: 206.0, depth: 122.0 };
+const FIRST: (f32, f32) = (22.0, 16.0);
 const CELL: (f32, f32) = (7.0, 9.0);
-const BLOCK_GAP: f32 = 5.0;
+const BLOCK_GAP: f32 = 4.0;
+/// A janela redonda do disco, e o quadrado das luzes embaixo dela.
+const WINDOW: Area = Area { x: 240.0, z: 11.0, width: 64.0, depth: 64.0 };
+const BANK: (f32, f32) = (239.0, 86.0);
+const LAMP_STEP: f32 = 9.6;
 const HELD: &str = "SAIDA RETIDA. TAREFA 0001.";
 
 const BAY: Area = Area { x: 20.0, z: 177.0, width: 72.0, depth: 25.0 };
@@ -26,14 +30,15 @@ const PORTS: [f32; 3] = [161.0, 226.0, 280.0];
 const PLATES: [&str; 3] = ["ESCRITÓRIO", "LOJA", ""];
 const PLATE_STEP: f32 = 6.0;
 const PORT_TOP: f32 = 188.0;
-const LAMPS: usize = 9;
 
 type Pixels = Vec<[u8; 4]>;
+/// A frente dela, o disco parado e o disco firme no giro.
+type Painted = [(Pixels, usize); 3];
 
 #[derive(Default)]
 pub struct MachineArt {
-    painted: Option<Early<Option<Pixels>>>,
-    shown: Option<Texture>,
+    painted: Option<Early<Option<Painted>>>,
+    shown: Option<[Texture; 3]>,
 }
 
 fn slab(e: &mut Easel, a: Area, round: f32, color: u32) {
@@ -46,16 +51,19 @@ fn around(a: Area, by: f32) -> Area {
 }
 
 /// A frente dela, com a gaveta e as entradas vazias.
-fn paint(letters: &Letters) -> Pixels {
+fn paint(letters: &Letters) -> Painted {
     let mut e = Easel::on(letters, (BLOCK.0 * FINE as usize, BLOCK.1 * FINE as usize), 83);
     slab(&mut e, Area { x: 2.0, z: 2.0, width: 316.0, depth: 208.0 }, 10.0, 0x57523f);
     slab(&mut e, Area { x: 4.0, z: 4.0, width: 312.0, depth: 204.0 }, 8.0, 0x8b8468);
     slab(&mut e, around(GLASS, 9.0), 10.0, 0x6f6a55);
     slab(&mut e, around(GLASS, 6.0), 12.0, 0x24231d);
     slab(&mut e, GLASS, 14.0, 0x0c0e0c);
-    for i in 0..LAMPS {
-        slab(&mut e, around(lamp_area(i), 1.0), 2.0, 0x2c2a22);
-        slab(&mut e, lamp_area(i), 1.0, 0x3d3a2e)
+    slab(&mut e, around(WINDOW, 4.0), 36.0 * FINE, 0x4a4636);
+    slab(&mut e, WINDOW, 32.0 * FINE, 0x060605);
+    let bank = Area { x: BANK.0, z: BANK.1, width: LAMP_STEP * LAMPS as f32 - 1.6, depth: LAMP_STEP * LAMPS as f32 - 1.6 };
+    slab(&mut e, around(bank, 3.0), 4.0, 0x24231d);
+    for i in 0..LAMPS * LAMPS {
+        slab(&mut e, lamp_area(i / LAMPS, i % LAMPS), 3.0, 0x38352a)
     }
     slab(&mut e, around(BAY, 2.5), 3.0, 0x4a4636);
     slab(&mut e, BAY, 2.0, 0x0a0a09);
@@ -78,6 +86,25 @@ fn paint(letters: &Letters) -> Pixels {
         slab(&mut e, plate, 0.0, 0xcfc7aa)
     }
     e.age(1.5);
+    let plates = [false, true].map(|is_firm| (paint_platter(letters, is_firm), WINDOW.width as usize * FINE as usize));
+    let [still, firm] = plates;
+    [(bytes(&e.leaf), BLOCK.0 * FINE as usize), still, firm]
+}
+
+/// O disco visto pela janela: parado, um prato escuro; no giro firme, anéis de luz inteiros.
+fn paint_platter(letters: &Letters, is_firm: bool) -> Pixels {
+    let side = WINDOW.width * FINE;
+    let mut e = Easel::on(letters, (side as usize, side as usize), 84);
+    let middle = (side * 0.5, side * 0.5);
+    let rings: &[(f32, u32)] = if is_firm {
+        &[(0.97, 0x8d9287), (0.9, 0xd9dbc6), (0.8, 0x7d8279), (0.7, 0xc2c5b2), (0.58, 0x6b7068), (0.46, 0xaeb2a2), (0.3, 0x2a2b28)]
+    } else {
+        &[(0.97, 0x3c3e3b), (0.93, 0x23252a), (0.6, 0x2a2c30), (0.3, 0x55574f)]
+    };
+    for (part, color) in rings {
+        e.disc(middle, middle.0 * part, tint(*color, 1.0))
+    }
+    e.disc(middle, middle.0 * 0.1, tint(0x0a0a09, 1.0));
     bytes(&e.leaf)
 }
 
@@ -86,8 +113,8 @@ fn plate_area(i: usize) -> Area {
     Area { x: PORTS[i] - width * 0.5, z: 170.0, width, depth: 12.0 }
 }
 
-fn lamp_area(i: usize) -> Area {
-    Area { x: 24.0 + 10.0 * i as f32, z: 164.0, width: 5.0, depth: 4.0 }
+fn lamp_area(row: usize, column: usize) -> Area {
+    Area { x: BANK.0 + LAMP_STEP * column as f32, z: BANK.1 + LAMP_STEP * row as f32, width: 8.0, depth: 8.0 }
 }
 
 impl MachineArt {
@@ -100,10 +127,10 @@ impl MachineArt {
         }
     }
 
-    fn texture(&mut self) -> Option<Texture> {
+    fn textures(&mut self) -> Option<[Texture; 3]> {
         if self.shown.is_none() {
-            let front = self.painted.as_ref()?.get().as_ref()?;
-            self.shown = Some(rl::owned_by(Owner::Panel(4), || figure(front, BLOCK.0 * FINE as usize)))
+            let all = self.painted.as_ref()?.get().as_ref()?;
+            self.shown = Some(rl::owned_by(Owner::Panel(4), || all.each_ref().map(|(pixels, width)| figure(pixels, *width))))
         }
         self.shown
     }
@@ -115,9 +142,9 @@ impl Interface {
             return;
         }
         self.cover(ink(0.0, 0.0, 0.0, 0.78));
-        let Some(front) = self.machine_art.borrow_mut().texture() else { return };
+        let Some([front, still, firm]) = self.machine_art.borrow_mut().textures() else { return };
         let m = &o.machine;
-        let night = if m.is_playing() { o.puzzles.solutions.night_at(m.at) } else { Night { lamps: 1.0, glow: 1.0, ..Night::default() } };
+        let night = if m.is_playing() { o.puzzles.solutions.night_at(m.at) } else { IDLE };
         // A luz de quem olha, e a que a própria máquina dá.
         let light = if o.player.battery.is_on { 0.86 } else { 0.4 } + 0.1 * night.glow;
         let shake = if o.panel_alarm > 0.0 { ((o.panel_alarm * 70.0).sin() * 3.0 * o.panel_alarm / ALARM_SECONDS).round() } else { 0.0 };
@@ -126,10 +153,11 @@ impl Interface {
             let to = Rect { x: shake, y: 0.0, width: BLOCK.0 as f32, height: BLOCK.1 as f32 };
             rl::draw_texture(front, whole, to, ink(light, light, light, 1.0));
             let fill = |a: Area, color: Color| self.fill(a.x + shake, a.z, a.width, a.depth, color);
-            self.draw_program(o, shake);
-            for i in 0..LAMPS {
-                let lit = (night.lamps * LAMPS as f32 - i as f32).clamp(0.0, 1.0) * night.glow;
-                fill(lamp_area(i), ink(0.98, 0.9, 0.68, lit * 0.95))
+            self.draw_program(o, &night, shake);
+            self.draw_platter(o, &night, [still, firm], (shake, light));
+            for i in 0..LAMPS * LAMPS {
+                let (row, column) = (i / LAMPS, i % LAMPS);
+                fill(lamp_area(row, column), ink(0.98, 0.9, 0.68, lamp_level(&night, row, column) * 0.95))
             }
             for (i, name) in PLATES.into_iter().enumerate() {
                 let (plate, count) = (plate_area(i), name.chars().count() as f32);
@@ -160,20 +188,59 @@ impl Interface {
     }
 
     /// Os três blocos, e a linha que ela nunca escondeu.
-    fn draw_program(&self, o: &Office, shake: f32) {
-        let (word, cipher) = (ink(0.925, 0.91, 0.745, 1.0), ink(0.33, 0.36, 0.29, 1.0));
-        for row in 0..ROWS {
+    fn draw_program(&self, o: &Office, night: &Night, shake: f32) {
+        let m = &o.machine;
+        // Firmes, os símbolos acendem o vidro atrás deles; em colunas, só as barras.
+        let lit = if m.is_playing() { (1.0 - night.trembling) * night.shown * night.glow } else { 0.0 };
+        for block in 0..ROWS / 4 {
+            let y = FIRST.1 + (CELL.1 * 4.0 + BLOCK_GAP) * block as f32 - 1.0;
+            let glass = |from: usize, many: usize, level: f32| {
+                let (x, wide) = (FIRST.0 + CELL.0 * from as f32 - 1.0 + shake, CELL.0 * many as f32 + 1.0);
+                self.fill(x, y, wide, CELL.1 * 4.0 + BLOCK_GAP, ink(0.5, 0.56, 0.4, level))
+            };
+            glass(0, COLUMNS, 0.22 * lit * (1.0 - night.aligned));
+            for bar in 0..COLUMNS / BAR_STEP {
+                glass(bar * BAR_STEP, BAR, 0.5 * lit * night.aligned)
+            }
+        }
+        let bright = |part: f32| ink(0.33 + 0.3 * part, 0.36 + 0.34 * part, 0.29 + 0.22 * part, 1.0);
+        let (word, cipher) = (ink(0.925, 0.91, 0.745, 1.0), bright(lit));
+        let is_held = o.has_power() && !m.is_playing() && !o.marcos.has(Marco::FirstDrive);
+        // A última linha cede o lugar à que ela nunca escondeu.
+        for row in 0..ROWS - usize::from(is_held) {
             let y = FIRST.1 + CELL.1 * row as f32 + BLOCK_GAP * (row / 4) as f32;
             for column in 0..COLUMNS {
                 if let Some(cell) = cell_of(o, row, column) {
-                    let x = FIRST.0 + CELL.0 * column as f32 + shake;
-                    self.symbol(cell.letter, x, y + cell.shake, if cell.is_word { word } else { cipher })
+                    let x = (FIRST.0 + CELL.0 * column as f32 + cell.off.0).clamp(GLASS.x + 1.0, GLASS.x + GLASS.width - 7.0);
+                    let y = (y + cell.off.1).clamp(GLASS.z + 1.0, GLASS.z + GLASS.depth - 9.0);
+                    self.symbol(cell.letter, x + shake, y, if cell.is_word { word } else { cipher })
                 }
             }
         }
-        if o.has_power() && !o.machine.is_playing() && !o.marcos.has(Marco::FirstDrive) {
-            self.text(HELD, FIRST.0 + shake, 138.0, 0.0, Anchor::Left, 1.0, word);
+        if is_held {
+            self.text(HELD, FIRST.0 + shake, 123.0, 0.0, Anchor::Left, 1.0, word);
         }
+    }
+
+    /// O disco pela janela: parado até darem força, com três riscos girando devagar depois, e em anéis firmes no fim.
+    fn draw_platter(&self, o: &Office, night: &Night, [still, firm]: [Texture; 2], (shake, light): (f32, f32)) {
+        if o.machine.disc.is_none() {
+            return;
+        }
+        let whole = Rect { x: 0.0, y: 0.0, width: still.width as f32, height: still.height as f32 };
+        let to = Rect { x: WINDOW.x + shake, y: WINDOW.z, width: WINDOW.width, height: WINDOW.depth };
+        rl::draw_texture(still, whole, to, ink(light, light, light, 1.0));
+        let is_firm = ((night.spin - 0.15) / 0.85).clamp(0.0, 1.0) * f32::from(o.machine.is_playing());
+        let turned = if night.spin > 0.0 { o.elapsed * 2.4 } else { 0.0 };
+        let middle = (WINDOW.x + WINDOW.width * 0.5 + shake, WINDOW.z + WINDOW.depth * 0.5);
+        for arm in 0..3 {
+            let (sin, cos) = (turned + arm as f32 * std::f32::consts::TAU / 3.0).sin_cos();
+            for step in 0..9 {
+                let far = 10.0 + 2.2 * step as f32;
+                self.fill(middle.0 + cos * far - 1.5, middle.1 + sin * far - 1.5, 3.0, 3.0, ink(0.75 * light, 0.75 * light, 0.66 * light, 1.0 - is_firm))
+            }
+        }
+        rl::draw_texture(firm, whole, to, ink(1.0, 1.0, 1.0, is_firm * (0.35 + 0.65 * night.glow)))
     }
 
     /// O disco na gaveta, com o mês escrito; ela o empurra para fora quando não é aquele.
@@ -218,19 +285,40 @@ mod tests {
         o.machine.at = s.beat_at(Beat::Power) - 0.5;
         assert_eq!(lit(&o), 0, "antes da força a tela é preta");
         o.machine.at = s.beat_at(Beat::Power) + 2.0;
-        assert_eq!(lit(&o), ROWS * COLUMNS);
-        // Tremem, e depois não.
-        let changes = |o: &mut Office| {
-            let before = row_of(o, 6);
-            o.elapsed += 0.5;
-            before != row_of(o, 6)
+        let loose = lit(&o) as f32 / (ROWS * COLUMNS) as f32;
+        assert!((0.3..0.7).contains(&loose), "soltos, e com preto entre eles: {loose}");
+        // Vagueiam longe do lugar, e depois param nele.
+        let far = |o: &Office| {
+            let all = (0..ROWS).flat_map(|r| (0..COLUMNS).map(move |c| (r, c)));
+            all.filter_map(|(r, c)| cell_of(o, r, c)).map(|cell| cell.off.0.hypot(cell.off.1)).fold(0.0, f32::max)
         };
-        assert!(changes(&mut o));
+        assert!(far(&o) > 10.0);
         o.machine.at = s.beat_at(Beat::Spin) + 0.6;
-        assert!(!changes(&mut o));
+        assert!(far(&o) == 0.0 && lit(&o) == ROWS * COLUMNS);
         assert_ne!(row_of(&o, 5), row_of(&o, 6));
         o.machine.at = s.beat_at(Beat::Call) + 1.4;
         assert_eq!(row_of(&o, 5), row_of(&o, 6), "em colunas");
+        assert_eq!(lit(&o), ROWS * COLUMNS / BAR_STEP * BAR, "com um vão preto entre elas");
+    }
+
+    /// Quem joga sem som, numa tela pequena, só tem os desenhos: dois momentos não podem ter as mesmas luzes.
+    #[test]
+    fn machine_screen_the_lamps_draw_something_else_at_each_moment() {
+        for seed in 0..60 {
+            let s = Solutions::draw(seed);
+            let drawn = |t: f32| -> Vec<bool> {
+                let n = s.night_at(t);
+                (0..LAMPS * LAMPS).map(|i| lamp_level(&n, i / LAMPS, i % LAMPS) > 0.5).collect()
+            };
+            let at = |beat: Beat| drawn(s.beat_at(beat) + 1.4);
+            let all = [drawn(s.beat_at(Beat::Power) - 0.2), at(Beat::Power), at(Beat::Spin), at(Beat::Call)];
+            for (i, one) in all.iter().enumerate() {
+                for other in &all[..i] {
+                    let differ = one.iter().zip(other).filter(|(a, b)| a != b).count();
+                    assert!(differ >= 15, "{seed}: {differ} luzes de diferença")
+                }
+            }
+        }
     }
 
     #[test]

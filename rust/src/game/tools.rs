@@ -513,6 +513,8 @@ impl Shots<'_> {
                 self.save("maquina-perto-lida")
             }
         }
+        // O painel, antes de o pendrive ser lido.
+        (self.office().marcos, self.office().machine) = Default::default();
         let s = self.office().puzzles.solutions;
         self.office().open_machine();
         let mut shot = |name: &str, change: &dyn Fn(&mut Office)| {

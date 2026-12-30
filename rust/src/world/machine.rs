@@ -13,7 +13,7 @@ pub const MACHINE_SIZE: Vec3 = v3(1.1, 1.75, 0.72);
 pub enum Beat {
     /// Deram força: o estalo, todas as luzes de uma vez, e os símbolos surgem do preto.
     Power,
-    /// O disco pegou giro: o motor sobe até firmar, e os símbolos param de tremer.
+    /// O disco pegou giro: o motor sobe até firmar, e os símbolos soltos param nas linhas.
     Spin,
     /// Ela chamou: o zumbido, e os símbolos se alinham em colunas.
     Call,
@@ -353,7 +353,12 @@ impl Office {
 
 /// Linhas e colunas da tela, em três blocos.
 pub const ROWS: usize = 12;
-pub const COLUMNS: usize = 38;
+pub const COLUMNS: usize = 28;
+/// Uma barra da tela alinhada, e o vão preto depois dela.
+pub const BAR: usize = 4;
+pub const BAR_STEP: usize = 7;
+/// As luzes da frente, num quadrado.
+pub const LAMPS: usize = 7;
 const SYMBOLS: &[u8] = b"0123456789ABCDEF#%&*+=<>/";
 /// O que o primeiro terço diz.
 pub const FIRST_THIRD: [&str; 4] = ["TAREFA 0001", "FECHAR AS SAIDAS", "CHAMAR ATE ALGUEM RESPONDER", "ELE AINDA ESTA CHEGANDO"];
@@ -370,25 +375,44 @@ fn symbol_of(luck: usize) -> char {
     char::from(SYMBOLS[luck % SYMBOLS.len()])
 }
 
-/// Uma casa da tela: o que está escrito nela, e se já é palavra.
+/// Uma casa da tela: o que está escrito nela, se já é palavra, e quanto saiu do lugar.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Cell {
     pub letter: char,
     pub is_word: bool,
-    pub shake: f32,
+    pub off: (f32, f32),
 }
+
+/// A força de uma luz da frente. O desenho delas diz em que parte da noite se está, mesmo de longe: todas acesas, só um
+/// anel, com o disco firme, e colunas, quando ela chama.
+pub fn lamp_level(n: &Night, row: usize, column: usize) -> f32 {
+    let middle = (LAMPS / 2) as f32;
+    let far = (row as f32 - middle).hypot(column as f32 - middle);
+    let ring = f32::from((2.2..3.7).contains(&far));
+    let bars = f32::from(column.is_multiple_of(2));
+    let mixed = 1.0 + (ring - 1.0) * (1.0 - n.trembling);
+    let lit = mixed + (bars - mixed) * n.aligned;
+    let come = (n.lamps * (LAMPS * LAMPS) as f32 - (row * LAMPS + column) as f32).clamp(0.0, 1.0);
+    lit * come * n.glow
+}
+
+/// Parada, ela mostra o que faz desde aquela noite: chama.
+pub const IDLE: Night = Night { lamps: 1.0, glow: 1.0, shown: 1.0, trembling: 0.0, aligned: 1.0, spin: 0.0 };
+
+/// Quanto dos símbolos há na tela enquanto estão soltos.
+const LOOSE: f32 = 0.5;
 
 /// O que a tela mostra agora numa casa; `None` é preto.
 pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
     let m = &o.machine;
     let own = chance(row, column, 7);
-    let cell = |letter: char| Some(Cell { letter, is_word: false, shake: 0.0 });
+    let cell = |letter: char| Some(Cell { letter, is_word: false, off: (0.0, 0.0) });
     if row < 4 && m.decoded > row as f32 {
         // Da esquerda para a direita, uma casa atrás da outra.
         let reached = (m.decoded - row as f32) * COLUMNS as f32;
         if (column as f32) < reached {
             let letter = FIRST_THIRD[row].chars().nth(column).filter(|c| *c != ' ')?;
-            return Some(Cell { letter, is_word: true, shake: 0.0 });
+            return Some(Cell { letter, is_word: true, off: (0.0, 0.0) });
         }
     }
     // As linhas dos pedaços já copiados ficam paradas, aconteça o que acontecer com o resto.
@@ -402,24 +426,26 @@ pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
         return cell(symbol_of(chance(row, column, (turn + own % wait) / wait)));
     }
     let n = o.puzzles.solutions.night_at(m.at);
-    if (own % 997) as f32 / 997.0 >= n.shown {
+    if (own % 997) as f32 / 997.0 >= n.shown * (LOOSE + (1.0 - LOOSE) * (1.0 - n.trembling)) {
         return None;
     }
     if (chance(column, row, 3) % 991) as f32 / 991.0 < n.aligned {
-        // Em colunas: a mesma coisa de cima a baixo, uma sim, uma não.
-        return if column.is_multiple_of(2) { cell(symbol_of(chance(column, 1, 1))) } else { None };
+        // Em colunas: barras com a mesma coisa de cima a baixo, e preto entre elas.
+        return if column % BAR_STEP < BAR { cell(symbol_of(chance(column, 1, 1))) } else { None };
     }
     if n.trembling <= 0.0 {
         return cell(symbol_of(own));
     }
-    let moves = (chance(row, column, turn) % 100) as f32 / 100.0 < 0.35 * n.trembling;
-    let shake = ((chance(row, column, turn + 1) % 3) as f32 - 1.0) * n.trembling;
-    Some(Cell { letter: symbol_of(if moves { chance(row, column, turn) } else { own }), is_word: false, shake: shake.round() })
+    // Soltos: cada um vagueia longe da casa dele, sem linha nem coluna.
+    let (a, b) = ((chance(row, column, 11) % 628) as f32 * 0.01, (chance(row, column, 12) % 628) as f32 * 0.01);
+    let wander = |from: f32, pace: f32| (from + o.elapsed * pace).sin() * n.trembling;
+    let off = (15.0 * wander(a, 1.9) + 4.0 * wander(b, 7.0), 11.0 * wander(b, 2.3) + 3.0 * wander(a, 8.0));
+    Some(Cell { letter: symbol_of(own), is_word: false, off })
 }
 
 /// O que se vê dela da sala: menos linhas, com letras maiores. Os símbolos, e o que já virou palavra.
 pub fn far_rows(is_read: bool) -> (String, String) {
-    const FAR: (usize, usize) = (6, 17);
+    const FAR: (usize, usize) = (7, 17);
     let row = |r: usize| (0..FAR.1).map(|c| symbol_of(chance(r, c, 7))).collect::<String>();
     let words = if is_read { &FIRST_THIRD[..2] } else { &[] };
     let ciphered: Vec<String> = (0..FAR.0).map(|r| if r < words.len() { " ".to_string() } else { row(r) }).collect();
@@ -437,11 +463,14 @@ impl Mesh {
         let size = MACHINE_SIZE;
         self.soft(HERE, size, v3(0.0, size.y * 0.5, 0.0), 0.02, CREAM);
         let front = at_point(HERE, 0.0, 0.0, size.z * 0.5);
-        self.box_of(front, v3(0.86, 0.6, 0.02), v3(0.0, 1.32, 0.006), SEAM);
-        self.box_of(front, v3(0.76, 0.5, 0.012), v3(0.0, 1.32, 0.014), Look { tint: v3(0.035, 0.042, 0.035), ..SCREEN_BLANK });
-        // As luzes, apagadas, numa fileira.
-        for i in 0..9 {
-            self.box_of(front, v3(0.02, 0.012, 0.01), v3(-0.36 + 0.03 * i as f32, 0.97, 0.006), SEAM)
+        self.box_of(front, v3(0.68, 0.6, 0.02), v3(-0.13, 1.32, 0.006), SEAM);
+        self.box_of(front, v3(0.6, 0.5, 0.012), v3(-0.13, 1.32, 0.014), Look { tint: v3(0.035, 0.042, 0.035), ..SCREEN_BLANK });
+        // À direita, a janela do disco e, embaixo, o quadrado das luzes, apagadas.
+        self.box_of(front, v3(0.24, 0.24, 0.012), v3(0.38, 1.49, 0.004), SEAM);
+        self.box_of(front, v3(0.19, 0.19, 0.012), v3(0.38, 1.49, 0.008), HOLE);
+        for i in 0..LAMPS * LAMPS {
+            let (x, y) = ((i % LAMPS) as f32, (i / LAMPS) as f32);
+            self.box_of(front, v3(0.022, 0.022, 0.01), v3(0.287 + 0.031 * x, 1.31 - 0.031 * y, 0.006), SEAM)
         }
         // A gaveta do disco, e a boca em que se grava.
         self.box_of(front, v3(0.3, 0.15, 0.03), v3(-0.24, 0.84, 0.01), Look { tint: grey(0.3), ..METAL });
