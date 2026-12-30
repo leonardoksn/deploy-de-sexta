@@ -669,6 +669,7 @@ pub fn reason_text(reason: Reason) -> String {
         Reason::Noise => "Ele ouviu um barulho e veio conferir.".to_string(),
         Reason::Proximity => "Você passou perto demais dele.".to_string(),
         Reason::Hiding => "Ele viu você entrar no esconderijo.".to_string(),
+        Reason::Cloth => "Uma das coisas de pano alcançou você.".to_string(),
         Reason::Struck => "Ele se levantou e alcançou você.".to_string(),
         Reason::Inspection => "Ele perdeu você ali perto e revistou o esconderijo.".to_string(),
     }

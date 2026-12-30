@@ -50,6 +50,8 @@ pub enum Shape {
     /// O lampejo de um papel e o das outras coisas que se pegam.
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
+    /// Uma parte do corpo provisório de uma criatura menor.
+    Cloth(ClothPart),
     /// Do catálogo: pessoas, telas, luzinhas e balões.
     Prop(usize),
 }
@@ -156,6 +158,7 @@ impl Shape {
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
         all.extend(self::Litter::ALL.map(Shape::Litter));
+        all.extend(ClothPart::ALL.map(Shape::Cloth));
         all
     }
 
@@ -195,6 +198,7 @@ impl Shape {
             Shape::Gouges => m.gouges(),
             Shape::Shred => m.cloak_shred(),
             Shape::Litter(litter) => litter.build(&mut m),
+            Shape::Cloth(part) => part.build(&mut m),
             Shape::Prop(_) => return None,
         }
         m.bake_parts();
@@ -339,6 +343,8 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
     }
     loose_things(o, &mut all);
     gun_and_blood(o, &mut all);
+    let parts = o.cloth_figures().into_iter().flat_map(cloth_parts);
+    all.extend(parts.map(|(part, at)| one(Shape::Cloth(part), at)));
     scene.view = None;
     o.set_scene(scene);
     all.extend(scene.clusters().flat_map(|(_, props)| props).map(|p| one(Shape::Prop(p.mesh), p.at)));

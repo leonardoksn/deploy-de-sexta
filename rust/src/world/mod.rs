@@ -3,6 +3,10 @@
 mod acts;
 mod aid;
 mod arms;
+mod cloth_body;
+mod cloths;
+#[cfg(test)]
+mod cloths_tests;
 #[cfg(test)]
 mod arms_tests;
 #[cfg(test)]
@@ -197,6 +201,8 @@ pub use hiding::*;
 // Só o desenho do Bevy usa.
 #[allow(unused_imports)]
 pub use arms::*;
+pub use cloth_body::*;
+pub use cloths::*;
 pub use interest::*;
 pub use light::*;
 pub use locks::*;

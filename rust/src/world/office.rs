@@ -211,6 +211,8 @@ pub struct Office {
     pub mission: Mission,
     /// Os passos de quem joga que o resto escuta.
     pub marcos: Marcos,
+    /// As criaturas menores.
+    pub cloths: Cloths,
     /// The zones the player has been in, for the map.
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
@@ -374,6 +376,7 @@ impl Office {
             director: TensionDirector::default(),
             mission: Mission::default(),
             marcos: Marcos::default(),
+            cloths: Cloths::default(),
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
             discovered: [false; JOBS.len()],
@@ -467,7 +470,8 @@ impl Office {
         self.tick_exit(delta);
         self.tick_bright_room();
         if self.running {
-            self.tick_arms(delta)
+            self.tick_arms(delta);
+            self.tick_cloths(delta)
         }
         self.tick_shard(delta);
         if self.running {
@@ -597,7 +601,7 @@ impl Door {
 impl Office {
     pub fn is_doorway_clear(&self, i: usize) -> bool {
         let player_in = self.player.spot.is_none() && self.doors[i].has_in_doorway(self.player.at);
-        !player_in && !(self.villain.active && self.doors[i].has_in_doorway(self.villain.at))
+        !player_in && !self.has_cloth_in_doorway(i) && !(self.villain.active && self.doors[i].has_in_doorway(self.villain.at))
     }
 
     pub fn swing_door(&mut self, i: usize, open: bool) {

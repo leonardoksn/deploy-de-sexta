@@ -137,6 +137,45 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
     Some(Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() })
 }
 
+/// Diante de uma criatura menor: bate com o pé de cabra ou atira, se tem com quê, e senão dá a volta sem parar.
+fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
+    if o.player.spot.is_some() || o.player.passage.is_some() || o.working.is_some() || o.panel.is_some() {
+        return None;
+    }
+    let p = &o.player;
+    let near = |c: &&Cloth| {
+        let gap = flat_distance(c.at, p.at);
+        c.state == ClothState::Awake && gap < 6.0 && line_clear(&o.solids, o.eye(), c.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY)
+    };
+    let cloth = o.cloths.all.iter().filter(near).min_by(|a, b| flat_distance(a.at, p.at).total_cmp(&flat_distance(b.at, p.at)))?;
+    let gap = flat_distance(cloth.at, p.at);
+    let look = Bot::look_at(o, cloth.at.add(v3(0.0, 1.1, 0.0)));
+    let facing = Controls { turn: look.turn.clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS), ..look };
+    if o.arms.has_gun && o.arms.rounds > 0 && !o.arms.is_reloading() && cloth.is_after {
+        return Some(Controls { aim: true, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
+    }
+    let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning.warning && time > WARNED_DELAY);
+    if o.held() == Some(Thing::Crowbar) && gap < 2.2 && !is_warning {
+        let hits = gap < o.arms.tuning.swing_reach - 0.1 && look.turn.abs() < 0.4;
+        return Some(Controls { fire_pressed: hits && o.arms.swing.is_none(), ahead: if hits { 0.0 } else { 1.0 }, ..facing });
+    }
+    if gap > 3.2 {
+        return None;
+    }
+    // Rumo ao que queria, por onde ela não alcança: a volta larga, e não o recuo, que a deixaria sempre no caminho.
+    let wanted = goal.map_or(forward_of(p.yaw), |to| v3(to.x - p.at.x, 0.0, to.z - p.at.z).normalize_or_zero());
+    let ahead = forward_of(p.yaw);
+    let worth = |way: Vec3| {
+        let halfway = (0..4).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY));
+        let end = (0..4).fold(halfway, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY));
+        let least = flat_distance(halfway, cloth.at).min(flat_distance(end, cloth.at));
+        end.sub(p.at).dot(wanted) - (2.1 - least).max(0.0) * 3.0
+    };
+    let best = (0..16).map(|k| turn_y(Vec3::Z, k as f32 * TAU / 16.0)).max_by(|a, b| worth(*a).total_cmp(&worth(*b)))?;
+    let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS);
+    Some(Controls { ahead: best.dot(ahead), right: best.dot(v3(-ahead.z, 0.0, ahead.x)), run: true, turn, ..Controls::default() })
+}
+
 impl Robot {
     /// Plays until the end, a capture or the time limit.
     pub fn play(&mut self, o: &mut Office, seconds: f32) {
@@ -161,7 +200,7 @@ impl Robot {
                 o.close_panel();
                 way
             }
-            None => c,
+            None => mind_the_cloths(o, self.way.get(self.cursor).copied()).unwrap_or(c),
         };
         match &mut self.clock {
             Some(clock) => clock(o, c),

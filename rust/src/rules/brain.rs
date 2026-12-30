@@ -35,6 +35,8 @@ pub enum Reason {
     Proximity,
     Hiding,
     Inspection,
+    /// Não foi ele: uma das criaturas menores.
+    Cloth,
     /// Levou um tiro ou um golpe de quem joga.
     Struck,
 }

@@ -706,6 +706,41 @@ def out_of_breath() -> list[float]:
     return out
 
 
+def cloth_drag() -> list[float]:
+    """Uma criatura menor que anda: a barra do pano arrastada no chão, baixa, sem passo nenhum."""
+    rng, out = random.Random(220), [0.0] * int(RATE * 0.8)
+    cloth(out, rng, 0.0, 0.75, 1.5, 260, 760, 3)
+    grains(out, rng, 0.08, 0.5, 0.1, (40, 90), 900, 2400)
+    return out
+
+
+def cloth_rise() -> list[float]:
+    """Um pano no chão que se enche e fica de pé: dois sopros, o segundo mais alto, e um estalo só."""
+    rng, out = random.Random(221), [0.0] * int(RATE * 2.3)
+    cloth(out, rng, 0.0, 1.3, 1.5, 150, 520, 4)
+    cloth(out, rng, 0.8, 1.4, 2.4, 240, 980, 7)
+    crack(out, rng, 1.75, 0.4)
+    return out
+
+
+def cloth_arm() -> list[float]:
+    """O braço dela que sobe: ossos secos, um depois do outro, e a manga."""
+    rng, out = random.Random(222), [0.0] * int(RATE * 0.9)
+    cloth(out, rng, 0.0, 0.85, 1.6, 300, 1300, 5)
+    for k, at in enumerate((0.05, 0.22, 0.36, 0.48, 0.58)):
+        crack(out, rng, at, 0.35 + 0.08 * k)
+    return out
+
+
+def cloth_hit() -> list[float]:
+    """Uma pancada em pano com pouca coisa dentro."""
+    rng, out = random.Random(223), [0.0] * int(RATE * 0.5)
+    thud(out, rng, 0.0, 0.9, (74, 128), 26, 0.7)
+    cloth(out, rng, 0.02, 0.45, 2.2, 300, 1500, 11)
+    return out
+
+
+CLOTHS = (cloth_drag, cloth_rise, cloth_arm, cloth_hit)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
@@ -714,7 +749,7 @@ AID = (gauze, aid_open)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + CLOTHS:
         save(make.__name__, make())
     for i, kind in enumerate(GLITCHES + BROKEN):
         save(f"glitch_{i + 1}", glitch(kind))

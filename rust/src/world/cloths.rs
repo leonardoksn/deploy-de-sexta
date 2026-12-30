@@ -1,0 +1,511 @@
+//! As criaturas menores: panos pretos em pé, de máscara fechada e um braço só. São lentas, fracas e poucas; ouvem e veem
+//! menos do que o monstro, não abrem portas e não saem de perto de onde estão. A que cai murcha, vazia, e não volta neste
+//! ato: o pano fica no chão. O corpo desenhado está em `cloth_body.rs`; os números, em `ClothTuning`.
+
+use crate::prelude::*;
+
+/// A altura dos olhos, e a caixa em que um tiro acerta.
+const EYE: f32 = 1.5;
+pub(crate) const CLOTH_BODY: Vec3 = Vec3 { x: 0.55, y: 1.65, z: 0.5 };
+const RADIUS: f32 = 0.25;
+/// Duas não ficam a menos disto uma da outra.
+const APART: f32 = 0.8;
+/// O recuo é aos pedaços, como no monstro.
+const PIECE: f32 = 0.15;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum ClothState {
+    /// Ainda não veio.
+    #[default]
+    Away,
+    /// Estendida no chão, como um pano qualquer.
+    Lying,
+    Rising,
+    /// De pé e imóvel, como um manequim de uniforme: só nota quem chega perto demais.
+    Still,
+    Awake,
+    /// Caída de vez.
+    Fallen,
+}
+
+pub const CLOTH_STATES: [ClothState; 6] =
+    [ClothState::Away, ClothState::Lying, ClothState::Rising, ClothState::Still, ClothState::Awake, ClothState::Fallen];
+
+/// Onde e quando cada uma aparece: a tabela de "As criaturas menores", no roteiro do ato 1.
+#[derive(Clone, Copy)]
+pub struct ClothSpot {
+    pub at: Vec3,
+    pub yaw: f32,
+    /// O passo de quem joga que a traz, sempre fora da vista, e como ela chega.
+    pub comes: Marco,
+    pub first: ClothState,
+    /// O passo que a acorda, e para onde ela já mudou até lá.
+    pub wakes: Option<Marco>,
+    pub moved: Option<Vec3>,
+}
+
+const fn spot(x: f32, z: f32, yaw: f32, comes: Marco, first: ClothState, wakes: Option<Marco>, moved: Option<Vec3>) -> ClothSpot {
+    ClothSpot { at: Vec3 { x, y: 0.0, z }, yaw, comes, first, wakes, moved }
+}
+
+const fn there(x: f32, z: f32) -> Option<Vec3> {
+    Some(Vec3 { x, y: 0.0, z })
+}
+
+/// A do corredor é a única de baixo. As do data center antigo já estão no chão, entre os armários, quando se chega lá.
+pub const CLOTHS: [ClothSpot; 8] = [
+    spot(7.3, -21.6, 0.0, Marco::Crowbar, ClothState::Lying, None, None),
+    spot(46.5, -27.0, 160.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(48.5, -22.0)),
+    spot(52.5, -25.5, 200.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(54.5, -20.0)),
+    spot(73.5, -27.5, 90.0, Marco::Power, ClothState::Still, Some(Marco::Roster), None),
+    spot(38.0, -77.0, 180.0, Marco::Power, ClothState::Awake, None, None),
+    spot(48.0, -78.5, 180.0, Marco::Power, ClothState::Awake, None, None),
+    spot(48.0, -53.5, 30.0, Marco::ExitHeld, ClothState::Lying, Some(Marco::SecondPiece), None),
+    spot(57.0, -54.0, -30.0, Marco::ExitHeld, ClothState::Lying, Some(Marco::SecondPiece), None),
+];
+
+/// A que está no fundo do Treinamento, e a porta que aparece aberta com ela.
+const IN_TRAINING: usize = 3;
+pub const D_TRAINING: usize = 38;
+
+#[derive(Clone, Default)]
+pub struct Cloth {
+    pub state: ClothState,
+    pub at: Vec3,
+    pub yaw: f32,
+    pub hits: usize,
+    /// Há quanto tempo está neste estado.
+    pub time: f32,
+    /// Atrás de quem joga, e há quanto tempo não o vê.
+    pub is_after: bool,
+    pub unseen: f32,
+    /// Aonde vai: quem viu, um barulho ou a volta para o lugar dela.
+    pub goal: Option<Vec3>,
+    pub path: Vec<Vec3>,
+    pub repath: f32,
+    pub stuck: f32,
+    /// O tempo do golpe em curso, e se já chegou.
+    pub blow: Option<f32>,
+    pub has_landed: bool,
+    pub rest: f32,
+    /// Atingida, cambaleia.
+    pub reels: f32,
+    /// Quantos metros arrastou, e se anda agora.
+    pub stride: f32,
+    pub moving: bool,
+}
+
+impl Cloth {
+    /// De pé e inteira: é o que se acerta e o que aparece no caminho.
+    pub fn is_up(&self) -> bool {
+        matches!(self.state, ClothState::Still | ClothState::Awake)
+    }
+
+    fn become_(&mut self, state: ClothState) {
+        (self.state, self.time) = (state, 0.0);
+        (self.blow, self.moving) = (None, false)
+    }
+
+    /// Volta a não saber de ninguém.
+    fn calm(&mut self) {
+        (self.is_after, self.unseen, self.stuck) = (false, 0.0, 0.0);
+        self.goal = None;
+        self.path.clear()
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct Cloths {
+    pub tuning: ClothTuning,
+    pub all: [Cloth; CLOTHS.len()],
+    /// De onde veio o último golpe, se foi de uma delas: é para longe dali que quem joga é empurrado.
+    pub struck_from: Option<Vec3>,
+}
+
+impl Cloths {
+    pub fn saved(&self) -> Vec<SavedCloth> {
+        let save = |c: &Cloth| SavedCloth {
+            state: CLOTH_STATES.iter().position(|state| *state == c.state).unwrap_or(0),
+            at: [c.at.x, c.at.z],
+            yaw: c.yaw,
+            hits: c.hits,
+        };
+        self.all.iter().map(save).collect()
+    }
+
+    pub fn restored(saved: &[SavedCloth]) -> Cloths {
+        let mut cloths = Cloths::default();
+        for (c, s) in cloths.all.iter_mut().zip(saved) {
+            let state = CLOTH_STATES.get(s.state).copied().unwrap_or_default();
+            *c = Cloth { state, at: v3(s.at[0], 0.0, s.at[1]), yaw: s.yaw, hits: s.hits, ..Cloth::default() }
+        }
+        cloths
+    }
+}
+
+impl Office {
+    pub fn tick_cloths(&mut self, delta: f32) {
+        self.bring_the_cloths();
+        for i in 0..CLOTHS.len() {
+            self.cloths.all[i].time += delta;
+            match self.cloths.all[i].state {
+                ClothState::Away | ClothState::Fallen => {}
+                ClothState::Lying => self.lie(i),
+                ClothState::Rising => self.rise(i),
+                ClothState::Still => {
+                    if self.cloth_feels(i) {
+                        self.wake_cloth(i);
+                        self.cloths.all[i].is_after = self.may_go_after()
+                    }
+                }
+                ClothState::Awake => self.tick_awake(i, delta),
+            }
+        }
+    }
+
+    // --- Quando aparecem
+    /// A mudança nunca acontece à vista: quem está por perto só vê o que já mudou.
+    fn bring_the_cloths(&mut self) {
+        for (i, spot) in CLOTHS.iter().enumerate() {
+            let state = self.cloths.all[i].state;
+            if state == ClothState::Away && self.marcos.has(spot.comes) && self.is_unwatched(spot.at) {
+                let c = &mut self.cloths.all[i];
+                (c.at, c.yaw) = (spot.at, radians(spot.yaw));
+                c.become_(spot.first)
+            }
+            let Some(wakes) = spot.wakes.filter(|marco| self.marcos.has(*marco)) else { continue };
+            if state == ClothState::Lying {
+                self.start_rising(i)
+            } else if state == ClothState::Still {
+                let to = spot.moved.unwrap_or(spot.at);
+                if !self.is_unwatched(self.cloths.all[i].at) || !self.is_unwatched(to) {
+                    continue;
+                }
+                if i == IN_TRAINING && wakes == Marco::Roster {
+                    self.leave_open(D_TRAINING)
+                }
+                self.cloths.all[i].at = to;
+                self.cloths.all[i].yaw += if spot.moved.is_some() { radians(70.0) } else { 0.0 };
+                self.wake_cloth(i)
+            }
+        }
+    }
+
+    /// Nem na sala em que quem joga está, que a câmera mostra inteira, nem ao fim de uma porta aberta.
+    pub fn is_unwatched(&self, at: Vec3) -> bool {
+        let same_zone = zone_of(at).is_some() && zone_of(at) == zone_of(self.player.at);
+        !same_zone && (is_upstairs(at) != is_upstairs(self.player.at) || self.is_out_of_sight(at))
+    }
+
+    /// Uma porta que alguém deixou aberta enquanto ninguém via.
+    fn leave_open(&mut self, i: usize) {
+        if !self.doors[i].locked && self.is_unwatched(self.doors[i].spot.at) {
+            let d = &mut self.doors[i];
+            (d.is_open, d.angle, d.close_left) = (true, d.spot.open_degrees, 0.0);
+            self.solids[d.solid].layer = 0
+        }
+    }
+
+    /// A do corredor se mexe quando quem joga a tem à vista, ainda longe o bastante para escolher.
+    fn lie(&mut self, i: usize) {
+        let c = &self.cloths.all[i];
+        let gap = flat_distance(c.at, self.player.at);
+        let at = c.at.add(v3(0.0, 0.3, 0.0));
+        let is_near = CLOTHS[i].wakes.is_none() && gap < self.cloths.tuning.rises_at;
+        if is_near && line_clear(&self.solids, self.eye(), at, BLOCKS_BODY) {
+            self.start_rising(i)
+        }
+    }
+
+    fn start_rising(&mut self, i: usize) {
+        self.cloths.all[i].become_(ClothState::Rising);
+        self.sound(S_CLOTH_RISE, self.cloths.all[i].at.add(v3(0.0, 0.4, 0.0)), 0.0)
+    }
+
+    fn rise(&mut self, i: usize) {
+        if self.cloths.all[i].time >= self.cloths.tuning.rise_seconds {
+            self.wake_cloth(i);
+            self.cloths.all[i].is_after = self.may_go_after() && self.cloth_sees(i)
+        }
+    }
+
+    fn wake_cloth(&mut self, i: usize) {
+        self.cloths.all[i].become_(ClothState::Awake);
+        self.cloths.all[i].calm()
+    }
+
+    // --- O que elas percebem
+    pub(crate) fn may_go_after(&self) -> bool {
+        self.cloths.all.iter().filter(|c| c.is_after && c.state == ClothState::Awake).count() < self.cloths.tuning.together
+    }
+
+    fn cloth_eye(&self, i: usize) -> Vec3 {
+        self.cloths.all[i].at.add(v3(0.0, EYE, 0.0))
+    }
+
+    fn is_player_hidden(&self) -> bool {
+        self.player.spot.is_some() || self.player.passage.is_some() || self.downed.is_some()
+    }
+
+    /// Perto demais, de qualquer lado, sem parede no meio.
+    fn cloth_feels(&self, i: usize) -> bool {
+        let c = &self.cloths.all[i];
+        !self.is_player_hidden()
+            && flat_distance(c.at, self.player.at) < self.cloths.tuning.touch
+            && line_clear(&self.solids, self.cloth_eye(i), self.eye(), BLOCKS_BODY)
+    }
+
+    /// Os mesmos olhos do monstro, mais fracos. Atrás de quem joga, elas o seguem de um pouco mais longe.
+    fn cloth_sees(&self, i: usize) -> bool {
+        let t = self.cloths.tuning;
+        let (c, eye) = (&self.cloths.all[i], self.cloth_eye(i));
+        let gap = flat_distance(c.at, self.player.at);
+        if self.is_player_hidden() || gap > self.villain.tuning.vision_range * 2.0 {
+            return false;
+        }
+        if self.cloth_feels(i) {
+            return true;
+        }
+        let head = self.player_head();
+        if !line_clear(&self.solids, eye, head, BLOCKS_SIGHT) {
+            return false;
+        }
+        let covered = !line_clear(&self.solids, eye, self.player.at.add(v3(0.0, self.player.height * 0.55, 0.0)), BLOCKS_SIGHT);
+        let how = Exposure { chasing: false, covered, ..self.exposure() };
+        let reach = sight_range(self.villain.tuning, how) * t.sight;
+        let (reach, angle) = if c.is_after { (reach.max(t.keeps), 300.0) } else { (reach, self.villain.tuning.vision_angle) };
+        gap <= reach && in_cone(eye, forward_of(c.yaw), head, angle)
+    }
+
+    /// Um barulho que chega ao monstro a dez metros chega a elas a cinco.
+    pub(crate) fn cloths_hear(&mut self, at: Vec3, radius: f32) {
+        let t = self.cloths.tuning;
+        for i in 0..CLOTHS.len() {
+            let c = &self.cloths.all[i];
+            if c.state != ClothState::Awake || c.is_after || is_upstairs(c.at) != is_upstairs(at) {
+                continue;
+            }
+            let muffled = !line_clear(&self.solids, self.cloth_eye(i), at.add(Vec3::Y), BLOCKS_BODY);
+            if can_hear(self.villain.tuning, c.at, at, radius * t.hearing, muffled) {
+                self.cloths.all[i].goal = Some(self.grid.nearest_point(at));
+                self.cloths.all[i].path.clear()
+            }
+        }
+    }
+
+    // --- O que fazem
+    fn tick_awake(&mut self, i: usize, delta: f32) {
+        let t = self.cloths.tuning;
+        let c = &mut self.cloths.all[i];
+        c.moving = false;
+        c.rest = (c.rest - delta).max(0.0);
+        c.repath -= delta;
+        if c.reels > 0.0 {
+            c.reels = (c.reels - delta).max(0.0);
+            return;
+        }
+        if c.blow.is_some() {
+            self.tick_cloth_blow(i, delta);
+            return;
+        }
+        let sees = self.cloth_sees(i);
+        let may = self.may_go_after();
+        let prey = self.player.at;
+        let c = &mut self.cloths.all[i];
+        if c.is_after {
+            c.unseen = if sees { 0.0 } else { c.unseen + delta };
+            if sees {
+                c.goal = Some(prey)
+            }
+            if c.unseen > t.forgets {
+                c.calm()
+            }
+        } else if sees && may {
+            c.calm();
+            c.is_after = true;
+            c.goal = Some(prey)
+        }
+        if self.may_cloth_strike(i) {
+            self.cloths.all[i].blow = Some(0.0);
+            self.cloths.all[i].has_landed = false;
+            self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0);
+            return;
+        }
+        self.walk_cloth(i, delta)
+    }
+
+    /// Até aonde o braço alcança quem joga, se nada os separa.
+    fn cloth_reaches(&self, i: usize, reach: f32) -> bool {
+        let c = &self.cloths.all[i];
+        !self.is_player_hidden()
+            && flat_distance(c.at, self.player.at) <= reach
+            && line_clear(&self.solids, self.cloth_eye(i), self.eye(), BLOCKS_BODY)
+    }
+
+    fn may_cloth_strike(&self, i: usize) -> bool {
+        let c = &self.cloths.all[i];
+        c.is_after && c.rest <= 0.0 && self.grace <= 0.0 && self.cloth_reaches(i, self.cloths.tuning.strikes_at)
+    }
+
+    /// O braço sobe devagar e desce uma vez: quem sai da frente ou se afasta a tempo não é atingido.
+    fn tick_cloth_blow(&mut self, i: usize, delta: f32) {
+        let t = self.cloths.tuning;
+        let to = yaw_of(self.player.at.sub(self.cloths.all[i].at));
+        let c = &mut self.cloths.all[i];
+        let time = c.blow.unwrap_or(0.0) + delta;
+        c.blow = Some(time);
+        if time < t.warning - t.lock {
+            c.yaw += angle_difference(c.yaw, to) * (1.0 - (-t.turn * delta).exp())
+        }
+        let lands = !c.has_landed && time >= t.warning;
+        c.has_landed |= lands;
+        if time >= t.warning + t.recover {
+            (c.blow, c.rest) = (None, t.rest)
+        }
+        let is_ahead = angle_difference(c.yaw, to).abs() <= radians(t.side);
+        if lands && is_ahead && self.grace <= 0.0 && self.cloth_reaches(i, t.reach) {
+            let from = self.cloths.all[i].at;
+            self.sting(S_BODY_FALL, -8.0);
+            self.hurt_by_cloth(from, t.damage)
+        }
+    }
+
+    fn walk_cloth(&mut self, i: usize, delta: f32) {
+        let t = self.cloths.tuning;
+        let home = CLOTHS[i].moved.filter(|_| CLOTHS[i].wakes.is_some_and(|marco| self.marcos.has(marco))).unwrap_or(CLOTHS[i].at);
+        let c = &mut self.cloths.all[i];
+        let at = c.at;
+        // Longe demais do lugar dela, ou sem passar, desiste e volta.
+        let is_lost = c.goal.is_some_and(|goal| flat_distance(goal, home) > t.leash) || c.stuck > 2.0;
+        if is_lost {
+            c.calm();
+            c.rest = c.rest.max(1.0)
+        }
+        let goal = c.goal.unwrap_or(home);
+        let stop = if c.is_after { t.stops_at } else { 0.4 };
+        if flat_distance(at, goal) <= stop {
+            c.stuck = 0.0;
+            if !c.is_after {
+                c.goal = None
+            } else {
+                let to = yaw_of(goal.sub(at));
+                c.yaw += angle_difference(c.yaw, to) * (1.0 - (-t.turn * delta).exp())
+            }
+            return;
+        }
+        let pace = if c.is_after { t.speed } else { t.drift };
+        if self.grid.is_straight(at, goal) {
+            self.cloths.all[i].path = vec![goal]
+        } else if self.cloths.all[i].path.is_empty() || self.cloths.all[i].repath <= 0.0 {
+            self.cloths.all[i].path = self.grid.path(at, goal);
+            self.cloths.all[i].repath = 0.7
+        }
+        let c = &mut self.cloths.all[i];
+        while c.path.last().is_some_and(|next| flat_distance(at, *next) < 0.15) {
+            c.path.pop();
+        }
+        let Some(next) = c.path.last().copied().filter(|next| is_upstairs(*next) == is_upstairs(at)) else {
+            c.stuck += delta;
+            return;
+        };
+        let way = v3(next.x - at.x, 0.0, next.z - at.z).normalize_or_zero();
+        let to = slide(&self.solids, at, way.scale(pace * delta), RADIUS, 1.6, BLOCKS_BODY);
+        let is_crowded = |p: Vec3| {
+            let others = self.cloths.all.iter().enumerate().filter(|(k, other)| *k != i && other.is_up());
+            others.map(|(_, other)| flat_distance(p, other.at)).fold(f32::MAX, f32::min)
+        };
+        let blocked = is_crowded(to) < APART && is_crowded(to) < is_crowded(at);
+        let to = if blocked { at } else { to };
+        let walked = flat_distance(at, to);
+        let c = &mut self.cloths.all[i];
+        c.at = to;
+        c.yaw += angle_difference(c.yaw, yaw_of(way)) * (1.0 - (-t.turn * delta).exp());
+        c.moving = walked > pace * delta * 0.2;
+        c.stuck = if c.moving { 0.0 } else { c.stuck + delta };
+        let before = (c.stride / t.drag_every).floor();
+        c.stride += walked;
+        if (c.stride / t.drag_every).floor() > before {
+            self.sound(S_CLOTH_DRAG, to.add(v3(0.0, 0.1, 0.0)), 0.0)
+        }
+    }
+
+    // --- O que se faz a elas
+    /// Um tiro derruba; o pé de cabra precisa de dois golpes.
+    pub fn hit_cloth(&mut self, i: usize, hits: usize) {
+        let t = self.cloths.tuning;
+        if !self.cloths.all[i].is_up() {
+            return;
+        }
+        let at = self.cloths.all[i].at;
+        self.sound(S_CLOTH_HIT, at.add(v3(0.0, 1.1, 0.0)), 0.0);
+        self.cloths.all[i].hits += hits;
+        if self.cloths.all[i].hits >= t.hits {
+            self.cloths.all[i].become_(ClothState::Fallen);
+            self.sound(S_CLOAK_FALLS, at.add(v3(0.0, 0.5, 0.0)), 0.0);
+            return;
+        }
+        let knows = self.cloths.all[i].is_after || self.may_go_after();
+        self.wake_cloth(i);
+        let away = at.sub(self.player.at);
+        let away = v3(away.x, 0.0, away.z).normalize_or_zero();
+        let pieces = (t.push / PIECE).ceil();
+        let to = (0..pieces as usize)
+            .fold(at, |at, _| slide(&self.solids, at, away.scale(t.push / pieces), RADIUS, 1.6, BLOCKS_BODY));
+        let prey = self.player.at;
+        let c = &mut self.cloths.all[i];
+        (c.at, c.reels, c.is_after, c.goal) = (to, t.reel_seconds, knows, Some(prey))
+    }
+
+    /// Se há uma delas de pé no vão da porta.
+    pub(crate) fn has_cloth_in_doorway(&self, i: usize) -> bool {
+        self.cloths.all.iter().any(|c| c.is_up() && self.doors[i].has_in_doorway(c.at))
+    }
+
+    // --- Como aparecem
+    /// Cada uma como se vê: quem desenha não olha as regras.
+    pub fn cloth_figures(&self) -> Vec<ClothFigure> {
+        let t = self.cloths.tuning;
+        let shown = |(id, c): (usize, &Cloth)| {
+            let (act, part) = match c.state {
+                ClothState::Away => return None,
+                ClothState::Lying => (ClothAct::Lies, 0.0),
+                ClothState::Rising => (ClothAct::Rises, (c.time / t.rise_seconds).min(1.0)),
+                // Uma que caiu antes de se abrir o salvamento já está no chão.
+                ClothState::Fallen => (ClothAct::Falls, (c.time / t.fall_seconds).min(1.0)),
+                _ if c.reels > 0.0 => (ClothAct::Reels, 1.0 - c.reels / t.reel_seconds),
+                _ => match c.blow {
+                    Some(time) if time < t.warning => (ClothAct::Raises, time / t.warning),
+                    Some(time) => (ClothAct::Strikes, ((time - t.warning) / t.recover).min(1.0)),
+                    None if c.moving => (ClothAct::Drags, c.stride),
+                    None => (ClothAct::Stands, 0.0),
+                },
+            };
+            Some(ClothFigure { id, at: c.at, yaw: c.yaw, act, part })
+        };
+        self.cloths.all.iter().enumerate().filter_map(shown).collect()
+    }
+}
+
+/// O que uma delas mostra: cada um destes é uma animação do corpo definitivo.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ClothAct {
+    Stands,
+    /// `part` são os metros que arrastou.
+    Drags,
+    Raises,
+    Strikes,
+    Reels,
+    Falls,
+    Lies,
+    Rises,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ClothFigure {
+    pub id: usize,
+    pub at: Vec3,
+    pub yaw: f32,
+    pub act: ClothAct,
+    /// Em que ponto está, de 0 a 1.
+    pub part: f32,
+}

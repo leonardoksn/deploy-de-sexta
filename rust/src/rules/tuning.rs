@@ -521,6 +521,80 @@ impl Default for ArmsTuning {
     }
 }
 
+/// As criaturas menores, de `world/cloths.rs`. Quem joga anda a 2,3 m/s: basta não parar.
+#[derive(Clone, Copy)]
+pub struct ClothTuning {
+    /// Quantas vão atrás de quem joga ao mesmo tempo.
+    pub together: usize,
+    /// Atrás dele, e de volta para o lugar.
+    pub speed: f32,
+    pub drift: f32,
+    pub turn: f32,
+    /// Quanto dos sentidos do monstro elas têm.
+    pub sight: f32,
+    pub hearing: f32,
+    /// Até onde seguem quem já viram, de onde sentem quem chega, e em quantos segundos esquecem.
+    pub keeps: f32,
+    pub touch: f32,
+    pub forgets: f32,
+    /// Até onde vão do lugar delas.
+    pub leash: f32,
+    /// A que distância a do corredor se mexe, e quanto uma leva para se levantar e para murchar.
+    pub rises_at: f32,
+    pub rise_seconds: f32,
+    pub fall_seconds: f32,
+    /// O golpe: de onde começa, onde ela para, o aviso, quanto antes do fim a direção trava, até onde pega e de que lado.
+    pub strikes_at: f32,
+    pub stops_at: f32,
+    pub warning: f32,
+    pub lock: f32,
+    pub reach: f32,
+    pub side: f32,
+    pub recover: f32,
+    pub rest: f32,
+    /// Em quartos de vida.
+    pub damage: u8,
+    /// Golpes do pé de cabra até cair; um tiro vale por todos. E o cambaleio do que não a derruba.
+    pub hits: usize,
+    pub reel_seconds: f32,
+    pub push: f32,
+    /// Um som de pano a cada tantos metros.
+    pub drag_every: f32,
+}
+
+impl Default for ClothTuning {
+    fn default() -> ClothTuning {
+        ClothTuning {
+            together: 2,
+            speed: 1.5,
+            drift: 0.7,
+            turn: 4.0,
+            sight: 0.5,
+            hearing: 0.5,
+            keeps: 7.0,
+            touch: 1.7,
+            forgets: 3.0,
+            leash: 12.0,
+            rises_at: 8.5,
+            rise_seconds: 2.4,
+            fall_seconds: 0.9,
+            strikes_at: 1.15,
+            stops_at: 0.85,
+            warning: 0.9,
+            lock: 0.25,
+            reach: 1.35,
+            side: 50.0,
+            recover: 0.5,
+            rest: 1.1,
+            damage: 1,
+            hits: 2,
+            reel_seconds: 0.9,
+            push: 0.6,
+            drag_every: 1.3,
+        }
+    }
+}
+
 /// The life of the player and what gives it back.
 #[derive(Clone, Copy)]
 pub struct LifeTuning {

@@ -185,6 +185,7 @@ impl Office {
         if self.would_hear(at, radius) {
             self.villain.noise = Some(at);
         }
+        self.cloths_hear(at, radius)
     }
 
     pub fn would_hear(&self, at: Vec3, radius: f32) -> bool {

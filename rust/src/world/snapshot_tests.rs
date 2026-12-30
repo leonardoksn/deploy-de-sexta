@@ -32,6 +32,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         villain,
         mission,
         marcos,
+        cloths,
         visited,
         searched,
         discovered,
@@ -224,7 +225,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     let Arms { has_gun, rounds, spare, .. } = arms;
     saved!(all, has_gun, rounds, spare);
     let moments = marcos.saved();
-    saved!(all, moments);
+    let creatures = cloths.saved();
+    saved!(all, moments, creatures);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
     let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
@@ -283,6 +285,7 @@ fn busy_night() -> Office {
     }
     o.mission.case_open = true;
     (o.arms.has_gun, o.arms.rounds, o.arms.spare) = (true, 3, 4);
+    o.cloths.all[1] = Cloth { state: ClothState::Fallen, at: v3(47.0, 0.0, -23.0), yaw: 0.4, hits: 2, ..Cloth::default() };
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
     o

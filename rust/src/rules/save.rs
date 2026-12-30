@@ -200,6 +200,32 @@ impl Stored for SavedMark {
     }
 }
 
+/// Uma criatura menor: o estado, por seu número, onde está e quantos golpes levou.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct SavedCloth {
+    pub state: usize,
+    pub at: [f32; 2],
+    pub yaw: f32,
+    pub hits: usize,
+}
+
+impl Stored for SavedCloth {
+    fn write(&self) -> String {
+        let SavedCloth { state, at, yaw, hits } = self;
+        format!("{state}:{}:{yaw}:{hits}", at.write())
+    }
+    fn read(text: &str) -> Option<SavedCloth> {
+        let mut parts = text.split(':');
+        let cloth = SavedCloth {
+            state: usize::read(parts.next()?)?,
+            at: <[f32; 2]>::read(parts.next()?)?,
+            yaw: f32::read(parts.next()?)?,
+            hits: usize::read(parts.next()?)?,
+        };
+        parts.next().is_none().then_some(cloth)
+    }
+}
+
 macro_rules! saved_fields {
     ($($(#[$note:meta])* $name:ident: $type:ty = $default:expr,)*) => {
         #[derive(Clone, PartialEq, Debug)]
@@ -261,6 +287,7 @@ saved_fields! {
     spare: usize = 0,
     /// Quando quem joga deu cada passo de `MARCOS`.
     marcos: Vec<Option<f32>> = Vec::new(),
+    cloths: Vec<SavedCloth> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.

@@ -46,6 +46,7 @@ impl Office {
             rounds: self.arms.rounds,
             spare: self.arms.spare,
             marcos: self.marcos.saved(),
+            cloths: self.cloths.saved(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
             papers_wanted: self.puzzles.wanted.to_vec(),
@@ -108,6 +109,7 @@ impl Office {
         o.arms.rounds = s.rounds.min(o.arms.tuning.magazine);
         o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
+        o.cloths = Cloths::restored(&s.cloths);
         o.elapsed = s.elapsed;
         let p = &mut o.player;
         (p.at, p.yaw, p.pitch) = (v3(s.player[0], 0.0, s.player[1]), s.player[2], s.player[3]);

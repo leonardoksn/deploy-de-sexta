@@ -150,19 +150,25 @@ impl Office {
         }
     }
 
-    /// O peito dele, se está ao alcance e sem parede no meio. Só inimigos: nunca coisas.
-    fn within_shot(&self) -> Option<Vec3> {
-        if !self.villain.active {
-            return None;
-        }
-        let chest = seen_from(self.player.at, lifted(self.villain.at)).add(v3(0.0, 1.15, 0.0));
-        let near = flat_distance(self.player.at, chest) < self.arms.tuning.range;
-        (near && line_clear(&self.solids, self.eye(), chest, BLOCKS_BODY)).then_some(chest)
+    /// O peito de cada inimigo ao alcance e sem parede no meio, na luz. Só inimigos: nunca coisas.
+    fn within_shot(&self) -> Vec<Vec3> {
+        let him = self.villain.active.then(|| seen_from(self.player.at, lifted(self.villain.at)).add(v3(0.0, 1.15, 0.0)));
+        let cloths = self.cloths.all.iter().filter(|c| c.is_up()).map(|c| c.at.add(v3(0.0, 1.05, 0.0)));
+        let can = |chest: &Vec3| {
+            flat_distance(self.player.at, *chest) < self.arms.tuning.range
+                && line_clear(&self.solids, self.eye(), *chest, BLOCKS_BODY)
+                && self.is_lit(*chest)
+        };
+        him.into_iter().chain(cloths).filter(can).collect()
     }
 
     /// Quem a arma trava: além do alcance, é preciso vê-lo. No escuro total não há trava.
     pub fn lockable(&self) -> Option<Vec3> {
-        self.within_shot().filter(|chest| self.is_lit(*chest))
+        // O mais perto; entre quase iguais, o que já está à frente, para a trava não pular de um para o outro.
+        let cost = |chest: &Vec3| {
+            flat_distance(self.player.at, *chest) + 2.0 * angle_difference(self.player.yaw, self.yaw_to(*chest)).abs()
+        };
+        self.within_shot().into_iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))
     }
 
     /// O alvo travado, enquanto se mira.

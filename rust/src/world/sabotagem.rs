@@ -85,6 +85,7 @@ pub struct Checkpoint {
     /// O que o gerente sabia.
     memory: Memory,
     marcos: Marcos,
+    cloths: Vec<SavedCloth>,
     pockets: Pockets,
     /// A arma de fogo, os tiros nela, os cartuchos no bolso e as caixas já levadas: elas não voltam cheias.
     gun: (bool, usize, usize),
@@ -184,6 +185,7 @@ impl Office {
             battery: self.player.battery,
             memory: self.memory.clone(),
             marcos: self.marcos,
+            cloths: self.cloths.saved(),
             pockets: self.pockets,
             gun: (self.arms.has_gun, self.arms.rounds, self.arms.spare),
             boxes: self.pickups.iter().map(|p| p.taken && p.spot.item == Item::Rounds).collect(),
@@ -199,6 +201,7 @@ impl Office {
         o.with_villain = with_villain;
         o.memory = point.memory.clone();
         o.marcos = Marcos::restored(&point.marcos.saved());
+        o.cloths = Cloths::restored(&point.cloths);
         let (at, yaw, battery, elapsed) = (point.at, point.yaw, point.battery, point.elapsed);
         o.puzzles = point.puzzles;
         o.pockets = point.pockets;

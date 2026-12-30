@@ -1,0 +1,305 @@
+//! As criaturas menores: quando vêm, o que notam, o que fazem e o que as derruba.
+//! `cargo test --release cloths_ -- --include-ignored --nocapture` diz quanto custam a quem atravessa a sala delas.
+
+use crate::prelude::*;
+
+const FIRE: Controls = Controls { fire_pressed: true, ..crate::world::aim_tests::still() };
+
+/// Uma acordada, no corredor principal, a esta distância de quem joga, e virada para ele.
+fn facing(gap: f32) -> Office {
+    let mut o = quiet_office(5);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.player.yaw = 0.0;
+    awake_at(&mut o, 0, v3(7.4, 0.0, -20.0 - gap));
+    o.cues.clear();
+    o
+}
+
+fn awake_at(o: &mut Office, i: usize, at: Vec3) {
+    let yaw = yaw_of(o.player.at.sub(at));
+    o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw, ..Cloth::default() }
+}
+
+fn state(o: &Office, i: usize) -> ClothState {
+    o.cloths.all[i].state
+}
+
+#[test]
+fn cloths_there_are_eight_never_more_than_two_in_a_place_and_each_stands_on_free_floor() {
+    let o = quiet_office(1);
+    assert_eq!(CLOTHS.len(), 8);
+    let zones = [Z_MAIN_CORRIDOR, Z_SHOWROOM, Z_SHOWROOM, Z_TRAINING, Z_DEAD_FILES, Z_DEAD_FILES, Z_OLD_DATA_CENTER, Z_OLD_DATA_CENTER];
+    for (spot, zone) in CLOTHS.iter().zip(zones) {
+        for at in [Some(spot.at), spot.moved].into_iter().flatten() {
+            assert_eq!(zone_of(at), Some(zone), "{at:?}");
+            assert!(flat_distance(o.grid.nearest_point(at), at) < 0.35, "{at:?}");
+        }
+    }
+    assert_eq!(o.doors[D_TRAINING].spot.at.x, 63.0);
+    assert!(zone_of(o.doors[D_TRAINING].spot.at.add(v3(0.5, 0.0, 0.0))) == Some(Z_TRAINING))
+}
+
+#[test]
+fn cloths_the_first_one_comes_with_the_crowbar_unseen_and_rises_far_enough_to_choose() {
+    let mut o = quiet_office(2);
+    let spot = CLOTHS[0].at;
+    // Olhando para o lugar dela, nada aparece.
+    put(&mut o, spot.add(v3(0.0, 0.0, 5.0)));
+    o.mark(Marco::Crowbar);
+    stay(&mut o, 0.5);
+    assert_eq!(state(&o, 0), ClothState::Away);
+    // Dentro do depósito, sim.
+    put(&mut o, v3(12.0, 0.0, -28.0));
+    stay(&mut o, 0.2);
+    assert_eq!(state(&o, 0), ClothState::Lying);
+    put(&mut o, v3(7.5, 0.0, -29.2));
+    stay(&mut o, 0.2);
+    let gap = flat_distance(o.player.at, spot);
+    assert!(state(&o, 0) == ClothState::Rising && gap > 6.0, "{:?} a {gap}", state(&o, 0));
+    assert!(wait_for(&mut o, 4.0, |o| state(o, 0) == ClothState::Awake));
+    assert!(CLOTHS.iter().enumerate().skip(1).all(|(i, _)| state(&o, i) == ClothState::Away))
+}
+
+#[test]
+fn cloths_with_the_power_they_stand_still_and_only_mind_whoever_comes_too_close() {
+    let mut o = quiet_office(3);
+    o.mark(Marco::Power);
+    stay(&mut o, 0.2);
+    let expected = [ClothState::Away, ClothState::Still, ClothState::Still, ClothState::Still, ClothState::Awake, ClothState::Awake];
+    assert_eq!((0..6).map(|i| state(&o, i)).collect::<Vec<_>>(), expected);
+    // Na frente dela, de lanterna acesa, a quatro metros: um manequim.
+    let there = CLOTHS[1].at;
+    put(&mut o, there.add(forward_of(radians(CLOTHS[1].yaw)).scale(4.0)));
+    o.player.battery.is_on = true;
+    stay(&mut o, 4.0);
+    assert!(state(&o, 1) == ClothState::Still && o.cloths.all[1].at == there);
+    put(&mut o, there.add(v3(0.0, 0.0, 1.4)));
+    assert!(state(&o, 1) == ClothState::Awake && o.cloths.all[1].is_after)
+}
+
+#[test]
+fn cloths_the_two_of_the_showroom_change_places_and_the_training_room_is_left_open_only_unseen() {
+    let mut o = quiet_office(3);
+    o.set_door(D_TRAINING, false);
+    o.mark(Marco::Power);
+    stay(&mut o, 0.2);
+    // Com quem joga na sala, nada muda.
+    put(&mut o, v3(56.0, 0.0, -19.0));
+    o.mark(Marco::BoardCard);
+    stay(&mut o, 0.5);
+    assert_eq!(o.cloths.all[1].at, CLOTHS[1].at);
+    put(&mut o, START_AT);
+    stay(&mut o, 0.2);
+    for i in [1, 2] {
+        assert!(state(&o, i) == ClothState::Awake && o.cloths.all[i].at == CLOTHS[i].moved.unwrap())
+    }
+    assert!(!o.doors[D_TRAINING].is_open && state(&o, 3) == ClothState::Still);
+    o.mark(Marco::Roster);
+    stay(&mut o, 0.2);
+    assert!(o.doors[D_TRAINING].is_open && state(&o, 3) == ClothState::Awake)
+}
+
+#[test]
+fn cloths_in_the_old_data_center_they_rise_from_the_floor_with_the_second_piece() {
+    let mut o = quiet_office(3);
+    o.mark(Marco::ExitHeld);
+    stay(&mut o, 0.2);
+    put(&mut o, v3(52.5, 0.0, -46.0));
+    o.mark(Marco::FirstPiece);
+    stay(&mut o, 1.0);
+    assert!([6, 7].iter().all(|i| state(&o, *i) == ClothState::Lying));
+    o.mark(Marco::SecondPiece);
+    stay(&mut o, 0.2);
+    assert!([6, 7].iter().all(|i| state(&o, *i) == ClothState::Rising))
+}
+
+#[test]
+fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
+    let mut o = facing(1.0);
+    o.hold_only(Thing::Crowbar);
+    o.tick(STEP, FIRE);
+    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 1));
+    assert!(state(&o, 0) == ClothState::Awake && o.cloths.all[0].reels > 0.0);
+    stay(&mut o, 0.6);
+    o.player.at = o.cloths.all[0].at.add(v3(0.0, 0.0, 1.0));
+    o.tick(STEP, FIRE);
+    assert!(wait_for(&mut o, 0.7, |o| state(o, 0) == ClothState::Fallen));
+    let at = o.cloths.all[0].at;
+    // Fica no chão, e não volta: nem depois de abrir o salvamento.
+    stay(&mut o, 20.0);
+    assert!(state(&o, 0) == ClothState::Fallen && o.cloths.all[0].at == at);
+    let again = Cloths::restored(&o.cloths.saved());
+    assert!(again.all[0].state == ClothState::Fallen && again.all[0].at == at);
+
+    let mut o = facing(6.0);
+    o.sees_in_the_dark = true;
+    o.take_gun();
+    let aim = Controls { aim: true, ..crate::world::aim_tests::still() };
+    (0..20).for_each(|_| o.tick(STEP, aim));
+    o.tick(STEP, Controls { aim: true, ..FIRE });
+    assert!(state(&o, 0) == ClothState::Fallen && o.arms.wounds == 0)
+}
+
+#[test]
+fn cloths_the_blow_costs_one_quarter_comes_after_a_warning_and_tells_the_monster_nothing() {
+    let mut o = facing(1.1);
+    let had = o.life.quarters;
+    assert!(wait_for(&mut o, 1.0, |o| o.cloths.all[0].blow.is_some()));
+    let began = o.elapsed;
+    assert!(wait_for(&mut o, 2.0, |o| o.life.quarters < had));
+    let warned = o.elapsed - began;
+    assert!((0.85..1.0).contains(&warned), "{warned}");
+    assert!(o.life.quarters == had - 1 && o.villain.brain.mood == Mood::Patrol && o.running);
+    // Empurrado para longe dela, e não do monstro.
+    stay(&mut o, 0.3);
+    assert!(o.player.at.z > -20.0)
+}
+
+#[test]
+fn cloths_whoever_steps_back_in_time_is_not_hit_and_whoever_walks_leaves_them_behind() {
+    let mut o = facing(1.1);
+    let had = o.life.quarters;
+    assert!(wait_for(&mut o, 1.0, |o| o.cloths.all[0].blow.is_some()));
+    stay(&mut o, 0.3);
+    // De costas, andando.
+    o.player.yaw = PI;
+    for _ in 0..300 {
+        o.tick(STEP, Controls { ahead: 1.0, ..Controls::default() })
+    }
+    assert_eq!(o.life.quarters, had);
+    assert!(flat_distance(o.player.at, o.cloths.all[0].at) > 3.0, "{}", flat_distance(o.player.at, o.cloths.all[0].at))
+}
+
+#[test]
+fn cloths_only_two_go_after_the_player_at_once() {
+    let mut o = facing(3.0);
+    o.player.battery.is_on = true;
+    for i in [4, 5] {
+        awake_at(&mut o, i, CLOTHS[i].at);
+        assert!(o.may_go_after());
+        o.cloths.all[i].is_after = true
+    }
+    o.tick_cloths(STEP);
+    assert!(!o.cloths.all[0].is_after);
+    // Uma cai, e o lugar dela vaga.
+    o.hit_cloth(4, 2);
+    o.tick_cloths(STEP);
+    assert!(o.cloths.all[0].is_after)
+}
+
+#[test]
+fn cloths_a_shut_door_stops_them_and_a_hiding_place_loses_them() {
+    let mut o = facing(3.0);
+    awake_at(&mut o, 0, v3(7.5, 0.0, -28.0));
+    let i = crate::world::locks::D_FIRE_SOUTH;
+    o.set_door(i, false);
+    o.player.at = v3(7.5, 0.0, -32.0);
+    o.cloths_hear(o.player.at, 40.0);
+    stay(&mut o, 8.0);
+    assert!(!o.doors[i].is_open && o.cloths.all[0].at.z > -30.5);
+
+    let mut o = facing(3.0);
+    o.player.battery.is_on = true;
+    assert!(wait_for(&mut o, 1.0, |o| o.cloths.all[0].is_after));
+    o.player.spot = Some(0);
+    let forgets = o.cloths.tuning.forgets;
+    assert!(wait_for(&mut o, forgets + 0.5, |o| !o.cloths.all[0].is_after))
+}
+
+#[test]
+fn cloths_hear_and_see_half_of_what_the_monster_does() {
+    let mut o = facing(6.0);
+    o.sees_in_the_dark = true;
+    let reach = sight_range(o.villain.tuning, Exposure { covered: false, ..o.exposure() });
+    for (gap, sees) in [(reach * 0.45, true), (reach * 0.6, false)] {
+        awake_at(&mut o, 0, v3(7.4, 0.0, -20.0 - gap));
+        o.tick(STEP, Controls::default());
+        assert_eq!(o.cloths.all[0].is_after, sees, "{gap} de {reach}");
+    }
+    let mut o = facing(9.0);
+    let from = o.cloths.all[0].at;
+    // Virada para o outro lado: um barulho de doze metros não chega a ela a nove, e um tiro, sim.
+    o.cloths.all[0].yaw = 0.0;
+    o.cloths_hear(o.player.at, 12.0);
+    assert!(!o.cloths.all[0].is_after);
+    let home = flat_distance(from, CLOTHS[0].at);
+    assert!(home < o.cloths.tuning.leash);
+    o.make_noise(o.player.at, 40.0);
+    stay(&mut o, 2.0);
+    assert!(flat_distance(o.cloths.all[0].at, o.player.at) < 8.5)
+}
+
+#[test]
+fn cloths_the_last_blow_of_one_ends_the_night_and_says_it_was_not_him() {
+    let mut o = facing(1.1);
+    let hits = o.life.quarters as usize;
+    for _ in 0..hits {
+        assert!(o.downed.is_none());
+        o.hurt_by_cloth(o.cloths.all[0].at, 1)
+    }
+    assert!(o.downed.is_some());
+    stay(&mut o, 6.0);
+    assert!(!o.running && caught_by(&o) == Some(Reason::Cloth))
+}
+
+#[test]
+fn cloths_every_part_of_the_body_is_sound_and_fits_what_the_shots_hit() {
+    for part in ClothPart::ALL {
+        let mut m = Mesh::default();
+        part.build(&mut m);
+        assert!(!m.indices.is_empty() && m.vertices.iter().all(|c| c.at.y.is_finite() && c.glow == Vec3::ZERO), "{part:?}");
+        assert!(m.hi.y <= 1.7 && m.lo.y > -1.1, "{part:?}")
+    }
+    let acts = [ClothAct::Stands, ClothAct::Drags, ClothAct::Raises, ClothAct::Strikes, ClothAct::Reels];
+    for act in acts {
+        let figure = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5 };
+        assert_eq!(cloth_parts(figure).len(), 3, "{act:?}")
+    }
+    let down = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0 };
+    assert_eq!(cloth_parts(down)[0].0, ClothPart::Heap)
+}
+
+// --- Os robôs
+/// Atravessa a sala delas de uma ponta a outra e volta, três vezes: quantos quartos de vida perde por travessia.
+fn crossing(first: usize, ends: [Vec3; 2], has_bar: bool) -> (f32, f32) {
+    const NIGHTS: usize = 12;
+    let night = |seed: usize| {
+        let mut o = quiet_office(60 + seed);
+        for i in [first, first + 1] {
+            let spot = CLOTHS[i];
+            awake_at(&mut o, i, spot.moved.unwrap_or(spot.at))
+        }
+        [Marco::Power, Marco::BoardCard].into_iter().for_each(|marco| o.mark(marco));
+        o.player.at = o.grid.nearest_point(ends[0]);
+        if has_bar {
+            o.hold_only(Thing::Crowbar)
+        }
+        let mut robot = Robot { seed, ..Robot::default() };
+        let had = o.life.quarters;
+        for k in 1..=6 {
+            let limit = o.elapsed + 25.0;
+            while o.running && o.elapsed < limit && !robot.travel(&mut o, ends[k % 2], 0.6) {}
+        }
+        let down = [first, first + 1].iter().filter(|i| state(&o, **i) == ClothState::Fallen).count();
+        (had.saturating_sub(o.life.quarters), down)
+    };
+    let all: Vec<_> = std::thread::scope(|s| (0..NIGHTS).map(|seed| s.spawn(move || night(seed))).collect::<Vec<_>>().into_iter().map(|t| t.join().unwrap()).collect());
+    let lost = all.iter().map(|(lost, _)| f32::from(*lost)).sum::<f32>() / NIGHTS as f32;
+    let down = all.iter().map(|(_, down)| *down as f32).sum::<f32>() / NIGHTS as f32;
+    eprintln!("{}, pé de cabra: {has_bar}: {lost:.2} quartos perdidos em 6 travessias, {down:.1} caídas", ZONES[zone_of(CLOTHS[first].at).unwrap()].name);
+    (lost, down)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn cloths_robots_go_around_them_and_beat_them_with_the_crowbar() {
+    for (first, ends) in [
+        (1, [v3(44.0, 0.0, -17.0), v3(58.5, 0.0, -29.0)]),
+        (4, [v3(32.0, 0.0, -72.0), v3(52.0, 0.0, -79.5)]),
+    ] {
+        let (bare, _) = crossing(first, ends, false);
+        let (lost, down) = crossing(first, ends, true);
+        assert!(bare < 2.0, "sem nada na mão, dá para dar a volta: {bare}");
+        assert!(lost < 2.0 && down >= 1.0, "com o pé de cabra: {lost}, {down}")
+    }
+}

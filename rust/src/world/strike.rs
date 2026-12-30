@@ -639,7 +639,16 @@ impl Office {
         self.hurt_player(damage)
     }
 
+    /// O golpe de uma criatura menor. O monstro não fica sabendo de nada por ele.
+    pub fn hurt_by_cloth(&mut self, from: Vec3, damage: u8) {
+        self.cloths.struck_from = Some(from);
+        self.sting(S_HURT_GASP, 0.0);
+        self.let_go();
+        if self.life.hurt(damage) { self.reel() } else { self.knock_down() }
+    }
+
     pub fn hurt_player(&mut self, damage: u8) {
+        self.cloths.struck_from = None;
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();
         if self.life.hurt(damage) { self.wound() } else { self.knock_down() }
@@ -669,6 +678,11 @@ impl Office {
         self.villain.brain.start_chase(self.villain.brain.reason);
         self.villain.brain.events.clear();
         self.villain.strike.rest_left = t.rest_seconds;
+        self.reel()
+    }
+
+    fn reel(&mut self) {
+        let t = self.villain.strike.tuning;
         self.grace = self.grace.max(t.protection_seconds);
         self.helpless_left = t.helpless_seconds;
         self.breath_left = FIRST_HURT_BREATH_SECONDS;
@@ -699,7 +713,7 @@ impl Office {
     /// Quanto quem caiu ergue os olhos: quanto mais perto ele está, mais, para o rosto não sair do quadro.
     fn fallen_pitch(&self) -> f32 {
         let (height, ahead) = BENT_FACE;
-        let gap = (flat_distance(self.him(), self.player.at) - ahead).max(0.2);
+        let gap = (flat_distance(self.struck_by(), self.player.at) - ahead).max(0.2);
         ((height - EYES_DOWN).atan2(gap) - FACE_ABOVE).max(FALL_PITCH)
     }
 
@@ -709,9 +723,13 @@ impl Office {
         self.downed = Some(time + delta);
         self.push_back(delta);
         let turn = 1.0 - (-FALL_TURN * delta).exp();
-        let to_him = yaw_of(self.him().sub(self.player.at));
+        let to_him = yaw_of(self.struck_by().sub(self.player.at));
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
         self.player.pitch += (self.fallen_pitch() - self.player.pitch) * turn;
+        if self.cloths.struck_from.is_some() {
+            self.lie_under_the_cloth(delta);
+            return true;
+        }
         self.villain.strike.time += delta;
         // Quem caiu de longe o vê vir andando.
         let is_far = flat_distance(self.villain.at, self.prey()) > COMES_TO && time < LONGEST_WALK;
@@ -753,13 +771,29 @@ impl Office {
         self.villain_steps(flat_distance(before, self.villain.at))
     }
 
+    /// Quem deu o último golpe.
+    fn struck_by(&self) -> Vec3 {
+        self.cloths.struck_from.unwrap_or_else(|| self.him())
+    }
+
+    /// Caído por uma criatura menor: ela fica de pé ali, imóvel, até a tela se apagar.
+    fn lie_under_the_cloth(&mut self, delta: f32) {
+        self.villain.strike.bent_for += delta;
+        self.tick_lamps(delta);
+        if self.villain.strike.bent_for >= self.villain.strike.tuning.defeat_seconds {
+            self.villain.active = false;
+            self.running = false;
+            self.cues.push(Cue::Caught(Reason::Cloth))
+        }
+    }
+
     /// O empurrão do acerto, até onde as paredes deixam.
     pub fn push_back(&mut self, delta: f32) {
         let t = self.villain.strike.tuning;
         if self.downed.is_some_and(|time| time > t.helpless_seconds) {
             return;
         }
-        let away = self.player.at.sub(self.him());
+        let away = self.player.at.sub(self.struck_by());
         let away = v3(away.x, 0.0, away.z);
         if away.length() < 0.01 {
             return;
