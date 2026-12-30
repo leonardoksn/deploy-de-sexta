@@ -95,7 +95,6 @@ impl Office {
     pub fn begin_descent(&mut self) {
         self.descent = Some(Descent::default());
         self.villain.active = false;
-        self.arrived = false;
         self.player.crouch_latched = false;
         self.close_panel();
         self.scene_shot = Some(self.descent_shot())

@@ -320,7 +320,8 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
     let pose = Pose { at: seen_from(o.player.at, lifted(o.villain.pose.at)), ..o.villain.pose };
     let villain = Foe { id: 0, pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
-    (o.arrived && !o.is_reforming()).then_some(villain).into_iter().collect()
+    // Na descida ele ficou do outro lado da porta.
+    (o.arrived && !o.is_reforming() && o.descent.is_none()).then_some(villain).into_iter().collect()
 }
 
 /// O que se mexe ou muda no andar, onde quer que esteja: quem desenha descarta o que não se vê.

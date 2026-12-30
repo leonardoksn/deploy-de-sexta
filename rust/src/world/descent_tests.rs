@@ -28,6 +28,7 @@ fn descent_ends_the_act_at_the_little_window() {
         let shot = o.scene_shot.expect("sempre há uma câmera");
         assert!(shot.is_apart == now.window.is_some())
     });
+    assert!(!o.villain.active);
     assert!(o.mission.won && has_won(&o) && o.goal() == Goal::Done);
     assert!((lowest + 6.3).abs() < 0.01, "{lowest}");
     // As pancadas ficam para trás: cada vez mais longe, e mais espaçadas.
