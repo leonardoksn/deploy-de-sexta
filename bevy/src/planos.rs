@@ -4,7 +4,7 @@
 
 use crate::porta;
 use nucleo::prelude as jogo;
-use std::ops::Add;
+use std::ops::{Add, Sub};
 
 /// Um plano: onde vale e de onde se olha.
 #[derive(Clone, Copy)]
@@ -192,6 +192,8 @@ enum Held {
 pub struct Fixed {
     held: Option<Held>,
     views: Vec<(jogo::Area, Still)>,
+    /// Quantos dos primeiros são de uma máquina só: entram assim que se chega diante dela.
+    close: usize,
     current: usize,
 }
 
@@ -205,10 +207,13 @@ impl Fixed {
         };
         if wanted != self.held {
             self.held = wanted;
-            self.views = match wanted {
-                Some(Held::Room(zone)) => room_views(o, zone),
-                Some(Held::Hideout(i)) => vec![(jogo::ZONES[0].area, hideout_view(o, i))],
-                None => Vec::new(),
+            (self.close, self.views) = match wanted {
+                Some(Held::Room(zone)) => {
+                    let (close, whole) = (machine_views(o, zone), room_views(o, zone));
+                    (close.len(), close.into_iter().chain(whole).collect())
+                }
+                Some(Held::Hideout(i)) => (0, vec![(jogo::ZONES[0].area, hideout_view(o, i))]),
+                None => (0, Vec::new()),
             };
             self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, 0.0)).unwrap_or(0);
         }
@@ -216,6 +221,9 @@ impl Fixed {
             && self.views.get(self.current).is_some_and(|(area, _)| !holds(*area, p.at, PAST))
         {
             self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, 0.0)).unwrap_or(self.current);
+        }
+        if let Some(i) = self.views[..self.close].iter().position(|(area, _)| holds(*area, p.at, 0.0)) {
+            self.current = i
         }
         self.views.get(self.current).map(|(_, still)| *still)
     }
@@ -501,6 +509,93 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
     regions(room).into_iter().map(view).collect()
 }
 
+/// O mais longe da lente em que o que ele deixou na frente de uma máquina ainda se lê, e o mais de lado.
+const SIGNS_READ: f32 = 6.0;
+const SIGNS_SIDE: f32 = 0.42;
+/// Entre os racks, quem está diante de um está a dois palmos do outro: a área de cada fileira é só a faixa dela.
+const LANE: f32 = 1.05;
+
+/// O que precisa aparecer de uma máquina do rollback: o alto e o meio da frente, o chão e quem está diante dela.
+fn signs_of(i: usize) -> [jogo::Vec3; 5] {
+    let stand = jogo::machine_stand(i);
+    [(0.0, 1.85, 0.5), (0.0, 1.4, 0.5), (-0.3, 0.1, 1.1), (0.3, 0.1, 1.1), (0.0, 1.4, 0.95)]
+        .map(|(x, y, z)| stand.point(jogo::v3(x, y, z)))
+}
+
+/// Quanto se lê dela dali: 0 se algo tapa, se está de lado demais ou longe demais.
+fn reads(solids: &[jogo::Solid], eye: jogo::Vec3, i: usize) -> f32 {
+    let stand = jogo::machine_stand(i);
+    let (front, to) = (stand.point(jogo::v3(0.0, 0.0, 0.4)), jogo::v3(eye.x, 0.0, eye.z));
+    let facing = to.sub(front).normalize_or_zero().dot(stand.point(jogo::Vec3::Z).sub(stand.at));
+    let is_shown = signs_of(i).iter().all(|at| sees(solids, eye, *at));
+    if is_shown && facing > SIGNS_SIDE && to.distance(front) < SIGNS_READ { facing } else { 0.0 }
+}
+
+/// Uma máquina que o plano da sala mostra de lado, de costas ou de longe demais ganha o seu, para quem chega diante
+/// dela: o que a distingue das outras tem de se ver. As que estão lado a lado dividem um.
+fn machine_views(o: &jogo::Office, zone: usize) -> Vec<(jogo::Area, Still)> {
+    let room = jogo::ZONES[zone].area;
+    if !(0..jogo::MACHINES).any(|i| porta::room_of(jogo::machine_stand(i).point(jogo::v3(0.0, 0.0, 0.95))) == Some(zone)) {
+        return Vec::new();
+    }
+    let whole = room_views(o, zone);
+    let corners = [jogo::v3(room.x, 0.0, room.z), jogo::v3(room.x + room.width, 0.0, room.z + room.depth)];
+    let solids = &near(o, corners.into_iter());
+    let front = |i: usize| jogo::machine_stand(i).point(jogo::v3(0.0, 0.0, 0.95));
+    let is_hidden = |i: &usize| {
+        let view = whole.iter().find(|(area, _)| holds(*area, front(*i), 0.0));
+        porta::room_of(front(*i)) == Some(zone) && view.is_some_and(|(_, still)| reads(solids, still.eye, *i) == 0.0)
+    };
+    let mut rows: Vec<Vec<usize>> = Vec::new();
+    for i in 0..jogo::MACHINES {
+        // Lado a lado, e não de frente uma para a outra.
+        let beside = |k: &usize| jogo::flat_distance(jogo::machine_stand(*k).at, jogo::machine_stand(i).at) < 1.0;
+        match rows.iter_mut().find(|row| row.iter().any(beside)) {
+            Some(row) => row.push(i),
+            None => rows.push(vec![i]),
+        }
+    }
+    let view = |row: Vec<usize>| {
+        let (aside, deep) = if row[0] < jogo::SERVER_MACHINES { (0.55, LANE) } else { (1.3, 2.5) };
+        // A máquina velha está na mesma fileira, e a tela dela também tem de aparecer.
+        let old = Some(jogo::OLD_SERVER)
+            .filter(|old| row.iter().any(|i| jogo::flat_distance(jogo::machine_stand(*i).at, old.at) < 1.0));
+        let stands = row.iter().map(|i| jogo::machine_stand(*i)).chain(old);
+        let ends = stands.flat_map(|stand| [-aside, aside].map(|x| [0.3, deep].map(|z| stand.point(jogo::v3(x, 0.0, z)))));
+        let (mut lo, mut hi) = (jogo::v3(f32::MAX, 0.0, f32::MAX), jogo::v3(f32::MIN, 0.0, f32::MIN));
+        for at in ends.flatten() {
+            lo = jogo::v3(lo.x.min(at.x), 0.0, lo.z.min(at.z));
+            hi = jogo::v3(hi.x.max(at.x), 0.0, hi.z.max(at.z))
+        }
+        let area = jogo::Area { x: lo.x, z: lo.z, width: hi.x - lo.x, depth: hi.z - lo.z };
+        // Numa sala, de longe o bastante para o alto dela caber com quem está diante.
+        let far = if row[0] < jogo::SERVER_MACHINES { 3.6 } else { 5.6 };
+        // Em volta da primeira delas, de lado o bastante para quem está diante não a tapar.
+        let around = jogo::machine_stand(row[0]);
+        let eyes = [2.6_f32, 3.2, 3.8, 4.4, 5.0, 5.5].into_iter().flat_map(|far| {
+            (-6..=6).map(move |k| {
+                let turn = k as f32 * 0.17;
+                jogo::Vec3 { y: HIGH, ..around.point(jogo::v3(far * turn.sin(), 0.0, 0.4 + far * turn.cos())) }
+            })
+        });
+        let inside = |eye: &jogo::Vec3| holds(room, *eye, -WALL_ROOM) && is_free(solids, *eye);
+        let score = |eye: jogo::Vec3| {
+            let worst = row.iter().map(|i| reads(solids, eye, *i)).fold(f32::MAX, f32::min);
+            // De frente quem joga tapa tudo: o melhor é a uns 40 graus.
+            let aside = 1.0 - (worst - 0.76).abs();
+            if worst == 0.0 {
+                0.0
+            } else {
+                aside - 0.05 * (jogo::flat_distance(eye, around.at) - far).abs() - 0.5 * crowded(solids, eye, front(row[0]))
+            }
+        };
+        let (best, eye) = eyes.filter(inside).map(|eye| (score(eye), eye)).max_by(|a, b| a.0.total_cmp(&b.0))?;
+        let reach = jogo::flat_distance(eye, front(row[0])) + 2.0;
+        (best > 0.0).then_some((area, Still { eye, look: None, reach, keep: None, door: None, half: HALF_FRAME }))
+    };
+    rows.into_iter().filter(|row| row.iter().any(is_hidden)).filter_map(view).collect()
+}
+
 /// A boca do esconderijo: o primeiro ponto, de dentro para a entrada, que já está fora do móvel.
 fn mouth(o: &jogo::Office, i: usize, height: f32) -> jogo::Vec3 {
     let place = o.hideouts[i].place;
@@ -680,6 +775,33 @@ mod tests {
 
     fn near() -> Threat {
         Threat { distance: Some(NEAR - 1.0), ..calm() }
+    }
+
+    /// O que distingue uma máquina certa de uma comum se vê de onde a câmera fica quando se chega diante dela, em
+    /// todas as salas de câmera parada.
+    #[test]
+    fn the_front_of_every_machine_is_seen_by_who_stands_before_it() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        let mut o = jogo::Office::new(&plan, 3);
+        o.without_villain();
+        let mut seen = 0;
+        for i in 0..jogo::MACHINES {
+            o.player.at = jogo::machine_stand(i).point(jogo::v3(0.0, 0.0, 0.95));
+            let mut fixed = Fixed::default();
+            let Some(still) = fixed.step(&o) else { continue };
+            let solids: Vec<_> = o.solids.iter().filter(|s| s.layer & WALLS != 0).copied().collect();
+            assert!(reads(&solids, still.eye, i) > 0.0, "a {i}, de {:?}", still.eye);
+            seen += 1;
+            // Vindo do meio da sala, dá no mesmo.
+            let middle = jogo::ZONES[porta::room_of(o.player.at).unwrap()].area;
+            let there = o.player.at;
+            let mut fixed = Fixed::default();
+            o.player.at = o.grid.nearest_point(jogo::v3(middle.x + middle.width * 0.5, 0.0, middle.z + middle.depth * 0.5));
+            let _ = fixed.step(&o);
+            o.player.at = there;
+            assert_eq!(fixed.step(&o).map(|still| still.eye), Some(still.eye), "a {i}")
+        }
+        assert!(seen >= 7, "{seen}")
     }
 
     /// Mais perto que a lente de sempre a qualquer distância, e nunca tanto que quem joga encha a tela.
