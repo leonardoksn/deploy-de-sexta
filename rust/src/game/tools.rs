@@ -818,6 +818,23 @@ impl Shots<'_> {
         }
         self.all_saved &= self.office().doors[D_FIRE_SOUTH].is_down();
         self.office().without_villain();
+        // Por uma porta aberta, com o manto da última etapa.
+        self.pose(v3(8.3, 0.0, -34.6), door.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.unlock_door(D_FIRE_SOUTH);
+        o.swing_door(D_FIRE_SOUTH, true);
+        o.elapsed += 9.0;
+        [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        (0..40).for_each(|_| self.session().play(TICK, Controls::default()));
+        let o = self.office();
+        o.villain.body = 4;
+        o.summon(door.add(v3(0.0, 0.0, 2.4)), 0.0);
+        o.villain.brain.start_chase(Reason::Sight);
+        o.grace = 30.0;
+        for i in 0..12 {
+            clean(self, &format!("70-vao-{i:02}"));
+            (0..7).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
         // O corte em que ele chega à quarta etapa, no lugar em que estiver.
         self.pose(START_AT, START_AT.add(v3(3.0, 1.4, 0.0)), true);
         let o = self.office();
