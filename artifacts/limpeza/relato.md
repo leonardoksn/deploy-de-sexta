@@ -11,7 +11,7 @@ Sem push, sem merge. Nenhum teste apagado ou mudado em comportamento, nenhum nú
 | `4a94150` remove: lista de versões | `row_area` e `CONFIRM`, sobra do rollback | −6 |
 | `8782213` remove: sem chamada | `FILE_TOP`, `SCREEN`, `place_name` e `SHORT_WORDS` | −18 |
 | `c41080c` docs: cabeçalhos de teste | citações a scripts `.gd` e `.blood`, que saíram do repositório | +8 −12 |
-| `50e2a77` remove: rascunho de interações | `rust/docs/design-interacoes.md` (colegas, extintor) e a exceção dele em `roles_tests.rs`. A decisão de apagar veio da nota de memória que registra sua resposta | +1 −19 |
+| `50e2a77` remove: rascunho de interações | `rust/docs/design-interacoes.md` (colegas, extintor) e a exceção dele em `roles_tests.rs`. Você mandou apagar. Conferido: nada no repositório cita o arquivo. O commit saiu com a suíte completa ainda rodando (sem interrompê-la), e o `./test.sh` passou depois dele | +1 −19 |
 
 Total: 64 arquivos, +14 −449 linhas, 48 arquivos binários a menos (1,7 MB).
 
@@ -46,10 +46,13 @@ Os dois commits de assets (`6478776`, `1cc2908`) **não** tiveram uma rodada pr�
 
 **Não terminou.** Rodou sobre `c41080c` (antes do último commit) e, quando este relato foi fechado, estava havia 1 h 39 min na parte do Bevy, sem nenhuma falha até ali e sem nenhuma linha `test result`. Faltava a medição lenta `robo::tests::medida_de_como_acabam_as_noites_do_robo`, e depois o núcleo inteiro. A máquina estava com carga entre 60 e 200, pelas suítes de outros agentes. Saída em `artifacts/limpeza/tudo.log`. **Precisa rodar até o fim antes da `main`.**
 
+## Guardado por decisão sua
+
+- **O vilão trancando portas** (`HE_LOCKS_DOORS = false`, `he_locks`, `his_lock`): você mandou guardar. Não é candidato a remoção.
+
 ## O que ficou de fora, e por quê
 
 - **Duas falas do roteiro que `SPOKEN` não usa** ("Não dá pra ver nada. Cadê a lanterna?" e "Está carregada."). Um teste diz que o cortado fica no arquivo, e tirá-las desloca os índices e as gravações.
-- **O vilão trancando portas** (`HE_LOCKS_DOORS = false`, `he_locks`, `his_lock`). Está desligado "nesta fase", tem testes e entra no salvamento. A nota de memória registra que é para guardar.
 - `WEAPON_AT`: sem uso no código, mas o `rust/README.md` o cita como o ponto da arma.
 - `Z_WAITING`, `D_ROOM_5`, `S_ELEVATOR`, `S_SEARCH_WORK`: sem uso, mas fazem parte de tabelas numeradas.
 - `allow(unused_imports)` em `world/mod.rs`: não testei tirar; a `ato1-combate` insere linhas ali.
