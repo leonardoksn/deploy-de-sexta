@@ -1,4 +1,4 @@
-//! Same checks as the file part of `tests/verify_options.gd`.
+//! The options file: what is written, and what is read back.
 
 use crate::prelude::*;
 
