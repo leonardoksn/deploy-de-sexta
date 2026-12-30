@@ -65,7 +65,20 @@ fn tint_of(zone: Option<usize>) -> Vec3 {
     const AMBER: Vec3 = Vec3::new(1.0, 0.72, 0.38);
     const RED: Vec3 = Vec3::new(1.0, 0.38, 0.34);
     const VIOLET: Vec3 = Vec3::new(0.76, 0.58, 1.0);
-    let Some(zone) = zone.filter(|i| jogo::Map::Office.zones().contains(i)).and_then(|i| jogo::ZONES.get(i)) else { return BLUE };
+    let (Some(zone), is_market) =
+        (zone.and_then(|i| jogo::ZONES.get(i)), zone.is_some_and(|i| jogo::Map::Market.zones().contains(&i)))
+    else {
+        return BLUE;
+    };
+    if is_market {
+        // Pelo piso, que diz o tipo da área.
+        return match zone.ground.tile {
+            jogo::T_VINYL => GREEN.lerp(AMBER, 0.45),
+            jogo::T_QUARRY | jogo::T_TILE => TEAL,
+            jogo::T_WAREHOUSE | jogo::T_PLANKS | jogo::T_CARPET => AMBER,
+            _ => BLUE,
+        };
+    }
     match zone.name {
         "MESAS LESTE" | "MESAS OESTE" => TEAL,
         "SALA DA TI" | "SERVIDORES" => GREEN,

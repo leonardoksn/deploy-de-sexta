@@ -21,11 +21,21 @@ pub enum PhonePage {
     Messages,
     /// O botão que acende e apaga a lanterna.
     Lamp,
+    /// O mapa do mercado: só lá ele existe.
+    Map,
 }
 
 /// Os aplicativos da tela inicial, na ordem dos ícones, com o nome que vai embaixo de cada um.
 pub const PHONE_PAGES: [(PhonePage, &str); 3] =
     [(PhonePage::Objectives, "Fazer"), (PhonePage::Messages, "Mensagens"), (PhonePage::Lamp, "Lanterna")];
+
+/// Os do mercado: os mesmos, e o mapa.
+pub const MARKET_PAGES: [(PhonePage, &str); 4] = [PHONE_PAGES[0], PHONE_PAGES[1], PHONE_PAGES[2], (PhonePage::Map, "Mapa")];
+
+/// Os aplicativos do aparelho, com o mapa ou sem ele.
+pub fn phone_apps(has_map: bool) -> &'static [(PhonePage, &'static str)] {
+    if has_map { &MARKET_PAGES } else { &PHONE_PAGES }
+}
 
 /// O que se toca na tela.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -45,7 +55,11 @@ const fn spot(x: f32, z: f32, width: f32, depth: f32) -> Area {
 }
 
 /// A moldura de um ícone da tela inicial, nos pontos da tela do aparelho.
-pub fn app_area(app: usize) -> Area {
+pub fn app_area(app: usize, has_map: bool) -> Area {
+    // Com quatro, duas linhas de dois.
+    if has_map {
+        return spot(40.0 + 60.0 * (app % 2) as f32, 78.0 + 60.0 * (app / 2) as f32, 40.0, 40.0);
+    }
     spot(10.0 + 60.0 * app as f32, 142.0, 40.0, 40.0)
 }
 
@@ -56,30 +70,30 @@ pub const PHONE_DOWN: Area = spot(149.0, 198.0, 27.0, 18.0);
 pub const PHONE_LAMP: Area = spot(4.0, 40.0, 172.0, 44.0);
 
 /// O que há para tocar numa página, e onde. Primeiro o que as setas do teclado escolhem, na ordem delas.
-pub fn phone_spots(page: PhonePage) -> Vec<(PhoneSpot, Area)> {
+pub fn phone_spots(page: PhonePage, has_map: bool) -> Vec<(PhoneSpot, Area)> {
     match page {
-        PhonePage::Home => (0..PHONE_PAGES.len()).map(|app| (PhoneSpot::App(app), app_area(app))).collect(),
+        PhonePage::Home => (0..phone_apps(has_map).len()).map(|app| (PhoneSpot::App(app), app_area(app, has_map))).collect(),
         PhonePage::Lamp => vec![(PhoneSpot::Lamp, PHONE_LAMP), (PhoneSpot::Back, PHONE_BACK)],
-        PhonePage::Objectives | PhonePage::Messages => {
+        PhonePage::Objectives | PhonePage::Messages | PhonePage::Map => {
             vec![(PhoneSpot::Back, PHONE_BACK), (PhoneSpot::Up, PHONE_UP), (PhoneSpot::Down, PHONE_DOWN)]
         }
     }
 }
 
 /// O que as setas e o `E` alcançam: tudo menos as setas de rolar, que são do mouse.
-pub fn phone_choices(page: PhonePage) -> Vec<PhoneSpot> {
-    let all = phone_spots(page).into_iter().map(|(spot, _)| spot);
+pub fn phone_choices(page: PhonePage, has_map: bool) -> Vec<PhoneSpot> {
+    let all = phone_spots(page, has_map).into_iter().map(|(spot, _)| spot);
     all.filter(|spot| !matches!(spot, PhoneSpot::Up | PhoneSpot::Down)).collect()
 }
 
 /// O que se toca num ponto da tela.
-pub fn phone_spot_at(page: PhonePage, (x, y): (f32, f32)) -> Option<PhoneSpot> {
+pub fn phone_spot_at(page: PhonePage, has_map: bool, (x, y): (f32, f32)) -> Option<PhoneSpot> {
     // O nome embaixo do ícone também é ele, e um pouco além da beirada ainda vale.
     let holds = |spot: PhoneSpot, a: Area| {
         let below = if matches!(spot, PhoneSpot::App(_)) { 16.0 } else { 1.0 };
         x >= a.x - 1.0 && x < a.x + a.width + 1.0 && y >= a.z - 1.0 && y < a.z + a.depth + below
     };
-    phone_spots(page).into_iter().find(|(spot, a)| holds(*spot, *a)).map(|(spot, _)| spot)
+    phone_spots(page, has_map).into_iter().find(|(spot, a)| holds(*spot, *a)).map(|(spot, _)| spot)
 }
 
 /// In whole pixels, with the steps.
@@ -104,6 +118,8 @@ pub struct Handset {
     /// 0 in the pocket, 1 in front of the eyes.
     pub raise: f32,
     pub page: PhonePage,
+    /// Se há o aplicativo do mapa: no mercado.
+    pub has_map: bool,
     /// O que está escolhido na página de agora, pela ordem de `phone_choices`.
     pub choice: usize,
     /// A primeira entrada à vista numa página de texto.
@@ -133,13 +149,13 @@ impl Handset {
 
     /// O que está escolhido agora.
     pub fn chosen(&self) -> Option<PhoneSpot> {
-        let all = phone_choices(self.page);
+        let all = phone_choices(self.page, self.has_map);
         all.get(self.choice.min(all.len().saturating_sub(1))).copied()
     }
 
     fn open(&mut self, page: PhonePage) {
         // De volta à tela inicial, o ícone de onde se veio continua escolhido.
-        let from = PHONE_PAGES.iter().position(|(app, _)| *app == self.page);
+        let from = phone_apps(self.has_map).iter().position(|(app, _)| *app == self.page);
         self.choice = if page == PhonePage::Home { from.unwrap_or(0) } else { 0 };
         self.page = page;
         self.scroll = 0
@@ -172,6 +188,19 @@ impl Office {
         hand.relight |= self.player.battery.is_on;
         self.player.battery.turn_off();
         self.sting(S_STEP_PLAYER, -16.0)
+    }
+
+    /// A tecla do mapa, no mercado: mostra-o, ou guarda o aparelho que já o mostra.
+    pub(crate) fn press_market_map(&mut self) {
+        let hand = &self.player.handset;
+        if hand.is_out && hand.page == PhonePage::Map {
+            self.put_phone_away();
+            return;
+        }
+        if !hand.is_out {
+            self.take_phone_out()
+        }
+        self.player.handset.open(PhonePage::Map)
     }
 
     pub fn put_phone_away(&mut self) {
@@ -233,7 +262,7 @@ impl Office {
     fn tick_screen(&mut self, c: &Controls) {
         let page = self.player.handset.page;
         if c.list_step != 0 {
-            let choices = phone_choices(page).len();
+            let choices = phone_choices(page, self.player.handset.has_map).len();
             if choices > 1 {
                 let hand = &mut self.player.handset;
                 hand.choice = (hand.choice.min(choices - 1) as i32 + c.list_step).rem_euclid(choices as i32) as usize;
@@ -265,7 +294,10 @@ impl Office {
     /// Um toque num lugar da tela, venha do mouse ou do teclado.
     pub fn press_phone(&mut self, spot: PhoneSpot) {
         match spot {
-            PhoneSpot::App(app) => self.player.handset.open(PHONE_PAGES[app % PHONE_PAGES.len()].0),
+            PhoneSpot::App(app) => {
+                let apps = phone_apps(self.player.handset.has_map);
+                self.player.handset.open(apps[app % apps.len()].0)
+            }
             PhoneSpot::Back => self.player.handset.open(PhonePage::Home),
             PhoneSpot::Up => self.scroll_phone(-1),
             PhoneSpot::Down => self.scroll_phone(1),
@@ -301,7 +333,7 @@ impl Office {
     /// O que está debaixo do cursor do mouse.
     pub fn phone_hover(&self, margin: (f32, f32)) -> Option<PhoneSpot> {
         let at = self.phone_point(self.player.handset.pointer?, margin)?;
-        phone_spot_at(self.player.handset.page, at)
+        phone_spot_at(self.player.handset.page, self.player.handset.has_map, at)
     }
 
     /// O mouse sobre o aparelho: o que está debaixo dele fica escolhido, e o clique abre.
@@ -316,7 +348,7 @@ impl Office {
             return;
         }
         let Some(spot) = self.phone_hover(t.margin) else { return };
-        if let Some(choice) = phone_choices(self.player.handset.page).iter().position(|of| *of == spot) {
+        if let Some(choice) = phone_choices(self.player.handset.page, self.player.handset.has_map).iter().position(|of| *of == spot) {
             self.player.handset.choice = choice
         }
         if t.click {

@@ -178,7 +178,7 @@ pub fn crossed_in_the_air(at: Vec3) -> Vec3 {
 
 /// O teto acima do ponto: na escada, embaixo, é o do andar de cima.
 pub fn ceiling_at(at: Vec3) -> f32 {
-    if is_in_well(at) && !is_upstairs(at) { STOREY + HEIGHT } else { HEIGHT }
+    if is_in_well(at) && !is_upstairs(at) { STOREY + HEIGHT } else { roof_over(at) }
 }
 
 /// O que cai nos degraus ou no patamar rola até o saguão de baixo: nada fica no meio da escada.

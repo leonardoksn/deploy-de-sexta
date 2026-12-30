@@ -174,15 +174,28 @@ O papel de instalação, na parede dos servidores, embaixo, diz qual é a noite 
 
 ### O mercado
 
-É o lugar do segundo ato, um piso só, de 114 por 73 metros: 45 salas, por enquanto vazias. Ninguém anda por lá, nada se pega, nada se salva e o fim do primeiro ato ainda não leva até ele. Para entrar, abra o programa com `mercado` ou com `DEPLOY_ATO=2`. A planta aprovada é `docs/mapa-aprovado-mercado.json`; as tabelas estão em `src/world/market.rs`, e quem o constrói é `src/world/market_build.rs`. As paredes não estão escritas em lugar nenhum: toda borda entre duas salas é uma.
+É o lugar do segundo ato, um piso só, de 114 por 73 metros: 45 salas. Ninguém anda por lá ainda, e o fim do primeiro ato não leva até ele. Para entrar, abra o programa com `mercado` ou com `DEPLOY_ATO=2`. A planta aprovada é `docs/mapa-aprovado-mercado.json`; as tabelas estão em `src/world/market.rs`, e quem o constrói é `src/world/market_build.rs`. As paredes não estão escritas em lugar nenhum: toda borda entre duas salas é uma.
+
+As trancas são cinco sequências, uma levando à outra (`market_locks.rs` e `market_quest.rs`):
+
+1. **O cartão sem saída.** No ponto, um dos cinco cartões da padaria não tem hora de saída; ele diz o número do armário, que muda a cada partida. O pé de cabra abre o armário, e nele está a chave Preparos (etiqueta amarela, três portas). Forçar o armário errado só faz barulho.
+2. **O quadro de energia**, na cozinha do restaurante: Câmaras, Padaria, Caixas e Grades. O gerador aguenta duas; a terceira levantada derruba todas, com barulho. Começam ligadas Câmaras e Padaria. A grade do restaurante sobe com a dela e não desce mais; as portas das câmaras só correm com luz, menos por dentro.
+3. **A chave do fiscal.** A haste está na padaria e levanta as três grades das lojas; no chaveiro está a cópia da chave do fiscal. Com ela e com os Caixas ligados, o caixa central registra o pedido, e a guia leva 40 segundos para sair.
+4. **O gerente.** Com o pedido aberto, o leitor do monitoramento aceita o crachá de quem joga; lá está a chave Frio (etiqueta azul), da câmara de carnes, onde está o molho do gerente. O crachá dele está na câmara de congelados, que só abre por fora com luz; a porta de emergência dela só abre por dentro, e fica aberta.
+5. **O pedido.** Autoriza-se na gerência, com o crachá, e libera-se no recebimento. Cada passo corre um dos três trincos da sala do rack. Lá, o segundo pendrive solta o portão das docas, e passar por ele termina o ato.
+
+A corrente da porta do controle sai com o pé de cabra, só pelo lado da área de venda, e vira atalho. Uma chave que já abriu tudo o que podia sai sozinha do bolso. São provisórios, até haver luta e história: o molho e o crachá do gerente, à mão, e o fim nas docas. O robô que fecha o ato está em `market_robot.rs`.
+
+O celular ganha lá um quarto aplicativo, o mapa (`market_map.rs`). `M` abre direto nele; a planta de papel é só do escritório. Ele marca onde se está, as salas em que já se entrou, um X na porta que se tentou e continua trancada e, depois de achada, a impressora de salvar, que fica no monitoramento. As setas passam de sala em sala, com o nome e o que se sabe dela. As salas que nunca abrem não aparecem.
 
 - **Porta comum e da sala do rack**: `E`, como no escritório.
 - **Vaivém**: abre com o corpo e fecha sozinha.
 - **De câmara fria**: `E`, e ela corre para o lado.
 - **Tiras de plástico**: passa-se por elas; tapam a vista.
-- **Portão de aço**: não abre. O do meio das docas está levantado só para se chegar à doca.
+- **Grade e portão de enrolar**: sobem para dentro da parede e não se fecham.
+- **Portão de aço**: não abre. O do meio das docas solta no fim.
 
-Todas as outras estão destrancadas. O que cada uma vai pedir (chave, crachá, quadro de energia, pedido) já está registrado em `MARKET_WAYS`.
+O que cada uma pede está registrado em `MARKET_WAYS`. As que nunca abrem não respondem ao `E`.
 
 ## O vilão por estágios
 

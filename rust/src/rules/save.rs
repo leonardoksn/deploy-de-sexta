@@ -277,6 +277,13 @@ saved_fields! {
     doors_tried: Vec<bool> = Vec::new(),
     /// As que ela mostra com a seta.
     doors_crossed: Vec<bool> = Vec::new(),
+    /// O mercado: os passos dados, o que se pegou e o que já saiu do bolso, as alavancas, os armários e a guia.
+    quest_marcos: Vec<Option<f32>> = Vec::new(),
+    quest_taken: [bool; MARKET_FINDS.len()] = [false; MARKET_FINDS.len()],
+    quest_spent: [bool; MARKET_FINDS.len()] = [false; MARKET_FINDS.len()],
+    quest_levers: [bool; 4] = [true, true, false, false],
+    quest_lockers: [bool; LOCKERS] = [false; LOCKERS],
+    quest_printing: f32 = 0.0,
     stashes: [bool; STASHES.len()] = [false; STASHES.len()],
     /// O disco de backup que se leva.
     disc: Option<u8> = None,

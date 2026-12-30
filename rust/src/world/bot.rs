@@ -45,7 +45,7 @@ impl Bot {
         if let Some(Target::Door(i)) = o.target()
             && !o.doors[i].is_open
             // A mão também acha a porta trancada ao lado do caminho, que não é a dele.
-            && (!o.is_locked_to_player(i) || o.pockets.opens(bolt_of(i)))
+            && o.opens_for_player(i)
             && self.door_rest <= 0.0
         {
             self.door_rest = 0.8;

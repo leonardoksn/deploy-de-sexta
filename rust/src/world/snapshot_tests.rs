@@ -54,6 +54,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         later: _,
         pockets,
         stashes,
+        quest,
         discs,
         machine,
         // Quem salvou depois do pendrive já está depois da cena: `settle_reading_scene`.
@@ -157,6 +158,10 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, doors);
     let Pockets { finds } = pockets;
     saved!(all, finds, stashes);
+    let Quest { marcos: steps, taken, spent, levers, lockers, printing, cards: _, open_card: _, locker: _ } = quest;
+    let (quest_marcos, quest_taken, quest_spent) = (&steps.saved(), taken, spent);
+    let (quest_levers, quest_lockers, quest_printing) = (levers, lockers, printing);
+    saved!(all, quest_marcos, quest_taken, quest_spent, quest_levers, quest_lockers, quest_printing);
     // Onde a mão estava, com as gavetas abertas.
     let Discs { carried: disc, row: _, column: _, pointer: _, out: _ } = discs;
     saved!(all, disc);
@@ -268,6 +273,12 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.pockets.take(Find::Bag);
+    // Do mercado, um pouco de cada coisa.
+    o.take_market_find(MarketFind::Rod);
+    o.quest.spent[MarketFind::Rod as usize] = true;
+    o.quest.levers = [false, false, true, true];
+    o.quest.lockers[2] = true;
+    o.quest.printing = 9.0;
     o.stashes = [true, false, true, true, false];
     o.discs.carried = Some(31);
     (o.machine.disc, o.machine.plug, o.machine.pieces) = (Some(o.puzzles.solutions.first_night), Plug::Slot, 2);

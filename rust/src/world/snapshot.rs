@@ -59,6 +59,12 @@ impl Office {
             doors_tried: self.doors.iter().map(|d| d.tried).collect(),
             doors_crossed: self.doors.iter().map(|d| d.crossed).collect(),
             stashes: self.stashes,
+            quest_marcos: self.quest.marcos.saved(),
+            quest_taken: self.quest.taken,
+            quest_spent: self.quest.spent,
+            quest_levers: self.quest.levers,
+            quest_lockers: self.quest.lockers,
+            quest_printing: self.quest.printing,
             // O que ela ainda ia recusar volta para a mão.
             disc: self.discs.carried.or(self.machine.disc.filter(|_| self.machine.settling > 0.0)),
             machine: self.machine.saved(),
@@ -126,6 +132,11 @@ impl Office {
             o.solids[door.solid].layer = if door.is_open { 0 } else { ON_DOORS };
         }
         o.stashes = s.stashes;
+        // Os cartões e o armário saem da semente.
+        let q = &mut o.quest;
+        q.marcos = MarketMarcos::restored(&s.quest_marcos);
+        (q.taken, q.spent, q.levers, q.lockers) = (s.quest_taken, s.quest_spent, s.quest_levers, s.quest_lockers);
+        q.printing = s.quest_printing.max(0.0);
         o.discs.carried = s.disc.filter(|disc| usize::from(*disc) < DISCS);
         o.machine = Machine::restored(s.machine, o.puzzles.solutions.first_night, o.marcos.has(Marco::FirstDrive));
         if o.marcos.has(Marco::FirstDrive) {

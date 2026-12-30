@@ -707,6 +707,11 @@ impl Plan {
 
     /// A floor and its ceiling, in pieces, because each chunk has a limit of lights.
     pub(crate) fn floor(&mut self, area: Area, ground: Look, layers: u32) {
+        self.floor_under(area, ground, (CEILING, HEIGHT), layers)
+    }
+
+    /// O mesmo, com outro forro.
+    pub(crate) fn floor_under(&mut self, area: Area, ground: Look, (above, height): (Look, f32), layers: u32) {
         let columns = (area.width / 9.0).ceil();
         let rows = (area.depth / 9.0).ceil();
         for row in 0..rows as usize {
@@ -718,7 +723,7 @@ impl Plan {
                     depth: area.depth / rows,
                 };
                 self.slab(piece, 0.0, ground, layers, false);
-                self.slab(piece, HEIGHT, CEILING, layers, true)
+                self.slab(piece, height, above, layers, true)
             }
         }
     }

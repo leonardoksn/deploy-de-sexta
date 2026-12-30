@@ -58,8 +58,8 @@ const LEFT_HAND: f32 = 0.15;
 
 /// O eixo da alavanca de um disjuntor, e quantos graus ela tem para cima e para baixo.
 const LEVER_AXIS: Vec3 = v3(0.0, 1.4, 0.095);
-const LEVER_UP: f32 = 30.0;
-const LEVER_DOWN: f32 = 150.0;
+pub(crate) const LEVER_RAISED: f32 = 30.0;
+pub(crate) const LEVER_LOWERED: f32 = 150.0;
 
 /// Que parte de `from` a `to` já passou, com entrada e saída suaves.
 pub fn eased(t: f32, from: f32, to: f32) -> f32 {
@@ -93,6 +93,8 @@ impl Office {
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
             }
+            Target::Door(i) if self.map == Map::Market => self.market_door_act(i),
+            Target::Market(station) => self.station_act(station),
             Target::Door(i) if self.is_locked_to_player(i) => {
                 let act = if matches!(bolt_of(i), Bolt::Badge(_)) { Act::Card } else { Act::Key };
                 self.can_unlock(i).then_some(act)
@@ -159,9 +161,14 @@ impl Office {
                 let door = &self.doors[i];
                 let side = door.side_of(self.player.at);
                 let face = placed_yaw(door.spot.at, door.spot.yaw + if side < 0.0 { 180.0 } else { 0.0 });
+                if door.spot.leaves == Leaves::Rolling {
+                    let hand = self.handle_point(i, side);
+                    let along = door.local(hand).x * if side < 0.0 { -1.0 } else { 1.0 };
+                    return Some(before(face, v3(along, 0.0, 0.1), 0.0, 0.55));
+                }
                 match act {
                     // Sem leitor, o crachá vai na maçaneta.
-                    Act::Card if READER_DOORS.contains(&i) => {
+                    Act::Card if self.map == Map::Office && READER_DOORS.contains(&i) => {
                         let reader = reader_places(&door.spot)[usize::from(side < 0.0)];
                         before(reader, v3(READER_X, 0.0, 0.15), LEFT_HAND, 0.55)
                     }
@@ -176,7 +183,12 @@ impl Office {
             Target::Stash(i) if act == Act::Pry && STASHES[i].is_drawer => before(STASHES[i].stand.place(), v3(0.2, 0.0, 0.33), -0.2, 0.7),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
-            Target::SaveSpot(i) => before(SAVE_SPOTS[i].place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
+            Target::SaveSpot(i) => before(save_spot(i).place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
+            Target::Market(station) => {
+                let x = if matches!(station, Station::Locker(_)) { 0.39 } else { 0.0 };
+                let aside = if matches!(station, Station::Locker(_)) { -0.3 } else { LEFT_HAND };
+                before(station.stand(&self.quest).place(), v3(x, 0.0, station.front()), aside, 0.6)
+            }
             _ => return None,
         })
     }
@@ -258,6 +270,7 @@ impl Office {
             Target::Reader => self.use_reader(),
             Target::Stash(i) => self.open_stash(i),
             Target::SaveSpot(_) => self.use_save_spot(),
+            Target::Market(station) => self.use_station(station),
             _ => {}
         }
     }
@@ -269,7 +282,8 @@ impl Office {
             Target::Breaker(i) => SECTORS[i].breaker.at,
             Target::Reader => EXIT.point(v3(0.9, 0.0, 0.2)),
             Target::Stash(i) => STASHES[i].stand.at,
-            Target::SaveSpot(i) => SAVE_SPOTS[i].at,
+            Target::SaveSpot(i) => save_spot(i).at,
+            Target::Market(station) => station.stand(&self.quest).at,
             _ => self.player.at,
         };
         v3(flat.x, 1.1, flat.z)
@@ -347,10 +361,10 @@ impl Office {
         for (i, sector) in SECTORS.iter().enumerate() {
             let pulled = self.doing_at(Target::Breaker(i)).filter(|now| now.act == Act::Lever);
             let turn = match pulled {
-                Some(now) => LEVER_UP + (LEVER_DOWN - LEVER_UP) * eased(now.done, 0.45, 0.95),
+                Some(now) => LEVER_RAISED + (LEVER_LOWERED - LEVER_RAISED) * eased(now.done, 0.45, 0.95),
                 // Desce com as luzes, e sobe sozinha com elas.
-                None if self.breakers[i].dark_left > 0.0 => LEVER_DOWN,
-                None => LEVER_UP,
+                None if self.breakers[i].dark_left > 0.0 => LEVER_LOWERED,
+                None => LEVER_RAISED,
             };
             let at = sector.breaker.on_wall().place().mul(placed(LEVER_AXIS, v3(turn, 0.0, 0.0)));
             all.push((LockPart::Lever, at, 1.0))

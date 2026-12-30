@@ -13,6 +13,13 @@ fn market() -> Office {
     o
 }
 
+/// Com tudo destrancado: para o que é da planta, e não das chaves.
+fn open_market() -> Office {
+    let mut o = market();
+    o.open_market();
+    o
+}
+
 fn drawn() -> Vec<Drawn> {
     drawn_in(include_str!("../../docs/mapa-aprovado-mercado.json"))
 }
@@ -112,6 +119,16 @@ fn market_what_is_not_in_the_plan_stays_in_one_room_and_out_of_the_rest() {
     let drawn: Vec<Area> = drawn_fittings().into_iter().map(|(_, a)| a).collect();
     let corners = |a: &Area| [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)].map(|(i, k)| v3(a.x + a.width * i, 0.0, a.z + a.depth * k));
     let overlap = |a: &Area, b: &Area| a.x < b.x + b.width && b.x < a.x + a.width && a.z < b.z + b.depth && b.z < a.z + a.depth;
+    let own: Vec<(&str, Area)> = OWN_THINGS.iter().filter(|o| o.height > 0.0).map(|o| (o.name, o.ground())).collect();
+    for (i, (name, a)) in own.iter().enumerate() {
+        let zones = corners(a).map(zone_of);
+        assert!(zones[0].is_some() && zones.iter().all(|z| *z == zones[0]), "{name} em {a:?}");
+        let others = drawn.iter().chain(EXTRA_FITTINGS.iter().map(|(_, b)| b)).chain(own[..i].iter().map(|(_, b)| b));
+        assert!(others.into_iter().all(|b| !overlap(a, b)), "{name} em {a:?}");
+        // Nada na frente de uma passagem.
+        let blocks = |w: &Way| flat_distance(w.at, v3(w.at.x.clamp(a.x, a.x + a.width), 0.0, w.at.z.clamp(a.z, a.z + a.depth))) < w.width * 0.5 + 0.1;
+        assert!(!MARKET_WAYS.iter().any(blocks), "{name} em {a:?}")
+    }
     for (i, (fitting, a)) in EXTRA_FITTINGS.iter().enumerate() {
         let zones = corners(a).map(zone_of);
         assert!(zones[0].is_some() && zones.iter().all(|z| *z == zones[0]), "{fitting:?} em {a:?}");
@@ -162,7 +179,7 @@ fn market_every_room_and_both_sides_of_every_passage_are_reached_from_where_one_
 /// Um robô passa por todas as salas, abrindo as portas como quem joga.
 #[test]
 fn market_a_robot_walks_through_every_room() {
-    let mut o = market();
+    let mut o = open_market();
     let mut round = MarketRound::default();
     let mut left = 60.0;
     while round.done < market_round().len() {

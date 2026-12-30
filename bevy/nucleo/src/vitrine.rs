@@ -11,6 +11,7 @@ pub enum Shape {
     Door,
     BlindDoor,
     /// As do mercado: `market_doors.rs`.
+    ServiceLeaf,
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -58,7 +59,8 @@ pub enum Shape {
     BarDoor(bool),
     DoorBar,
     Cloth(usize),
-    /// O lampejo de um papel e o das outras coisas que se pegam.
+    /// As peças das trancas do mercado: `market_props.rs`.
+    Market(MarketPart),
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
     /// Do catálogo: pessoas, telas, luzinhas e balões.
@@ -137,6 +139,7 @@ impl Shape {
         let mut all = vec![
             Door,
             BlindDoor,
+            ServiceLeaf,
             SwingLeaf,
             SlidingLeaf,
             GlassLeaf,
@@ -174,6 +177,7 @@ impl Shape {
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
+        all.extend(MARKET_PARTS.map(Market));
         all.extend(self::Litter::ALL.map(Shape::Litter));
         all
     }
@@ -185,6 +189,7 @@ impl Shape {
         match self {
             Shape::Door => m.door_leaf(here),
             Shape::BlindDoor => m.blind_door_leaf(here),
+            Shape::ServiceLeaf => m.service_leaf(here),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
@@ -222,6 +227,7 @@ impl Shape {
             Shape::BarDoor(is_bent) => m.bar_door(is_bent),
             Shape::DoorBar => m.door_bar(),
             Shape::Cloth(frame) => m.cloth(frame),
+            Shape::Market(part) => m.market_part(part),
             Shape::Litter(litter) => litter.build(&mut m),
             Shape::Prop(_) => return None,
         }
@@ -365,6 +371,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,
             LockPart::Shred => Shape::Shred,
+            LockPart::Market(part) => Shape::Market(part),
         };
         all.push(Shown { glow, ..one(shape, at) })
     }
@@ -382,9 +389,12 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         let shape = match d.spot.leaves {
             Leaves::Hinged if d.spot.has_blinds => Shape::BlindDoor,
             Leaves::Hinged => Shape::Door,
+            Leaves::Service => Shape::ServiceLeaf,
             Leaves::Swing => Shape::SwingLeaf,
             Leaves::Sliding => Shape::SlidingLeaf,
             Leaves::Glass => Shape::GlassLeaf,
+            // As de enrolar vêm em pedaços, com as trancas.
+            Leaves::Rolling => continue,
         };
         all.push(one(shape, d.leaf()));
         all.extend(d.twin().map(|at| one(shape, at)))
