@@ -76,7 +76,31 @@ Os cinco gestos pedidos estão feitos, incluídos os dois "se sobrar". Nomes, te
 Não está feito: a tira que derruba a luminária no teto de 6,4 m; a criatura e o portão nas mãos dele; nada foi ligado às regras.
 Os gestos foram vistos em fotos, no escritório, e não no mercado nem em partida.
 
+## Terceira rodada: o casulo de frente e os quatro gestos em pé
+
+| Pedido | O que mudou |
+| --- | --- |
+| De frente, uma tampa de caixão | A largura vinha dos chifres da forma 1, de lado a lado. Agora ele gira e inclina a cabeça ao se encolher, e o pano tem um cume só, fora do meio, e escorre até o chão do outro lado. Não há mais ombros. A barra é irregular |
+| Meio segundo parado | Empurrões de dentro correm pelo pano, em cada lado no seu tempo, e o cume balança. A costura não abre antes da hora |
+| O pano velho sumia de frente | A metade esquerda desaba para o lado, o topo primeiro, e é vista por cerca de meio segundo |
+| Cravando | A descida passou de 0,13 s para 0,3 s, com o corpo tombando antes dos braços. Com as garras presas, os ombros forçam para um lado e para o outro e a cabeça sobe devagar |
+| Lâmpada | Olha para cima, abaixa-se um pouco, e o braço abre para o lado e sobe em arco, em 0,9 s. Agarra na ponta dos cascos |
+| Portão | Três trancos com meio segundo entre eles; em cada parada a folha cede um pouco |
+| Rasgando | Mãos separadas, uma mais alta, e dedos abertos |
+| Os fins iguais | Cada um tem o seu (tabela em `nota.md`) |
+
+A corrida no chão não mudou. Na forma 1 só mudou `crescendo`; o corpo e os golpes são os mesmos.
+
+**A lâmpada continua a não chegar ao teto de 4,2 m.** Cheguei a esticá-lo até 4,37 m, mas as patas saíam do chão. Com uma pata
+no piso, a garra vai a 4,03 m. O jogo deve pendurar a luminária a 4,0 m.
+
+De frente, a parte de baixo do casulo e o pano já no chão ficam fora do facho da lanterna: quase não se veem. Os quatro gestos
+foram vistos por mim em fotos, a 6 por segundo, no escritório; a troca, em filme, de frente e de três quartos.
+
 ## Testes
+
+Na terceira rodada, com os arquivos finais: Bevy, 90 de 90. O teste longo do robô (24 minutos) passou à parte e começou com os
+corpos de antes do último acerto do casulo; não o repeti. Clippy sem avisos. Não repeti os das regras: nada mudou em `rust/`.
 
 Na segunda rodada, com os arquivos finais: Bevy, 90 de 91 na suíte completa. O que falhou procurava os gestos novos no arquivo
 da forma 1; corrigi o teste, e ele passou sozinho depois. Clippy sem avisos. Não repeti os das regras: nada mudou em `rust/`.

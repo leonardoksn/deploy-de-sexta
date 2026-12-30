@@ -75,9 +75,10 @@ HANG = both_arms((.24, -.02, -.97), (.16, .22, -.96))
 # esquerda e de lado; `tip` inclina a cabeça para um ombro; `arch` curva só as costas; `yaw` vira o corpo todo menos o rosto, que olha para `nod` (baixo) e
 # `look` (esquerda) medidos no mundo. `lf` e `rf` são os tornozelos: lado, frente, altura e quanto o bico desce.
 # Os braços são duas direções ou, com três, onde a mão está e para onde vai o cotovelo. O resto é do manto: `flare`, quanto
-# abre; `trail`, quanto o ar o leva para trás; `sweep`, para onde vai o que sobra no chão; `lay`, a que altura. `dig` é quanto as garras entram no chão.
+# abre; `trail`, quanto o ar o leva para trás; `sweep`, para onde vai o que sobra no chão; `lay`, a que altura. `dig` é quanto as garras entram no chão;
+# `lg` e `rg`, quanto cada mão se fecha ou, abaixo de zero, se abre.
 BASE = dict(hip=(0, 0, 0), lean=0, twist=0, roll=0, arch=0, yaw=0, nod=7, look=0, tip=0, la=OPEN[0], ra=OPEN[1],
-            lf=(-.20, 0, .13, 0), rf=(.20, 0, .13, 0), lk=(-.12, 1, 0), rk=(.12, 1, 0), ground=0, dig=0,
+            lf=(-.20, 0, .13, 0), rf=(.20, 0, .13, 0), lk=(-.12, 1, 0), rk=(.12, 1, 0), ground=0, dig=0, lg=0, rg=0,
             flare=.20, trail=0, sweep=(.25, -.97), lay=.02)
 
 
@@ -91,6 +92,21 @@ def hock_of(s, ankle, tilt):
     ball = ankle + Quaternion(X, -math.radians(tilt)) @ OLD_BALL[s] + V((sign * .05, 0, REST[f'ball_{s}'].z - .057))
     leans = tilt * (.55 + .45 * min(1, max(0, (abs(tilt) - 45) / 45)))
     return ball - Quaternion(X, -math.radians(leans)) @ NEW_BALL[s], leans
+
+
+def fingers(s, grip):
+    """Fecha a mão, com `grip` até 1, ou abre os dedos em leque, até -1."""
+    hand = pose[f'hand_{s}'].head.copy()
+    for i, finger in enumerate(('index', 'middle', 'ring', 'thumb') if grip else ()):
+        a, b, c = (pose[f'{finger}_0{n}_{s}'].head.copy() for n in (1, 2, 3))
+        axis = (b - a).cross(c - b)
+        if axis.length < 1e-6:
+            continue
+        axis.normalize()
+        for n, share in ((1, 26), (2, 34), (3, 30)):
+            turn(f'{finger}_0{n}_{s}', axis, share * (grip if grip > 0 else grip * .55))
+        if grip < 0 and finger != 'thumb':
+            turn(f'{finger}_01_{s}', axis.cross((a - hand).normalized()).normalized(), (i - 1) * 15 * grip * (1 if s == 'r' else -1))
 
 
 def palms_up(dig=0):
@@ -212,7 +228,9 @@ def hooves_up():
 def taken(cloth):
     """A pose de agora e o que o manto precisa saber dela."""
     hooves_up()
-    palms_up(cloth.get('dig', 0))
+    for s, _ in SIDES:
+        fingers(s, cloth[f'{s}g'])
+    palms_up(cloth['dig'])
     hips = pose['pelvis'].matrix @ arm.data.bones['pelvis'].matrix_local.inverted()
     tops = {name: hips @ top for name, top in HUNG.items()}
     for s, _ in SIDES:
@@ -332,22 +350,30 @@ def around(i):
     for row in range(FOLDS):
         # arredondado, para as costas não fazerem quina na fileira em que ele começa
         far = math.hypot(row - TEAR_AT, 1.3) - 1.3
-        there = swell(i, 3, 15, 999, 1000) * (1 - .99 * swell(i, 76, 90, 999, 1000))
+        there = swell(i, 3, 15, 999, 1000) * (1 - .99 * swell(i, 80, 90, 999, 1000))
         shut = swell(i, 7 + row * .4, 26 + row * .5, 999, 1000)
-        fallen = swell(i, 56 + (FOLDS - row) * .5, 76 + (FOLDS - row) * .3, 999, 1000)
         high = row / (FOLDS - 1)
         pushed = swell(i, 24, 30, 42, 50) * high
         back = hinge(row)
         # os dois lados se mexem juntos: assim a costura não abre antes da hora
-        back.x += .05 * math.sin(i * .62 + row * .5) * pushed
+        back.x += .08 * math.sin(i * .62 + row * .5) * pushed
         back.y += .04 * math.sin(i * .83 + row * .8) * pushed - .30 * behind * high
-        back.z = back.z * (1 - .94 * fallen) + .30 * behind * high * (1 - fallen)
+        shoves = swell(i, 24, 28, 42, 48)
+        ahead = 1 + .16 * shoves * math.exp(-(row - 4 - 2 * math.sin(i * .7)) ** 2 / 3)
         for s, sign in SIDES:
+            # os empurrões de dentro correm pelo pano, cada lado no seu tempo; para o lado, para a costura não abrir
+            wide = 1 + .46 * shoves * math.exp(-(row - 4 - 3.4 * math.sin(i * .62 + 2.2 * (s == 'l'))) ** 2 / 2.5)
+            # a metade esquerda cai para o lado, onde se vê de frente: o topo desaba primeiro, e mais para fora
+            aside = swell(i, 50, 70, 999, 1000) * (s == 'l')
+            begins = 56 + (FOLDS - row) * 1.6 if s == 'l' else 56 + (FOLDS - row) * .5
+            fallen = swell(i, begins, begins + 18, 999, 1000)
+            spot = back + V((sign * (.30 + .32 * high) * aside, .65 * aside + .10 * math.sin(row * 2.3) * aside, 0))
+            spot.z = back.z * (1 - .94 * fallen) + .30 * behind * high * (1 - fallen)
             # um lado cede antes do outro, e as fileiras não cedem por igual
             late = 39 + far * 2 + 1.6 * (s == 'l') + .8 * ((row * 5 + (s == 'l')) % 3)
             torn = swell(i, late, late + 16, 999, 1000)
-            size = max(there / SMALL, .01)
-            spots[fold_name(s, row)] = back * BIG, -sign * math.radians(100 * (1 - shut) + 112 * torn), size * BIG
+            size = max(there / SMALL, .01) * BIG
+            spots[fold_name(s, row)] = spot * BIG, -sign * math.radians(100 * (1 - shut) + 112 * torn), V((size * wide, size, size * ahead))
     return spots
 
 
@@ -415,7 +441,7 @@ def make(name, frames, loops=False, clear=True, step=1.0, grown=None, wrap=None)
             pose[n].keyframe_insert('scale', frame=frame)
         for n, (spot, yaw, size) in (wrap(i) if wrap else {}).items():
             rest = arm.data.bones[n].matrix_local.to_quaternion()
-            pose[n].matrix = Matrix.LocRotScale(spot, Quaternion(Z, yaw) @ rest, V((size,) * 3))
+            pose[n].matrix = Matrix.LocRotScale(spot, Quaternion(Z, yaw) @ rest, size)
             for channel in ('location', 'rotation_quaternion', 'scale'):
                 pose[n].keyframe_insert(channel, frame=frame)
         update()
@@ -425,6 +451,8 @@ def make(name, frames, loops=False, clear=True, step=1.0, grown=None, wrap=None)
         boxes.append((np.ptp(at[FLESH, 0]), at[FLESH, 1].max(), at[FLESH, 2].max()))
         wrists.append(max((pose[f'hand_{s}'].head for s, _ in SIDES), key=lambda p: p.y).copy())
         soles.append(at[FLESH, 2].min())
+        if name == 'arrancando_lampada' and 30 <= i <= 42:
+            print('GARRA quadro %d: %.2f m' % (i, at[FLESH, 2].max()))
         points = [V(p) for p in at]
         crossed = BVHTree.FromPolygons(points, CAPE).overlap(BVHTree.FromPolygons(points, SHINS))
         pierced.append(len({b for _, b in crossed}))
@@ -444,15 +472,18 @@ def make(name, frames, loops=False, clear=True, step=1.0, grown=None, wrap=None)
 # ---------------------------------------------------------------- os passos
 
 
-def stooped(frames, hip, lean, nod, hands, yaw=lambda i: 0, **cloth):
+def stooped(frames, hip, lean, nod, hands, yaw=lambda i: 0, roll=lambda i: 0, toes=lambda i: 0, **cloth):
     """Um andar que já existe com o corpo dobrado para a frente. Os pés ficam onde estavam; `hands(i)` dá o que cada braço
-    faz: duas direções, ou `at_hand`."""
+    faz: duas direções, ou `at_hand`. `toes` são os graus em que ele se ergue na ponta das patas."""
     done = []
     for i, frame in enumerate(frames):
         for n in HUMAN:
             pose[n].matrix_basis = frame[n]
         update()
-        feet = {s: pose[f'foot_{s}'].matrix.copy() for s, _ in SIDES}
+        feet = {}
+        for s, _ in SIDES:
+            ball = Matrix.Translation(pose[f'ball_{s}'].head)
+            feet[s] = ball @ Matrix.Rotation(-math.radians(toes(i)), 4, X) @ ball.inverted() @ pose[f'foot_{s}'].matrix
         spot = hip(i) if callable(hip) else hip
         bow = lean(i) if callable(lean) else lean
         low = nod(i) if callable(nod) else nod
@@ -463,6 +494,7 @@ def stooped(frames, hip, lean, nod, hands, yaw=lambda i: 0, **cloth):
         for bone in ('spine_01', 'spine_02', 'spine_03'):
             turn(bone, X, -bow * .5 / 3)
             turn(bone, Z, yaw(i) / 3)
+            turn(bone, Y, roll(i) / 3)
         for bone, share in (('neck_01', .5), ('head', 1)):
             now = pose[bone].matrix.to_quaternion()
             spin(bone, now.slerp(Quaternion(X, -math.radians(low)) @ AHEAD[bone], share) @ now.inverted())
@@ -470,13 +502,20 @@ def stooped(frames, hip, lean, nod, hands, yaw=lambda i: 0, **cloth):
             bend(f'thigh_{s}', f'calf_{s}', f'foot_{s}', feet[s].translation, V((sign * .25, 1, 0)))
             now = pose[f'foot_{s}'].matrix.to_quaternion()
             spin(f'foot_{s}', feet[s].to_quaternion() @ now.inverted())
+            if toes(i):
+                turn(f'ball_{s}', X, toes(i))
+        if toes(i):
+            # esticado além do que as pernas dão, ele não sai do chão
+            low = min(shown()[HOOF_VERTS[s], 2].min() for s, _ in SIDES)
+            hips.matrix = Matrix.Translation(V((0, 0, -max(0, low)))) @ hips.matrix
+            update()
         for s, way in zip('lr', hands(i)):
             if way[0] == 'mao':
                 bend(f'upperarm_{s}', f'lowerarm_{s}', f'hand_{s}', way[2], way[3])
             else:
                 aim(f'upperarm_{s}', f'lowerarm_{s}', way[0])
                 aim(f'lowerarm_{s}', f'hand_{s}', way[1])
-        done.append(taken({**BASE, **cloth}))
+        done.append(taken({**BASE, **{name: v(i) if callable(v) else v for name, v in cloth.items()}}))
     return done
 
 
@@ -715,14 +754,14 @@ make('refazendo', stooped(many, lambda i: (0, -.10 * rise(i), -.84 * rise(i)), l
 # casulo. Na forma 2 o antebraço e o pescoço começam do tamanho dos da forma 1 e se esticam à vista; o corpo inteiro quem
 # aumenta é o `etapas.rs`.
 stopped = key(hip=(0, -.02, -.06), lean=14, nod=16, la=HANG[0], ra=HANG[1], flare=.16)
-folded = key(hip=(.02, -.10, -.22), lean=40, nod=44, tip=24, twist=12, roll=13, la=at_hand('l', (.06, .30, 1.12), (-.5, .1, -.8)), ra=at_hand('r', (-.05, .34, 1.02), (.5, .1, -.8)),
+folded = key(hip=(.02, -.10, -.22), lean=40, nod=44, tip=42, look=60, twist=14, la=at_hand('l', (.06, .30, 1.12), (-.5, .1, -.8)), ra=at_hand('r', (-.05, .34, 1.02), (.5, .1, -.8)),
              lf=(-.15, .08, .13, 0), rf=(.15, -.10, .15, 8), flare=0)
 if FORM == 2:
     folded = key(folded, la=at_hand('l', (.06, .42, 1.40), (-.5, .1, -.8)), ra=at_hand('r', (-.05, .46, 1.28), (.5, .1, -.8)))
 # Sai pelo rasgo: as mãos na frente, depois a cabeça, e só então ele se ergue.
-reaching = key(folded, hip=(0, .04, -.26), lean=46, nod=30, tip=8, twist=0, roll=0, la=((-.22, .80, -.40), (-.05, .98, .05)), ra=((.22, .80, -.40), (.05, .98, .05)),
+reaching = key(folded, hip=(0, .04, -.26), lean=46, nod=30, tip=8, look=12, twist=0, la=((-.22, .80, -.40), (-.05, .98, .05)), ra=((.22, .80, -.40), (.05, .98, .05)),
                lf=(-.20, .22, .13, 0))
-opening = key(reaching, hip=(0, .08, -.16), lean=26, nod=16, tip=0, la=((-.78, .45, -.30), (-.80, .55, .05)), ra=((.78, .45, -.30), (.80, .55, .05)), flare=.36)
+opening = key(reaching, hip=(0, .08, -.16), lean=26, nod=16, tip=0, look=0, la=((-.78, .45, -.30), (-.80, .55, .05)), ra=((.78, .45, -.30), (.80, .55, .05)), flare=.36)
 whole = key(lean=-8, arch=-6, nod=-9, la=((-.78, -.12, .40), (-.52, .14, .82)), ra=((.78, -.12, .40), (.52, .14, .82)), flare=.58, trail=.10,
             lf=(-.24, .06, .13, 0), rf=(.25, -.08, .13, 0))
 # Os braços descem sempre na mesma marcha: numa curva suave só, o jogo mostrava a descida inteira em duas poses.
@@ -747,13 +786,26 @@ make('levantando_dos_joelhos', keyed([(0, sagging), (10, looks_up), (18, looks_u
 # ---------------------------------------------------------------- os gestos do mercado, só da forma 2
 
 if FORM == 2:
-    # Arranca a lâmpada andando: o braço direito sobe com o corpo esticado, agarra no quadro 15 e puxa de uma vez no 18.
-    many = [walk[i % laps] for i in range(2 * laps + 1)]
-    up, down = lambda i: swell(i, 2, 14, 17, 21), lambda i: swell(i, 17, 21, 27, 2 * laps - 2)
-    REACHES, YANKS = ((.10, .10, .99), (-.04, .06, 1)), ((.52, .50, -.69), (.10, .92, -.38))
-    make('arrancando_lampada', stooped(many, lambda i: (.04 * up(i), .04 * up(i), .14 * up(i) - .16 * down(i)), lambda i: -7 * up(i) + 26 * down(i), lambda i: 5 - 26 * up(i) + 12 * down(i), lambda i: [
-        between(OWN[0], ((-.62, -.30, -.72), (-.50, .30, -.81)), max(up(i), down(i))), between(between(OWN[1], REACHES, up(i)), YANKS, down(i))],
-        yaw=lambda i: 20 * up(i) - 24 * down(i), flare=.24, trail=.16), True)
+    # Arranca a lâmpada andando: primeiro olha para ela; o braço direito abre para o lado e sobe em arco, com ele na ponta das
+    # patas; agarra no quadro 38 e puxa no 40. Depois traz a mão ao rosto, olha o que pegou e a abre, sem parar de andar.
+    many = [walk[i % laps] for i in range(3 * laps + 1)]
+    looks, opens = lambda i: swell(i, 2, 12, 40, 46), lambda i: swell(i, 8, 21, 999, 1000)
+    up, down = lambda i: swell(i, 19, 34, 40, 45), lambda i: swell(i, 40, 45, 999, 1000)
+    keeps, frees = lambda i: swell(i, 46, 56, 68, 84), lambda i: swell(i, 70, 90, 999, 1000)
+    ASIDE, REACHES = ((.93, .20, .02), (.72, .35, .60)), ((.05, .04, 1), (-.03, .03, 1))
+    YANKS, KEEPS = ((.52, .50, -.69), (.10, .92, -.38)), ((.42, .42, -.80), (-.42, .66, .62))
+
+    def lamp_arm(i):
+        arm_now = between(between(OWN[1], ASIDE, opens(i)), REACHES, swell(i, 19, 34, 999, 1000))
+        arm_now = between(between(arm_now, YANKS, down(i)), KEEPS, swell(i, 46, 56, 999, 1000))
+        return between(arm_now, OWN[1], frees(i))
+
+    lamp = stooped(many, lambda i: (.04 * up(i), .04 * up(i), .34 * up(i) - .10 * swell(i, 6, 14, 16, 26) - .14 * swell(i, 40, 45, 48, 62)),
+        lambda i: -9 * up(i) + 10 * swell(i, 5, 14, 16, 26) + 26 * swell(i, 40, 45, 48, 62) + 8 * keeps(i), lambda i: 5 - 40 * looks(i) + 26 * keeps(i), lambda i: [
+        between(OWN[0], ((-.62, -.30, -.72), (-.50, .30, -.81)), swell(i, 8, 30, 45, 60)), lamp_arm(i)],
+        yaw=lambda i: 14 * up(i) - 24 * swell(i, 40, 45, 48, 62), roll=lambda i: -16 * up(i), toes=lambda i: 34 * up(i),
+        rg=lambda i: -swell(i, 12, 24, 36, 39) + .8 * swell(i, 37, 40, 66, 74) - .7 * swell(i, 68, 76, 80, 92), flare=.24, trail=.16)
+    make('arrancando_lampada', lamp, True)
 
     # A corrida com as mãos no chão: as patas empurram juntas, as mãos recebem, e as costas abrem e fecham.
     LAP = 16
@@ -778,40 +830,54 @@ if FORM == 2:
 
     make('correndo_no_chao', keyed([(i, bounding(i / LAP)) for i in range(LAP + 1)]), True)
 
-    # Crava as garras e ergue-se: elas entram no piso no quadro 17 e só saem no 74, com ele já quase de pé.
-    ROOTS = dict(la=at_hand('l', (-.44, .84, .27), (-1, -.5, .5)), ra=at_hand('r', (.44, .80, .27), (1, -.5, .5)), dig=.12)
-    lifted = key(hip=(0, -.06, -.40), lean=4, nod=18, la=((-.62, .30, .72), (-.10, .62, .78)), ra=((.62, .30, .72), (.10, .62, .78)),
-                 lf=(-.22, -.16, .16, 24), rf=(.22, -.28, .20, 42), flare=.36)
+    # Crava as garras e ergue-se: elas entram no piso no quadro 23, forçam, e só saem no 80. Fica de braços erguidos, à espera
+    # do que mandou levantar.
+    ROOTS = dict(la=at_hand('l', (-.44, .84, .27), (-1, -.5, .5)), ra=at_hand('r', (.44, .80, .27), (1, -.5, .5)), dig=.12, lg=-.5, rg=-.5)
+    lifted = key(hip=(0, -.10, -.20), lean=-8, nod=2, la=((-.62, .10, .78), (-.10, .32, .94)), ra=((.62, .10, .78), (.10, .32, .94)),
+                 lf=(-.22, .06, .13, 0), rf=(.22, -.24, .18, 30), flare=.40, lg=-1, rg=-1)
+    tipping = key(lifted, hip=(0, .02, -.40), lean=18, nod=20, la=((-.52, .62, .58), (-.08, .80, .60)), ra=((.52, .62, .58), (.08, .80, .60)),
+                  lf=(-.21, -.18, .18, 36), rf=(.21, -.38, .22, 58), flare=.46)
+    dropping_down = key(tipping, hip=(0, .04, -.62), lean=40, nod=36, la=((-.42, .88, -.20), (-.06, .96, -.28)), ra=((.42, .88, -.20), (.06, .96, -.28)),
+                        lf=(-.21, -.44, .23, 72), rf=(.21, -.48, .23, 74), flare=.50)
 
-    def hauled(t):
-        """Com as garras presas, primeiro sobem as ancas, uma pata de cada vez; as costas vêm por último."""
+    def hauled(t, heave=0):
+        """Com as garras presas, primeiro sobem as ancas, uma pata de cada vez; as costas vêm por último. `heave` é a força."""
         feet = {}
-        for name, sign, back, a in (('lf', -1, -.46, .10), ('rf', 1, -.50, .38)):
-            step = swell(t, a, a + .36, 9, 10)
+        for name, sign, back, a in (('lf', -1, -.46, .30), ('rf', 1, -.50, .52)):
+            step = swell(t, a, a + .32, 9, 10)
             feet[name] = (sign * (.21 + .05 * step), back + (.40 + .10 * (sign < 0)) * step, .24 - .11 * step + .10 * math.sin(math.pi * step), 76 * (1 - step))
-        return key(hip=(0, .02 - .06 * t, -.78 + .50 * swell(t, 0, 1, 9, 10)), lean=52 + 26 * swell(t, 0, .6, 9, 10), nod=50 - 34 * swell(t, .3, 1, 9, 10),
-                   roll=4 * math.sin(t * 9), flare=.30, **feet, **ROOTS)
+        return key(hip=(.03 * heave, .02 - .06 * t - .05 * abs(heave), -.78 + .50 * swell(t, .22, 1, 9, 10) + .05 * abs(heave)), lean=56 + 22 * swell(t, .2, .7, 9, 10) - 10 * abs(heave),
+                   arch=-14 * abs(heave), nod=56 - 52 * swell(t, 0, .75, 9, 10), twist=13 * heave, roll=9 * heave, flare=.30, **feet, **ROOTS)
 
-    torn_out = key(hauled(1), dig=0, hip=(0, -.05, -.16), lean=40, nod=6, la=((-.62, .30, -.72), (-.40, .70, -.55)), ra=((.62, .30, -.72), (.40, .70, -.55)), flare=.40)
-    risen = key(stand, lean=-6, arch=-6, nod=-6, la=((-.80, .10, -.50), (-.62, .60, .30)), ra=((.80, .10, -.50), (.62, .60, .30)), flare=.46)
-    make('cravando', keyed([(0, stand), (9, lifted), (13, lifted), (17, hauled(0)), *[(26 + 4 * j, hauled(j / 12)) for j in range(13)], (82, torn_out), (94, risen), (104, risen), (116, stand)]))
+    strains = [(27 + 4 * j, hauled(j / 13, math.sin(j * 1.9) * (1 - j / 16))) for j in range(14)]
+    torn_out = key(hauled(1), dig=0, hip=(0, -.05, -.18), lean=34, nod=4, la=((-.62, .30, -.72), (-.40, .70, -.55)), ra=((.62, .30, -.72), (.40, .70, -.55)), flare=.40, lg=.6, rg=.6)
+    summons = key(stand, lean=-9, arch=-8, nod=-12, la=((-.66, .50, .10), (-.34, .52, .78)), ra=((.66, .50, .10), (.34, .52, .78)), flare=.50, lg=-1, rg=-1)
+    make('cravando', keyed([(0, stand), (10, lifted), (14, lifted), (18, tipping), (21, dropping_down), (23, hauled(0)), *strains, (87, torn_out), (110, summons), (126, key(summons, nod=-18, arch=-10))]))
 
-    # Rasga uma criatura: apanha do chão, ergue diante do rosto e abre os braços de uma vez no quadro 34.
-    stoops = key(hip=(0, -.12, -.46), lean=62, nod=40, la=at_hand('l', (-.20, .98, .34), (-1, -.2, .3)), ra=at_hand('r', (.20, .98, .34), (1, -.2, .3)), flare=.26)
-    holds = key(hip=(0, -.04, -.06), lean=2, nod=10, la=at_hand('l', (-.17, .74, 2.02), (-1, -.1, -.5)), ra=at_hand('r', (.17, .74, 2.02), (1, -.1, -.5)), flare=.24)
-    strains = key(holds, lean=8, nod=16, la=at_hand('l', (-.24, .66, 1.96), (-1, -.1, -.3)), ra=at_hand('r', (.24, .66, 1.96), (1, -.1, -.3)))
-    rends = key(holds, hip=(0, .06, -.12), lean=-10, arch=-8, nod=-4, la=((-.92, .10, .20), (-.95, .22, .20)), ra=((.92, .10, .20), (.95, .22, .20)), flare=.50)
-    drops = key(rends, lean=4, nod=14, la=((-.72, .10, -.68), (-.50, .20, -.84)), ra=((.72, .10, -.68), (.50, .20, -.84)), flare=.34)
-    make('rasgando', keyed([(0, mix(stand, stoops, .4)), (7, stoops), (11, stoops), (22, holds), (32, strains), (36, rends), (44, rends), (54, drops), (66, stand)]))
+    # Rasga uma criatura: apanha do chão, ergue diante do rosto e abre os braços de uma vez no quadro 34. Joga fora a metade da
+    # direita e fica a olhar a que ficou na outra mão.
+    stoops = key(hip=(0, -.12, -.46), lean=62, nod=40, la=at_hand('l', (-.32, .98, .38), (-1, -.2, .3)), ra=at_hand('r', (.32, .98, .38), (1, -.2, .3)), flare=.26, lg=-1, rg=-1)
+    grabs = key(stoops, lg=.3, rg=.3)
+    holds = key(hip=(0, -.04, -.06), lean=2, nod=10, la=at_hand('l', (-.36, .78, 2.20), (-1, -.1, -.5)), ra=at_hand('r', (.36, .74, 1.80), (1, -.1, -.5)), flare=.24, lg=-.6, rg=-.6)
+    pulls = key(holds, lean=9, nod=16, twist=8, la=at_hand('l', (-.42, .70, 2.24), (-1, -.1, -.3)), ra=at_hand('r', (.42, .66, 1.70), (1, -.1, -.3)), lg=.1, rg=.1)
+    rends = key(holds, hip=(0, .06, -.12), lean=-10, arch=-8, nod=-4, la=((-.88, .10, .42), (-.90, .22, .36)), ra=((.90, .10, -.20), (.92, .22, -.20)), flare=.50, lg=.5, rg=.5)
+    tosses = key(hip=(.04, -.02, -.20), lean=22, twist=-34, nod=18, look=-26, la=((-.52, .40, -.75), (-.20, .85, -.20)), ra=((.72, -.40, -.55), (.80, -.30, -.50)), flare=.34, lg=.5, rg=-1,
+                 lf=(-.30, .12, .13, 0), rf=(.24, -.14, .15, 10))
+    gazes = key(hip=(-.03, 0, -.10), lean=16, nod=26, look=14, tip=-14, twist=6, la=((-.44, .46, -.77), (.10, .72, .68)), ra=HANG[1], flare=.20, lg=.2,
+                lf=(-.30, .10, .13, 0), rf=(.22, -.08, .13, 0))
+    make('rasgando', keyed([(0, mix(stand, stoops, .4)), (7, stoops), (11, grabs), (21, holds), (32, pulls), (36, rends), (42, rends), (51, tosses), (56, tosses), (72, gazes), (84, key(gazes, tip=-20, lean=20))]))
 
-    # Dobra o portão: enfia as mãos por baixo da folha, a 0,9 m do corpo, e a leva de 0,3 m até 2,2 m aos trancos.
-    def bends(z, hip, lean, nod):
-        return key(hip=(0, -.06, hip), lean=lean, nod=nod, la=at_hand('l', (-.52, .90, z), (-1, -.4, -.2)), ra=at_hand('r', (.52, .90, z), (1, -.4, -.2)),
-                   lf=(-.30, .22, .13, 0), rf=(.28, -.26, .16, 14), flare=.30)
+    # Dobra o portão: enfia as mãos por baixo da folha, a 0,9 m do corpo, e a leva de 0,3 m até 2,2 m em três trancos, com uma
+    # parada em que ela cede um pouco entre um e outro. No fim passa por baixo, dobrado.
+    def bends(z, hip, lean, nod, twist=0):
+        return key(hip=(0, -.06, hip), lean=lean, nod=nod, twist=twist, la=at_hand('l', (-.52, .90, z), (-1, -.4, -.2)), ra=at_hand('r', (.52, .90, z), (1, -.4, -.2)),
+                   lf=(-.30, .22, .13, 0), rf=(.28, -.26, .16, 14), flare=.30, lg=.4, rg=.4)
 
-    grips, first, second, open_ = bends(.30, -.44, 62, 30), bends(.92, -.28, 40, 20), bends(1.50, -.14, 20, 14), bends(2.20, -.06, 4, 18)
-    make('dobrando_portao', keyed([(0, mix(stand, grips, .4)), (8, grips), (18, bends(.30, -.40, 64, 36)), (24, first), (32, bends(.86, -.31, 44, 26)), (38, second),
-                                   (46, bends(1.44, -.17, 24, 20)), (53, open_), (70, open_), (84, stand)]))
+    grips = bends(.30, -.44, 62, 30)
+    ducks = key(hip=(0, .16, -.34), lean=64, nod=12, la=((-.34, -.52, -.78), (-.20, -.20, -.96)), ra=((.34, -.52, -.78), (.20, -.20, -.96)), lf=(-.24, .52, .13, 0), rf=(.24, -.34, .20, 34), flare=.08, trail=.20)
+    make('dobrando_portao', keyed([(0, mix(stand, grips, .4)), (8, grips), (16, bends(.30, -.50, 68, 42)), (19, bends(.96, -.26, 38, 14)), (25, bends(.82, -.34, 48, 26, 7)), (34, bends(.84, -.36, 50, 32, -7)),
+                                   (37, bends(1.56, -.10, 16, 6)), (43, bends(1.40, -.20, 28, 22, 8)), (53, bends(1.42, -.22, 30, 28, -6)), (56, bends(2.24, -.02, -2, 4)), (62, bends(2.16, -.08, 6, 16)),
+                                   (72, bends(2.16, -.08, 6, 16)), (88, ducks), (96, ducks)]))
 
 for bone in pose:
     bone.matrix_basis = Matrix.Identity(4)
