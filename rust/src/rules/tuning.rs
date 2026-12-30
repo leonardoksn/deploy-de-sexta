@@ -312,6 +312,46 @@ impl Default for BreathTuning {
     }
 }
 
+/// A máquina velha e a noite que ela refaz. Os números são propostas, medidas com os robôs.
+#[derive(Clone, Copy)]
+pub struct MachineTuning {
+    /// Quanto dura aquela noite, e quantos segundos dela passam em cada um, devagar e depressa.
+    pub night_seconds: f32,
+    pub slow: f32,
+    pub fast: f32,
+    /// A que distância se ouve cada um.
+    pub slow_noise: f32,
+    pub fast_noise: f32,
+    /// Quanto antes e quanto depois de um momento ainda se copia.
+    pub early_seconds: f32,
+    pub late_seconds: f32,
+    /// Quanto ela leva para decidir sobre um disco, e para gravar um pedaço.
+    pub settle_seconds: f32,
+    pub write_seconds: f32,
+    /// Quanto uma linha leva para virar palavra.
+    pub line_seconds: f32,
+    /// Sem achar o disco por este tempo, quem joga comenta.
+    pub hint_seconds: f32,
+}
+
+impl Default for MachineTuning {
+    fn default() -> MachineTuning {
+        MachineTuning {
+            night_seconds: 60.0,
+            slow: 1.8,
+            fast: 7.0,
+            slow_noise: 2.5,
+            fast_noise: 14.0,
+            early_seconds: 0.2,
+            late_seconds: 2.6,
+            settle_seconds: 1.6,
+            write_seconds: 1.2,
+            line_seconds: 0.9,
+            hint_seconds: 240.0,
+        }
+    }
+}
+
 /// Pacing of the slice as a whole.
 #[derive(Clone, Copy)]
 pub struct SliceTuning {
@@ -371,6 +411,7 @@ pub struct SliceTuning {
     pub cupboard_glow: f32,
     /// From how near he sees who is under a desk without a front.
     pub open_desk_sight: f32,
+    pub machine: MachineTuning,
 }
 
 impl Default for SliceTuning {
@@ -416,6 +457,7 @@ impl Default for SliceTuning {
             cupboard_shut_noise: 3.0,
             cupboard_glow: 0.3,
             open_desk_sight: 2.6,
+            machine: MachineTuning::default(),
         }
     }
 }

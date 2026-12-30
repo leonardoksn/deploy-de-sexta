@@ -33,6 +33,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         player,
         villain,
         mission,
+        marcos,
         visited,
         searched,
         discovered,
@@ -53,6 +54,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         later: _,
         pockets,
         stashes,
+        discs,
+        machine,
         // Never saved: the furniture of the plan.
         cupboards: _,
         // Never saved: a gesture, and where the player stands.
@@ -149,6 +152,12 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, doors);
     let Pockets { finds } = pockets;
     saved!(all, finds, stashes);
+    // Onde a mão estava, com as gavetas abertas.
+    let Discs { carried: disc, row: _, column: _, pointer: _, out: _ } = discs;
+    saved!(all, disc);
+    // Em que ponto da noite dela se estava, e o que só dura um instante, recomeçam.
+    let machine = machine.saved();
+    saved!(all, machine);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
@@ -222,6 +231,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, active);
     let Mission { case_open, villain_fell: _, won: _ } = mission;
     saved!(all, case_open);
+    let moments = marcos.saved();
+    saved!(all, moments);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
     let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
@@ -244,7 +255,7 @@ fn busy_night() -> Office {
     o.summon(v3(7.5, 0.0, -55.0), 0.0);
     o.pending_noise = Some(v3(1.0, 0.0, -2.0));
     o.set_door(1, true);
-    o.doors[KEY_DOORS[0].0].locked = false;
+    o.doors[KEY_ROOMS[0].0].locked = false;
     o.doors[D_STORAGE].locked = true;
     o.doors[D_FIRE_SOUTH].his_lock = true;
     o.doors[D_LEGAL].tried = true;
@@ -252,7 +263,9 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.pockets.take(Find::Bag);
-    o.stashes = [true, false, true];
+    o.stashes = [true, false, true, true, false];
+    o.discs.carried = Some(31);
+    (o.machine.disc, o.machine.plug, o.machine.pieces) = (Some(o.puzzles.solutions.first_night), Plug::Slot, 2);
     // Uma gaveta aberta, e uma que já foi aberta e fechada.
     o.finish_cupboard(3);
     o.finish_cupboard(5);
@@ -361,7 +374,7 @@ fn snapshot_after_the_gun_there_is_no_saving() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=7", "version=6", 1);
+    let old = text.replacen("version=8", "version=7", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

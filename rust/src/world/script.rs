@@ -30,6 +30,8 @@ pub const PLAYER_UNDERSTANDS: Pool = Pool(0, "Entendendo");
 /// Um painel sem energia.
 pub const PLAYER_LACKS: Pool = Pool(0, "Painel apagado");
 pub const PLAYER_AT_THE_EXIT: Pool = Pool(0, "Porta da escada");
+/// Diante da máquina velha: a gaveta vazia, onde gravar, o disco que não aparece e o que a tela disse.
+pub const PLAYER_AT_THE_MACHINE: Pool = Pool(0, "Máquina velha");
 
 pub const FROM_THE_SYSTEM: Pool = Pool(2, "Alertas");
 pub const FROM_THE_DOORMAN: Pool = Pool(2, "Portaria");
@@ -124,8 +126,8 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_START, &[0, 1]),
     (PLAYER_READS_THE_PLAN, &[0]),
     (PLAYER_FINDS_NOTHING, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
-    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
-    (PLAYER_FINDS_IT_LOCKED, &[0, 1, 2, 3, 4, 5, 6, 7]),
+    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+    (PLAYER_FINDS_IT_LOCKED, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
     (PLAYER_IN_THE_DARK, &[1, 2]),
     (PLAYER_AFRAID, &[0, 1]),
     (PLAYER_HIDDEN, &[0]),
@@ -134,10 +136,11 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_UNDERSTANDS, &[0, 1, 2]),
     (PLAYER_LACKS, &[0]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
+    (PLAYER_AT_THE_MACHINE, &[0, 1, 2, 3]),
     (FROM_THE_SYSTEM, &[0]),
     (FROM_THE_DOORMAN, &[0]),
-    (FROM_THE_TASK, &[0]),
-    (OBJECTIVES, &[0, 1, 2, 3]),
+    (FROM_THE_TASK, &[0, 1]),
+    (OBJECTIVES, &[0, 1, 2, 3, 4]),
     (ENDINGS, &[0, 1, 2]),
     (AT_HOME, &[0]),
     (NO_ANSWER, &[0]),

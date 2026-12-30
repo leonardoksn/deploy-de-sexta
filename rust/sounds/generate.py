@@ -706,6 +706,76 @@ def out_of_breath() -> list[float]:
     return out
 
 
+def machine_power() -> list[float]:
+    """Deram força: a chave pesada que bate, o corpo de lata que ressoa e a rede que entra nele."""
+    rng, out = random.Random(301), [0.0] * int(RATE * 1.6)
+    thud(out, rng, 0.0, 1.8, (62, 118), 9, 1.2)
+    thud(out, rng, 0.03, 1.0, (310, 740), 24, 0.7)
+    for i in range(int(RATE * 0.05), len(out)):
+        t = i / RATE - 0.05
+        out[i] += 0.3 * math.exp(-t * 2.4) * (math.sin(math.tau * 60 * t) + 0.6 * math.sin(math.tau * 120 * t) + 0.3 * math.sin(math.tau * 180 * t))
+    return out
+
+
+def machine_spin() -> list[float]:
+    """O disco pega giro: um motor que sobe de tom com esforço e, no fim, firma num tom só."""
+    rng, out, phase, low = random.Random(302), [0.0] * int(RATE * 2.8), 0.0, 0.0
+    for i in range(len(out)):
+        t = i / RATE
+        rise = min(1.0, t / 1.6)
+        phase += (38 + 172 * rise ** 1.5 + 5 * (1 - rise) * math.sin(math.tau * 6 * t)) / RATE
+        low += (rng.uniform(-1, 1) - low) * (0.03 + 0.09 * rise)
+        ends = min(1.0, t * 6, (2.8 - t) * 1.6)
+        out[i] = ends * (0.5 * math.sin(math.tau * phase) + 0.24 * math.sin(math.tau * phase * 2.02) + 0.12 * math.sin(math.tau * phase * 5.03) + 0.7 * low)
+    return out
+
+
+def machine_call() -> list[float]:
+    """Ela chama: o zumbido dos servidores, que cresce, bate contra si mesmo e some."""
+    out = [0.0] * int(RATE * 3.4)
+    for i in range(len(out)):
+        t = i / RATE
+        swell = min(1.0, t / 0.9) * min(1.0, (3.4 - t) / 1.2)
+        tones = sum(part * math.sin(math.tau * hz * t) for hz, part in ((60, 0.8), (61.2, 0.8), (120, 0.6), (180.6, 0.4), (240.9, 0.3), (361, 0.15)))
+        out[i] = swell * math.tanh(1.4 * tones)
+    return out
+
+
+def machine_restart() -> list[float]:
+    """Um reinício: relés pequenos, um depois do outro, sem o estalo de quando entra a força."""
+    rng, out, low = random.Random(303), [0.0] * int(RATE * 2.6), 0.0
+    for k in range(9):
+        thud(out, rng, 0.45 + 0.2 * k, 0.4, (640, 1480), 90, 0.5)
+    for i in range(len(out)):
+        t = i / RATE
+        low += (rng.uniform(-1, 1) - low) * 0.05
+        out[i] += 0.5 * low * min(1.0, t) * min(1.0, 2.6 - t)
+    return out
+
+
+def machine_throw() -> list[float]:
+    """O tranco: o motor engasga, a gaveta bate no fim do curso e a lata toda responde."""
+    rng, out = random.Random(304), [0.0] * int(RATE * 1.3)
+    for at, loud in ((0.0, 0.5), (0.07, 0.6), (0.14, 0.8), (0.26, 2.0)):
+        thud(out, rng, at, loud, (92, 205), 14, 0.9)
+        thud(out, rng, at + 0.01, loud * 0.6, (520, 1130), 38, 0.6)
+    return out
+
+
+def machine_run() -> list[float]:
+    """O disco girando, em laço: o motor firme e o ar que ele empurra."""
+    seconds, fade = 3.0, 0.4
+    rng, low, long = random.Random(305), 0.0, []
+    for i in range(int(RATE * (seconds + fade))):
+        t = i / RATE
+        low += (rng.uniform(-1, 1) - low) * 0.08
+        long.append(0.3 * math.sin(math.tau * 210 * t) + 0.16 * math.sin(math.tau * 420 * t) + 0.08 * math.sin(math.tau * 1050 * t) + 0.9 * low)
+    # O fim se desfaz sobre o começo: o laço não estala.
+    count, over = int(RATE * seconds), int(RATE * fade)
+    return [long[i] * (i / over) + long[count + i] * (1 - i / over) if i < over else long[i] for i in range(count)]
+
+
+MACHINE = (machine_power, machine_spin, machine_call, machine_restart, machine_throw)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
@@ -714,8 +784,9 @@ AID = (gauze, aid_open)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + MACHINE:
         save(make.__name__, make())
+    save("machine_run", machine_run(), loops=True)
     for i, kind in enumerate(GLITCHES + BROKEN):
         save(f"glitch_{i + 1}", glitch(kind))
     save("screech", screech())

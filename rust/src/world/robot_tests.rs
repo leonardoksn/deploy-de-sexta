@@ -117,6 +117,60 @@ fn robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows() {
     assert!(lost * 4 >= knows * 3, "perdido {lost}, sabendo {knows}");
 }
 
+/// Quantos sorteios se jogam até o fim, para provar que nenhum trava.
+const DRAWS: usize = 240;
+
+/// Todo sorteio fecha o ato, jogado do começo ao fim sem ele no andar: um em cada quatro por quem não sabe de nada. E os
+/// sorteios jogados cobrem todos os meses do disco, as duas gavetas, os lugares dos momentos falsos e as salas que mudam.
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn robot_every_draw_ends_the_act_in_240_seeds() {
+    let mut seen = std::collections::BTreeSet::new();
+    for seed in 1..=DRAWS {
+        let s = Solutions::draw(seed);
+        seen.insert(("disco", usize::from(s.first_night)));
+        seen.insert(("gaveta", usize::from(s.drive_in_supplies)));
+        for (role, room) in [("sala do papel", s.rooms[0]), ("sala do outro", s.rooms[1]), ("chave da copa", s.pantry)] {
+            seen.insert((role, usize::from(room)));
+        }
+        // Em que lugar da noite cada falso caiu, contando os que vieram antes dele.
+        let before = |beat: Beat| BEATS.into_iter().filter(|other| s.beat_at(*other) < s.beat_at(beat)).count();
+        seen.insert(("falsos", before(Beat::Outage) * 5 + before(Beat::Restart)));
+    }
+    let count = |what: &str| seen.iter().filter(|(kind, _)| *kind == what).count();
+    let discs = DISCS_IN_A_ROW * (DISC_YEARS.len() - 2);
+    assert_eq!((count("disco"), count("gaveta"), count("falsos")), (discs, 2, 12));
+    for role in ["sala do papel", "sala do outro", "chave da copa"] {
+        assert_eq!(count(role), ROOMS_FOR_PIECES, "{role}")
+    }
+    let next = std::sync::atomic::AtomicUsize::new(1);
+    let ends: Vec<(usize, bool, String, f32)> = std::thread::scope(|all| {
+        let play = || {
+            let mut ends = Vec::new();
+            loop {
+                let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                if seed > DRAWS {
+                    return ends;
+                }
+                let mut o = Office::new(empty_plan(), seed);
+                o.without_villain();
+                o.begin();
+                let lost = seed.is_multiple_of(4);
+                let mut r = Robot { lost, seed, order: order_for(seed), ..Default::default() };
+                r.play(&mut o, 1800.0);
+                ends.push((seed, has_won(&o), format!("{:?} em {:?}", o.goal(), o.player.at), o.elapsed))
+            }
+        };
+        let parts: Vec<_> = (0..8).map(|_| all.spawn(play)).collect();
+        parts.into_iter().flat_map(|part| part.join().unwrap()).collect()
+    });
+    let mut times: Vec<f32> = ends.iter().map(|end| end.3).collect();
+    times.sort_by(f32::total_cmp);
+    eprintln!("{} sorteios, de {:.0} a {:.0} s, em geral {:.0} s", ends.len(), times[0], times[DRAWS - 1], times[DRAWS / 2]);
+    let stuck: Vec<_> = ends.into_iter().filter(|end| !end.1).collect();
+    assert!(stuck.is_empty(), "{stuck:?}")
+}
+
 /// Uma noite só, para a corrida rápida.
 #[test]
 fn a_lost_player_finds_every_paper_of_a_night() {

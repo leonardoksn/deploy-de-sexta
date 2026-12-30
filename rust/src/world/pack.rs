@@ -14,13 +14,14 @@ pub const WRAP_SECONDS: f32 = 3.0;
 /// How long the screen tells what is in the hand, after it changes.
 pub const TOLD_SECONDS: f32 = 3.5;
 
-/// As salas à chave: a porta e a sala de cada uma.
-pub const KEY_ROOMS: [(usize, usize); 3] = [(D_ROOM_1, Z_ROOM_1), (D_STORAGE, Z_STORAGE), (D_PANTRY, Z_PANTRY)];
-
-/// The room that asks for the key: room 1. Nothing of the mission
-/// is in it. By their places in `DOORS` and in `ZONES`.
-#[cfg(test)]
-pub const KEY_DOORS: [(usize, usize); 1] = [(D_ROOM_1, Z_ROOM_1)];
+/// As salas de uma porta só, à chave ou de crachá: a porta e a sala de cada uma.
+pub const KEY_ROOMS: [(usize, usize); 5] = [
+    (D_STORAGE, Z_STORAGE),
+    (D_PANTRY, Z_PANTRY),
+    (D_HR, Z_HR),
+    (D_AUDITORIUM, Z_AUDITORIUM),
+    (D_OLD_DATA_CENTER, Z_OLD_DATA_CENTER),
+];
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Carried {
@@ -107,15 +108,13 @@ impl Office {
     }
 
     pub fn pick_up(&mut self, i: usize) {
-        if self.loose[i].thing == Thing::Key {
-            self.loose.remove(i);
-            self.take_find(Find::OfficeKey);
-            return;
-        }
         let LooseSpot { thing, .. } = self.loose[i];
         // When it does not fit, what the key does already says so.
         if self.stow(Carried { thing }).is_some() {
             self.loose.remove(i);
+            if thing == Thing::Crowbar {
+                self.mark(Marco::Crowbar)
+            }
             self.sting(S_PICKUP, -4.0)
         }
     }
@@ -246,19 +245,7 @@ impl Office {
     pub fn is_shut_away(&self, at: Vec3) -> bool {
         let zone = zone_of(at);
         KEY_ROOMS.iter().any(|(door, room)| {
-            zone == Some(*room) && self.doors[*door].locked && !self.doors[*door].is_open && !self.pockets.opens(bolt_of(*door))
-        })
-    }
-
-    /// Leaves only one key on the floor.
-    pub fn keep_one_key(&mut self, seed: usize) {
-        let keys = self.loose.iter().filter(|l| l.thing == Thing::Key).count();
-        let chosen = Rng::seeded(seed as u64 * 7 + 91).below(keys.max(1));
-        let mut seen = 0;
-        self.loose.retain(|l| {
-            let is_key = l.thing == Thing::Key;
-            seen += usize::from(is_key);
-            !is_key || seen == chosen + 1
+            zone == Some(*room) && self.doors[*door].locked && !self.doors[*door].is_open && !self.can_unlock(*door)
         })
     }
 }
@@ -268,15 +255,12 @@ pub fn degrees_of(yaw: f32) -> f32 {
 }
 
 impl Plan {
-    /// The new things. The keys are places for the only one of each match.
+    /// The new things.
     pub fn useful_things(&mut self) {
         for (thing, x, y, z) in [
             (Thing::Bandage, -10.0, 0.77, -50.8),
-            // Na pia do banheiro e na sala trancada. Os outros dois estão nas caixas da parede.
+            // Na pia do banheiro e na sala 1. Os outros dois estão nas caixas da parede.
             (Thing::Bandage, 9.4, 0.87, -9.4),
-            (Thing::Key, -1.6, 0.77, -13.9),
-            (Thing::Key, -6.6, 0.77, -12.4),
-            (Thing::Key, 3.2, 0.77, -17.4),
             // Em cima de um caixote do depósito.
             (Thing::Crowbar, CROWBAR_AT.x, CROWBAR_AT.y, CROWBAR_AT.z),
         ] {

@@ -342,7 +342,7 @@ fn blows_never_miss_whoever_stands_still() {
             for kinds in [&[Claw, Sweep][..], &[Charge], &[Shard]] {
                 all.spawn(move || {
                     let (blows, misses) = misses_on_the_still(how, kinds, 77);
-                    assert!(misses.is_empty(), "{how:?} {kinds:?}: {} de {blows}", misses.len())
+                    assert!(misses.is_empty(), "{how:?} {kinds:?}: {} de {blows}\n{}", misses.len(), misses.join("\n"))
                 });
             }
         }

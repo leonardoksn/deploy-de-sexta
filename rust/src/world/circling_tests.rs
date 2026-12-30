@@ -236,7 +236,8 @@ fn circling_any_furniture_of_the_floor_ends_in_a_blow() {
 #[test]
 fn circling_the_round_table_he_reaches_over_it() {
     let o = new_office(1);
-    let round = islands(&o).into_iter().find(|i| i.long().0 < 2.3 && i.long().1 < 2.3 && i.long().0 > 1.9).unwrap();
+    // As duas mesas redondas da copa são iguais; esta é a de perto da porta.
+    let round = islands(&o).into_iter().find(|i| flat_distance(i.lo.add(i.hi).scale(0.5), v3(-20.4, 0.0, -71.4)) < 0.5).unwrap();
     let hits: Vec<Option<f32>> = (1..=6).map(|seed| rounds(&round, seed, true, 30.0).hit).collect();
     let soon = hits.iter().filter(|t| t.is_some_and(|t| t < 15.0)).count();
     assert!(soon >= 4, "{hits:?}")

@@ -133,6 +133,10 @@ pub enum Target {
     Find(Find),
     /// Um armário ou uma gaveta do cenário, que abre e fecha.
     Cupboard(usize),
+    /// O arquivo de discos da sala de backups.
+    Discs,
+    /// A máquina velha.
+    Machine,
 }
 
 pub struct Office {
@@ -187,6 +191,9 @@ pub struct Office {
     pub pockets: Pockets,
     /// Gavetas e armários abertos.
     pub stashes: [bool; STASHES.len()],
+    /// O disco que se leva, e a mão nas gavetas deles.
+    pub discs: Discs,
+    pub machine: Machine,
     /// Os armários e as gavetas do cenário, e como está cada um.
     pub cupboards: Vec<Cupboard>,
     pub shuts: Vec<Shut>,
@@ -210,6 +217,8 @@ pub struct Office {
     pub villain: Villain,
     pub director: TensionDirector,
     pub mission: Mission,
+    /// Os passos de quem joga que o resto escuta.
+    pub marcos: Marcos,
     /// The zones the player has been in, for the map.
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
@@ -346,6 +355,8 @@ impl Office {
             pack: Pack::default(),
             pockets: Pockets::default(),
             stashes: [false; STASHES.len()],
+            discs: Discs::default(),
+            machine: Machine::default(),
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
             pulling: None,
@@ -373,6 +384,7 @@ impl Office {
             tuning: SliceTuning::default(),
             director: TensionDirector::default(),
             mission: Mission::default(),
+            marcos: Marcos::default(),
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
             discovered: [false; JOBS.len()],
@@ -403,7 +415,6 @@ impl Office {
         }
         o.stock_cupboards();
         o.choose_emergency_lamps();
-        o.keep_one_key(seed);
         o.draw_room_doors(seed);
         o.set_locks();
         o
@@ -433,6 +444,7 @@ impl Office {
             return;
         }
         self.elapsed += delta;
+        self.marcos.turn();
         self.grace = (self.grace - delta).max(0.0);
         if self.tick_downed(delta) {
             return;
@@ -467,6 +479,7 @@ impl Office {
         self.tick_aid(delta);
         self.tick_hideouts(delta);
         self.tick_exit(delta);
+        self.tick_machine(delta);
         self.tick_bright_room();
         if self.running {
             self.tick_showdown(delta)

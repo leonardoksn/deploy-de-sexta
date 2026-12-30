@@ -248,14 +248,12 @@ impl Shots<'_> {
         for clue in CLUES {
             let place = self.office().clue_place(clue);
             self.pose(place.front, place.at, true);
-            self.office().stashes[ST_HR] = true;
             self.save(&format!("a-pista-{clue:?}").to_lowercase());
             // E o objeto sem ninguém na frente: quem olha fica de lado.
             let back = v3(place.front.x - place.at.x, 0.0, place.front.z - place.at.z).normalize_or_zero();
             let side = v3(back.z, 0.0, -back.x);
             let from = self.office().grid.nearest_point(place.at.add(back.scale(1.5)).add(side.scale(1.1)));
             self.pose(from, place.at, true);
-            self.office().stashes[ST_HR] = true;
             self.save(&format!("a-objeto-{clue:?}").to_lowercase())
         }
         for (name, stand) in stands {
@@ -272,6 +270,118 @@ impl Shots<'_> {
             self.session().hud = Hud::default();
             self.save(&format!("a-aberta-{i:02}"))
         }
+    }
+
+    /// O caminho do ato 1: as salas de cima com o que se busca nelas, as gavetas de discos e o que vai para o bolso.
+    fn first_act(&mut self) {
+        type Place = (&'static str, (f32, f32), (f32, f32, f32));
+        let places: [Place; 13] = [
+            ("diretoria", (36.0, -20.5), (36.0, 0.9, -25.0)),
+            ("financeiro", (39.0, -10.6), (40.4, 1.2, -7.6)),
+            ("estoque", (57.8, -34.0), (53.4, 1.2, -36.6)),
+            ("arquivo-morto", (50.5, -72.0), (53.8, 0.8, -73.7)),
+            ("arquivo-morto-fundo", (48.6, -71.5), (40.0, 1.0, -78.0)),
+            ("vigilancia", (62.4, -75.0), (65.8, 0.9, -77.2)),
+            ("vigilancia-mesa", (61.0, -76.0), (57.6, 1.0, -80.6)),
+            ("almoxarifado", (50.5, -59.6), (48.9, 0.8, -56.8)),
+            ("manutencao", (59.6, -61.0), (56.2, 1.3, -62.2)),
+            ("manutencao-bancada", (61.0, -61.6), (61.0, 0.8, -57.0)),
+            ("backups", (63.4, -46.2), (60.4, 0.8, -48.0)),
+            ("mesa", (-27.4, -23.6), (-27.5, 0.8, -25.0)),
+            ("instalacao", (-5.4, -44.6), (-5.0, 1.4, -47.4)),
+        ];
+        for (name, (x, z), (a, b, c)) in places {
+            self.pose(v3(x, 0.0, z), v3(a, b, c), true);
+            self.office().without_villain();
+            self.wait(40);
+            self.session().hud = Hud::default();
+            self.save(&format!("caminho-{name}"))
+        }
+        for drawer in [ST_FILES, ST_SUPPLIES] {
+            self.pose(STASHES[drawer].stand.point(v3(0.35, 0.0, 1.15)), STASHES[drawer].stand.point(v3(0.0, 0.8, 0.4)), true);
+            self.office().without_villain();
+            self.office().puzzles.solutions.drive_in_supplies = drawer == ST_SUPPLIES;
+            self.office().hold_only(Thing::Crowbar);
+            self.office().open_stash(drawer);
+            self.wait(30);
+            self.session().hud = Hud::default();
+            self.save(&format!("caminho-pendrive-{drawer}"))
+        }
+        self.pose(DISC_BANK.point(v3(0.0, 0.0, 1.0)), DISC_BANK.point(v3(0.0, 0.9, 0.0)), true);
+        self.office().without_villain();
+        self.office().open_discs();
+        for (i, presses) in [vec![], vec![Press::Down, Press::Down, Press::Right, Press::Right], vec![Press::Use, Press::Right]].into_iter().enumerate() {
+            for press in presses {
+                self.office().press_discs(press)
+            }
+            self.wait(30);
+            self.session().hud = Hud::default();
+            self.save(&format!("caminho-discos-{i}"))
+        }
+        self.office().close_panel();
+        for find in [Find::Card, Find::StorageKey, Find::PantryKey, Find::ServiceKey, Find::Adapter, Find::Drive] {
+            self.office().pockets.take(find)
+        }
+        for item in [Kept::Pocket(Find::Adapter), Kept::Pocket(Find::Drive), Kept::Disc(26), Kept::Paper(Clue::Install), Kept::Paper(Clue::Photo)] {
+            self.office().pack.is_open = true;
+            self.office().examine(item, false);
+            self.wait(4);
+            let name = item.name(&self.office().puzzles.solutions).to_lowercase().replace(' ', "-");
+            self.save(&format!("caminho-exame-{name}"));
+        }
+        self.office().pack.exam = None;
+        self.wait(4);
+        self.save("caminho-inventario")
+    }
+
+    /// A máquina velha: a sala, ela de perto e a tela em cada momento.
+    fn old_machine(&mut self) {
+        for (name, (x, z), at) in [
+            ("sala", (54.0, -46.5), v3(47.5, 1.0, -56.0)),
+            ("fundo", (48.5, -46.0), v3(55.0, 1.0, -56.0)),
+            ("perto", (47.9, -54.4), v3(47.5, 1.0, -56.0)),
+        ] {
+            self.pose(v3(x, 0.0, z), at, true);
+            self.office().without_villain();
+            self.office().finish_job(Job::Power);
+            self.wait(160);
+            self.session().hud = Hud::default();
+            self.save(&format!("maquina-{name}"));
+            if name == "perto" {
+                self.office().mark(Marco::FirstDrive);
+                self.wait(4);
+                self.save("maquina-perto-lida")
+            }
+        }
+        let s = self.office().puzzles.solutions;
+        self.office().open_machine();
+        let mut shot = |name: &str, change: &dyn Fn(&mut Office)| {
+            change(self.office());
+            self.wait(12);
+            self.session().hud = Hud::default();
+            self.save(&format!("maquina-painel-{name}"))
+        };
+        shot("0-vazia", &|_| {});
+        shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
+        let at = |time: f32| {
+            move |o: &mut Office| {
+                (o.machine.disc, o.machine.plug, o.machine.at, o.machine.thrown) = (Some(s.first_night), Plug::Slot, time, 0.0)
+            }
+        };
+        shot("2-antes", &at(1.0));
+        shot("3-forca", &at(s.beat_at(Beat::Power) + 0.6));
+        shot("4-tremendo", &at(s.beat_at(Beat::Power) + 2.5));
+        shot("5-firme", &at(s.beat_at(Beat::Spin) + 0.6));
+        shot("6-colunas", &at(s.beat_at(Beat::Call) + 1.3));
+        shot("7-queda", &at(s.beat_at(Beat::Outage) + 1.6));
+        shot("8-reinicio", &at(s.beat_at(Beat::Restart) + 1.8));
+        shot("9-um-pedaco", &|o| (o.machine.pieces, o.machine.at) = (1, 2.0));
+        shot("a-palavras", &|o| {
+            (o.machine.pieces, o.machine.plug) = (3, Plug::Office);
+            o.machine.decoded = 2.4;
+            o.mark(Marco::FirstDrive)
+        });
+        self.office().close_panel()
     }
 
     /// As trancas: cada porta antes e depois, o que se lê ao tentar, as coisas de arremessar, as gavetas, os armários, o crachá saindo e os atalhos.
@@ -338,10 +448,10 @@ impl Shots<'_> {
         near(self, "t-gaveta-fechada", STASHES[ST_DRAWER].stand, 1.3, 0.8);
         self.office().open_stash(ST_DRAWER);
         near(self, "t-gaveta-com-chave", STASHES[ST_DRAWER].stand, 1.2, 0.8);
-        near(self, "t-armario-emperrado", STASHES[ST_HR].stand, 1.7, 0.95);
+        near(self, "t-armario-emperrado", STASHES[ST_WATCH].stand, 1.7, 0.95);
         self.office().hold_only(Thing::Crowbar);
-        self.office().open_stash(ST_HR);
-        near(self, "t-armario-forcado", STASHES[ST_HR].stand, 1.7, 0.95);
+        self.office().open_stash(ST_WATCH);
+        near(self, "t-armario-forcado", STASHES[ST_WATCH].stand, 1.7, 0.95);
         near(self, "t-relogio-antes", MAIL_DESK, 1.4, 1.1);
         self.office().finish_job(Job::Mail);
         self.office().cues.clear();
@@ -350,7 +460,7 @@ impl Shots<'_> {
         self.pose(v3(11.3, 0.0, -28.2), v3(12.4, 0.0, -28.2), true);
         self.session().hud = Hud::default();
         self.save("t-pe-de-cabra");
-        let key = pantry_key_at(self.office().puzzles.solutions.pantry);
+        let key = key_on_table(self.office().puzzles.solutions.pantry);
         self.office().player.at = key.add(v3(0.0, -key.y, 1.1));
         self.look(key);
         self.wait(10);
@@ -1346,7 +1456,7 @@ impl Shots<'_> {
         for thing in [Thing::Mug, Thing::Fuse, Thing::Stapler] {
             self.office().stow(Carried { thing });
         }
-        for find in [Find::StorageKey, Find::OfficeKey, Find::Card] {
+        for find in [Find::StorageKey, Find::ServiceKey, Find::Card] {
             self.office().pockets.take(find)
         }
         let read = [
@@ -2038,7 +2148,7 @@ impl Shots<'_> {
             ("fusivel", Target::Breaker(2), before(SECTORS[2].breaker, 0.8), |o| o.hold_only(Thing::Fuse)),
             ("gaveta", Target::Stash(ST_DRAWER), before(STASHES[ST_DRAWER].stand, 0.9), nothing),
             ("pe-de-cabra", Target::Stash(ST_SERVERS), before(STASHES[ST_SERVERS].stand, 0.95), |o| o.hold_only(Thing::Crowbar)),
-            ("pe-de-cabra-rh", Target::Stash(ST_HR), before(STASHES[ST_HR].stand, 0.9), |o| o.hold_only(Thing::Crowbar)),
+            ("pe-de-cabra-vigilancia", Target::Stash(ST_WATCH), before(STASHES[ST_WATCH].stand, 0.9), |o| o.hold_only(Thing::Crowbar)),
             ("imprimir", Target::SaveSpot(0), before(SAVE_SPOTS[0], 1.1), nothing),
             ("saida", Target::Reader, before(EXIT, 0.9), |o| {
                 o.finish_job(Job::Power);
@@ -2630,6 +2740,8 @@ impl Game {
         shots.strips();
         shots.standing();
         shots.stairs();
+        shots.first_act();
+        shots.old_machine();
         shots.all_saved
     }
 

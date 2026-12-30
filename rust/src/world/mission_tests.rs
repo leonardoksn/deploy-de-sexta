@@ -13,6 +13,9 @@ pub fn do_it(o: &mut Office, e: Errand, seconds: f32) -> bool {
     let mut bot = Bot::default();
     for _ in 0..((seconds / STEP) as usize) {
         if e.is_done(o) {
+            if o.panel == Some(Panel::Discs) {
+                o.close_panel()
+            }
             return true;
         }
         if !o.running {
@@ -188,6 +191,8 @@ pub fn force_the_exit(o: &mut Office) {
     let at = Errand::Reader.stand(o);
     put(o, at);
     o.use_reader();
+    assert!(o.is_exit_held());
+    o.release_exit();
     for _ in 0..((o.tuning.tug_seconds * f32::from(TUGS) / STEP) as usize + 6) {
         o.hold_exit(STEP)
     }
@@ -211,7 +216,17 @@ fn mission_the_network_the_power_the_badge_and_the_stairs() {
         assert!(do_it(&mut o, Errand::Task(job), 240.0), "{job:?}");
     }
     assert_eq!(o.goal(), Goal::Badge, "impresso, mas ainda na bandeja");
-    for e in [Errand::Take(Find::Card), Errand::Reader, Errand::Force, Errand::Leave] {
+    for e in [Errand::Take(Find::Card), Errand::Reader] {
+        assert!(do_it(&mut o, e, 120.0), "{e:?}");
+    }
+    assert_eq!(o.goal(), Goal::Machine);
+    let steel = if o.puzzles.solutions.drive_in_supplies { ST_SUPPLIES } else { ST_FILES };
+    o.stashes[steel] = true;
+    for e in [Errand::Take(Find::Drive), Errand::Disc, Errand::Machine] {
+        assert!(do_it(&mut o, e, 240.0), "{e:?}");
+    }
+    assert_eq!(o.goal(), Goal::Exit);
+    for e in [Errand::Force, Errand::Leave] {
         assert!(do_it(&mut o, e, 120.0), "{e:?}");
     }
     assert!(has_won(&o) && o.goal() == Goal::Done);

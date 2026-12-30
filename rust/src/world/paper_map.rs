@@ -219,7 +219,7 @@ pub fn map_labels(zone: usize) -> Vec<String> {
         Z_IDLE_FURNITURE => all(&["MÓVEIS\nPARADOS", "MÓVEIS", "MÓV."]),
         Z_IT_STOCK => all(&["ESTOQUE DE\nINFORMÁTICA", "ESTOQUE", "EST."]),
         Z_OLD_DATA_CENTER => all(&["DATA CENTER\nANTIGO", "DATA\nCENTER"]),
-        Z_TAPES => all(&["SALA DE FITAS", "FITAS"]),
+        Z_BACKUPS => all(&["SALA DE\nBACKUPS", "BACKUPS", "BKP."]),
         Z_DEAD_FILES => all(&["ARQUIVO MORTO", "ARQUIVO\nMORTO"]),
         Z_ENGINE_ROOM => all(&["CASA DE\nMÁQUINAS", "MÁQUINAS", "CASA\nMÁQ."]),
         Z_SUPPLIES => all(&["ALMOXARIFADO", "ALMOX."]),

@@ -84,6 +84,7 @@ pub struct Checkpoint {
     battery: Battery,
     /// O que o gerente sabia.
     memory: Memory,
+    marcos: Marcos,
     pockets: Pockets,
     stashes: [bool; STASHES.len()],
     /// As trancas como estavam.
@@ -121,7 +122,7 @@ impl Office {
     /// O que a noite pede agora.
     pub fn goal(&self) -> Goal {
         let done = |job| self.sabotage.is_done(job);
-        Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.mission.won)
+        Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.is_exit_held(), self.mission.won)
     }
 
     /// Por que um painel não acende, se não acende. O ponto é de tomada.
@@ -151,6 +152,7 @@ impl Office {
                 self.answer()
             }
             Job::Power => {
+                self.mark(Marco::Power);
                 self.sound(S_POWER_BACK, at, 6.0);
                 self.after(REMARK_AFTER, Later::Say(Speaker::Player, PLAYER_UNDERSTANDS, 2))
             }
@@ -178,6 +180,7 @@ impl Office {
             elapsed: self.elapsed,
             battery: self.player.battery,
             memory: self.memory.clone(),
+            marcos: self.marcos,
             pockets: self.pockets,
             stashes: self.stashes,
             locked: self.doors.iter().map(|d| d.locked).collect(),
@@ -190,6 +193,7 @@ impl Office {
         let mut o = Office::new(plan, seed);
         o.with_villain = with_villain;
         o.memory = point.memory.clone();
+        o.marcos = Marcos::restored(&point.marcos.saved());
         let (at, yaw, battery, elapsed) = (point.at, point.yaw, point.battery, point.elapsed);
         o.puzzles = point.puzzles;
         o.pockets = point.pockets;
@@ -222,6 +226,7 @@ impl Office {
             Goal::Power => 1,
             Goal::Badge => 2,
             Goal::Exit | Goal::Done => 3,
+            Goal::Machine => 4,
         };
         line_of(OBJECTIVES, i).to_string()
     }

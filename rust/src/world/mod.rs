@@ -22,6 +22,12 @@ mod collision;
 #[cfg(test)]
 mod collision_tests;
 mod cupboards;
+mod discs;
+#[cfg(test)]
+mod discs_tests;
+mod machine;
+#[cfg(test)]
+mod machine_tests;
 #[cfg(test)]
 mod cupboards_tests;
 mod upstairs;
@@ -84,6 +90,9 @@ mod light_tests;
 mod look;
 #[cfg(test)]
 mod masking_tests;
+mod marcos;
+#[cfg(test)]
+mod marcos_tests;
 mod marks;
 mod market;
 mod market_build;
@@ -185,6 +194,8 @@ pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
 pub use cupboards::*;
+pub use discs::*;
+pub use machine::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;
@@ -204,6 +215,7 @@ pub use interest::*;
 pub use light::*;
 pub use locks::*;
 pub use look::*;
+pub use marcos::*;
 pub use market::*;
 pub use market_round::*;
 pub use mesh::*;
