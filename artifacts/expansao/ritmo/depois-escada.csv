@@ -1,0 +1,15 @@
+t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,religados,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33
+1.0,57.8,17.29,262.83,262.9,ARMÁRIOS,12.1,-14.0,Playing,Network,0,Patrol,7.6,4070,0.000,0.000,6
+2.0,176.7,5.66,28.48,81.4,ARMÁRIOS,13.7,-14.0,Playing,Network,0,Patrol,8.6,4070,0.000,0.000,0
+3.0,161.4,6.20,52.19,70.8,ARMÁRIOS,14.4,-14.0,Playing,Network,0,Patrol,9.8,4070,0.000,0.000,2
+4.0,85.8,11.66,18.50,52.2,ARMÁRIOS,15.6,-13.9,Playing,Network,0,Patrol,11.9,4070,0.000,0.000,0
+5.0,60.0,16.65,24.47,40.8,ESCADA INTERNA,17.1,-13.9,Playing,Network,0,Patrol,14.2,4070,0.000,0.000,0
+6.0,60.0,16.66,19.32,39.3,ESCADA INTERNA,18.9,-13.4,Playing,Network,0,Patrol,17.0,4070,0.000,0.000,0
+7.1,60.0,16.67,19.18,39.3,ESCADA INTERNA,18.7,-11.1,Playing,Network,0,Patrol,19.2,4070,0.000,0.000,0
+8.1,59.8,16.72,21.06,37.5,ESCADA INTERNA,18.4,-8.9,Playing,Network,0,Patrol,21.7,4070,0.000,0.000,0
+9.1,60.2,16.61,21.42,37.5,ESCADA INTERNA DE CIMA,77.2,-10.2,Playing,Network,0,Patrol,24.5,4071,0.000,0.000,0
+10.1,60.0,16.68,21.14,33.0,ESCADA INTERNA DE CIMA,76.7,-12.5,Playing,Network,0,Patrol,27.8,4071,0.000,0.000,0
+11.1,60.1,16.65,18.27,28.5,ESCADA INTERNA DE CIMA,76.6,-13.0,Playing,Network,0,Patrol,29.4,4071,0.000,0.000,0
+12.1,60.0,16.67,18.86,28.5,CORREDOR DA DIRETORIA,75.1,-14.2,Playing,Network,0,Patrol,32.2,4071,0.000,0.000,0
+13.1,60.0,16.67,19.40,24.5,CORREDOR DA DIRETORIA,72.7,-14.4,Playing,Network,0,Patrol,33.0,4071,0.000,0.000,0
+14.2,60.0,16.67,18.40,24.5,CORREDOR DA DIRETORIA,70.4,-14.5,Playing,Network,0,Patrol,33.6,4071,0.000,0.000,0

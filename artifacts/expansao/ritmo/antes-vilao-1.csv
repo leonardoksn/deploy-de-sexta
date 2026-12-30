@@ -1,0 +1,15 @@
+t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,religados,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33
+1.0,26.5,37.72,253.39,253.4,RECEPÇÃO,-13.8,-36.7,Playing,Network,0,Patrol,15.7,2866,0.000,0.000,9
+2.0,103.4,9.67,27.92,156.8,RECEPÇÃO,-13.6,-34.4,Playing,Network,0,Patrol,13.4,2867,0.000,0.000,0
+3.0,117.2,8.53,14.57,92.6,RECEPÇÃO,-13.4,-32.0,Playing,Network,0,Patrol,11.5,2867,0.000,0.000,0
+4.0,123.8,8.08,14.07,91.0,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,9.6,2867,0.000,0.000,0
+5.0,134.1,7.46,11.93,46.1,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,8.3,2864,0.000,0.000,0
+6.0,123.7,8.08,13.28,42.4,RECEPÇÃO,-13.3,-30.8,Playing,Network,0,Patrol,7.1,2864,0.000,0.000,0
+7.0,125.6,7.96,13.74,40.0,CORREDOR OESTE,-13.0,-28.5,Playing,Network,0,Patrol,6.1,2864,0.000,0.000,0
+8.0,144.2,6.93,11.74,28.0,CORREDOR OESTE,-12.8,-26.9,Playing,Network,0,Patrol,6.4,2864,0.000,0.000,0
+9.1,133.4,7.50,13.75,27.6,CORREDOR OESTE,-12.5,-24.6,Playing,Network,0,Patrol,7.3,2864,0.000,0.000,0
+10.1,126.9,7.88,13.78,25.2,MESAS DO INÍCIO,-11.0,-24.4,Playing,Network,0,Patrol,6.7,2864,0.000,0.000,0
+11.1,113.0,8.85,14.59,25.1,MESAS DO INÍCIO,-8.7,-24.7,Playing,Network,0,Chase,4.4,2866,0.000,0.000,0
+12.1,117.1,8.54,11.56,24.7,MESAS DO INÍCIO,-7.8,-24.7,Playing,Network,0,Chase,3.5,2864,0.000,0.000,0
+13.1,125.1,7.99,11.70,16.0,MESAS DO INÍCIO,-6.0,-24.8,Playing,Network,0,Chase,0.4,2864,0.000,0.000,0
+14.1,143.8,6.95,12.30,15.4,MESAS DO INÍCIO,-3.8,-25.0,Playing,Network,0,Chase,1.1,2864,0.000,0.000,0

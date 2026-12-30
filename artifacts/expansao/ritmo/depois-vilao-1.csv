@@ -1,0 +1,15 @@
+t_s,fps,quadro_ms,pior_ms,p99_ms,sala,x,z,tela,objetivo,religados,vilao,vilao_m,entidades,robo_ms,robo_pior_ms,acima_33
+1.0,35.0,28.59,313.74,313.8,RECEPÇÃO,-13.8,-36.7,Playing,Network,0,Patrol,15.7,4085,0.000,0.000,5
+2.0,105.0,9.53,31.91,152.3,RECEPÇÃO,-13.6,-34.4,Playing,Network,0,Patrol,13.4,4086,0.000,0.000,0
+3.0,119.5,8.36,12.43,104.2,RECEPÇÃO,-13.4,-32.1,Playing,Network,0,Patrol,11.6,4086,0.000,0.000,0
+4.0,133.5,7.49,9.99,72.1,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,9.7,4086,0.000,0.000,0
+5.0,131.1,7.63,14.94,33.2,RECEPÇÃO,-13.5,-31.2,Playing,Network,0,Patrol,8.3,4083,0.000,0.000,0
+6.0,143.0,6.99,9.91,32.0,RECEPÇÃO,-13.3,-30.8,Playing,Network,0,Patrol,7.2,4083,0.000,0.000,0
+7.0,151.7,6.59,10.82,21.9,CORREDOR OESTE,-13.2,-30.5,Playing,Network,0,Patrol,7.6,4083,0.000,0.000,0
+8.0,163.5,6.11,8.07,21.9,CORREDOR OESTE,-13.2,-29.7,Playing,Network,0,Patrol,8.0,4083,0.000,0.000,0
+9.0,164.7,6.07,7.32,17.5,CORREDOR OESTE,-13.2,-29.7,Playing,Network,0,Patrol,9.1,4083,0.000,0.000,0
+10.0,151.4,6.60,12.40,15.6,CORREDOR OESTE,-13.0,-28.7,Playing,Network,0,Patrol,9.8,4083,0.000,0.000,0
+11.0,142.6,7.01,9.58,15.0,CORREDOR OESTE,-13.0,-28.1,Playing,Network,0,Patrol,9.9,4083,0.000,0.000,0
+12.0,134.6,7.43,9.15,14.4,CORREDOR OESTE,-13.0,-28.1,Playing,Network,0,Patrol,9.9,4083,0.000,0.000,0
+13.0,137.4,7.28,9.36,13.4,CORREDOR OESTE,-12.8,-26.6,Playing,Network,0,Patrol,8.2,4083,0.000,0.000,0
+14.0,148.2,6.75,10.45,13.1,CORREDOR OESTE,-12.7,-26.3,Playing,Network,0,Patrol,6.7,4083,0.000,0.000,0

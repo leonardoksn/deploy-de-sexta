@@ -1,0 +1,24 @@
+== antes-expansao vilao 1
+pronto em 1.1 s
+397 quadros: mediana 20.1 ms, 99% 25.6 ms, pior 27.3 ms
+== release vilao 1
+pronto em 1.1 s
+447 quadros: mediana 17.4 ms, 99% 23.3 ms, pior 25.1 ms
+== antes-expansao parado 1
+pronto em 1.1 s
+450 quadros: mediana 17.6 ms, 99% 20.3 ms, pior 21.7 ms
+== release parado 1
+pronto em 1.1 s
+445 quadros: mediana 17.8 ms, 99% 20.7 ms, pior 23.1 ms
+== antes-expansao vilao 2
+pronto em 1.1 s
+396 quadros: mediana 20.1 ms, 99% 25.4 ms, pior 37.0 ms
+== release vilao 2
+pronto em 1.1 s
+450 quadros: mediana 17.3 ms, 99% 22.7 ms, pior 28.5 ms
+== antes-expansao parado 2
+pronto em 1.1 s
+452 quadros: mediana 17.6 ms, 99% 20.1 ms, pior 21.6 ms
+== release parado 2
+pronto em 1.1 s
+443 quadros: mediana 18.0 ms, 99% 19.9 ms, pior 22.2 ms
