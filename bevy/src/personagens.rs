@@ -39,6 +39,9 @@ const LIES: f32 = 1.42;
 /// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
 const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
+/// O material das telas acesas nos protótipos das criaturas digitais. Sem ele, aparece o vidro apagado que fica atrás.
+const SCREEN: &str = "tela";
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
     Manager,
@@ -880,6 +883,10 @@ fn find_player(
         if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
             own.reflectance = 0.0;
             pale.0.entry(material.0.id()).or_insert((material.0.clone(), own.base_color.to_linear()));
+            // A tela acesa de uma criatura digital se vê de longe, como a fenda dele: a névoa não a cobre.
+            if stuff.is_some_and(|stuff| stuff.0 == SCREEN) {
+                own.fog_enabled = false
+            }
             if own.emissive.red > EMBER {
                 own.fog_enabled = false;
                 if ember.slit.is_none() {

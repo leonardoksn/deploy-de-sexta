@@ -2019,6 +2019,9 @@ impl Shots<'_> {
             ("m-corredor-8m", v3(6.8, 0.0, -15.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, true, None, calm, STILL),
             ("m-escuro", shut.add(v3(-0.7, 0.0, 4.2)), shut.add(v3(0.1, 0.0, 0.9)), 175.0, 1.7, false, None, calm, STILL),
             ("m-escuro-6m", v3(6.8, 0.0, -17.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, false, None, calm, STILL),
+            ("m-escuro-8m", v3(6.8, 0.0, -15.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, false, None, calm, STILL),
+            // Os dois lado a lado, para a escala: a câmera vem de `DEPLOY_OLHO`.
+            ("m-ao-lado", v3(-2.6, 0.0, -36.3), v3(-4.0, 0.0, -36.5), 205.0, 1.2, true, None, calm, STILL),
             ("m-diante-da-porta", shut.add(v3(-0.7, 0.0, 4.8)), shut.add(v3(0.1, 0.0, 0.9)), 165.0, 1.6, true, None, calm, STILL),
             ("m-na-porta", way.add(v3(1.0, 0.0, 4.2)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.5, true, Some(wide), calm, 0.4),
             ("m-na-porta-lado", way.add(v3(3.0, 0.0, 2.8)), way.add(v3(0.0, 0.0, 0.3)), 180.0, 1.5, true, Some(wide), calm, 1.0),
