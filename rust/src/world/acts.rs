@@ -122,7 +122,7 @@ impl Office {
                 Target::Door(i) if self.doors[i].his_lock => UNLOCK_SECONDS,
                 // O tempo que o leitor já levava.
                 Target::Reader => self.tuning.reader_seconds,
-                _ => 1.2,
+                _ => self.tuning.badge_seconds,
             },
             Act::Key => 1.6,
             Act::Bar => 1.5,
@@ -191,12 +191,16 @@ impl Office {
         is_work
     }
 
-    /// Um passo da ação. Enquanto ela dura, quem joga não anda, e outro `E` a larga.
+    /// Um passo da ação. Enquanto ela dura, quem joga não anda, e outro `E` a larga, menos a do crachá
+    /// num leitor de porta.
     pub fn tick_work(&mut self, delta: f32, mut c: Controls) -> Controls {
         let Some(target) = self.working else {
             return c;
         };
-        let act = self.act_of(target).filter(|_| !c.use_pressed && self.player.spot.is_none());
+        // Quem foge aperta `E` sem parar: diante de uma porta, isso não pode afastar o crachá do leitor.
+        // A que ele trancou demora, e essa se larga.
+        let insists = |act: &Act| *act == Act::Card && matches!(target, Target::Door(i) if !self.doors[i].his_lock);
+        let act = self.act_of(target).filter(|act| (!c.use_pressed || insists(act)) && self.player.spot.is_none());
         // O toque que larga não faz mais nada.
         c.use_pressed = false;
         c.use_held = false;

@@ -54,7 +54,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
 | Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
-| E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada retoma de onde parou |
+| E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada retoma de onde parou, e o crachá no leitor de uma porta, que é rápido (0,5 s), não se larga |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
 | Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
