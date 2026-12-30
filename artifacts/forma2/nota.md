@@ -20,8 +20,8 @@ os gestos do mercado. Quem escolhe é o recurso
 
 O desenho faz o resto. Até 1,2 s ainda aparece a forma 1, e a 2 já espera escondida. O manto sai das costas dele e fecha-se
 na frente em cerca de 1 s. Em 1,2 s, lá dentro, um corpo toma o lugar do outro. De 1,35 s em diante um rasgo abre no peito e
-cresce para cima e para baixo; ele sai por ali, primeiro as mãos, e está de pé em 2,2 s. O pano velho cai atrás dele, fica
-no chão e some até 3,0 s.
+cresce para cima e para baixo; ele sai por ali, primeiro as mãos, e está de pé em 2,2 s. Metade do pano velho cai atrás dele
+e a outra metade, à esquerda dele, onde se vê de frente; tudo some até 3,0 s.
 
 - `BodyStage(2)` sem `crescendo` troca o corpo na hora: é o que serve a uma partida salva depois da troca.
 - A forma não é salva ainda. `BodyStage` é do desenho; derive-o do marco ao carregar.
@@ -52,16 +52,27 @@ Pedidos à forma 1, ela fica em `parado`. Nenhuma regra os chama ainda.
 
 | Animação | Dura | Como toca | Momento que importa |
 | --- | --- | --- | --- |
-| `arrancando_lampada` | 2,07 s | uma vez, com ele andando: são duas voltas do passo de `andando` | agarra em 0,47 s; puxa de 0,57 s a 0,70 s: apague a lâmpada em 0,57 s |
+| `arrancando_lampada` | 3,1 s | uma vez, com ele andando: são três voltas do passo de `andando` | olha para ela em 0,4 s; agarra em 1,27 s; puxa de 1,33 s a 1,5 s: apague a lâmpada em 1,33 s |
 | `correndo_no_chao` | 0,53 s | em laço, seguindo o chão pelo passo da perseguição | cada volta anda 3,93 m: 7,4 m/s na marcha natural |
-| `cravando` | 3,87 s | uma vez, parado | as garras entram no piso em 0,57 s e saem em 2,5 s; de pé, de braços abertos, em 3,1 s |
-| `rasgando` | 2,2 s | uma vez, parado | pega no chão em 0,23 s, a 1 m dele; ergue até 0,73 s; rasga entre 1,07 s e 1,2 s |
-| `dobrando_portao` | 2,8 s | uma vez, parado, a 0,9 m da folha | três trancos, em 0,6 s, 1,07 s e 1,53 s; as mãos vão de 0,3 m a 2,2 m; segura até 2,33 s |
+| `cravando` | 4,2 s | uma vez, parado | as garras entram no piso em 0,77 s e saem em 2,7 s; de pé, de braços erguidos, em 3,67 s |
+| `rasgando` | 2,8 s | uma vez, parado | pega no chão em 0,37 s, a 1 m dele; ergue até 0,7 s; rasga entre 1,07 s e 1,2 s; solta a metade da direita em 1,7 s |
+| `dobrando_portao` | 3,2 s | uma vez, parado, a 0,9 m da folha | três trancos, em 0,53 s, 1,13 s e 1,77 s, com meio segundo de parada entre eles; as mãos vão de 0,3 m a 2,2 m; solta em 2,4 s |
 
-- **A lâmpada.** A garra direita chega a **4,0 m**. Nas salas de 4,2 m, alcança o que pende 20 cm ou mais do teto. Na área de
-  venda e no depósito (6,4 m) ele **não alcança**: faltam 2,4 m. Ali, sugiro que uma tira do manto saia da mão em 0,47 s, bata
-  na luminária e a derrube no puxão. O gesto é o mesmo, e a tira voando já existe em `lancando`. Falta quem a ligue.
-- **As criaturas.** Ligue o começo do levantar delas em 0,57 s e o fim em 3,1 s: sobem 2,5 s junto com ele.
+Cada gesto em pé acaba de um jeito, e a última pose fica até outra animação ser pedida:
+
+| Animação | Como acaba |
+| --- | --- |
+| `arrancando_lampada` | traz a mão ao rosto, olha o que pegou, abre os dedos e segue andando |
+| `cravando` | de braços erguidos e dedos abertos, à espera do que mandou levantar |
+| `rasgando` | joga fora uma metade e olha a que ficou na mão esquerda |
+| `dobrando_portao` | larga a folha e se abaixa para passar por baixo: ande com ele a partir de 2,9 s, em `estreito` |
+
+- **A lâmpada: use a luminária com a base a 4,0 m do chão.** A garra direita chega a **4,03 m** no quadro em que agarra, na
+  ponta dos cascos e com uma pata sempre no chão. É o que o corpo dá: mais alto, ele teria de saltar. Numa sala de 4,2 m, a
+  luminária rente ao teto fica 17 cm acima da garra; pendure-a 20 cm. Na área de venda e no depósito (6,4 m) ele **não
+  alcança**: faltam 2,4 m. Ali, sugiro que uma tira do manto saia da mão em 1,27 s, bata na luminária e a derrube no puxão. A
+  tira voando já existe em `lancando`. Espera a decisão do dono.
+- **As criaturas.** Ligue o começo do levantar delas em 0,77 s e o fim em 3,67 s: sobem 2,9 s junto com ele.
 - **A corrida no chão.** Tem 1,05 m de largura e 2,13 m de altura no máximo: passa numa porta de 2,60 m sem trocar de
   animação. A largura é a mesma de `estreito`. O manto se estende cerca de 2 m atrás dele.
 - **Rasgar e dobrar** são só o corpo dele: a criatura e a folha do portão têm de ser movidas por quem ligar, pelas mãos.
