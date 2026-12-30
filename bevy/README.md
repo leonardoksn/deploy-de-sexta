@@ -91,6 +91,7 @@ estava.
 - `DEPLOY_SEM=ssr,ssao,taa,nevoa,contato,final,adiado,retro`: desliga essas partes.
 - `DEPLOY_SEM=derramada,recuo,facho`: o derramado da lanterna sem sombra, a luz sem recuar da parede e sem a máscara do escuro.
 - `DEPLOY_OLHO=x,y,z,x,y,z`: nas fotos, põe a câmera no primeiro ponto, olhando o segundo.
+- `DEPLOY_ETAPA=2`: o monstro na segunda forma. Nas fotos, `DEPLOY_POSE=animação:segundo` o prende numa pose.
 - `DEPLOY_ROBO=1`: o mesmo que `robo`. Ele usa as suas opções, mas não grava nem elas nem a partida.
 - `DEPLOY_RITMO=arquivo.csv`: grava a cada segundo os quadros, a sala e o estado da partida, em qualquer modo com janela.
 - `DEPLOY_CONTA=1`: o tempo de cada etapa da placa de vídeo.
