@@ -1,5 +1,5 @@
 //! A máquina velha em close: a tela em cima, com os três blocos do programa; embaixo, as luzes, a gaveta do disco, a boca
-//! em que se grava e as três entradas. Nada aqui conta o que falta: a cada pedaço, uma linha para de se embaralhar.
+//! em que se grava e as três entradas. Nada aqui conta o que falta: a cada pedaço, um terço da tela fica claro e firme.
 
 use super::coarse::figure;
 use super::early::{Early, make_behind, with_letters};
@@ -144,11 +144,16 @@ impl Interface {
         self.cover(ink(0.0, 0.0, 0.0, 0.78));
         let Some([front, still, firm]) = self.machine_art.borrow_mut().textures() else { return };
         let m = &o.machine;
-        let night = if m.is_playing() { o.puzzles.solutions.night_at(m.at) } else { IDLE };
+        let night = o.machine_night();
         // A luz de quem olha, e a que a própria máquina dá.
         let light = if o.player.battery.is_on { 0.86 } else { 0.4 } + 0.1 * night.glow;
         let shake = if o.panel_alarm > 0.0 { ((o.panel_alarm * 70.0).sin() * 3.0 * o.panel_alarm / ALARM_SECONDS).round() } else { 0.0 };
+        // O tranco de quando ela grava: cai de uma vez, e sobe.
+        let since = o.tuning.machine.write_seconds - m.writing;
+        let jolt = if m.writing > 0.0 { (6.0 * (1.0 - since / 0.4).max(0.0)).round() } else { 0.0 };
         self.in_middle(|| {
+            rl::enter_place();
+            rl::move_drawing(0.0, jolt, 0.0);
             let whole = Rect { x: 0.0, y: 0.0, width: BLOCK.0 as f32 * FINE, height: BLOCK.1 as f32 * FINE };
             let to = Rect { x: shake, y: 0.0, width: BLOCK.0 as f32, height: BLOCK.1 as f32 };
             rl::draw_texture(front, whole, to, ink(light, light, light, 1.0));
@@ -181,6 +186,7 @@ impl Interface {
                 let led = if is_lit { ink(1.0, 0.95, 0.8, 1.0) } else { ink(0.25, 0.24, 0.2, 1.0) };
                 fill(Area { x: x - 1.0, z: PORT_TOP + 1.0, width: 2.0, depth: 2.0 }, led)
             }
+            rl::leave_place();
             let keys = if m.is_playing() { "[A] [D]   [Shift]   [E]" } else { "[E]" };
             self.text(keys, 146.0, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);
             self.text("[Esc] sai", LEAVE.x + LEAVE.width * 0.5, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);
@@ -198,6 +204,14 @@ impl Interface {
                 let (x, wide) = (FIRST.0 + CELL.0 * from as f32 - 1.0 + shake, CELL.0 * many as f32 + 1.0);
                 self.fill(x, y, wide, CELL.1 * 4.0 + BLOCK_GAP, ink(0.5, 0.56, 0.4, level))
             };
+            if block * 4 < m.kept_rows() {
+                // O que acabou de entrar chega mais claro, e assenta.
+                let is_new = m.writing > 0.0 && block + 1 == usize::from(m.pieces);
+                let level = 0.3 + if is_new { 0.4 * m.writing / o.tuning.machine.write_seconds } else { 0.0 };
+                let (x, wide) = (FIRST.0 - 1.0 + shake, CELL.0 * COLUMNS as f32 + 1.0);
+                self.fill(x, y, wide, CELL.1 * 4.0 + 3.0, ink(0.9, 0.86, 0.66, level));
+                continue;
+            }
             glass(0, COLUMNS, 0.22 * lit * (1.0 - night.aligned));
             for bar in 0..COLUMNS / BAR_STEP {
                 glass(bar * BAR_STEP, BAR, 0.5 * lit * night.aligned)
@@ -205,7 +219,7 @@ impl Interface {
         }
         let bright = |part: f32| ink(0.33 + 0.3 * part, 0.36 + 0.34 * part, 0.29 + 0.22 * part, 1.0);
         let (word, cipher) = (ink(0.925, 0.91, 0.745, 1.0), bright(lit));
-        let is_held = o.has_power() && !m.is_playing() && !o.marcos.has(Marco::FirstDrive);
+        let is_held = o.has_power() && !m.is_playing() && !m.has_written() && !o.marcos.has(Marco::FirstDrive);
         // A última linha cede o lugar à que ela nunca escondeu.
         for row in 0..ROWS - usize::from(is_held) {
             let y = FIRST.1 + CELL.1 * row as f32 + BLOCK_GAP * (row / 4) as f32;
@@ -213,7 +227,8 @@ impl Interface {
                 if let Some(cell) = cell_of(o, row, column) {
                     let x = (FIRST.0 + CELL.0 * column as f32 + cell.off.0).clamp(GLASS.x + 1.0, GLASS.x + GLASS.width - 7.0);
                     let y = (y + cell.off.1).clamp(GLASS.z + 1.0, GLASS.z + GLASS.depth - 9.0);
-                    self.symbol(cell.letter, x + shake, y, if cell.is_word { word } else { cipher })
+                    let color = if cell.is_word || cell.is_kept { word } else { cipher };
+                    self.symbol(cell.letter, x + shake, y, color)
                 }
             }
         }
@@ -322,14 +337,20 @@ mod tests {
     }
 
     #[test]
-    fn machine_screen_a_copied_line_stands_still_and_the_first_third_becomes_words() {
+    fn machine_screen_a_copied_third_stands_still_and_the_first_third_becomes_words() {
         let mut o = playing();
         o.machine.pieces = 1;
         o.machine.at = 0.0;
-        let first = row_of(&o, 0);
-        assert!(!first.contains(' ') && row_of(&o, 1).trim().is_empty());
+        let first = row_of(&o, 3);
+        assert!(!first.contains(' ') && row_of(&o, 4).trim().is_empty());
         o.elapsed += 3.0;
-        assert_eq!(row_of(&o, 0), first);
+        assert_eq!(row_of(&o, 3), first);
+        // Um erro apaga o resto, e não o que já é dele.
+        o.machine.at = o.puzzles.solutions.beat_at(Beat::Spin) + 0.6;
+        assert!(!row_of(&o, 4).contains(' '));
+        o.machine.refused = 1.0;
+        assert!(row_of(&o, 3) == first && row_of(&o, 4).trim().is_empty());
+        o.machine.refused = 0.0;
         (o.machine.pieces, o.machine.decoded) = (3, 4.0);
         for (row, words) in FIRST_THIRD.into_iter().enumerate() {
             assert_eq!(row_of(&o, row).trim_end(), words)

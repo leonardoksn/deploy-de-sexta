@@ -82,15 +82,19 @@ fn machine_only_the_next_moment_of_the_paper_is_copied() {
         touch(&mut o);
         assert_eq!(o.machine.pieces, 0, "{at}");
         assert!(o.panel_alarm > 0.0 && o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_MACHINE_THROW, .. })));
-        stay(&mut o, 1.0);
-        assert!(o.panel == Some(Panel::Machine))
+        assert!(o.machine.refused > 0.9 && o.machine_night().glow < 0.1, "o erro se vê");
+        stay(&mut o, 4.0);
+        assert!(o.panel == Some(Panel::Machine) && o.machine.refused == 0.0)
     }
+    assert!(subtitles(&o).contains("vem depois"), "o terceiro momento antes do primeiro: {}", subtitles(&o));
     let marks = [Marco::FirstPiece, Marco::SecondPiece, Marco::ThirdPiece];
     for (i, mark) in marks.into_iter().enumerate() {
         assert!(!o.marcos.has(mark));
         o.machine.at = s.beat_at(BEATS[i]) + 1.0;
         touch(&mut o);
         assert!(o.marcos.has(mark) && usize::from(o.machine.pieces) == i + 1);
+        assert!(o.machine.kept_rows() == 4 * (i + 1));
+        assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_MACHINE_COPY, .. })));
         // Sai da sala no meio: o pedaço fica.
         o.close_panel();
         stay(&mut o, 2.0);

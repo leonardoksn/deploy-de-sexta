@@ -68,6 +68,8 @@ pub struct Machine {
     pub thrown: f32,
     /// A luz do pendrive, enquanto grava.
     pub writing: f32,
+    /// De 1 a 0: copiou-se fora de hora, e o que ainda não foi copiado se apaga e volta aos poucos.
+    pub refused: f32,
     /// Há quanto tempo ele já viu a gaveta vazia e ainda não achou o disco.
     pub puzzled: f32,
     pub seen: bool,
@@ -95,6 +97,15 @@ impl Machine {
             seen: disc == 1,
             decoded: if is_read { READ_LINES } else { 0.0 },
             ..Machine::default()
+        }
+    }
+
+    /// Quantas linhas da tela já não se mexem: um bloco por pedaço, enquanto o pendrive está na boca; fora dela, só o
+    /// primeiro terço do programa, que é o que a chave abre.
+    pub fn kept_rows(&self) -> usize {
+        match self.plug {
+            Plug::Slot => usize::from(self.pieces) * 4,
+            _ => usize::from(self.has_written()) * 4,
         }
     }
 
@@ -213,20 +224,31 @@ impl Office {
         let mouth = Office::machine_mouth();
         if self.puzzles.solutions.beat_near(self.machine.at) != Some(wanted) {
             self.panel_alarm = ALARM_SECONDS;
+            self.machine.refused = 1.0;
             self.sound(S_MACHINE_THROW, mouth, 0.0);
             self.call_him_to(MACHINE.at);
+            let line = match self.puzzles.solutions.beat_near(self.machine.at).map(|beat| beat as u8) {
+                Some(beat) if beat < self.machine.pieces => 8,
+                Some(beat) if beat < PIECES => 7,
+                _ => 6,
+            };
+            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, line);
             return;
         }
         self.machine.pieces += 1;
         self.machine.writing = self.tuning.machine.write_seconds;
-        self.sound(S_PANEL_RIGHT, mouth, -4.0);
+        self.sound(S_MACHINE_COPY, mouth, 0.0);
         match wanted {
             Beat::Power => {
                 self.mark(Marco::FirstPiece);
+                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 4);
                 // Longe, alguma coisa se mexe.
                 self.sound(S_CLOAK_FALLS, v3(57.5, 0.4, -45.0), -4.0)
             }
-            Beat::Spin => self.mark(Marco::SecondPiece),
+            Beat::Spin => {
+                self.mark(Marco::SecondPiece);
+                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 5)
+            }
             _ => {
                 self.mark(Marco::ThirdPiece);
                 // Desta vez ela chama de verdade.
@@ -250,6 +272,16 @@ impl Office {
         self.panel_alarm = ALARM_SECONDS;
         self.sound(S_MACHINE_THROW, mouth, 4.0);
         self.call_him_to(MACHINE.at)
+    }
+
+    /// A noite como se vê agora: a que está na mão, apagada enquanto ela recusa.
+    pub fn machine_night(&self) -> Night {
+        let m = &self.machine;
+        if !m.is_playing() {
+            return IDLE;
+        }
+        let (n, left) = (self.puzzles.solutions.night_at(m.at), 1.0 - m.refused);
+        Night { glow: n.glow * left, shown: n.shown * left, ..n }
     }
 
     /// Com o painel aberto: a noite anda enquanto se segura.
@@ -291,6 +323,7 @@ impl Office {
         let t = self.tuning.machine;
         self.machine.thrown = (self.machine.thrown - delta * 1.6).max(0.0);
         self.machine.writing = (self.machine.writing - delta).max(0.0);
+        self.machine.refused = (self.machine.refused - delta / t.refuse_seconds).max(0.0);
         if self.panel != Some(Panel::Machine) {
             self.machine.speed = 0.0
         }
@@ -380,6 +413,8 @@ fn symbol_of(luck: usize) -> char {
 pub struct Cell {
     pub letter: char,
     pub is_word: bool,
+    /// De um pedaço já copiado.
+    pub is_kept: bool,
     pub off: (f32, f32),
 }
 
@@ -406,18 +441,18 @@ const LOOSE: f32 = 0.5;
 pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
     let m = &o.machine;
     let own = chance(row, column, 7);
-    let cell = |letter: char| Some(Cell { letter, is_word: false, off: (0.0, 0.0) });
+    let cell = |letter: char| Some(Cell { letter, is_word: false, is_kept: false, off: (0.0, 0.0) });
     if row < 4 && m.decoded > row as f32 {
         // Da esquerda para a direita, uma casa atrás da outra.
         let reached = (m.decoded - row as f32) * COLUMNS as f32;
         if (column as f32) < reached {
             let letter = FIRST_THIRD[row].chars().nth(column).filter(|c| *c != ' ')?;
-            return Some(Cell { letter, is_word: true, off: (0.0, 0.0) });
+            return Some(Cell { letter, is_word: true, is_kept: false, off: (0.0, 0.0) });
         }
     }
-    // As linhas dos pedaços já copiados ficam paradas, aconteça o que acontecer com o resto.
-    if row < m.pieces as usize {
-        return cell(symbol_of(own));
+    // O que já foi copiado fica parado e claro, aconteça o que acontecer com o resto.
+    if row < m.kept_rows() {
+        return Some(Cell { letter: symbol_of(own), is_word: false, is_kept: true, off: (0.0, 0.0) });
     }
     let turn = (o.elapsed * 7.0) as usize;
     if !m.is_playing() {
@@ -425,7 +460,7 @@ pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
         let wait = 5 + own % 23;
         return cell(symbol_of(chance(row, column, (turn + own % wait) / wait)));
     }
-    let n = o.puzzles.solutions.night_at(m.at);
+    let n = o.machine_night();
     if (own % 997) as f32 / 997.0 >= n.shown * (LOOSE + (1.0 - LOOSE) * (1.0 - n.trembling)) {
         return None;
     }
@@ -440,7 +475,7 @@ pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
     let (a, b) = ((chance(row, column, 11) % 628) as f32 * 0.01, (chance(row, column, 12) % 628) as f32 * 0.01);
     let wander = |from: f32, pace: f32| (from + o.elapsed * pace).sin() * n.trembling;
     let off = (15.0 * wander(a, 1.9) + 4.0 * wander(b, 7.0), 11.0 * wander(b, 2.3) + 3.0 * wander(a, 8.0));
-    Some(Cell { letter: symbol_of(own), is_word: false, off })
+    Some(Cell { letter: symbol_of(own), is_word: false, is_kept: false, off })
 }
 
 /// O que se vê dela da sala: menos linhas, com letras maiores. Os símbolos, e o que já virou palavra.

@@ -537,7 +537,11 @@ impl Shots<'_> {
         shot("6-colunas", &at(s.beat_at(Beat::Call) + 1.3));
         shot("7-queda", &at(s.beat_at(Beat::Outage) + 1.6));
         shot("8-reinicio", &at(s.beat_at(Beat::Restart) + 1.8));
-        shot("9-um-pedaco", &|o| (o.machine.pieces, o.machine.at) = (1, 2.0));
+        shot("9-um-pedaco", &|o| (o.machine.pieces, o.machine.at) = (1, s.beat_at(Beat::Power) + 2.5));
+        shot("9-um-pedaco-na-hora", &|o| o.machine.writing = 1.4);
+        shot("9-um-pedaco-erro", &|o| (o.machine.writing, o.machine.refused, o.panel_alarm) = (0.0, 1.0, ALARM_SECONDS));
+        shot("9-dois-pedacos", &|o| (o.machine.pieces, o.machine.refused, o.machine.at) = (2, 0.0, s.beat_at(Beat::Call) + 1.3));
+        shot("9-tres-pedacos", &|o| o.machine.pieces = 3);
         shot("a-palavras", &|o| {
             (o.machine.pieces, o.machine.plug) = (3, Plug::Office);
             o.machine.decoded = 2.4;

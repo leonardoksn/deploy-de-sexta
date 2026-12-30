@@ -762,6 +762,16 @@ def machine_throw() -> list[float]:
     return out
 
 
+def machine_copy() -> list[float]:
+    """Copiou: um tranco para dentro, a cabeça que escreve em batidas secas e iguais, e um fecho que trava."""
+    rng, out = random.Random(306), [0.0] * int(RATE * 1.3)
+    thud(out, rng, 0.0, 1.7, (74, 148), 13, 0.8)
+    for i in range(6):
+        thud(out, rng, 0.26 + 0.09 * i, 0.45, (880, 1760), 60, 0.3)
+    thud(out, rng, 0.86, 1.3, (330, 660), 9, 0.25)
+    return out
+
+
 def machine_run() -> list[float]:
     """O disco girando, em laço: o motor firme e o ar que ele empurra."""
     seconds, fade = 3.0, 0.4
@@ -775,7 +785,7 @@ def machine_run() -> list[float]:
     return [long[i] * (i / over) + long[count + i] * (1 - i / over) if i < over else long[i] for i in range(count)]
 
 
-MACHINE = (machine_power, machine_spin, machine_call, machine_restart, machine_throw)
+MACHINE = (machine_power, machine_spin, machine_call, machine_restart, machine_throw, machine_copy)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
