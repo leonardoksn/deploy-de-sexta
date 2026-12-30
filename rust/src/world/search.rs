@@ -67,14 +67,7 @@ impl Office {
         let mut all: Vec<(Vec3, Option<Clue>)> = CLUES
             .into_iter()
             .filter(|clue| !self.puzzles.has_read(*clue))
-            .map(|clue| {
-                // O que está trancado no armário conta pela frente dele.
-                let at = match self.is_clue_out(clue) {
-                    true => self.clue_face(self.clue_place(clue)),
-                    false => STASHES[ST_HR].stand.point(v3(0.12, 1.15, 0.38)),
-                };
-                (at, Some(clue))
-            })
+            .map(|clue| (self.clue_face(self.clue_place(clue)), Some(clue)))
             .collect();
         let up = v3(0.0, 0.2, 0.0);
         all.extend(self.pickups.iter().filter(|p| !p.taken).map(|p| (p.spot.at.add(up), None)));
@@ -124,7 +117,7 @@ impl Office {
         let (title, text) = match job {
             Job::Mail => ("PEDE 4 NÚMEROS", "Trocaram a senha. Alguém avisou por escrito."),
             Job::Network => ("4 CABOS, 4 PORTAS", "Nada marcado aqui. Quem cuida disso é o suporte."),
-            Job::Power => ("6 ALAVANCAS", "Tem uma ordem certa. O eletricista esteve no andar hoje."),
+            Job::Power => ("6 ALAVANCAS", "Tem uma ordem certa. A ordem de serviço ficou com a manutenção, em cima."),
             Job::Screen => ("PEDE 4 NÚMEROS", "Senha de telão sempre está colada por perto."),
         };
         (title.to_string(), vec![text])

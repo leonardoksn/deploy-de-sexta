@@ -54,12 +54,11 @@ impl Office {
             doors_open: self.doors.iter().map(|d| d.is_open).collect(),
             doors_locked: self.doors.iter().map(|d| d.locked).collect(),
             doors_his: self.doors.iter().map(|d| d.his_lock).collect(),
-            finds: std::array::from_fn(|i| self.pockets.finds[i]),
-            plan: self.pockets.has(Find::Plan),
-            bag: self.pockets.has(Find::Bag),
+            finds: self.pockets.finds,
             doors_tried: self.doors.iter().map(|d| d.tried).collect(),
             doors_crossed: self.doors.iter().map(|d| d.crossed).collect(),
             stashes: self.stashes,
+            disc: self.discs.carried,
             cupboards_open: self.shuts.iter().map(|s| s.is_open).collect(),
             cupboards_opened: self.shuts.iter().map(|s| s.was_opened).collect(),
             pickups_taken: self.pickups.iter().map(|p| p.taken).collect(),
@@ -123,14 +122,13 @@ impl Office {
             o.solids[door.solid].layer = if door.is_open { 0 } else { ON_DOORS };
         }
         o.stashes = s.stashes;
+        o.discs.carried = s.disc.filter(|disc| usize::from(*disc) < DISCS);
         for (i, shut) in o.shuts.iter_mut().enumerate() {
             shut.is_open = s.cupboards_open.get(i).copied().unwrap_or(false);
             shut.was_opened = s.cupboards_opened.get(i).copied().unwrap_or(false);
             shut.out = if shut.is_open { 1.0 } else { 0.0 }
         }
         flags(&mut o.pockets.finds, &s.finds);
-        o.pockets.finds[Find::Plan as usize] = s.plan;
-        o.pockets.finds[Find::Bag as usize] = s.bag;
         o.refresh_his_way();
         for (pickup, taken) in o.pickups.iter_mut().zip(&s.pickups_taken) {
             pickup.taken = *taken

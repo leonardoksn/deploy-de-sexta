@@ -11,6 +11,8 @@ pub const ALARM_SECONDS: f32 = 0.9;
 pub enum Panel {
     Job(Job),
     Clue(Clue),
+    /// As gavetas de discos.
+    Discs,
 }
 
 /// Os controles de um toque.
@@ -23,6 +25,18 @@ pub fn controls_of(press: Press) -> Controls {
         Press::Down => Controls { lift: 1, ..c },
         Press::Use => Controls { use_pressed: true, ..c },
     }
+}
+
+/// E o contrário: os toques que estes controles são.
+fn presses_of(c: Controls) -> impl Iterator<Item = Press> {
+    let presses = [
+        (c.step < 0, Press::Left),
+        (c.step > 0, Press::Right),
+        (c.lift < 0, Press::Up),
+        (c.lift > 0, Press::Down),
+        (c.use_pressed, Press::Use),
+    ];
+    presses.into_iter().filter(|(is_pressed, _)| *is_pressed).map(|(_, press)| press)
 }
 
 impl Office {
@@ -66,8 +80,14 @@ impl Office {
     pub fn read_clue(&mut self, clue: Clue) {
         if !self.puzzles.has_read(clue) {
             self.puzzles.read_clue(clue);
-            if clue == Clue::WorkOrder {
-                self.mark(Marco::ServiceOrder)
+            match clue {
+                Clue::WorkOrder => self.mark(Marco::ServiceOrder),
+                Clue::Card => self.mark(Marco::BoardCard),
+                Clue::Roster => self.mark(Marco::Roster),
+                Clue::Badge => self.pockets.take(Find::FirstBadge),
+                // O que está ao lado dela vai junto, sem pensar.
+                Clue::Planner => self.pockets.take(Find::Adapter),
+                _ => {}
             }
             // O papel que fala de um painel também o põe no mapa.
             if let Some(job) = clue.job() {
@@ -144,6 +164,13 @@ impl Office {
                     self.close_panel()
                 }
             }
+            Panel::Discs => {
+                self.tick_discs(delta);
+                for press in presses_of(c) {
+                    self.discs.pointer = None;
+                    self.press_discs(press)
+                }
+            }
             // A lista do que falta: `E` fecha e vai procurar; uma seta mostra o painel.
             Panel::Job(_) if self.briefing => {
                 if c.use_pressed {
@@ -153,14 +180,7 @@ impl Office {
                 }
             }
             Panel::Job(job) => {
-                let presses = [
-                    (c.step < 0, Press::Left),
-                    (c.step > 0, Press::Right),
-                    (c.lift < 0, Press::Up),
-                    (c.lift > 0, Press::Down),
-                    (c.use_pressed, Press::Use),
-                ];
-                for (_, press) in presses.into_iter().filter(|(is_pressed, _)| *is_pressed) {
+                for press in presses_of(c) {
                     // Quem usa as setas largou o mouse.
                     self.hand.pointer = None;
                     if self.panel.is_some() {

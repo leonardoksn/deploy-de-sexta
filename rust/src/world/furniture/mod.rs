@@ -8,6 +8,7 @@ mod canteen;
 mod chokes;
 mod meshes;
 mod rooms;
+mod upstairs;
 
 #[cfg(test)]
 pub use canteen::{DIVISIONS, SHELF_THICK};
@@ -68,6 +69,7 @@ impl Plan {
         self.canteen_props();
         self.kitchen_props();
         self.pantry_props();
+        self.props_upstairs();
         self.hiding_marks();
         self.spare_batteries();
     }

@@ -159,11 +159,13 @@ fn the_whole_night_is_played_with_the_keyboard() {
     desk.frame();
     assert!(desk.session().screen == Screen::Playing, "Enter não abriu a partida");
     desk.office().without_villain();
-    // A rede, do lado da recepção, e a energia, na copa.
+    // A rede, do lado da recepção, e a energia, na copa: a ordem de serviço está em cima.
+    desk.do_it(Errand::Read(Clue::Badge), 160.0);
     for errand in [
         Errand::Read(Clue::Planner),
         Errand::Read(Clue::Tag),
         Errand::Task(Job::Network),
+        Errand::Take(jogo::Find::ServiceKey),
         Errand::Read(Clue::WorkOrder),
         Errand::Read(Clue::Minutes),
         Errand::Read(Clue::Legend),
@@ -171,21 +173,9 @@ fn the_whole_night_is_played_with_the_keyboard() {
     ] {
         desk.do_it(errand, 160.0)
     }
-    // Até o armário do RH: a chave do depósito, o depósito e o pé de cabra.
-    for errand in
-        [Errand::Read(Clue::Email), Errand::Open(jogo::ST_DRAWER), Errand::Take(jogo::Find::StorageKey), Errand::Crowbar]
-    {
-        desk.do_it(errand, 120.0)
-    }
-    if desk.office().held() != Some(jogo::Thing::Crowbar) {
-        let slot = desk.office().pack.slots.iter().position(|c| c.is_some_and(|c| c.thing == jogo::Thing::Crowbar));
-        desk.act(Controls { slot_pressed: slot, ..Controls::default() });
-        for _ in 0..40 {
-            desk.act(Controls::default())
-        }
-    }
+    // O crachá 2: o e-mail, no RH; o cartão e a escala, em cima; e o ponto outra vez.
     for errand in [
-        Errand::Open(jogo::ST_HR),
+        Errand::Read(Clue::Email),
         Errand::Read(Clue::Card),
         Errand::Read(Clue::Roster),
         Errand::Task(Job::Mail),

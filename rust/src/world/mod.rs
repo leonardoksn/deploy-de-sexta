@@ -22,6 +22,9 @@ mod collision;
 #[cfg(test)]
 mod collision_tests;
 mod cupboards;
+mod discs;
+#[cfg(test)]
+mod discs_tests;
 #[cfg(test)]
 mod cupboards_tests;
 mod upstairs;
@@ -181,6 +184,7 @@ pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
 pub use cupboards::*;
+pub use discs::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;

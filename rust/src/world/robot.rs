@@ -47,7 +47,7 @@ pub struct Robot {
     pub seen: Vec<(Clue, Vec3)>,
     /// Os pontos de cada marca por onde já passou.
     pub searched: Vec<(Clue, Vec3)>,
-    /// Com a rede de volta, anda por todas as salas de cima antes de seguir com a noite.
+    /// Com o crachá 2, que abre todas, anda pelas salas de cima antes de sair.
     pub tours: bool,
     /// Por quantos pontos de `ROUND_UPSTAIRS` já passou.
     pub toured: usize,
@@ -256,7 +256,7 @@ impl Robot {
             return;
         }
         match o.goal() {
-            Goal::Power if self.tours && self.toured < ROUND_UPSTAIRS.len() => self.tour(o),
+            Goal::Exit if self.tours && self.toured < ROUND_UPSTAIRS.len() => self.tour(o),
             Goal::Network | Goal::Power | Goal::Badge => self.restore(o),
             Goal::Exit => self.leave(o),
             Goal::Done => {}
@@ -383,8 +383,16 @@ impl Robot {
             self.fetch(o, at);
             return;
         }
-        if job == Job::Mail && o.puzzles.has_read(Clue::Email) && !o.stashes[ST_HR] {
-            self.force_the_cabinet(o);
+        // Do outro lado das escadas e dos leitores está o que ainda falta ler.
+        if job == Job::Power
+            && !o.puzzles.has_read(Clue::WorkOrder)
+            && let Some(at) = o.find_at(Find::ServiceKey)
+        {
+            self.fetch(o, at);
+            return;
+        }
+        if job == Job::Mail && !o.pockets.has(Find::FirstBadge) {
+            self.read(o, Clue::Badge);
             return;
         }
         if self.lost && (!o.puzzles.knows(job) || self.seen.iter().any(|(clue, _)| !o.puzzles.has_read(*clue))) {
@@ -408,8 +416,8 @@ impl Robot {
         }
     }
 
-    /// A gaveta do jurídico, a chave, o depósito, o pé de cabra e o armário do RH: um passo por vez.
-    pub fn force_the_cabinet(&mut self, o: &mut Office) {
+    /// A gaveta do jurídico, a chave, o depósito, o pé de cabra e o que está emperrado: um passo por vez.
+    pub fn force_open(&mut self, o: &mut Office, stash: usize) {
         let has_bar = o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar);
         if !has_bar {
             if !o.pockets.has(Find::StorageKey) {
@@ -437,7 +445,7 @@ impl Robot {
             }
             return;
         }
-        self.open_up(o, ST_HR)
+        self.open_up(o, stash)
     }
 
     /// Vai até a gaveta ou o armário e usa.

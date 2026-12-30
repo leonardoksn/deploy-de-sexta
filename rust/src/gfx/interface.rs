@@ -1,5 +1,6 @@
 //! Text and rectangles over the picture, in blocks of 320x240 whatever its size.
 
+use super::discs_screen::DiscArt;
 use super::rl::{self, Color, Image, Rect, Texture};
 use crate::prelude::*;
 use std::cell::RefCell;
@@ -15,6 +16,7 @@ pub struct Interface {
     pub(super) sheet: RefCell<PaperSheet>,
     /// O painel em close, como foi pintado da última vez.
     pub(super) bench: RefCell<Bench>,
+    pub(super) disc_art: RefCell<DiscArt>,
     /// As figurinhas do inventário e o item que se examina, como foram pintados por último.
     pub(super) exam: RefCell<ExamArt>,
     /// A tela do celular, como foi pintada das últimas vezes.
@@ -96,6 +98,7 @@ impl Interface {
             layout: RefCell::default(),
             sheet: RefCell::default(),
             bench: RefCell::default(),
+            disc_art: RefCell::default(),
             exam: RefCell::default(),
             handset: RefCell::default(),
             frame: Frame::default(),
@@ -188,6 +191,7 @@ impl Interface {
     pub fn draw_hud(&self, h: &Hud, o: &Office, paused: bool) {
         self.exam.borrow_mut().prepare(&o.puzzles.solutions);
         self.bench.borrow_mut().prepare(o);
+        self.disc_art.borrow_mut().prepare(o);
         self.sheet.borrow_mut().prepare(o);
         if paused {
             return;
@@ -216,6 +220,7 @@ impl Interface {
         let column = |wide: f32| text_column(frame, phone, wide);
         // Under all that is told: a panel that was just solved leaves while the game goes on.
         self.draw_close_up(o);
+        self.draw_discs(o);
         self.moved((0.0, low), || self.draw_battery(&o.player.battery, sway));
         // What is in the hand does nothing while the hand is on a panel.
         if hand <= 0.0 && o.panel.is_none() && o.tells_hand() {

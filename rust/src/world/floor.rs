@@ -89,7 +89,7 @@ pub const ZONES: [Zone; 53] = [
     zone("ESTOQUE DE INFORMÁTICA", (53.0, -40.0, 7.0, 9.5), CONCRETE, L_STORAGE, WALL_OFFICE, true),
     zone("ESPERA", (60.0, -40.0, 9.0, 9.5), CARPET, L_OPEN, WALL_WHITE, false),
     zone("DATA CENTER ANTIGO", (45.0, -56.5, 15.0, 13.5), TILES, L_AUDITORIUM, CONCRETE, true),
-    zone("SALA DE FITAS", (60.0, -56.5, 6.0, 13.5), TILES, L_HR, CONCRETE, true),
+    zone("SALA DE BACKUPS", (60.0, -56.5, 6.0, 13.5), TILES, L_HR, CONCRETE, true),
     zone("PASSAGEM", (66.0, -56.5, 3.0, 13.5), PLANKS, L_OPEN, WALL_WHITE, false),
     // E a dos fundos, para lá da divisa.
     zone("ARQUIVO MORTO", (30.0, -81.0, 24.0, 11.0), CONCRETE, L_STORAGE, WALL_OFFICE, true),
@@ -162,7 +162,7 @@ pub const Z_INFIRMARY: usize = 40;
 pub const Z_IT_STOCK: usize = 41;
 pub const Z_WAITING: usize = 42;
 pub const Z_OLD_DATA_CENTER: usize = 43;
-pub const Z_TAPES: usize = 44;
+pub const Z_BACKUPS: usize = 44;
 pub const Z_PASSAGE: usize = 45;
 pub const Z_DEAD_FILES: usize = 46;
 pub const Z_WATCH_ROOM: usize = 47;
@@ -328,6 +328,7 @@ pub const D_WELL_ABOVE: usize = 24;
 pub const D_SERVICE: usize = 25;
 pub const D_SERVICE_ABOVE: usize = 26;
 pub const D_DIVIDE: usize = 27;
+pub const D_OLD_DATA_CENTER: usize = 48;
 /// Quantas de `DOORS` são do andar de baixo, sem as escadas internas.
 pub const APPROVED_DOORS: usize = 23;
 

@@ -152,7 +152,7 @@ fn night_the_power_doubles_how_far_a_player_without_a_light_is_seen() {
 /// Quem passa rente a uma porta trancada à chave não fica ali esperando que ela abra.
 #[test]
 fn night_he_never_waits_for_a_door_that_does_not_open_to_him() {
-    for door in [D_ROOM_1, D_PANTRY, D_STORAGE, D_FIRE_WEST] {
+    for door in [D_SERVICE, D_PANTRY, D_STORAGE, D_FIRE_WEST] {
         for side in [-1.0, 1.0] {
             let mut o = quiet_office(3);
             o.doors[door].locked = true;

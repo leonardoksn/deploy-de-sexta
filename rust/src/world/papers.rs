@@ -22,16 +22,20 @@ fn on_wall(x: f32, y: f32, z: f32, turn: f32, front: (f32, f32)) -> CluePlace {
     CluePlace { at: v3(x, y, z), turn, flat: false, front: v3(front.0, 0.0, front.1) }
 }
 
-/// As salas do terceiro ato, atrás da fechadura eletrônica.
+/// As salas de vidro da 2 à 5, atrás da fechadura eletrônica.
 pub fn piece_zone(room: u8) -> usize {
-    Z_ROOM_3 + room as usize
+    Z_ROOM_2 + room as usize
 }
 
 /// A ponta sul de uma mesa comprida da sala, longe das cadeiras, e quanto se fica ao sul dela.
 pub fn table_of(room: u8) -> (Vec3, f32) {
     let zone = piece_zone(room);
     let a = ZONES[zone].area;
-    let at = if zone == Z_ROOM_5 { v3(a.x + 5.6, 0.76, a.z + 6.5 + 2.45) } else { v3(a.x + 4.5, 0.76, a.z + 4.5 + 1.9) };
+    let at = match zone {
+        Z_ROOM_5 => v3(a.x + 5.6, 0.76, a.z + 6.5 + 2.45),
+        Z_ROOM_2 => v3(a.x + 5.0, 0.76, a.z + 4.5 + 1.9),
+        _ => v3(a.x + 4.5, 0.76, a.z + 4.5 + 1.9),
+    };
     (at, 1.1)
 }
 
@@ -44,25 +48,30 @@ pub fn clue_place(clue: Clue, rooms: [u8; 2]) -> CluePlace {
     match clue {
         // Ao lado do relógio de ponto.
         Clue::Email => on_wall(15.88, 1.45, -18.3, -90.0, (14.9, -18.3)),
-        // Dentro do armário emperrado do RH.
-        Clue::Card => on_wall(15.33, 1.2, -16.6, -90.0, (14.6, -16.6)),
-        // Na parede do fundo das mesas do sul.
-        Clue::Roster => on_wall(-5.0, 1.5, -7.62, 180.0, (-5.0, -8.7)),
+        // Na mesa da diretoria, em cima: faltava alguém assinar.
+        Clue::Card => on_table(36.0, 0.76, -24.05, 8.0, (36.0, -23.0)),
+        // Na parede do fundo do financeiro.
+        Clue::Roster => on_wall(40.0, 1.5, -7.62, 180.0, (40.0, -8.6)),
         // Pendurado ao lado da porta do depósito.
         Clue::Receipt => on_wall(8.88, 1.4, -27.3, -90.0, (7.9, -27.3)),
         // No aparelho que ficou na frente da estante da TI.
         Clue::Tag => on_wall(-27.5, 1.3, -29.47, 0.0, (-27.5, -28.7)),
-        // Aberta em cima do arquivo ao lado dos televisores.
+        // Aberta na mesa de quem joga, à direita do teclado.
         Clue::Planner => {
-            let at = PLANNER_FILE.point(v3(0.0, FILE_TOP, 0.04));
-            on_table(at.x, at.y, at.z, PLANNER_FILE.yaw + 8.0, (at.x, PLANNER_FILE.point(v3(0.0, 0.0, 0.95)).z))
+            let at = TERMINAL.point(v3(0.52, DESK_HEIGHT, 0.13));
+            on_table(at.x, at.y, at.z, 6.0, (at.x, at.z + 0.95))
         }
         // No balcão da recepção, a caminho de quem sai da escada: é o primeiro que se vê.
         Clue::Badge => on_table(1.62, 1.14, -36.9, -65.0, (0.8, -36.9)),
-        Clue::WorkOrder => on_long_table(rooms[0], -14.0),
+        // Em cima, na parede da manutenção.
+        Clue::WorkOrder => on_wall(56.12, 1.5, -62.0, 90.0, (57.2, -62.0)),
         Clue::Minutes => on_long_table(rooms[1], 6.0),
         // No vidro ao lado do quadro geral.
         Clue::Legend => on_wall(-29.88, 1.5, -73.2, 90.0, (-28.9, -73.2)),
+        // Na parede dos servidores, de quem os instalou.
+        Clue::Install => on_wall(-5.0, 1.5, -47.38, 0.0, (-5.0, -46.4)),
+        // No estoque de informática, entre as prateleiras.
+        Clue::Photo => on_wall(53.12, 1.5, -36.0, 90.0, (54.2, -36.0)),
     }
 }
 
@@ -79,6 +88,8 @@ pub fn clue_size(clue: Clue) -> (f32, f32) {
         Clue::WorkOrder => (0.21, 0.29),
         Clue::Minutes => (0.5, 0.35),
         Clue::Legend => (0.27, 0.2),
+        Clue::Install => (0.3, 0.22),
+        Clue::Photo => (0.26, 0.2),
     }
 }
 
@@ -95,6 +106,8 @@ pub fn clue_verb(clue: Clue) -> &'static str {
         Clue::WorkOrder => "Ler a ordem de serviço",
         Clue::Minutes => "Ler o quadro branco",
         Clue::Legend => "Ler o cartão dos disjuntores",
+        Clue::Install => "Ler o papel de instalação",
+        Clue::Photo => "Ver a foto",
     }
 }
 
@@ -118,7 +131,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             lines(&[
                 "De: TI. Para: RH.",
                 "O ponto agora pede uma senha de 4 números para imprimir segunda via: dia e mês de uma data que a equipe saiba.",
-                "Pus o aniversário da recepcionista. O cartão dela está no armário aqui do RH, falta assinar.",
+                "Pus o aniversário da recepcionista. O cartão dela está na diretoria, falta assinar.",
             ]),
         ),
         Clue::Card => (
@@ -128,7 +141,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
                 "Parabéns!".into(),
                 format!("{BIRTHDAY_OF},"),
                 format!("no dia {day} a gente comemora."),
-                "A folga do mês já está na escala, nas mesas do sul.".into(),
+                "A folga do mês já está na escala, no financeiro.".into(),
                 "Todos do RH".into(),
             ],
         ),
@@ -156,7 +169,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         }
         Clue::Badge => (
             "Crachá esquecido",
-            lines(&["Suporte", "Tecnologia da Informação", "Se a rede cair: está tudo na minha agenda, em cima do arquivo ao lado das TVs."]),
+            lines(&["Suporte", "Tecnologia da Informação", "Se a rede cair: está tudo na minha agenda, na mesa do plantão, na TI."]),
         ),
         Clue::WorkOrder => (
             "Ordem de serviço",
@@ -176,6 +189,19 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             let of = |(lever, room): (usize, &u8)| format!("{}: {}", lever + 1, BOOKED[*room as usize]);
             ("Cartão dos disjuntores", s.lever_rooms.iter().enumerate().map(of).collect())
         }
+        Clue::Install => (
+            "Papel de instalação",
+            lines(&[
+                "A máquina velha fica onde está. As novas só repetem o que ela manda.",
+                "O programa é cifrado, e a chave foi dividida em três pendrives: um aqui, um na loja, o outro não consta.",
+                "A chave daqui nasceu na noite em que ela foi ligada, em três momentos: quando deram força, quando o disco pegou giro e quando ela chamou.",
+            ]),
+        ),
+        Clue::Photo => {
+            // O que se lê no calendário, e o que se escreveu atrás.
+            let (month, year) = disc_date(s.first_night);
+            ("Foto da máquina", vec![capital(MONTHS[month]), year.to_string(), "O primeiro dia dela.".into()])
+        }
     }
 }
 
@@ -192,6 +218,7 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
         Clue::WorkOrder => "Ordem das reservas".into(),
         Clue::Minutes => s.bookings().map(|room| BOOKED[room].replace("Sala ", "").replace("Auditório", "Aud")).join(" "),
         Clue::Legend => middle(0, LEVERS),
+        Clue::Photo => lines[..2].join(" de "),
         _ => String::new(),
     }
 }
@@ -420,6 +447,25 @@ impl Mesh {
                     // Fita nos cantos.
                     hand.patch((x + 0.5, 0.5 - y), (0.2, 0.12), if x * y > 0.0 { -45.0 } else { 45.0 }, ink_of(0.9, 0.84, 0.6))
                 }
+            }
+            Clue::Install => {
+                hand.patch(whole.0, whole.1, 0.0, ink_of(0.8, 0.76, 0.62));
+                hand.patch((0.34, 0.12), (0.5, 0.06), 0.0, TYPED);
+                hand.lines((0.08, 0.24), 0.84, 0.075, &[0.96, 0.7, 1.0, 0.92, 0.5, 0.98, 0.94, 0.62], TYPED);
+                for (x, y) in [(0.03, 0.05), (0.97, 0.05), (0.03, 0.95), (0.97, 0.95)] {
+                    hand.patch((x, y), (0.16, 0.09), if (x > 0.5) == (y > 0.5) { 42.0 } else { -42.0 }, ink_of(0.82, 0.74, 0.48))
+                }
+            }
+            Clue::Photo => {
+                hand.patch(whole.0, whole.1, 0.0, ink_of(0.88, 0.86, 0.78));
+                hand.patch((0.5, 0.47), (0.92, 0.84), 0.0, ink_of(0.3, 0.29, 0.25));
+                hand.patch((0.5, 0.8), (0.92, 0.18), 0.0, ink_of(0.42, 0.4, 0.34));
+                // A máquina, e o calendário na parede atrás dela.
+                hand.patch((0.36, 0.52), (0.34, 0.62), 0.0, ink_of(0.62, 0.6, 0.5));
+                hand.patch((0.36, 0.36), (0.24, 0.16), 0.0, ink_of(0.08, 0.1, 0.08));
+                hand.patch((0.77, 0.33), (0.24, 0.36), 0.0, ink_of(0.86, 0.85, 0.78));
+                hand.patch((0.77, 0.2), (0.24, 0.1), 0.0, ink_of(0.5, 0.16, 0.13));
+                hand.lines((0.68, 0.32), 0.18, 0.055, &[1.0, 1.0, 1.0, 0.6], TYPED)
             }
         }
     }
