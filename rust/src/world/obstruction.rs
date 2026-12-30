@@ -103,6 +103,7 @@ impl Office {
             Target::Stash(i) => out(STASHES[i].stand, 0.0, 0.42),
             Target::Cupboard(i) => vec![self.cupboards[i].before(0.2)],
             Target::Find(find) => self.find_at(find).into_iter().collect(),
+            Target::Market(station) => out(station.stand(&self.quest), 0.0, station.front() + 0.02),
         }
     }
 }

@@ -109,7 +109,8 @@ fn view(o: &jogo::Office, area: jogo::Area) -> Still {
         let part =
             |height: f32| spots.iter().filter(|at| sees(&solids, eye, jogo::Vec3 { y: height, ..**at })).count() as f32 / count;
         let under = spots.iter().filter(|at| jogo::flat_distance(eye, **at) < 1.8).count() as f32 / count;
-        45.0 * shown(eye) + 100.0 * part(1.4) + 60.0 * part(0.6) - 45.0 * under - 25.0 * on_door + 3.0 * jogo::flat_distance(eye, middle).min(6.0)
+        45.0 * shown(eye) + 100.0 * part(1.4) + 60.0 * part(0.6) - 45.0 * under - 25.0 * on_door
+            + 3.0 * jogo::flat_distance(eye, middle).min(6.0)
             - 200.0 * crowded(&solids, eye, jogo::Vec3 { y: 1.0, ..middle })
     };
     let eyes =

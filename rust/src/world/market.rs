@@ -151,9 +151,11 @@ pub const Z_FIRST_CHANGING_ROOM: usize = OFFICE_ZONES + 2;
 pub const Z_SECOND_CHANGING_ROOM: usize = OFFICE_ZONES + 3;
 pub const Z_OFFICE_STAIRS: usize = OFFICE_ZONES + 6;
 pub const Z_TIME_CLOCK: usize = OFFICE_ZONES + 7;
+pub const Z_MONITORS: usize = OFFICE_ZONES + 13;
 pub const Z_RACK_ROOM: usize = OFFICE_ZONES + 14;
 pub const Z_FROZEN: usize = OFFICE_ZONES + 17;
 pub const Z_CHILLED: usize = OFFICE_ZONES + 19;
+pub const Z_BAKERY: usize = OFFICE_ZONES + 27;
 pub const Z_SALES_FLOOR: usize = OFFICE_ZONES + 28;
 pub const Z_MARKET_GALLERY: usize = OFFICE_ZONES + 29;
 pub const Z_STOCK_ROOM: usize = OFFICE_ZONES + 37;
@@ -299,18 +301,11 @@ impl Way {
             WayKind::Swing => Some(Leaves::Swing),
             WayKind::Cold => Some(Leaves::Sliding),
             WayKind::Bolted => Some(Leaves::Glass),
+            // Um vão que pede alguma coisa tem uma grade ou um portão de enrolar.
+            WayKind::Opening if self.asks != Asks::Nothing => Some(Leaves::Rolling),
+            WayKind::Steel if self.at == DOCK_GATE => Some(Leaves::Rolling),
             WayKind::Strips | WayKind::Steel | WayKind::Opening => None,
         }
-    }
-
-    /// Portão que nada abre. O do meio das docas fica levantado enquanto não há o que o levante, para a doca ser
-    /// alcançada.
-    pub fn is_shut(&self) -> bool {
-        self.passage == WayKind::Steel && !self.is_raised()
-    }
-
-    pub fn is_raised(&self) -> bool {
-        self.passage == WayKind::Steel && self.at == v3(107.0, 0.0, 12.0)
     }
 }
 
@@ -323,6 +318,8 @@ pub enum Leaves {
     Swing,
     Sliding,
     Glass,
+    /// Grade ou portão que sobe para dentro da parede.
+    Rolling,
 }
 
 /// Os móveis grandes. Os de `drawn_in_plan` estão na planta; os outros vestem as salas que ela deixa vazias.

@@ -407,6 +407,11 @@ impl Office {
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Aid(_) => self.aid_prompt(),
             Target::Gun => "[E] Pegar a arma".to_string(),
+            Target::Market(Station::Take(find)) => format!("[E] Pegar {}", find.name()),
+            // A placa se lê com a coisa à mão: de cima, a câmera nem sempre a mostra.
+            Target::Market(Station::Locker(i)) => format!("Armário {}", i + 1),
+            Target::Market(Station::Lever(i)) => capital(&LEVER_NAMES[i].to_lowercase()),
+            Target::Market(_) => String::new(),
             Target::Loose(i) if self.is_pack_full() && self.loose[i].thing != Thing::Key => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
@@ -438,12 +443,13 @@ impl Office {
             Some(Target::Door(i)) => {
                 let d = &self.doors[i];
                 let knows_it_locked = self.is_locked_to_player(i) && d.tried;
-                let has_bar = d.locked && bolt_of(i) == Bolt::Bar;
+                let has_bar = d.locked && self.bolt(i) == Bolt::Bar;
                 !knows_it_locked && !has_bar
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => !self.is_pack_full(),
             Some(Target::Loose(i)) => !self.is_pack_full() || self.loose[i].thing == Thing::Key,
+            Some(Target::Market(station)) => !matches!(station, Station::Locker(_) | Station::Lever(_)),
             Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
             _ => false,
         }
@@ -468,7 +474,7 @@ impl Office {
 
     /// The boxes of the rescue that answer right now.
     pub fn fixtures_to_use(&self) -> Vec<(Target, Solid)> {
-        let mut boxes: Vec<(Target, Solid)> = Vec::new();
+        let mut boxes: Vec<(Target, Solid)> = self.stations_to_use();
         for job in JOBS_IN_ORDER {
             let stand = job.stand();
             if self.player.at.distance(stand.at) < 5.0 && !self.sabotage.is_done(job) {
@@ -559,6 +565,7 @@ impl Office {
             Target::Cupboard(i) => self.use_cupboard(i),
             Target::Find(find) => self.take_find(find),
             Target::Aid(i) => self.take_aid(i),
+            Target::Market(station) => self.use_station(station),
             // The work itself is in `hold_target`.
             Target::Reader => {}
         }

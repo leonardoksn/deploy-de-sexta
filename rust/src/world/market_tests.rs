@@ -13,6 +13,13 @@ fn market() -> Office {
     o
 }
 
+/// Com tudo destrancado: para o que é da planta, e não das chaves.
+fn open_market() -> Office {
+    let mut o = market();
+    o.open_market();
+    o
+}
+
 fn drawn() -> Vec<Drawn> {
     drawn_in(include_str!("../../docs/mapa-aprovado-mercado.json"))
 }
@@ -172,7 +179,7 @@ fn market_every_room_and_both_sides_of_every_passage_are_reached_from_where_one_
 /// Um robô passa por todas as salas, abrindo as portas como quem joga.
 #[test]
 fn market_a_robot_walks_through_every_room() {
-    let mut o = market();
+    let mut o = open_market();
     let mut round = MarketRound::default();
     let mut left = 60.0;
     while round.done < market_round().len() {

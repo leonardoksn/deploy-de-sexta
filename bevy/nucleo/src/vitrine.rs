@@ -53,7 +53,8 @@ pub enum Shape {
     /// As marcas dele, como em `LockPart`.
     Gouges,
     Shred,
-    /// O lampejo de um papel e o das outras coisas que se pegam.
+    /// As peças das trancas do mercado: `market_props.rs`.
+    Market(MarketPart),
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
     /// Do catálogo: pessoas, telas, luzinhas e balões.
@@ -166,6 +167,7 @@ impl Shape {
         ];
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
+        all.extend(MARKET_PARTS.map(Market));
         all.extend(self::Litter::ALL.map(Shape::Litter));
         all
     }
@@ -210,6 +212,7 @@ impl Shape {
             Shape::AidLid => m.aid_lid(),
             Shape::Gouges => m.gouges(),
             Shape::Shred => m.cloak_shred(),
+            Shape::Market(part) => m.market_part(part),
             Shape::Litter(litter) => litter.build(&mut m),
             Shape::Prop(_) => return None,
         }
@@ -350,6 +353,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,
             LockPart::Shred => Shape::Shred,
+            LockPart::Market(part) => Shape::Market(part),
         };
         all.push(Shown { glow, ..one(shape, at) })
     }
@@ -371,6 +375,8 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
             Leaves::Swing => Shape::SwingLeaf,
             Leaves::Sliding => Shape::SlidingLeaf,
             Leaves::Glass => Shape::GlassLeaf,
+            // As de enrolar vêm em pedaços, com as trancas.
+            Leaves::Rolling => continue,
         };
         all.push(one(shape, d.leaf()));
         all.extend(d.twin().map(|at| one(shape, at)))

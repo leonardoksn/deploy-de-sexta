@@ -29,7 +29,7 @@ fn every_item() -> impl Iterator<Item = Kept> {
 
 /// Uma folha pintada dos dois lados: leva vários quadros. O modelo de uma coisa cabe num só.
 fn is_sheet(item: Kept) -> bool {
-    matches!(item, Kept::Paper(_) | Kept::Pocket(Find::Card | Find::Plan))
+    matches!(item, Kept::Paper(_) | Kept::Sheet(_) | Kept::Pocket(Find::Card | Find::Plan))
 }
 
 /// O item nesta posição, na grade em que a tela o mostra.
@@ -136,6 +136,33 @@ fn pass_faces(letters: &Letters) -> (Leaf, Leaf, Vec<String>) {
     (e.leaf, back.leaf, e.faults)
 }
 
+/// Um papel do mercado, dos dois lados: o título em cima, as linhas embaixo.
+fn market_sheet(letters: &Letters, sheet: MarketSheet) -> (Leaf, Leaf, Vec<String>) {
+    let size = (420, 460);
+    let paper = match sheet {
+        MarketSheet::KeyHooks | MarketSheet::TimeCards { .. } => 0xd8c99a,
+        MarketSheet::FiscalNote => 0xd9b9a4,
+        _ => 0xd6d3c6,
+    };
+    let mut e = Easel::on(letters, size, 61);
+    e.slab((210.0, 230.0), (400.0, 440.0), 3.0, 0.0, tint(paper, 1.0));
+    let ink = tint(0x24211f, 1.0);
+    for (i, line) in sheet.lines().iter().enumerate().filter(|(_, line)| !line.is_empty()) {
+        // O que se escreveu à mão no quadro e no caixa, e o resto batido.
+        let is_hand = i > 0 && matches!(sheet, MarketSheet::BoardNotice | MarketSheet::LaneNotice | MarketSheet::FiscalNote);
+        let face = if is_hand { Face::Hand } else { Face::Type };
+        let size = if i == 0 { 30.0 } else if is_hand { 44.0 } else { 28.0 };
+        e.center(face, line, (210.0, 60.0 + 52.0 * i as f32), 360.0, size, ink)
+    }
+    e.fill(40.0, 86.0, 340.0, 2.0, tint(0x4a4640, 0.6));
+    e.age(0.9);
+    let mut back = Easel::on(letters, size, 63);
+    back.behind(&e.leaf, tint(paper, 1.0));
+    back.age(1.0);
+    e.faults.extend(back.faults);
+    (e.leaf, back.leaf, e.faults)
+}
+
 /// O modelo de um item, de frente para quem olha.
 fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
     let key = |with_tape: bool| {
@@ -157,6 +184,10 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
     match item {
         Kept::Paper(clue) => {
             let (front, back, _) = painted(letters, clue, s);
+            Model::sheet(front, back)
+        }
+        Kept::Sheet(sheet) => {
+            let (front, back, _) = market_sheet(letters, sheet);
             Model::sheet(front, back)
         }
         Kept::Carried(Thing::Key) | Kept::Pocket(Find::OfficeKey | Find::PantryKey) => key(false),
@@ -430,7 +461,7 @@ impl Interface {
                 rl::draw_texture(texture, whole, to_rect(STAGE), ink(light, light, light, 1.0))
             }
             // De lado, uma folha é só o fio dela.
-            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Pocket(Find::Card));
+            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Sheet(_) | Kept::Pocket(Find::Card));
             if is_flat && exam.yaw % 180 == 90 {
                 let tall = STAGE.depth * 0.8 * exam.scale().min(1.2) * radians(exam.pitch as f32).cos();
                 self.fill(159.0, STAGE.z + (STAGE.depth - tall) * 0.5, 1.0, tall, ink(0.7, 0.68, 0.6, 1.0))
@@ -466,6 +497,16 @@ impl Interface {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn market_every_line_of_every_sheet_is_written_and_fits() {
+        let letters = Letters::read().expect("as letras fazem parte do programa");
+        let quest = Quest::draw(3);
+        for i in 0..SHEETS {
+            let (.., faults) = market_sheet(&letters, quest.sheet(i));
+            assert!(faults.is_empty(), "{:?}: {faults:?}", quest.sheet(i))
+        }
+    }
 
     fn covered(pixels: &[[u8; 4]]) -> usize {
         pixels.iter().filter(|p| p[3] > 0).count()

@@ -53,6 +53,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         later: _,
         pockets,
         stashes,
+        quest,
         // Never saved: the furniture of the plan.
         cupboards: _,
         // Never saved: a gesture, and where the player stands.
@@ -149,6 +150,10 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, doors);
     let Pockets { finds } = pockets;
     saved!(all, finds, stashes);
+    let Quest { marcos, taken, spent, levers, lockers, printing, cards: _, open_card: _, locker: _ } = quest;
+    let (quest_marcos, quest_taken, quest_spent) = (&marcos.saved(), taken, spent);
+    let (quest_levers, quest_lockers, quest_printing) = (levers, lockers, printing);
+    saved!(all, quest_marcos, quest_taken, quest_spent, quest_levers, quest_lockers, quest_printing);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
@@ -253,6 +258,12 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Plan);
     o.pockets.take(Find::Bag);
     o.stashes = [true, false, true];
+    // Do mercado, um pouco de cada coisa.
+    o.take_market_find(MarketFind::Rod);
+    o.quest.spent[MarketFind::Rod as usize] = true;
+    o.quest.levers = [false, false, true, true];
+    o.quest.lockers[2] = true;
+    o.quest.printing = 9.0;
     // Uma gaveta aberta, e uma que já foi aberta e fechada.
     o.finish_cupboard(3);
     o.finish_cupboard(5);

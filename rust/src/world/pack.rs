@@ -246,7 +246,7 @@ impl Office {
     pub fn is_shut_away(&self, at: Vec3) -> bool {
         let zone = zone_of(at);
         KEY_ROOMS.iter().any(|(door, room)| {
-            zone == Some(*room) && self.doors[*door].locked && !self.doors[*door].is_open && !self.pockets.opens(bolt_of(*door))
+            zone == Some(*room) && self.doors[*door].locked && !self.doors[*door].is_open && !self.pockets.opens(self.bolt(*door))
         })
     }
 

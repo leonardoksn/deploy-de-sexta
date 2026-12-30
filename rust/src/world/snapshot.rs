@@ -60,6 +60,12 @@ impl Office {
             doors_tried: self.doors.iter().map(|d| d.tried).collect(),
             doors_crossed: self.doors.iter().map(|d| d.crossed).collect(),
             stashes: self.stashes,
+            quest_marcos: self.quest.marcos.saved(),
+            quest_taken: self.quest.taken,
+            quest_spent: self.quest.spent,
+            quest_levers: self.quest.levers,
+            quest_lockers: self.quest.lockers,
+            quest_printing: self.quest.printing,
             cupboards_open: self.shuts.iter().map(|s| s.is_open).collect(),
             cupboards_opened: self.shuts.iter().map(|s| s.was_opened).collect(),
             pickups_taken: self.pickups.iter().map(|p| p.taken).collect(),
@@ -123,6 +129,11 @@ impl Office {
             o.solids[door.solid].layer = if door.is_open { 0 } else { ON_DOORS };
         }
         o.stashes = s.stashes;
+        // Os cartões e o armário saem da semente.
+        let q = &mut o.quest;
+        q.marcos = MarketMarcos::restored(&s.quest_marcos);
+        (q.taken, q.spent, q.levers, q.lockers) = (s.quest_taken, s.quest_spent, s.quest_levers, s.quest_lockers);
+        q.printing = s.quest_printing.max(0.0);
         for (i, shut) in o.shuts.iter_mut().enumerate() {
             shut.is_open = s.cupboards_open.get(i).copied().unwrap_or(false);
             shut.was_opened = s.cupboards_opened.get(i).copied().unwrap_or(false);

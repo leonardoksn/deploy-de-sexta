@@ -11,6 +11,8 @@ pub const ALARM_SECONDS: f32 = 0.9;
 pub enum Panel {
     Job(Job),
     Clue(Clue),
+    /// Um papel do mercado.
+    Sheet(MarketSheet),
 }
 
 /// Os controles de um toque.
@@ -92,7 +94,7 @@ impl Office {
     pub fn close_panel(&mut self) {
         if let Some(panel) = self.panel.take() {
             self.puzzles.holding = None;
-            if matches!(panel, Panel::Clue(_)) {
+            if matches!(panel, Panel::Clue(_) | Panel::Sheet(_)) {
                 self.pack.exam = None
             }
         }
@@ -135,7 +137,7 @@ impl Office {
         }
         match panel {
             // O papel recém-pego se examina como qualquer item: gira, vira e chega perto.
-            Panel::Clue(_) => {
+            Panel::Clue(_) | Panel::Sheet(_) => {
                 let touch = self.take_touch();
                 if self.turn_exam(delta, c, touch) {
                     self.close_panel()

@@ -38,6 +38,7 @@ impl Plan {
             p.locker(stand.at, stand.yaw, L_OPEN)
         }
         p.own_things();
+        p.quest_things();
         p.stairs_up();
         p.rack_room();
         p.market_lamps();
@@ -166,8 +167,7 @@ impl Plan {
             }
             // A porta corre por fora; dentro do vão, as tiras seguram o frio.
             WayKind::Cold => self.thing("tiras", centimetres, place, L_OPEN, Mesh::strip_curtain),
-            WayKind::Steel if way.is_raised() => self.thing("portão levantado", centimetres, place, L_OPEN, Mesh::raised_gate),
-            WayKind::Steel => {
+            WayKind::Steel if way.leaves().is_none() => {
                 self.thing("portão", centimetres, place, L_OPEN, Mesh::steel_gate);
                 self.solids.push(Solid::turned(way.at, radians(way.yaw()), whole, filling, ON_WORLD))
             }
@@ -263,18 +263,23 @@ fn is_over(counter: &Area, part: &Partition) -> bool {
     !part.vertical && counter.holds(v3(counter.x + 0.1, 0.0, part.line)) && counter.x >= part.from && counter.x < part.to
 }
 
-/// Em `Plan.doors`, se ela tem folha.
+/// Em `Plan.doors`, se a folha dela tapa a vista. Por uma grade se vê o outro lado.
 fn door_of(way: &Way) -> Option<usize> {
+    if way.leaves() == Some(Leaves::Rolling) {
+        return None;
+    }
     MARKET_WAYS.iter().filter(|w| w.leaves().is_some()).position(|w| w.at == way.at && w.vertical == way.vertical)
 }
 
 impl Office {
-    /// O que uma partida no mercado tem de diferente ao começar. As trancas, as chaves e as ordens ainda não
-    /// existem: nada aqui é sorteado, e todas as portas abrem.
+    /// O que uma partida no mercado tem de diferente ao começar.
     pub(crate) fn enter_market(&mut self) {
         for lamp in self.lamps.iter_mut().filter(|lamp| lamp.spot.condition != Condition::Dead) {
             (lamp.emergency, lamp.level) = (true, 1.0)
         }
+        self.set_market_locks();
+        // O pé de cabra vem do escritório.
+        self.stow(Carried { thing: Thing::Crowbar });
         self.player.at = MARKET_START;
         self.player.yaw = yaw_of(MARKET_START_LOOK.sub(MARKET_START));
         // Nem ele, nem as mensagens do começo da noite, que são do escritório.

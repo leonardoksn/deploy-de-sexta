@@ -133,6 +133,8 @@ pub enum Target {
     Find(Find),
     /// Um armário ou uma gaveta do cenário, que abre e fecha.
     Cupboard(usize),
+    /// O que é só do mercado.
+    Market(Station),
 }
 
 pub struct Office {
@@ -187,6 +189,8 @@ pub struct Office {
     pub pockets: Pockets,
     /// Gavetas e armários abertos.
     pub stashes: [bool; STASHES.len()],
+    /// O que muda no mercado.
+    pub quest: Quest,
     /// Os armários e as gavetas do cenário, e como está cada um.
     pub cupboards: Vec<Cupboard>,
     pub shuts: Vec<Shut>,
@@ -346,6 +350,7 @@ impl Office {
             pack: Pack::default(),
             pockets: Pockets::default(),
             stashes: [false; STASHES.len()],
+            quest: Quest::draw(seed),
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
             pulling: None,
@@ -467,6 +472,7 @@ impl Office {
         self.tick_aid(delta);
         self.tick_hideouts(delta);
         self.tick_exit(delta);
+        self.tick_market(delta);
         self.tick_bright_room();
         if self.running {
             self.tick_showdown(delta)
@@ -604,7 +610,7 @@ impl Office {
 
     pub fn swing_door(&mut self, i: usize, open: bool) {
         self.doors[i].is_open = open;
-        self.doors[i].speed = 96.0 / 0.45;
+        self.doors[i].speed = if self.doors[i].spot.leaves == Leaves::Rolling { self.roll_speed(i) } else { 96.0 / 0.45 };
         let at = self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0));
         self.sound(if open { S_DOOR_OPEN } else { S_DOOR_CLOSE }, at, 0.0)
     }
@@ -646,7 +652,7 @@ impl Office {
 
     /// As que ele não abre nunca: trancadas à chave ou barradas.
     pub fn is_shut_to_him(&self, i: usize) -> bool {
-        self.doors[i].locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar)
+        self.doors[i].locked && matches!(self.bolt(i), Bolt::Key(_) | Bolt::Bar)
     }
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
@@ -706,10 +712,12 @@ impl Office {
                 self.doors[i].tried = true;
                 return;
             }
-        } else if self.doors[i].locked && bolt_of(i) == Bolt::Bar {
+        } else if self.doors[i].locked && self.bolt(i) == Bolt::Bar {
             // A barra sai de vez.
             self.unlock_door(i);
             self.sound(S_BAR_DONE, self.doors[i].spot.at.add(Vec3::Y), 2.0)
+        } else if self.doors[i].locked && self.map == Map::Market {
+            self.leave_by_market_door(i)
         }
         self.doors[i].close_left = 0.0;
         if is_open && !self.is_doorway_clear(i) {

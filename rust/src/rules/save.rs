@@ -279,6 +279,13 @@ saved_fields! {
     /// As que ela mostra com a seta.
     doors_crossed: Vec<bool> = Vec::new(),
     stashes: [bool; 3] = [false; 3],
+    /// O mercado: os passos dados, o que se pegou e o que já saiu do bolso, as alavancas, os armários e a guia.
+    quest_marcos: Vec<Option<f32>> = Vec::new(),
+    quest_taken: [bool; MARKET_FINDS.len()] = [false; MARKET_FINDS.len()],
+    quest_spent: [bool; MARKET_FINDS.len()] = [false; MARKET_FINDS.len()],
+    quest_levers: [bool; 4] = [true, true, false, false],
+    quest_lockers: [bool; LOCKERS] = [false; LOCKERS],
+    quest_printing: f32 = 0.0,
     /// Os armários e as gavetas do cenário: abertos agora, e os que já foram abertos alguma vez.
     cupboards_open: Vec<bool> = Vec::new(),
     cupboards_opened: Vec<bool> = Vec::new(),
