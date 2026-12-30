@@ -1153,6 +1153,8 @@ impl Shots<'_> {
             let close = wall.add(v3(far, 0.0, 0.0));
             shot(&format!("encurralado-{i}"), 0, wall, close, Cloth { blow: Some(0.5), ..after.clone() }, TICK * 1.5, 0)
         }
+        // Sem ninguém por perto, a câmera de costas para a parede é a de sempre.
+        shot("parede-sem-ameaca", 0, v3(6.4, 0.0, -29.0), v3(8.4, 0.0, -29.0), is(ClothState::Away), 0.05, 0);
         shot("ferida", 0, me, near, after.clone(), 0.05, 1);
         shot("murchando", 0, me, near, after.clone(), 0.05, 3);
         shot("murcha", 0, me, near, Cloth { hits: 2, time: 9.0, ..is(ClothState::Fallen) }, 0.05, 0);

@@ -83,3 +83,33 @@ fn visits_on_the_third_piece_he_comes_once() {
     stay(&mut back, 1.0);
     assert!(!back.is_reforming())
 }
+
+/// No segundo pedaço, só os passos: chegam mais perto, param atrás da parede, e ele não vem nem sabe de nada.
+#[test]
+fn visits_on_the_second_piece_his_steps_stop_behind_the_wall() {
+    let mut o = before_him(2);
+    let me = MACHINE.point(v3(0.0, 0.0, 1.1));
+    put(&mut o, me);
+    o.mark(Marco::SecondPiece);
+    let heard = |o: &Office| -> Vec<Vec3> {
+        let step = |cue: &Cue| match cue {
+            Cue::Sound { id, at: Some(at), .. } if (S_STEP_MANAGER..S_STEP_MANAGER + 3).contains(id) => Some(*at),
+            _ => None,
+        };
+        o.cues.iter().filter_map(step).collect()
+    };
+    o.cues.clear();
+    let mut all = Vec::new();
+    for _ in 0..(14.0 / STEP) as usize {
+        o.tick(STEP, Controls::default());
+        all.extend(heard(&o));
+        o.cues.clear()
+    }
+    assert!(all.len() >= 8, "{}", all.len());
+    assert!(all.windows(2).all(|two| flat_distance(two[1], me) < flat_distance(two[0], me)));
+    assert!(all.iter().all(|at| zone_of(*at) != Some(Z_OLD_DATA_CENTER)));
+    assert!(!o.villain.active && !o.is_reforming());
+    // Pararam.
+    stay(&mut o, 6.0);
+    assert!(heard(&o).is_empty())
+}

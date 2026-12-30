@@ -355,6 +355,7 @@ O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele 
 
 - **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. Quem religa a energia sem olhar para lá não a vê mais.
 - **Quando a saída volta a trancar:** a recepção se apaga por fileiras (`scenes.rs`), e ele vem pelo corredor principal. As luzes não voltam neste ato.
+- **No segundo pedaço da chave:** só se ouvem os passos dele, pela galeria, que se aproximam e param do outro lado da parede. Ninguém aparece.
 - **No terceiro pedaço da chave:** ele vem até o data center antigo.
 
 Sempre se refaz fora da vista, com o aviso de som, e vai aonde quem joga estava. As regras estão em `src/world/visitas.rs`.
@@ -379,6 +380,6 @@ Sempre se refaz fora da vista, com o aviso de som, e vai aonde quem joga estava.
 
 ## Números do vilão e da luz
 
-- **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s no começo (o jogador, a 4,6; veja "Ele cresce"), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
+- **Fuga:** corre-se uns 6 segundos por vez (veja "O fôlego"). Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s no começo (o jogador, a 4,6; veja "Ele cresce"), enxerga até 10 m e, sem ver você, ainda segue o rastro por 6 s antes de desistir. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
 - **Lanterna:** com ela, o vilão vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
 - **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.

@@ -1,5 +1,6 @@
 //! As vezes em que o monstro vem por causa de um passo de quem joga: depois da ordem de serviço, atrás do visor da divisa;
-//! quando a saída volta a trancar, pelo corredor principal, com a recepção apagada; e no terceiro pedaço. Ele sempre se
+//! quando a saída volta a trancar, pelo corredor principal, com a recepção apagada; e no terceiro pedaço. No
+//! segundo, só se ouvem os passos dele, que param do outro lado da parede. Ele sempre se
 //! refaz fora da vista, com o aviso de `reform.rs`, e vai direto aonde quem joga estava.
 
 use crate::prelude::*;
@@ -19,6 +20,15 @@ const MAIN_CORRIDOR: [Vec3; 4] = [v(7.5, -42.0), v(7.5, -34.0), v(7.5, -52.0), v
 
 /// Em volta do data center antigo.
 const BY_THE_OLD_MACHINES: [Vec3; 3] = [v(67.5, -50.0), v(56.5, -41.5), v(47.0, -41.5)];
+
+/// No segundo pedaço, pela galeria: de onde se ouve o primeiro passo até a parede atrás de quem está na máquina, onde param.
+const HEARD_FROM: Vec3 = v(62.0, -41.8);
+const HEARD_TO: Vec3 = v(48.5, -41.8);
+/// O silêncio antes do primeiro, e quanto mais alto soam, por virem de trás de uma parede.
+const HEARD_AFTER: f32 = 1.5;
+const HEARD_DB: f32 = 4.0;
+/// Com ele mesmo a esta distância, os passos de verdade bastam.
+const HIMSELF_NEAR: f32 = 25.0;
 
 const fn v(x: f32, z: f32) -> Vec3 {
     Vec3 { x, y: 0.0, z }
@@ -46,6 +56,7 @@ impl Office {
         if !self.visits.done[DIVIDE] {
             self.tick_visor(delta)
         }
+        self.tick_steps_outside(delta);
         let is_dark = self.since(Marco::ExitHeld).is_some_and(|time| time > BEFORE_ROWS + ROW_SECONDS * LIGHT_ROWS as f32);
         if is_dark && !self.visits.done[RECEPTION] {
             self.visits.done[RECEPTION] = self.he_comes(&MAIN_CORRIDOR)
@@ -69,6 +80,28 @@ impl Office {
         (self.announced, self.arrived) = (true, true);
         self.come_to_player(at);
         true
+    }
+
+    // --- O segundo pedaço
+    /// Só o som: ninguém anda na galeria. Quem sai da sala, ou já copia o terceiro, não o ouve mais.
+    fn tick_steps_outside(&mut self, delta: f32) {
+        let Some(time) = self.since(Marco::SecondPiece) else { return };
+        let him = &self.villain;
+        let is_himself = him.active && (him.brain.mood == Mood::Chase || is_upstairs(him.at) && self.gap_to_him() < HIMSELF_NEAR);
+        if self.marcos.has(Marco::ThirdPiece) || is_himself || zone_of(self.player.at) != Some(Z_OLD_DATA_CENTER) {
+            return;
+        }
+        let t = him.tuning;
+        let every = t.step_distance / t.patrol_speed;
+        let steps = (flat_distance(HEARD_FROM, HEARD_TO) / t.step_distance) as i32;
+        // Em que passo está agora, e em qual estava antes deste instante.
+        let step_at = |time: f32| ((time - HEARD_AFTER) / every).floor() as i32;
+        let now = step_at(time);
+        if now > step_at(time - delta) && (0..=steps).contains(&now) {
+            let at = HEARD_FROM.lerp(HEARD_TO, now as f32 / steps as f32);
+            let id = self.his_steps() + self.rng.below(3);
+            self.sound(id, at, HEARD_DB)
+        }
     }
 
     // --- A divisa
