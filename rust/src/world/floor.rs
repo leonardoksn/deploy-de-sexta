@@ -198,21 +198,6 @@ pub fn layers_of(zone: usize) -> u32 {
     ZONES[zone].layers
 }
 
-const SHORT_WORDS: [&str; 5] = ["DA", "DAS", "DE", "DO", "E"];
-
-/// The name of a zone as it is written in a sentence. The glass rooms go by the number at their doors.
-pub fn place_name(zone: usize) -> String {
-    if GLASS_ROOMS.contains(&zone) {
-        return format!("Sala {}", zone_number(zone));
-    }
-    let word = |w: &str| match w {
-        "TI" | "RH" => w.to_string(),
-        _ if SHORT_WORDS.contains(&w) => w.to_lowercase(),
-        _ => capital(&w.to_lowercase()),
-    };
-    ZONES[zone].name.split(' ').map(word).collect::<Vec<_>>().join(" ")
-}
-
 const fn inside(zone: usize) -> Area {
     let a = ZONES[zone].area;
     Area { x: a.x + 0.1, z: a.z + 0.1, width: a.width - 0.2, depth: a.depth - 0.2 }

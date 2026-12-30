@@ -30,8 +30,6 @@ pub const LOW_CUPBOARD: Vec3 = v3(0.9, 0.9, 0.42);
 /// O arquivo da TI, com a agenda aberta em cima, e o do RH que abre.
 pub const PLANNER_FILE: Stand = Stand { at: Vec3 { x: -24.85, y: 0.0, z: -29.84 }, yaw: 0.0 };
 pub const HR_FILE: Stand = Stand { at: Vec3 { x: 15.65, y: 0.0, z: -23.9 }, yaw: -90.0 };
-/// O tampo de um arquivo de aço.
-pub const FILE_TOP: f32 = 1.28;
 
 /// As mesas da equipe cuja gaveta abre, e o que cada uma guarda. As outras são só cenário.
 pub const OPEN_DRAWERS: [(Slot, Holds); 4] = [
