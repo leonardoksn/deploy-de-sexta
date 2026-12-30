@@ -18,7 +18,7 @@ impl Default for BodyStage {
 
 /// O corte em que ele passa à segunda forma.
 pub const CUT: &str = "crescendo";
-/// Quando um corpo toma o lugar do outro: nos dois arquivos ele está encolhido e coberto pelo manto.
+/// Quando um corpo toma o lugar do outro: nos dois arquivos ele está encolhido, dentro do manto fechado.
 const SWAP: f32 = 1.2;
 /// Entre que segundos ele cresce, e o tamanho com que a segunda forma começa: o da primeira.
 const GROWS: (f32, f32) = (SWAP, 2.1);

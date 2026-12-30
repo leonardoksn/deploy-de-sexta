@@ -306,9 +306,69 @@ def drape(frames, loops, clear):
     return hems
 
 
-def make(name, frames, loops=False, clear=True, step=1.0, grown=None):
-    """Grava a animação. `grown` é o tamanho das partes que brotam, por osso e por quadro."""
+def swell(i, start, top, end, last):
+    """De 0 a 1 entre `start` e `top`, e de volta a 0 entre `end` e `last`."""
+    up = min(1, max(0, (i - start) / max(top - start, 1)))
+    down = min(1, max(0, (last - i) / max(last - end, 1)))
+    t = min(up, down)
+    return t * t * (3 - 2 * t)
+
+
+# De que quadro a que quadro do corte o casulo tem de esconder tudo: a troca é no 36, e o jogo mostra uma pose a cada 2,5.
+SEALED = (33, 39)
+# O casulo tem as medidas da forma 1; o `etapas.rs` começa a forma 2 do tamanho dela.
+BIG = 1 if FORM == 1 else 3.10 / 2.38
+COCOON = {i for i, m in enumerate(body.data.materials) if m.name == 'manto_casulo'}
+COVERED = np.array(sorted({i for p in body.data.polygons if p.material_index not in COCOON for i in p.vertices}))
+
+
+def around(i):
+    """Onde está cada fileira do casulo: abre das costas, fecha na frente, treme, rasga-se de cima a baixo e murcha."""
+    spots = {}
+    for row in range(len(FOLDS)):
+        late = len(FOLDS) - 1 - row
+        there = swell(i, 7, 17, 51 + late, 63 + late)
+        shut = swell(i, 13 + row * .5, 24 + row * .7, 40 + late * 1.9, 48 + late * 1.9)
+        torn = swell(i, 40 + late * 1.9, 54 + late * 1.9, 999, 1000)
+        back = hinge(row)
+        back.z *= 1 - .45 * torn
+        for s, sign in SIDES:
+            # algo empurra o pano por dentro, cada hora de um lado
+            pushed = 1 + .16 * max(0, math.sin(i * .9 + row * 1.1 + sign * 1.3)) * swell(i, 25, 30, 41, 47) * (row > 0)
+            size = max(there * pushed / SMALL, .01)
+            spots[fold_name(s, row)] = back * BIG, -sign * math.radians(105) * (1 - shut), size * BIG
+    return spots
+
+
+def tuck(hems):
+    """No corte, a barra do manto se recolhe para dentro do casulo."""
+    for i, spots in enumerate(hems):
+        share = swell(i, 14, 28, 40, 54)
+        for spot in spots.values():
+            middle = V((0, .02 * BIG, spot.z))
+            out = spot - middle
+            if out.length > .34 * BIG:
+                spot.xy = spot.lerp(middle + out.normalized() * .34 * BIG, share).xy
+
+
+def sealed(name, i, at):
+    """Confere que nada dele sai do casulo."""
+    heights, wide, ahead = (np.array(c) * BIG for c in zip(*FOLDS))
+    p = at[COVERED]
+    middle, room = np.interp(p[:, 2], heights, ahead), np.interp(p[:, 2], heights, wide) * .95 * math.cos(math.pi / 16)
+    out = np.hypot(p[:, 0], p[:, 1] - middle) - room
+    out = np.where(p[:, 2] > heights[-1], p[:, 2] - heights[-1] + .1, out)
+    worst = int(out.argmax())
+    bad = COVERED[worst]
+    assert out[worst] < .02, 'CASULO %s %d: %d pontos fora, o pior %.2f m em %.2f %.2f %.2f (%s)' % (
+        name, i, (out > 0).sum(), out[worst], *(p[worst] / BIG), heaviest[bad])
+
+
+def make(name, frames, loops=False, clear=True, step=1.0, grown=None, wrap=None):
+    """Grava a animação. `grown` é o tamanho das partes que brotam, por osso e por quadro; `wrap`, onde está o casulo."""
     hems = drape(frames, loops, clear)
+    if wrap:
+        tuck(hems)
     if name in bpy.data.actions:
         bpy.data.actions.remove(bpy.data.actions[name])
     action = bpy.data.actions.new(name)
@@ -334,16 +394,23 @@ def make(name, frames, loops=False, clear=True, step=1.0, grown=None):
         for n, sizes in (grown or {}).items():
             pose[n].scale = sizes[i]
             pose[n].keyframe_insert('scale', frame=frame)
+        for n, (spot, yaw, size) in (wrap(i) if wrap else {}).items():
+            rest = arm.data.bones[n].matrix_local.to_quaternion()
+            pose[n].matrix = Matrix.LocRotScale(spot, Quaternion(Z, yaw) @ rest, V((size,) * 3))
+            for channel in ('location', 'rotation_quaternion', 'scale'):
+                pose[n].keyframe_insert(channel, frame=frame)
         update()
         at = shown()
+        if wrap and SEALED[0] <= i <= SEALED[1]:
+            sealed(name, i, at)
         boxes.append((np.ptp(at[FLESH, 0]), at[FLESH, 1].max(), at[FLESH, 2].max()))
         wrists.append(max((pose[f'hand_{s}'].head for s, _ in SIDES), key=lambda p: p.y).copy())
         soles.append(at[FLESH, 2].min())
         points = [V(p) for p in at]
         crossed = BVHTree.FromPolygons(points, CAPE).overlap(BVHTree.FromPolygons(points, SHINS))
         pierced.append(len({b for _, b in crossed}))
-    for n in grown or {}:
-        pose[n].scale = (1, 1, 1)
+    for n in [*(grown or {}), *(wrap(0) if wrap else {})]:
+        pose[n].matrix_basis = Matrix.Identity(4)
     animation.action = None
     track = animation.nla_tracks.new()
     track.name = name
@@ -410,7 +477,12 @@ def closed():
 
 # Na forma 2, uma perna fica mais para fora e a outra um passo atrás, como no desenho.
 stand = key() if FORM == 1 else key(lf=(-.34, .02, .13, 0), rf=(.20, -.06, .13, 0), hip=(-.03, 0, -.02), nod=3)
-make('parado', keyed([(0, stand), (1, stand)]), step=30)
+# Parado, ele respira fundo e devagar, e o peso vai de uma perna à outra.
+full = key(stand, arch=-3.4, lean=-.6, nod=stand['nod'] - 2.5, roll=.7, hip=tuple(V(stand['hip']) + V((.008, 0, .006))),
+           la=both_arms((.55, -.08, -.83), (.43, .24, -.86))[0] if FORM == 1 else both_arms((.57, -.17, -.80), (.42, .47, -.77))[0],
+           ra=both_arms((.55, -.08, -.83), (.43, .24, -.86))[1] if FORM == 1 else both_arms((.57, -.17, -.80), (.42, .47, -.77))[1], flare=stand['flare'] + .02)
+empty = key(stand, arch=1.8, lean=.8, nod=stand['nod'] + 1.5, roll=-.7, hip=tuple(V(stand['hip']) + V((-.008, 0, -.008))))
+make('parado', keyed([(0, stand), (17, full), (22, full), (40, empty), (48, stand)]), True, step=2)
 make('andando', gait(walk, walking, flare=.16, trail=.12), True)
 make('correndo', gait(run, running, flare=.20, trail=.62), True)
 
@@ -450,7 +522,7 @@ hits = key(hip=(0, .88, -.27), lean=30, twist=26, nod=8, la=((-.72, -.50, -.45),
            ra=((.10, .97, -.12), (-.08, .97, -.20)), lf=(-.20, 1.30, .13, 0), rf=(.22, .36, .29, 48), flare=.26, trail=.35)
 if FORM == 2:
     # O braço é maior que o da regra: dobrado, a garra chega aonde a da forma 1 chega.
-    hits = key(hits, ra=at_hand('r', (.08, 1.72, 1.42), (1, .1, .5)))
+    hits = key(hits, ra=at_hand('r', (.08, 1.79, 1.42), (1, .1, .5)))
 stuck = key(hits, hip=(0, .92, -.46), lean=58, twist=20, nod=24, flare=.10, trail=.05,
             la=((-.22, -.55, -.80), (-.10, .10, -.98)), ra=at_hand('r', (.06, 1.78, .20), (1, 0, .6)))
 through = mix(hits, stuck, .55)
@@ -459,7 +531,16 @@ tug = key(stuck, hip=(0, .84, -.40), lean=50, twist=6, nod=10, ra=at_hand('r', (
 free = key(hip=(0, .62, -.22), lean=22, twist=-12, nod=8, ra=((.45, .55, -.10), (.25, .75, .55)), la=stuck['la'],
            lf=(-.20, 1.02, .13, 0), rf=(.21, .10, .16, 20), flare=.12)
 back = key(hip=(0, .26, -.10), lean=10, ra=((.40, .25, -.70), (.30, .60, -.50)), lf=(-.20, .52, .24, -10), rf=(.20, -.02, .13, 0), flare=.14)
-make('presa', keyed([(0, stuck), (4, tug), (8, stuck), (12, tug), (15, stuck), (18, free), (23, back), (27, stand), (30, stand)]))
+PULLS = [(0, stuck), (4, tug), (8, stuck), (12, tug), (15, stuck), (18, free), (23, back), (27, stand), (30, stand)]
+if FORM == 2:
+    # O braço comprido não sobe: a garra se solta e vem arrastada enquanto ele se ergue. A cintura volta no passo que `advance_of` desconta.
+    loose = key(stuck, hip=(0, .90, -.42), lean=50, twist=12, nod=14, ra=at_hand('r', (.12, 1.62, .26), (1, 0, .6)))
+    drags = key(loose, hip=(0, .74, -.32), lean=40, twist=8, nod=10, ra=at_hand('r', (.34, 1.30, .40), (1, -.3, .5)), la=((-.34, -.36, -.87), (-.22, .20, -.95)),
+                lf=(-.23, 1.02, .16, 5), rf=(.21, .24, .22, 30), flare=.12, trail=.12)
+    rises = key(drags, hip=(0, .42, -.18), lean=24, twist=3, nod=7, ra=((.46, .06, -.88), (.36, .50, -.78)), la=((-.46, -.24, -.85), (-.32, .34, -.88)),
+                lf=(-.28, .62, .20, -4), rf=(.20, .00, .15, 6), flare=.16)
+    PULLS = [(0, stuck), (4, tug), (8, stuck), (12, tug), (15, loose), (19, drags), (24, rises), (30, stand)]
+make('presa', keyed(PULLS))
 
 # --- a estocada, para o vão de uma porta: nada passa dos ombros nem da verga
 LINE = dict(lf=(-.13, .24, .13, 0), rf=(.14, -.30, .18, 20), flare=.05)
@@ -473,7 +554,7 @@ make('erguendo_porta', keyed([(0, ready), (3, drawn), (24, drawn)]))
 thrust = key(hits, twist=30, lean=28, la=((-.10, -.62, -.75), (-.02, -.10, -.99)), ra=((-.06, 1, .02), (-.10, .99, -.04)),
              lf=(-.13, 1.30, .13, 0), rf=(.14, .36, .29, 48), flare=.04, trail=.30)
 if FORM == 2:
-    thrust = key(thrust, lean=40, ra=at_hand('r', (.02, 1.78, 1.40), (.2, -.2, -1)))
+    thrust = key(thrust, lean=40, ra=at_hand('r', (.02, 1.82, 1.40), (.2, -.2, -1)))
 leaves = key(drawn, hip=(0, .34, -.16), lean=16, twist=-8, lf=(-.13, .72, .22, -10), rf=(.14, -.08, .20, 35), trail=.2)
 make('golpeando_porta', keyed([(0, mix(leaves, thrust, .55)), (2, thrust), (7, thrust), (11, stuck), (28, stuck)]))
 
@@ -593,14 +674,6 @@ make('derrota', keyed([(0, stuck), (12, upright), (24, over), (34, over), (52, b
 # ---------------------------------------------------------------- a porta, o monte de pano e a troca de forma
 
 
-def swell(i, start, top, end, last):
-    """De 0 a 1 entre `start` e `top`, e de volta a 0 entre `end` e `last`."""
-    up = min(1, max(0, (i - start) / max(top - start, 1)))
-    down = min(1, max(0, (last - i) / max(last - end, 1)))
-    t = min(up, down)
-    return t * t * (3 - 2 * t)
-
-
 def between(a, b, t):
     return tuple(tuple(V(u).normalized().lerp(V(w).normalized(), t)) for u, w in zip(a, b))
 
@@ -621,16 +694,22 @@ make('refazendo', stooped(many, lambda i: (0, -.10 * rise(i), -.84 * rise(i)), l
     flare=.32, trail=.22))
 
 # O corte de três segundos, igual nas duas formas para o jogo trocar uma pela outra no quadro 36, com ele fechado dentro do
-# manto. Na forma 2 o antebraço e o pescoço começam do tamanho dos da forma 1 e se esticam à vista; o corpo inteiro quem
+# casulo. Na forma 2 o antebraço e o pescoço começam do tamanho dos da forma 1 e se esticam à vista; o corpo inteiro quem
 # aumenta é o `etapas.rs`.
 stopped = key(hip=(0, -.02, -.06), lean=14, nod=16, la=HANG[0], ra=HANG[1], flare=.16)
-folded = key(hip=(0, -.10, -.34), lean=52, nod=46, la=at_hand('l', (.10, .42, 1.30), (-1, .2, -.4)), ra=at_hand('r', (-.10, .46, 1.22), (1, .2, -.4)),
-             lf=(-.22, .12, .13, 0), rf=(.23, -.14, .15, 8), flare=.04)
+folded = key(hip=(0, -.10, -.40), lean=62, nod=58, la=at_hand('l', (.10, .36, 1.05), (-1, .2, -.4)), ra=at_hand('r', (-.10, .40, .97), (1, .2, -.4)),
+             lf=(-.20, .10, .13, 0), rf=(.21, -.10, .15, 8), flare=0)
+if FORM == 1:
+    # Os chifres são largos: recua e baixa mais, para eles também caberem no casulo.
+    folded = key(folded, hip=(0, -.22, -.50), lean=60, nod=50, la=at_hand('l', (.08, .20, .92), (-1, .2, -.4)), ra=at_hand('r', (-.08, .24, .84), (1, .2, -.4)))
 opening = key(folded, hip=(0, -.06, -.20), lean=16, nod=20, la=((-.80, .10, -.40), (-.80, .50, -.10)), ra=((.80, .10, -.40), (.80, .50, -.10)), flare=.40)
-whole = key(lean=-10, arch=-8, nod=-12, la=((-.78, -.12, .42), (-.50, .12, .84)), ra=((.78, -.12, .42), (.50, .12, .84)), flare=.60, trail=.10,
+whole = key(lean=-8, arch=-6, nod=-9, la=((-.78, -.12, .34), (-.56, .14, .78)), ra=((.78, -.12, .34), (.56, .14, .78)), flare=.56, trail=.10,
             lf=(-.24, .06, .13, 0), rf=(.25, -.08, .13, 0))
+taller = key(whole, lean=-11, arch=-9, nod=-13, la=((-.78, -.12, .44), (-.48, .12, .85)), ra=((.78, -.12, .44), (.48, .12, .85)), flare=.62)
+# Os braços descem sempre na mesma marcha: numa curva suave só, o jogo mostrava a descida inteira em duas poses.
+lowered = [(66 + 4 * j, mix(taller, stand, .5 - math.sin(math.asin(1 - j / 3) / 3))) for j in range(1, 6)]
 stretch = lambda i, a, b, least: (least + (1 - least) * swell(i, a, b, 999, 1000),) * 3
-make('crescendo', keyed([(0, stand), (8, stopped), (24, folded), (38, folded), (52, opening), (64, whole), (78, whole), (90, stand)]), grown=None if FORM == 1 else {
+make('crescendo', keyed([(0, stand), (7, stopped), (22, folded), (41, folded), (55, opening), (62, whole), (66, taller), *lowered, (90, stand)]), wrap=around, grown=None if FORM == 1 else {
     'lowerarm_l': [stretch(i, 40, 60, .62) for i in range(91)], 'lowerarm_r': [stretch(i, 44, 64, .62) for i in range(91)],
     'neck_01': [stretch(i, 50, 70, .74) for i in range(91)]})
 

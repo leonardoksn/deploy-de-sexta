@@ -785,7 +785,7 @@ pub struct Ember {
 /// metros a fenda é mais fina do que um, e sumia de um quadro para o outro.
 const SLIT_AT: Vec3 = Vec3::new(0.0, 0.146, -0.16);
 const SLIT_HALF: Vec2 = Vec2::new(0.02, 0.098);
-const GROWN_SLIT_AT: Vec3 = Vec3::new(0.0, 0.037, -0.256);
+const GROWN_SLIT_AT: Vec3 = Vec3::new(0.0, 0.037, -0.252);
 const GROWN_SLIT_HALF: Vec2 = Vec2::new(0.02, 0.139);
 const CORE_PIXELS: f32 = 0.75;
 /// A tangente de meia altura do quadro, com a lente de sempre.

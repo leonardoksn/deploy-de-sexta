@@ -235,3 +235,61 @@ def cape_of(body, strand, back, two_faced=True):
     for group in body.vertex_groups:
         cape.vertex_groups.new(name=group.name)
     return cape
+
+
+# ---------------------------------------------------------------- o casulo
+
+# Na troca de forma o manto se fecha em volta dele e se rasga de cima a baixo. É a mesma peça nos dois arquivos, nas medidas
+# da forma 1: no quadro da troca só ela aparece. De baixo para cima: altura, raio e quanto o meio dela vai para a frente.
+FOLDS = [(0, .70, .14), (.30, .66, .14), (.62, .65, .16), (.95, .63, .20), (1.25, .62, .25), (1.48, .50, .28), (1.62, .06, .28)]
+SHUT_COLUMNS, SMALL = 8, .01
+
+
+def fold_name(s, row):
+    return f'casulo_{s}_{row}'
+
+
+def hinge(row):
+    """Onde uma fileira do casulo se prende, atrás dele."""
+    z, wide, ahead = FOLDS[row]
+    return V((0, ahead - wide, z))
+
+
+def shroud():
+    """As duas metades, cada fileira num osso próprio. No repouso são tão pequenas que não se veem."""
+    rng = np.random.default_rng(12)
+    streaks = np.repeat(rng.random(24), 4)[:64] * .6 + np.repeat(rng.random(40), 2)[:64] * .4
+    value = streaks[None, :, None] * .6 + rng.random((32, 64, 1)) * .4
+    outer = np.array([.12, .040, .050]) + value * np.array([.30, .070, .080])
+    inner = np.array([.16, .016, .022]) + value * np.array([.32, .030, .040])
+    rgb = few_colours(np.concatenate([outer, inner]), 32)
+    solid = np.ones((64, 64, 1), np.float32)
+    stuff = painted('manto_casulo', picture('manto_casulo', np.concatenate([rgb, solid], -1)),
+                    picture('manto_casulo_luz', np.concatenate([encoded(linear(rgb) * LINING / GLOW), solid], -1)))
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for s, _ in SIDES:
+        for row in range(len(FOLDS)):
+            bone = arm.data.edit_bones.new(fold_name(s, row))
+            bone.head = V((0, -.02, 1.0))
+            bone.tail = bone.head + V((0, 0, .12))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    verts, faces, uvs, weights = [], [], [], []
+    for inside in (False, True):
+        for s, sign in SIDES:
+            start = len(verts)
+            for row, (z, wide, _) in enumerate(FOLDS):
+                for c in range(SHUT_COLUMNS + 1):
+                    # a borda da frente é rasgada, e uma metade passa por cima da outra
+                    a = math.pi * c / SHUT_COLUMNS + (.13 + .10 * (-1) ** row if c == SHUT_COLUMNS else 0)
+                    r = wide * (1 + (.10 - .012 * row if c % 2 else -.02) + .03 * math.sin(c * 2.3 + row * 1.7 + sign) + (.03 if sign > 0 else 0)) - (.006 if inside else 0)
+                    p = V((sign * r * math.sin(a), wide - r * math.cos(a), .05 * (c % 2) if row == 0 else 0))
+                    verts.append(V((0, -.02, 1.0)) + p * SMALL)
+                    uvs.append((.02 + .96 * c / SHUT_COLUMNS, (.99 - .48 * row / len(FOLDS)) - (.5 if inside else 0)))
+                    weights.append({fold_name(s, row): 1})
+            for row in range(len(FOLDS) - 1):
+                for c in range(SHUT_COLUMNS):
+                    a = start + row * (SHUT_COLUMNS + 1) + c
+                    ring = (a, a + 1, a + SHUT_COLUMNS + 2, a + SHUT_COLUMNS + 1)
+                    faces.append(ring if (sign < 0) == inside else ring[::-1])
+    return piece('casulo', verts, faces, uvs, weights, stuff)

@@ -168,11 +168,13 @@ sheet_mesh.materials.append(ember)
 body.data.materials.append(fabric)
 body.data.materials.append(ember)
 body.data.uv_layers.active.name = 'UVMap'
+cocoon = shroud()
 bpy.ops.object.select_all(action='DESELECT')
 cape.select_set(True)
 slit.select_set(True)
 strips.select_set(True)
 toes.select_set(True)
+cocoon.select_set(True)
 body.select_set(True)
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.join()
