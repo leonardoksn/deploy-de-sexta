@@ -4,6 +4,8 @@ use crate::prelude::*;
 
 /// A mureta da linha dos caixas, e o tampo dos balcões.
 const LOW_WALL: f32 = 1.1;
+/// Acima do pé-direito das outras salas só há a chapa do galpão.
+const UPPER_WALL: Look = stuff(T_ROOF, v3(1.1, 1.1, 1.05), 0.4);
 /// Uma lâmpada para tantos metros, no máximo.
 const LAMP_APART: f32 = 7.5;
 /// Os vidros da sala do rack.
@@ -18,8 +20,9 @@ impl Plan {
     /// O lugar do segundo ato.
     pub fn market(font: Font) -> Plan {
         let mut p = Plan::empty(Map::Market, font);
-        for zone in &ZONES[Map::Market.zones()] {
-            p.floor_under(zone.area, zone.ground, ceiling_of(zone), zone.layers)
+        for i in Map::Market.zones() {
+            let zone = &ZONES[i];
+            p.floor_under(zone.area, zone.ground, (ceiling_of(zone), ceiling_height(i)), zone.layers)
         }
         for part in partitions() {
             p.divide(&part)
@@ -55,6 +58,7 @@ impl Plan {
 
     fn divide(&mut self, part: &Partition) {
         let Partition { vertical, line, from, to, sides } = *part;
+        self.upper_wall(part);
         if part.is_low() {
             return self.low_wall(part);
         }
@@ -80,6 +84,20 @@ impl Plan {
             self.pierced(vertical, line + off, from, to, &gaps, ZONES[zone].wall, L_OPEN)
         }
         self.hide(vertical, middle, from, to, gaps)
+    }
+
+    /// Onde um lado é mais alto, a parede dele continua para cima do teto do outro.
+    fn upper_wall(&mut self, part: &Partition) {
+        let heights = part.sides.map(|side| side.map(ceiling_height));
+        for (side, off) in [(0, -WALL * 0.5), (1, WALL * 0.5)] {
+            if heights[side] != Some(TALL) || heights[1 - side] == Some(TALL) {
+                continue;
+            }
+            // Para a rua a folha é a de fora, como embaixo.
+            let off = if heights[1 - side].is_none() { -off } else { off };
+            let run = WallRun { vertical: part.vertical, line: part.line + off, from: part.from, to: part.to, bottom: HEIGHT, top: TALL };
+            self.wall(run, UPPER_WALL, L_OPEN)
+        }
     }
 
     /// Não esconde nada: vê-se por cima.
@@ -217,13 +235,21 @@ impl Plan {
 
     /// Fria e baixa, e parada: aqui nada pisca. Nas salas grandes, uma em cada quatro queimou.
     fn market_lamps(&mut self) {
-        for zone in &ZONES[Map::Market.zones()] {
+        for i in Map::Market.zones() {
+            let zone = &ZONES[i];
             let a = zone.area;
+            // Nos galpões ela desce do teto por dois cabos, até a altura das outras.
+            let cable = ceiling_height(i) - HEIGHT;
             let (columns, rows) = ((a.width / LAMP_APART).ceil() as usize, (a.depth / LAMP_APART).ceil() as usize);
             for row in 0..rows {
                 for column in 0..columns {
                     let part = |i: usize, count: usize| (i as f32 + 0.5) / count as f32;
                     let at = v3(a.x + a.width * part(column, columns), HEIGHT, a.z + a.depth * part(row, rows));
+                    for x in [-0.5_f32, 0.5] {
+                        if cable > 0.0 {
+                            self.case(v3(0.012, cable, 0.012), at.add(v3(x, cable * 0.5, 0.0)), IRON, L_OPEN)
+                        }
+                    }
                     let is_dead = columns * rows > 3 && (column + row * 2) % 4 == 1;
                     let condition = if is_dead { Condition::Dead } else { Condition::Steady };
                     self.lamp(at, condition, if zone.is_room { 1.0 } else { 0.8 }, L_OPEN, true)

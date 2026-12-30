@@ -78,6 +78,20 @@ pub fn ceiling_of(zone: &Zone) -> Look {
     }
 }
 
+/// O pé-direito da área de venda e do depósito, os dois galpões do prédio.
+pub const TALL: f32 = 6.4;
+
+/// A altura do teto de uma sala.
+pub fn ceiling_height(zone: usize) -> f32 {
+    if matches!(zone, Z_SALES_FLOOR | Z_STOCK_ROOM) { TALL } else { HEIGHT }
+}
+
+/// A do teto acima de um ponto. Nada no escritório é alto.
+pub fn roof_over(at: Vec3) -> f32 {
+    let is_tall = |zone: usize| ZONES[zone].area.holds(at);
+    if at.z >= 0.0 && (is_tall(Z_SALES_FLOOR) || is_tall(Z_STOCK_ROOM)) { TALL } else { HEIGHT }
+}
+
 const fn area(name: &'static str, (x, z, width, depth): (f32, f32, f32, f32), (ground, wall, is_room): Finishing) -> Zone {
     Zone { name, area: Area { x, z, width, depth }, ground, layers: L_OPEN, wall, is_room }
 }

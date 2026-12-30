@@ -739,7 +739,7 @@ impl Mesh {
     pub fn aisle_sign(&mut self, _: u64) {
         self.box_of(HERE, v3(0.8, 0.5, 0.05), NONE, plastic(v3(0.36, 0.08, 0.06)));
         for x in [-0.34_f32, 0.34] {
-            self.box_of(HERE, v3(0.012, 0.9, 0.012), v3(x, 0.7, 0.0), IRON)
+            self.box_of(HERE, v3(0.012, TALL - 3.3, 0.012), v3(x, 0.25 + (TALL - 3.3) * 0.5, 0.0), IRON)
         }
     }
 
