@@ -1,4 +1,4 @@
-//! O monstro que cresce: a etapa dele sai dos passos de quem joga, e nada do que ele já fazia se perde. O que muda em cada
+//! O monstro que cresce: a etapa do perigo dele sai dos passos de quem joga, e nada do que ele já fazia se perde. O que muda em cada
 //! uma está em `GROWTH`, em `rules/tuning.rs`. A partir da quarta, uma porta fechada na frente dele cai e não existe mais.
 
 use crate::prelude::*;
@@ -16,6 +16,9 @@ pub const FITS_UNTIL: f32 = 0.77;
 const RAM_SECONDS: f32 = 1.2;
 /// Refazer-se já andando, na última etapa.
 const REMADE_SECONDS: f32 = 1.0;
+
+/// O corpo dele depois do corte. Antes, é sempre o primeiro.
+pub const SECOND_FORM: usize = 2;
 
 /// O corte em que ele chega à quarta etapa: quanto depois de o pendrive entrar, para o texto da máquina velha se ler
 /// inteiro e as portas se soltarem antes; quanto dura; quando o corpo está fechado, e o manto troca sem se ver; quando a
@@ -38,7 +41,8 @@ impl Office {
         1 + STEPS.iter().rposition(has).map_or(0, |i| i + 1)
     }
 
-    /// Os números mudam na hora. O corpo, só fora da vista ou no corte: veja `Villain::body`.
+    /// O perigo cresce a cada passo, na hora. O corpo só tem duas formas e troca no corte; se ninguém o viu, porque a
+    /// partida foi aberta depois dele, troca fora da vista. Veja `Villain::body`.
     pub fn tick_growth(&mut self, delta: f32) {
         let stage = self.growth();
         if stage != self.villain.grown {
@@ -51,8 +55,9 @@ impl Office {
             self.villain.strike.tuning.double_claw = now.double_claw;
             self.arms.tuning.hits_to_kneel = now.hits_to_kneel
         }
-        if self.villain.body != stage && (!self.villain.active || self.is_out_of_sight(self.villain.at)) {
-            self.villain.body = stage
+        let form = if stage == GROWTH.len() { SECOND_FORM } else { 1 };
+        if self.villain.body != form && self.growing.is_none() && (!self.villain.active || self.is_out_of_sight(self.villain.at)) {
+            self.villain.body = form
         }
         let is_busy = self.villain.strike.blow.is_some() || self.arms.stun_left > 0.0;
         let is_pushing = self.villain.door.is_some_and(|i| self.doors[i].breaking > 0.0);
@@ -75,7 +80,7 @@ impl Office {
         self.growing = Some(now).filter(|time| *time < CUT_SECONDS);
         let starts = |moment: f32| was < moment && now >= moment;
         if starts(CUT_SWAPS) {
-            self.villain.body = GROWTH.len()
+            self.villain.body = SECOND_FORM
         }
         if starts(CUT_SCREAMS) {
             // De dois lugares ao mesmo tempo: dele, e do outro lado de quem joga.

@@ -228,14 +228,17 @@ fn blow_clip(o: &jogo::Office, stance: Stance) -> Option<(&'static str, f32)> {
     let time = o.blow_shown(stance)?;
     let strike = &o.villain.strike;
     let falls_at = strike.tuning.warning_of(strike.kind) - LEAD;
+    // A garra que desce duas vezes é do golpe, e não do corpo: a segunda precisa ser vista.
+    let claw = if strike.tuning.double_claw { "golpeando_3" } else { clip_of(Stance::Strike, false) };
     Some(match stance {
-        Stance::Raise if time >= falls_at => (clip_of(Stance::Strike, false), time - falls_at),
+        Stance::Raise if time >= falls_at => (claw, time - falls_at),
+        Stance::Strike => (claw, time + LEAD),
         Stance::Draw if time >= falls_at => (clip_of(Stance::Thrust, false), time - falls_at),
         Stance::Coil if time >= falls_at => (clip_of(Stance::Sweep, false), time - falls_at),
         Stance::Aim if time >= falls_at => (clip_of(Stance::Hurl, false), time - falls_at),
         // Correndo, quem conta é o chão que passa.
         Stance::Rush => return None,
-        Stance::Strike | Stance::Thrust | Stance::Sweep | Stance::Hurl => (clip_of(stance, false), time + LEAD),
+        Stance::Thrust | Stance::Sweep | Stance::Hurl => (clip_of(stance, false), time + LEAD),
         // O erro da regra é mais curto: só o segundo puxão, e ele está de pé quando ela o solta.
         Stance::Missed => (clip_of(stance, false), time + SECOND_TUG),
         _ => (clip_of(stance, false), time),
@@ -259,7 +262,7 @@ fn told_clip(o: &jogo::Office, clip: &str, at: jogo::Vec3) -> Option<(&'static s
             let here = door.local(at);
             door.is_open && here.x.abs() < DOORWAY.0 && here.z.abs() < STOOPS
         };
-        let door = o.doors.iter().find(there).filter(|_| moves && usize::from(etapas::LAST) == him.body)?;
+        let door = o.doors.iter().find(there).filter(|_| moves && him.body == jogo::SECOND_FORM)?;
         let way = jogo::forward_of(him.yaw);
         let ahead = door.local(jogo::v3(at.x + way.x, at.y, at.z + way.z)).z - door.local(at).z;
         let gone = (door.local(at).z * ahead.signum() / STOOPS + 1.0) * 0.5;

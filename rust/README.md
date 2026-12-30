@@ -318,17 +318,17 @@ Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
 
 ## Ele cresce
 
-O monstro tem quatro etapas neste ato, e nenhuma tira o que ele já fazia. Os números estão em `GROWTH` (`src/rules/tuning.rs`); as regras, em `src/world/crescer.rs`.
+O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele já fazia. Os números estão em `GROWTH` (`src/rules/tuning.rs`); as regras, em `src/world/crescer.rs`.
 
 | Etapa | Começa | O que muda |
 | --- | --- | --- |
 | 1 | no início | corre a 3,8 m/s |
 | 2 | quando a energia volta | com as luzes, vê ao dobro da distância quem anda de lanterna apagada |
 | 3 | com o crachá 2 | corre a 4,0 m/s; a garra desce duas vezes: 0,43 s depois da que errou, vem a esquerda, e ele se vira antes dela. Sair de lado não basta; sair do alcance, sim. No vão de uma porta não há a segunda |
-| 4 | no corte de 3 s, 4 s depois do primeiro pendrive | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
+| 4 | no corte de 3 s, 8 s depois do primeiro pendrive, com o texto da máquina velha já lido | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
 
 - **Porta arrombada:** segura por 1 s, batida ou só fechada, e cai. Não existe mais: não fecha, não bate, e continua no chão depois de abrir o salvamento. Rondando, ele ainda abre portas pela maçaneta. As trancadas à chave continuam fechadas para ele.
-- **O corpo** troca de etapa fora da vista, ou no corte. `Villain::body` diz qual é, e `bevy/src/etapas.rs` escolhe as partes.
+- **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` escolhe as partes.
 - `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1, 3 e 4 e exige ao menos 40%.
 
 ### As vezes em que ele vem

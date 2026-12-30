@@ -886,7 +886,7 @@ impl Shots<'_> {
         o.unlock_door(D_FIRE_SOUTH);
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
         o.elapsed += CUT_AFTER + 1.0;
-        o.villain.body = 4;
+        o.villain.body = SECOND_FORM;
         o.summon(door.add(v3(0.0, 0.0, 1.4)), 0.0);
         o.villain.brain.start_chase(Reason::Sight);
         o.grace = 30.0;
@@ -905,7 +905,7 @@ impl Shots<'_> {
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
         (0..40).for_each(|_| self.session().play(TICK, Controls::default()));
         let o = self.office();
-        o.villain.body = 4;
+        o.villain.body = SECOND_FORM;
         o.summon(door.add(v3(0.0, 0.0, 2.4)), 0.0);
         o.villain.brain.start_chase(Reason::Sight);
         o.grace = 30.0;
@@ -918,7 +918,7 @@ impl Shots<'_> {
         let o = self.office();
         o.summon(v3(7.5, 0.0, -40.0), 0.0);
         o.with_villain = true;
-        o.villain.body = 3;
+        o.villain.body = 1;
         o.elapsed += 9.0;
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
         o.arms.stun_left = CUT_AFTER;
@@ -927,7 +927,7 @@ impl Shots<'_> {
             clean(self, &format!("69-corte-{i}"));
             (0..24).for_each(|_| self.session().play(TICK, Controls::default()))
         }
-        self.all_saved &= self.office().villain.body == 4;
+        self.all_saved &= self.office().villain.body == SECOND_FORM;
         let glass = v3(67.5, 1.6, -56.5);
         for (i, far) in [9.0, 5.0, 2.2].into_iter().enumerate() {
             self.pose(v3(67.9, 0.0, glass.z - far), glass, true);

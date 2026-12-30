@@ -6,7 +6,7 @@ use bevy::prelude::*;
 
 pub const LAST: u8 = 4;
 
-/// A etapa em que o corpo dele está. Quem a muda é a partida (`Villain::body`); nas fotos, `DEPLOY_ETAPA=3` a prende.
+/// O corpo em que ele está. Quem o muda é a partida (`Villain::body`); nas fotos, `DEPLOY_ETAPA=3` a prende.
 #[derive(Resource)]
 pub struct BodyStage(pub u8, bool);
 
@@ -19,7 +19,8 @@ impl Default for BodyStage {
 
 /// Vem antes de `direct`.
 pub fn follow_the_match(mut stage: ResMut<BodyStage>, now: Res<crate::partida::Match>) {
-    let wanted = (now.office().villain.body as u8).clamp(1, LAST);
+    // A partida só conhece duas formas. A segunda é, por ora, o último corpo do arquivo.
+    let wanted = if now.office().villain.body == nucleo::prelude::SECOND_FORM { LAST } else { 1 };
     if !stage.1 && stage.0 != wanted {
         stage.0 = wanted
     }

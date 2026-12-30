@@ -66,7 +66,7 @@ fn growth_the_numbers_follow_the_steps_of_the_player_even_after_loading() {
 }
 
 #[test]
-fn growth_his_body_only_changes_where_nobody_sees() {
+fn growth_his_body_has_two_forms_and_only_the_first_drive_changes_it() {
     let mut o = quiet_office(4);
     o.player.at = v3(7.4, 0.0, -20.0);
     o.summon(v3(7.4, 0.0, -26.0), PI);
@@ -74,9 +74,15 @@ fn growth_his_body_only_changes_where_nobody_sees() {
     o.mark(Marco::Power);
     stay(&mut o, 0.3);
     assert_eq!((o.villain.grown, o.villain.body), (2, 1));
+    // Nem fora da vista: o perigo cresce em quatro etapas, e o corpo só tem duas formas.
     o.player.at = START_AT;
+    o.mark(Marco::SecondBadge);
     stay(&mut o, 0.1);
-    assert_eq!(o.villain.body, 2)
+    assert_eq!((o.villain.grown, o.villain.body), (3, 1));
+    // Aberta depois do corte, a partida já o mostra na segunda.
+    let mut back = Office::restore(empty_plan(), &at_stage(4).snapshot(), true);
+    stay(&mut back, 0.1);
+    assert_eq!((back.villain.grown, back.villain.body), (4, SECOND_FORM))
 }
 
 #[test]
@@ -167,7 +173,7 @@ fn growth_the_cut_of_the_first_drive_stops_everything_else_for_three_seconds() {
     let mut o = at_stage(3);
     o.player.at = v3(7.4, 0.0, -20.0);
     o.summon(v3(7.4, 0.0, -40.0), PI);
-    (o.with_villain, o.villain.body) = (true, 3);
+    (o.with_villain, o.villain.body) = (true, 1);
     o.machine.plug = Plug::Office;
     o.mark(Marco::FirstDrive);
     // O texto se lê e as portas se soltam antes; até lá, nada mudou.
@@ -176,14 +182,14 @@ fn growth_the_cut_of_the_first_drive_stops_everything_else_for_three_seconds() {
     assert!(wait_for(&mut o, 0.5, |o| o.growing.is_some()));
     assert!(o.machine.plug == Plug::Away, "o corte não interrompe a leitura");
     let (him, me, body) = (o.villain.at, o.player.at, o.villain.body);
-    assert_eq!(body, 3);
+    assert_eq!(body, 1);
     let ahead = Controls { ahead: 1.0, ..Controls::default() };
     let mut time = 0.0;
     while o.growing.is_some() {
         o.tick(STEP, ahead);
         time += STEP;
         assert!(o.villain.at == him && o.player.at == me);
-        assert!(o.villain.body == if o.growing.is_some_and(|now| now < 1.1) { 3 } else { 4 })
+        assert!(o.villain.body == if o.growing.is_some_and(|now| now < 1.1) { 1 } else { SECOND_FORM })
     }
     assert!((time - CUT_SECONDS).abs() < 0.1, "{time}");
     stay(&mut o, 0.1);

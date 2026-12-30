@@ -80,8 +80,8 @@ pub struct Sight {
 }
 
 pub struct Villain {
-    /// A etapa cujos números já valem, e a do corpo que se mostra: ele só troca de corpo fora da vista. É daqui que quem
-    /// desenha escolhe as partes e as animações.
+    /// A etapa do perigo cujos números já valem, de 1 a 4; e a forma do corpo, 1 ou 2, que só troca no corte. Uma não diz
+    /// nada da outra.
     pub grown: usize,
     pub body: usize,
     /// O segundo da animação em que arromba uma porta, e o daquela em que se refaz já andando.
