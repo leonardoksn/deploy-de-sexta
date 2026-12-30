@@ -6,7 +6,7 @@
 
 use crate::materiais::vec;
 use crate::partida::Match;
-use crate::planos::{Cut, Fixed, SHOTS, Still, Threat, WALLS, framing, lens_at};
+use crate::planos::{self, Cut, Fixed, SHOTS, Still, Threat, WALLS, framing, lens_at};
 use crate::porta;
 use bevy::prelude::*;
 use nucleo::prelude as jogo;
@@ -61,7 +61,9 @@ const SIGHT: f32 = 30.0;
 /// De que distância de quem joga uma criatura já tem de aparecer inteira por cima, e com que pressa o quadro sobe.
 const CREATURE_NEAR: f32 = 3.5;
 const LIFT: f32 = 6.0;
-/// Com menos recuo do que isto, em metros, quem joga some por baixo do quadro. E o recuo com que ela volta às costas.
+/// Já de lado, só volta às costas com ela mais longe do que isto, ou caída.
+const FOE_GONE: f32 = 5.0;
+/// Com menos recuo do que isto, em metros, quem joga some por baixo do quadro. E o que basta de lado.
 const LEAST_BACK: f32 = 1.7;
 const ENOUGH_BACK: f32 = 2.2;
 /// Os lados de onde ela pode olhar, em radianos, do mais perto das costas ao mais longe.
@@ -224,7 +226,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         Some(place) => vec(place.entrance) + Vec3::Y * (t.stand_height - t.eye_offset),
         None => vec(now.camera.eye) + Vec3::Y * (t.stand_height - o.player.height) * 0.75,
     };
-    let still = chase.fixed.step(o);
+    let still = chase.fixed.step(o, delta);
     // Entrar numa sala fechada e sair dela é um corte: nada da câmera de lá vale mais.
     let room = chase.fixed.room();
     let crossed = std::mem::replace(&mut chase.room_of_shot, room) != room;
@@ -296,7 +298,8 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         wanted = head.lerp(wanted, side).with_y(y);
     }
     let was_around = chase.around;
-    let foe = foe_at_hand(o, head).filter(|_| !chase.hiding);
+    let reach = if was_around.is_some() { FOE_GONE } else { CREATURE_NEAR };
+    let foe = foe_at_hand(o, head, reach).filter(|_| !chase.hiding);
     chase.around = foe.and_then(|foe| side_view(o, head, wanted, foe, was_around));
     if let Some(turn) = chase.around {
         wanted = head + Quat::from_rotation_y(turn) * (wanted - head)
@@ -409,11 +412,11 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
 }
 
 /// O peito de quem ameaça de perto: uma criatura acordada ou o monstro.
-fn foe_at_hand(o: &jogo::Office, head: Vec3) -> Option<Vec3> {
+fn foe_at_hand(o: &jogo::Office, head: Vec3, reach: f32) -> Option<Vec3> {
     let awake = o.cloths.all.iter().filter(|c| c.state == jogo::ClothState::Awake).map(|c| c.at);
     let all = awake.chain(o.villain.active.then_some(o.villain.at));
     let near = |at: &jogo::Vec3| jogo::flat_distance(*at, o.player.at);
-    let seen = all.filter(|at| near(at) < CREATURE_NEAR).map(|at| Vec3::new(at.x, head.y, at.z)).filter(|at| clear(o, head, *at) > 0.0);
+    let seen = all.filter(|at| near(at) < reach).map(|at| Vec3::new(at.x, head.y, at.z)).filter(|at| clear(o, head, *at) > 0.0);
     seen.min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)))
 }
 
@@ -426,12 +429,12 @@ fn side_view(o: &jogo::Office, head: Vec3, wanted: Vec3, foe: Vec3, was: Option<
         // Nem dentro de quem ameaça.
         if eye.xz().distance(foe.xz()) < 1.0 { 0.0 } else { eye.xz().distance(head.xz()) }
     };
-    let least = if was.is_some() { ENOUGH_BACK } else { LEAST_BACK }.min(far * 0.8);
-    if room(0.0) >= least {
-        return None;
-    }
+    // Com a ameaça ainda ali, voltar às costas no meio do golpe esconderia quem joga de novo.
     if was.is_some_and(|turn| room(turn) >= LEAST_BACK) {
         return was;
+    }
+    if room(0.0) >= LEAST_BACK.min(far * 0.8) {
+        return None;
     }
     let best = AROUND.into_iter().map(|turn| (turn, room(turn).min(ENOUGH_BACK) - turn.abs() * 0.1));
     let (turn, _) = best.filter(|(turn, _)| room(*turn) > room(0.0) + 0.3).max_by(|a, b| a.1.total_cmp(&b.1))?;
@@ -547,14 +550,15 @@ fn clear(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
 /// O que a escolha do plano precisa saber do vilão.
 fn threat(o: &jogo::Office) -> Threat {
     let d = &o.villain;
+    let pursued = planos::is_pursued(o);
     if !d.active {
-        return Threat::default();
+        return Threat { pursued, ..Threat::default() };
     }
     let distance = o.gap_to_him();
     let chest = jogo::seen_from(o.player.at, jogo::lifted(d.at)).add(jogo::v3(0.0, 1.25, 0.0));
     let near = distance < SIGHT && !jogo::is_apart(o.player.at, d.at);
     let seen = d.sees_player || near && jogo::line_clear(&o.solids, o.eye(), chest, jogo::BLOCKS_SIGHT);
-    Threat { distance: Some(distance), seen, chasing: d.brain.mood == jogo::Mood::Chase }
+    Threat { distance: Some(distance), seen, chasing: d.brain.mood == jogo::Mood::Chase, pursued }
 }
 
 /// Mirando sem alvo, o que `A` e `D` viram o corpo, em radianos por segundo.
