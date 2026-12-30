@@ -277,9 +277,42 @@ Nenhuma mata o monstro: elas compram tempo.
 | Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 0,75 s, que chega aos 0,3 s, até 1,6 m à frente. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
 | Arma de fogo | na prateleira do armário emperrado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). 4 tiros na arma e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
 | Recarga | começa sozinha quando a arma esvazia, ou com R mirando; leva 1,8 s e espera quem corre |
-| Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro) o põem de joelhos por 6 s; depois ele se levanta inteiro |
+| Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
 Na tela nada conta tiros: a mochila diz só "pistola", "pistola vazia" ou "pistola e cartuchos". Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
+
+## As criaturas menores
+
+Panos pretos com um braço e uma máscara. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas entre os manequins, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; as do data center antigo, no segundo pedaço da chave.
+
+- Andam a 1,5 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas. No máximo duas vão atrás de quem joga ao mesmo tempo.
+- O golpe tem 0,9 s de aviso e tira um quarto da vida. Quem cai por uma delas tem um fim próprio.
+- Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. No chão, antes de se levantar, não dá para acertá-la.
+
+Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
+
+## Ele cresce
+
+O monstro tem quatro etapas neste ato, e nenhuma tira o que ele já fazia. Os números estão em `GROWTH` (`src/rules/tuning.rs`); as regras, em `src/world/crescer.rs`.
+
+| Etapa | Começa | O que muda |
+| --- | --- | --- |
+| 1 | no início | corre a 3,8 m/s |
+| 2 | quando a energia volta | com as luzes, vê ao dobro da distância quem anda de lanterna apagada |
+| 3 | com o crachá 2 | corre a 4,0 m/s; a garra desce duas vezes: 0,43 s depois da que errou, vem a esquerda, e ele se vira antes dela. Sair de lado não basta; sair do alcance, sim. No vão de uma porta não há a segunda |
+| 4 | no corte de 3 s, 4 s depois do primeiro pendrive | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
+
+- **Porta arrombada:** segura por 1 s, batida ou só fechada, e cai. Não existe mais: não fecha, não bate, e continua no chão depois de abrir o salvamento. Rondando, ele ainda abre portas pela maçaneta. As trancadas à chave continuam fechadas para ele.
+- **O corpo** troca de etapa fora da vista, ou no corte. `Villain::body` diz qual é, e `bevy/src/etapas.rs` escolhe as partes.
+- `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1, 3 e 4 e exige ao menos 40%.
+
+### As vezes em que ele vem
+
+- **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. Quem religa a energia sem olhar para lá não a vê mais.
+- **Quando a saída volta a trancar:** a recepção se apaga por fileiras, da rua para o corredor principal, e ele vem por lá. As luzes não voltam neste ato.
+- **No terceiro pedaço da chave:** ele vem até o data center antigo.
+
+Sempre se refaz fora da vista, com o aviso de som, e vai aonde quem joga estava. As regras estão em `src/world/visitas.rs`.
 
 ## Onde está cada coisa
 
@@ -301,6 +334,6 @@ Na tela nada conta tiros: a mochila diz só "pistola", "pistola vazia" ou "pisto
 
 ## Números do vilão e da luz
 
-- **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 4,2 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
+- **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s no começo (o jogador, a 4,6; veja "Ele cresce"), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
 - **Lanterna:** com ela, o vilão vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
 - **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.
