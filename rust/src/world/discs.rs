@@ -40,7 +40,7 @@ pub fn year_area(row: usize) -> Area {
 
 /// A lombada de um disco, na gaveta aberta.
 pub fn disc_area(column: usize) -> Area {
-    Area { x: 105.0 + 17.0 * column as f32, z: 62.0, width: 16.0, depth: 92.0 }
+    Area { x: 105.0 + 17.0 * column as f32, z: 54.0, width: 16.0, depth: 60.0 }
 }
 
 pub fn disc_part_at((x, y): (f32, f32)) -> Option<DiscPart> {
