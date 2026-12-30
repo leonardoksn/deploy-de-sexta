@@ -10,8 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from mathutils import Quaternion, Vector as V
 
-from digital import (ASH, ASH_SHARE, COAL, COAL_SHARE, PALE, PALE_SHARE, X, Y, Z, Body, Rig, body_stuff, fresh, hide, key,
-                     lamp, screen_stuff, shards)
+from digital import (ASH, ASH_SHARE, COAL, COAL_SHARE, PALE, PALE_SHARE, RIM, X, Y, Z, Body, Rig, body_stuff, encoded, fresh, hide, key,
+                     lamp, screen_stuff, shards, turned)
 
 fresh()
 
@@ -148,14 +148,44 @@ screen(on_head(.0, -DEEP / 2 - .003, .0), .11, .20, half_turn, SLIM)
 # os monitores menores, colados dos dois lados
 left = LEAN @ Quaternion(Z, math.radians(38)) @ Quaternion(Y, math.radians(4))
 spot = on_head(-WIDE / 2 - .075, .02, -.005)
-body.box(spot, (.205, .13, .255), 'cabeca', dark, turn=left)
-screen(spot + left.to_matrix() @ V((.008, .068, .0)), .155, .20, left, SECOND)
-body.box(spot + left.to_matrix() @ V((-.115, .01, .03)), (.04, .06, .06), 'cabeca', 'escuro', turn=left)
+LEFT_SPOT = V(spot)
+body.box(spot, (.205, .13, .255), 'lado_e', dark, turn=left)
+screen(spot + left.to_matrix() @ V((.008, .068, .0)), .155, .20, left, SECOND, 'lado_e')
+body.box(spot + left.to_matrix() @ V((-.115, .01, .03)), (.04, .06, .06), 'lado_e', 'escuro', turn=left)
 right = LEAN @ Quaternion(Z, math.radians(-52))
 spot = on_head(WIDE / 2 + .085, -.10, .01)
-body.box(spot, (.15, .09, .20), 'cabeca', dark, turn=right)
-screen(spot + right.to_matrix() @ V((0, .048, .0)), .10, .145, right, SMALL)
+RIGHT_SPOT = V(spot)
+body.box(spot, (.15, .09, .20), 'lado_d', dark, turn=right)
+screen(spot + right.to_matrix() @ V((0, .048, .0)), .10, .145, right, SMALL, 'lado_d')
 body.beam(on_head(WIDE / 2, -.02, -.10), on_head(WIDE / 2 + .13, .03, -.09), (.03, .03), (.05, .05), 'cabeca', 'escuro')
+# As costas: as fendas do monitor e uma faixa clara nos ombros e atrás dos braços; as pernas ficam no escuro. São do material `tela`: apagam
+# junto com ela. De frente não aparecem.
+RIM_TILE, VENTS = (18, 34, 30, 62), (34, 34, 62, 58)
+screen(on_head(.08, -DEEP / 2 - .003, .0), .20, .25, half_turn, VENTS)
+
+
+def rim(a, b, out, thick, bone, wide=.062):
+    a, b, out = V(a), V(b), V(out)
+    along = (b - a).normalized()
+    away = (out - along * out.dot(along)).normalized()
+    side = along.cross(away) * wide / 2
+    lift = away * (thick / 2 + .006)
+    body.face([body.point(p, bone) for p in (a + lift - side, a + lift + side, b + lift + side, b + lift - side)], stuff='tela', region=RIM_TILE)
+
+
+for side, (top, elbow, wrist) in ARMS.items():
+    s = 1 if side == 'd' else -1
+    out = (.55 * s, -.85, 0)
+    rim(top + V((0, 0, .06)), elbow, out, .15, f'braco_{side}')
+    rim(elbow, wrist, out, .14, f'antebraco_{side}')
+    palm = at(47, 318, .19) if side == 'd' else at(316, 356, .12)
+    rim(wrist, palm, out, .10, f'mao_{side}')
+    rim(V((.03 - s * .01, -.02, 1.93)), top + V((s * .04, 0, .05)), (0, -.9, .5), .22, 'peito')
+# As garras da mão que bate, no lado que fica para cima quando ela chega.
+for bone, path, deep, thick in FINGERS['d'][:2]:
+    spots = [at(x, y, ARMS['d'][2].y + deep - .03) for x, y in path]
+    for i in (1, 2):
+        rim(spots[i], spots[i + 1], (0, 1, 0), thick * .7, bone, .026)
 # as placas que saem do alto
 for x, y, z, w, d, h, colour in ((.06, -.05, .245, .15, .07, .16, 'escuro'), (.155, -.02, .205, .085, .05, .06, 'partido'),
                                  (-.17, -.12, .23, .09, .06, .20, 'escuro'), (-.125, -.06, .245, .075, .04, .12, 'partido')):
@@ -216,6 +246,11 @@ for (x0, y0, x1, y1), seed in ((SECOND, 5), (SLIM, 6), (SMALL, 7)):
     rng = np.random.default_rng(seed)
     tile = shards(rng, x1 - x0, y1 - y0, PALE + [(.08, .07, .14), (.35, .55, .60), (.75, .35, .45)], [s * .7 for s in PALE_SHARE] + [.16, .10, .06], 4.5) * .82
     lit[y0:y1, x0:x1] = tile
+lit[RIM_TILE[1]:RIM_TILE[3], RIM_TILE[0]:RIM_TILE[2]] = encoded(RIM)
+x0, y0, x1, y1 = VENTS
+lit[y0:y1, x0:x1] = (.02, .02, .035)
+for row in range(y0 + 2, y1 - 2, 5):
+    lit[row:row + 3, x0 + 2:x1 - 2] = encoded(RIM * 1.1)
 glass = np.zeros_like(lit) + (.030, .034, .046)
 glass += shards(np.random.default_rng(3), 64, 64, [(0, 0, 0), (.03, .03, .05), (.05, .055, .06)], [.5, .3, .2], 7)
 # um reflexo parado no canto do vidro morto
@@ -229,7 +264,7 @@ print('TRIANGULOS', body.triangles())
 # ---------------------------------------------------------------- ossos e poses
 
 BONES = {'quadril': (HIPS, None), 'cintura': (WAIST, 'quadril'), 'peito': (CHEST, 'cintura'), 'pescoco': (V((.06, .05, 1.92)), 'peito'),
-         'cabeca': (V((.17, .10, 2.0)), 'pescoco')}
+         'cabeca': (V((.17, .10, 2.0)), 'pescoco'), 'lado_e': (LEFT_SPOT, 'cabeca'), 'lado_d': (RIGHT_SPOT, 'cabeca')}
 for side in 'de':
     BONES |= {f'braco_{side}': (ARMS[side][0], 'peito'), f'antebraco_{side}': (ARMS[side][1], f'braco_{side}'), f'mao_{side}': (ARMS[side][2], f'antebraco_{side}'),
               f'ponta_{side}': (at(33, 350, .17) if side == 'd' else at(340, 385, .10), f'mao_{side}'),
@@ -281,16 +316,39 @@ def stride(phase):
 
 rig.make('andando', [(i * 4, stride(i / 12)) for i in range(13)], loops=True)
 
-# O ataque: ergue o braço direito acima da cabeça, para, e o desce de uma vez até o chão à frente.
-raised = key(FEET, **{'quadril@': (-.03, -.10, -.03), 'quadril': (-4, -3, -10), 'cintura': (-6, 0, -8), 'peito': (-10, -8, -16), 'cabeca': (12, 8, 22),
-                      'braco_d': (-150, 18, 0), 'antebraco_d': (-38, 0, 0), 'mao_d': (18, 0, 0), 'ponta_d': (0, -22, 0), 'polegar_d': (0, 20, 0),
-                      'braco_e': (18, 10, 0), 'antebraco_e': (-26, 0, 0), 'd!': (0, 0, 0), 'e!': (0, .0, 0), **drift(1, .07)})
-over = key(raised, **{'braco_d': (-162, 20, 0), 'peito': (-13, -9, -19), 'quadril@': (-.03, -.13, -.04), **drift(1.6, .08)})
-fallen_on = key(FEET, **{'quadril@': (.02, .26, -.20), 'quadril': (14, 4, 12), 'cintura': (16, 0, 8), 'peito': (20, 6, 18), 'cabeca': (-26, -4, -16),
-                         'braco_d': (-52, -6, 0), 'antebraco_d': (-8, 0, 0), 'mao_d': (-14, 0, 0), 'ponta_d': (0, 14, 0), 'braco_e': (30, 14, 0), 'antebraco_e': (-20, 0, 0),
-                         'd!': (0, .34, 0), **drift(3, .09)})
-spent = key(fallen_on, **{'quadril@': (.02, .27, -.24), 'peito': (26, 8, 14), 'braco_d': (-30, -4, 0), 'cabeca': (-30, 6, -10), **drift(3.6, .05)})
-rig.make('golpeando', [(0, sway[0]), (12, raised), (22, over), (26, fallen_on), (34, spent), (44, spent), (62, sway[0])])
+
+
+def armed(pose, side, upper, fore, hand):
+    """A pose com o braço `side` apontando para onde se pede: para onde vão o braço, o antebraço e a mão, nos eixos do corpo."""
+    over = Quaternion()
+    for bone in ('quadril', 'cintura', 'peito'):
+        over = over @ turned(pose.get(bone, (0, 0, 0)))
+    top, elbow, wrist = ARMS[side]
+    tip = at(47, 393, .19) if side == 'd' else at(330, 440, .10)
+    angles = {}
+    for bone, rest, wish in ((f'braco_{side}', elbow - top, upper), (f'antebraco_{side}', wrist - elbow, fore), (f'mao_{side}', tip - wrist, hand)):
+        there = rest.rotation_difference(V(wish))
+        turn = (over.inverted() @ there).to_euler('XYZ')
+        angles[bone] = (-math.degrees(turn.x), math.degrees(turn.y), math.degrees(turn.z))
+        over = there
+    return {**pose, **angles}
+
+
+# O aviso: a garra sobe e fica aberta na frente do monitor aceso, preta contra a luz, e os monitores dos lados viram para quem
+# está à frente. No fim ela se afasta do vidro: vai descer.
+LOOK = {'lado_e': (0, 0, -36), 'lado_d': (0, 0, 50)}
+stood = key(FEET, **{'quadril@': (0, -.05, -.03), 'quadril': (-2, 0, -4), 'cintura': (-3, 0, -4), 'peito': (-4, -3, -8), 'cabeca': (6, 0, 20), **LOOK,
+                     'ponta_d': (0, -10, 0), 'polegar_d': (0, 24, 0), 'braco_e': (12, 14, 0), 'antebraco_e': (-26, 0, 0), **drift(1, .07)})
+raised = armed(stood, 'd', (.62, .75, .12), (-.42, .50, .62), (-.66, -.05, -.62))
+lifted = armed(key(stood, **{'peito': (-9, -4, -12), 'quadril@': (0, -.09, -.04), **drift(1.6, .08)}), 'd', (.62, .62, .42), (-.34, .52, .74), (-.60, .15, -.42))
+rig.make('erguendo', [(0, sway[0]), (9, raised), (20, raised), (27, lifted)])
+
+# O golpe começa na última pose do aviso. A cabeça fica no alto, de frente para ele; quem desce é o braço.
+swung = key(FEET, **{'quadril@': (.02, .20, -.10), 'quadril': (5, 0, 8), 'cintura': (5, 0, 8), 'peito': (7, 3, 14), 'cabeca': (-8, 0, -18), **LOOK,
+                     'ponta_d': (0, 12, 0), 'braco_e': (24, 14, 0), 'antebraco_e': (-20, 0, 0), 'd!': (0, .30, 0), **drift(3, .09)})
+landed = armed(swung, 'd', (.10, .90, -.25), (-.12, .92, -.30), (-.20, .75, -.65))
+spent = armed(key(swung, **{'quadril@': (.02, .22, -.13), 'peito': (10, 4, 20), 'cabeca': (-10, 0, -26), **drift(3.6, .05)}), 'd', (-.10, .72, -.65), (-.30, .70, -.62), (-.35, .45, -.80))
+rig.make('golpeando', [(0, lifted), (3, landed), (9, spent), (20, spent), (38, sway[0])])
 
 # Atingido: a cabeça vai para trás, e os pedaços se afastam do corpo antes de voltar.
 thrown = {f'solto_{i}@': tuple(V(p)) for i, p in enumerate(((.12, -.10, .08), (.16, -.12, .04), (.16, -.10, -.05), (-.17, -.10, .03), (-.12, -.16, .08)))}
@@ -299,15 +357,16 @@ hit = key(FEET, **{'quadril@': (.02, -.12, -.05), 'quadril': (-6, 0, 6), 'cintur
 bowed = key(FEET, **{'quadril@': (0, -.04, -.14), 'cintura': (14, 0, 0), 'peito': (16, -4, 0), 'cabeca': (18, -14, 0), 'e!': (0, -.14, 0), **drift(2, .05)})
 rig.make('ferido', [(0, sway[0]), (3, hit), (7, hit), (16, bowed), (28, sway[0])])
 
-# Cai: os joelhos cedem, ele desce reto e tomba de bruços; os pedaços soltos caem por último, cada um onde estava.
-knees = key(**{'quadril@': (0, .02, -.66), 'quadril': (4, 0, 0), 'cintura': (10, 0, 0), 'peito': (14, 6, 0), 'cabeca': (24, 16, 0),
+# Cai no lugar: os joelhos cedem, ele se dobra sobre eles e fica um monte, com o monitor no chão e as garras para trás. Nada
+# passa de um metro à frente, onde está quem bateu.
+knees = key(**{'quadril@': (0, -.04, -.66), 'quadril': (4, 0, 0), 'cintura': (10, 0, 0), 'peito': (14, 6, 0), 'cabeca': (24, 16, 0),
                'coxa_d': (-62, 0, 0), 'canela_d': (138, 0, 0), 'pe_d': (30, 0, 0), 'coxa_e': (-50, 0, 0), 'canela_e': (134, 0, 0), 'pe_e': (30, 0, 0),
-               'braco_d': (-74, 0, 0), 'braco_e': (4, 0, 0), 'antebraco_d': (-24, 0, 0), 'antebraco_e': (-24, 0, 0), **drift(1, .05)})
-flat = key(**{'quadril@': (0, .10, -1.04), 'quadril': (84, 0, 6), 'cintura': (4, 0, 4), 'peito': (2, 0, 6), 'cabeca': (-20, 0, 34),
-              'coxa_d': (2, -6, 0), 'canela_d': (10, 0, 0), 'pe_d': (50, 0, 0), 'coxa_e': (6, 4, 0), 'canela_e': (4, 0, 0), 'pe_e': (50, 0, 0),
-              'braco_d': (-172, 14, 0), 'antebraco_d': (10, 0, 0), 'braco_e': (12, -10, 0), 'antebraco_e': (6, 0, 0), 'solto_0@': (0, -.10, .0),
-              'solto_1@': (.16, -.10, .06), 'solto_2@': (.10, -.05, .0), 'solto_3@': (-.14, -.03, .0), 'solto_4@': (0, .16, 0)})
-hung = key(flat, **{'quadril@': (0, .08, -1.0), 'quadril': (74, 0, 5), **{f'solto_{i}@': (.0, -.12, .20) for i in range(5)}})
-rig.make('caindo', [(0, sway[0]), (5, hit), (18, knees), (24, knees), (36, hung), (40, flat), (54, flat)])
+               'braco_d': (20, 0, 0), 'braco_e': (24, 0, 0), 'antebraco_d': (-10, 0, 0), 'antebraco_e': (-10, 0, 0), **drift(1, .05)})
+heap = key(**{'quadril@': (0, -.34, -1.04), 'quadril': (62, 0, 0), 'cintura': (20, 0, 6), 'peito': (14, 0, 8), 'cabeca': (-12, 24, 16),
+              'coxa_d': (-140, -8, 0), 'canela_d': (160, 0, 0), 'pe_d': (30, 0, 0), 'coxa_e': (-136, 8, 0), 'canela_e': (156, 0, 0), 'pe_e': (30, 0, 0),
+              'solto_0@': (0, -.10, .0), 'solto_1@': (.16, -.10, .0), 'solto_2@': (.10, -.05, .0), 'solto_3@': (-.14, -.03, .0), 'solto_4@': (0, .06, 0)})
+heap = armed(armed(heap, 'd', (.55, -.80, -.12), (.10, -.98, -.08), (-.15, -.95, -.06)), 'e', (-.60, -.75, -.12), (-.25, -.95, -.10), (.10, -.95, -.05))
+hung = key(heap, **{'quadril@': (0, -.30, -.96), 'quadril': (54, 0, 0), **{f'solto_{i}@': (.0, -.20, .12) for i in range(5)}})
+rig.make('caindo', [(0, sway[0]), (5, hit), (18, knees), (24, knees), (36, hung), (40, heap), (54, heap)])
 
 rig.save('glitch.glb')
