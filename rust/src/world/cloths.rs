@@ -94,8 +94,8 @@ pub const CLOTHS: [ClothSpot; 8] = [
 /// A esta distância de quem ela persegue, não desiste por estar longe do lugar dela.
 const STAYS_ON: f32 = 5.0;
 /// Ao cair, quanto recua de quem bateu e quanto vai para o lado: em linha reta, quem joga o taparia da câmera, que fica à direita.
-const FALLS_BACK: f32 = 0.6;
-const FALLS_ASIDE: f32 = 1.0;
+const FALLS_BACK: f32 = 0.4;
+const FALLS_ASIDE: f32 = 1.6;
 
 /// A que está no fundo do Treinamento, e a porta que aparece aberta com ela.
 const IN_TRAINING: usize = 3;
