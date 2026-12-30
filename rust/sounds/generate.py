@@ -556,13 +556,13 @@ def glitch(kind: tuple) -> list[float]:
 
 
 def hoof(seed: int) -> list[float]:
-    """O casco da segunda forma no piso: dois estalos duros e ocos, bem separados, e quase nenhum peso embaixo. Seco."""
-    rng, out = random.Random(seed), [0.0] * int(RATE * 0.3)
-    tune = rng.uniform(0.92, 1.08)
-    thud(out, rng, 0.0, 1.0, (640 * tune, 1310 * tune, 2250 * tune), 70, 0.8)
-    thud(out, rng, rng.uniform(0.062, 0.078), 0.8, (830 * tune, 1720 * tune), 85, 0.6)
-    thud(out, rng, 0.0, 0.3, (118 * tune,), 40, 0.0)
-    return out
+    """O casco da segunda forma no piso, em dois tempos: um estalo duro e oco, um respiro, e outro mais agudo. Seco."""
+    rng, out = random.Random(seed), [0.0] * int(RATE * 0.36)
+    tune = rng.uniform(0.94, 1.06)
+    thud(out, rng, 0.0, 1.0, (640 * tune, 1310 * tune, 2250 * tune), 42, 0.8)
+    thud(out, rng, rng.uniform(0.135, 0.15), 0.95, (830 * tune, 1720 * tune, 2900 * tune), 46, 0.8)
+    thud(out, rng, 0.0, 0.25, (118 * tune,), 40, 0.0)
+    return [math.tanh(2.2 * sample) for sample in out]
 
 
 def screen_rises() -> list[float]:

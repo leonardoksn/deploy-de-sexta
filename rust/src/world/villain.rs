@@ -575,10 +575,14 @@ impl Office {
         let at = self.villain.at;
         let pitch = self.rng.range_f32(0.94, 1.04);
         // The walls are in `villain_volume_db`, which follows him while it plays.
-        self.cues.push(Cue::Sound { id: self.his_steps() + self.rng.below(3), at: Some(at), db: 0.0, pitch });
+        let db = if self.villain.body == SECOND_FORM { HOOF_DB } else { 0.0 };
+        self.cues.push(Cue::Sound { id: self.his_steps() + self.rng.below(3), at: Some(at), db, pitch });
         self.on_villain_step()
     }
 }
+
+/// Um estalo curto soa mais baixo do que um passo pesado de mesmo pico.
+const HOOF_DB: f32 = 5.0;
 
 impl Villain {
     pub fn animate(&mut self, delta: f32, stance: Stance) {

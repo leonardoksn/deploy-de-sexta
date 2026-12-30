@@ -93,8 +93,9 @@ pub const CLOTHS: [ClothSpot; 8] = [
 
 /// A esta distância de quem ela persegue, não desiste por estar longe do lugar dela.
 const STAYS_ON: f32 = 5.0;
-/// Ao cair, quanto recua de quem bateu: o corpo se dobra até 0,9 m para a frente.
-const FALLS_BACK: f32 = 1.1;
+/// Ao cair, quanto recua de quem bateu e quanto vai para o lado: em linha reta, quem joga o taparia da câmera, que fica à direita.
+const FALLS_BACK: f32 = 0.6;
+const FALLS_ASIDE: f32 = 1.0;
 
 /// A que está no fundo do Treinamento, e a porta que aparece aberta com ela.
 const IN_TRAINING: usize = 3;
@@ -521,9 +522,13 @@ impl Office {
         self.cloths.all[i].hits += if with == Hit::Shot { t.hits } else { t.shots };
         if self.cloths.all[i].hits >= t.hits * t.shots {
             let way = v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z).normalize_or_zero();
+            let right = v3(-way.z, 0.0, way.x).scale(FALLS_ASIDE);
+            let low = at.add(v3(0.0, 0.4, 0.0));
+            let is_free = |to: Vec3| line_clear(&self.solids, low, low.add(to.scale(1.5)), BLOCKS_BODY);
+            let aside = if is_free(right) || !is_free(right.scale(-1.0)) { right } else { right.scale(-1.0) };
             let c = &mut self.cloths.all[i];
             c.become_(ClothState::Fallen);
-            c.thrown = way.scale(FALLS_BACK);
+            c.thrown = way.scale(FALLS_BACK).add(aside);
             self.sound(S_CLOAK_FALLS, at.add(v3(0.0, 0.5, 0.0)), 0.0);
             return;
         }
