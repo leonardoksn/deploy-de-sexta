@@ -17,9 +17,10 @@ const RAM_SECONDS: f32 = 1.2;
 /// Refazer-se já andando, na última etapa.
 const REMADE_SECONDS: f32 = 1.0;
 
-/// O corte em que ele chega à quarta etapa: quanto depois de o pendrive entrar, para as portas se soltarem antes; quanto
-/// dura; quando o corpo está fechado, e o manto troca sem se ver; quando a segunda fenda acende, e ele guincha.
-pub const CUT_AFTER: f32 = 4.0;
+/// O corte em que ele chega à quarta etapa: quanto depois de o pendrive entrar, para o texto da máquina velha se ler
+/// inteiro e as portas se soltarem antes; quanto dura; quando o corpo está fechado, e o manto troca sem se ver; quando a
+/// segunda fenda acende, e ele guincha.
+pub const CUT_AFTER: f32 = 8.0;
 pub const CUT_SECONDS: f32 = 3.0;
 const CUT_SWAPS: f32 = 1.1;
 const CUT_SCREAMS: f32 = 1.3;

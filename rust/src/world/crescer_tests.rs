@@ -168,11 +168,13 @@ fn growth_the_cut_of_the_first_drive_stops_everything_else_for_three_seconds() {
     o.player.at = v3(7.4, 0.0, -20.0);
     o.summon(v3(7.4, 0.0, -40.0), PI);
     (o.with_villain, o.villain.body) = (true, 3);
+    o.machine.plug = Plug::Office;
     o.mark(Marco::FirstDrive);
-    // As portas se soltam antes; até lá, nada mudou.
+    // O texto se lê e as portas se soltam antes; até lá, nada mudou.
     stay(&mut o, CUT_AFTER - 0.2);
     assert!(o.growing.is_none() && o.villain.grown == 3);
     assert!(wait_for(&mut o, 0.5, |o| o.growing.is_some()));
+    assert!(o.machine.plug == Plug::Away, "o corte não interrompe a leitura");
     let (him, me, body) = (o.villain.at, o.player.at, o.villain.body);
     assert_eq!(body, 3);
     let ahead = Controls { ahead: 1.0, ..Controls::default() };
