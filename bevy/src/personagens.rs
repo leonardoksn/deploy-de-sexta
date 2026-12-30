@@ -415,6 +415,8 @@ pub struct Actor {
     /// Do monstro: as partes do corpo sem o manto, e a fenda. Da criatura menor: o corpo, e o que só aparece com a tela acesa.
     flesh: Vec<Entity>,
     slit: Vec<Entity>,
+    /// Do Glitch Man: o contorno claro do monitor, que não tem luz de tela. Some só com ele parado, antes de acordar.
+    edge: Vec<Entity>,
     /// Da criatura menor: cada tela com o material de sempre e o mais claro, a luz que ela dá no aviso, e se está nele.
     screens: Vec<(Entity, Handle<StandardMaterial>, Handle<StandardMaterial>)>,
     flood: Option<Entity>,
@@ -445,6 +447,7 @@ struct Cue {
     under: f32,
     /// O monstro que se desfaz, no fim.
     has_slit: bool,
+    has_edge: bool,
     /// Quanto a fenda se acendeu além do de sempre, enquanto ele mira.
     ember: f32,
     has_body: bool,
@@ -506,6 +509,7 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             under: 0.0,
             warns: false,
             has_slit: foe.has_slit,
+            has_edge: true,
             ember: if foe.undoing.is_none() { o.villain.strike.slit_glow() } else { 0.0 },
             has_body: foe.has_body,
             is_waiting: false,
@@ -531,6 +535,8 @@ fn creature_cues(o: &jogo::Office, cast: &Cast) -> Vec<Cue> {
             under: 0.0,
             warns: figure.warns,
             has_slit: figure.is_lit,
+            // Caído, o contorno fica, para o corpo se achar no chão.
+            has_edge: figure.is_lit || figure.act == jogo::ClothAct::Falls,
             ember: 0.0,
             has_body: true,
         }
@@ -570,6 +576,7 @@ fn player_cue(o: &jogo::Office) -> Cue {
         under: figure.under,
         warns: false,
         has_slit: true,
+        has_edge: true,
         ember: 0.0,
         has_body: true,
         is_waiting: false,
@@ -790,7 +797,7 @@ pub fn direct(
             continue;
         }
         commands.entity(entity).insert(if cue.is_waiting { Visibility::Hidden } else { Visibility::Inherited });
-        for (parts, is_there) in [(&actor.flesh, cue.has_body), (&actor.slit, cue.has_slit)] {
+        for (parts, is_there) in [(&actor.flesh, cue.has_body), (&actor.slit, cue.has_slit), (&actor.edge, cue.has_edge)] {
             for part in parts {
                 commands.entity(*part).insert(if is_there { Visibility::Inherited } else { Visibility::Hidden });
             }
@@ -896,6 +903,7 @@ pub fn direct(
             lamp: None,
             flesh: Vec::new(),
             slit: Vec::new(),
+            edge: Vec::new(),
             screens: Vec::new(),
             flood: None,
             warns: false,
@@ -1030,7 +1038,7 @@ fn find_player(
     mut ember: ResMut<Ember>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    let (mut flesh, mut slit, mut screens) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut flesh, mut slit, mut screens, mut edge) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     // Nas fotos, `DEPLOY_SEM_PARTE=tela,...` tira os materiais com esses nomes.
     let left_out = std::env::var("DEPLOY_SEM_PARTE").unwrap_or_default();
     let is_left_out = |name: &str| left_out.split(',').any(|out| out == name);
@@ -1068,6 +1076,9 @@ fn find_player(
             }
         }
         // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro.
+        if stuff.is_some_and(|stuff| stuff.0 == EDGED) {
+            edge.push(part)
+        }
         if stuff.is_some_and(|stuff| stuff.0 == SCREEN)
             && let Some(mut bright) = materials.get(&material.0).cloned()
         {
@@ -1132,7 +1143,11 @@ fn find_player(
         let at = Transform::from_xyz(0.0, 1.75, -0.65);
         actor.flood = Some(commands.spawn((light, at, Visibility::Hidden, ChildOf(parent.parent()))).id())
     }
-    (actor.flesh, actor.slit, actor.screens) = (flesh, slit, screens);
+    // No Data Daemon, este material é a pele.
+    if actor.role != Role::Glitch {
+        edge.clear()
+    }
+    (actor.flesh, actor.slit, actor.screens, actor.edge) = (flesh, slit, screens, edge);
     let Some(rig) = cast.ready.get(&actor.role) else { return };
     let Some(player) = children.iter_descendants(ready.entity).find(|child| players.contains(*child)) else { return };
     commands.entity(player).insert(AnimationGraphHandle(rig.graph.clone()));

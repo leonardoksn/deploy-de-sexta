@@ -27,6 +27,9 @@ pub enum Reading {
     Over,
 }
 
+/// Quanto ele se vira da lente no corte, em radianos.
+const THREE_QUARTERS: f32 = 0.75;
+
 /// Uma câmera parada, para uma cena.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Shot {
@@ -98,8 +101,8 @@ impl Office {
         // Inteiro: nem no meio de um golpe, nem no instante em que o corpo some do manto.
         (self.villain.strike.falter_left, self.villain.strike.stall_clock) = (0.0, 0.0);
         let shot = self.shot_of_him();
-        // Quase de frente para a lente.
-        self.villain.yaw = yaw_of(shot.eye.sub(self.villain.at)) + 0.25;
+        // De três quartos para a lente: de frente, encolhido sob o pano, ele parece uma tampa.
+        self.villain.yaw = yaw_of(shot.eye.sub(self.villain.at)) + THREE_QUARTERS;
         (self.villain.glide_clock, self.villain.pose_clock) = (1.0, 1.0);
         self.scene_shot = Some(shot);
         // De dois lugares ao mesmo tempo.
@@ -131,7 +134,7 @@ impl Office {
         self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[3])
     }
 
-    /// De frente e de baixo, de onde nada tape: o corpo inteiro no quadro.
+    /// De baixo, de onde nada tape. A 3,4 e a 2,7 m, a segunda forma cabe com o braço erguido, a 3,85 m; a 2,1 m, quase.
     fn shot_of_him(&self) -> Shot {
         let him = lifted(self.villain.at);
         let look = him.add(v3(0.0, 1.5, 0.0));
