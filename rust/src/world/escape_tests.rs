@@ -238,6 +238,10 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.villain.strike.tuning = balance.strike;
     o.villain.brain.retune(balance.manager, DirectorTuning::default());
     crate::world::crescer_tests::reach_stage(&mut o, balance.stage);
+    // À vista desde o começo, ele não trocaria de corpo sozinho; e a varredura da segunda forma vai mais longe.
+    if balance.stage == GROWTH.len() {
+        o.villain.body = SECOND_FORM
+    }
     // Só ele: as criaturas menores têm a medida delas.
     o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
     o.villain.brain.start_chase(Reason::Sight);

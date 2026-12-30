@@ -226,9 +226,9 @@ fn growth_no_room_the_player_can_open_is_safe() {
     }
 }
 
-/// O rosto da segunda forma fica acima da caixa da primeira, e a varredura dela vai até onde a garra vai.
+/// O rosto da segunda forma fica acima da caixa da primeira.
 #[test]
-fn growth_the_second_form_is_hit_in_the_face_and_sweeps_farther() {
+fn growth_the_second_form_is_hit_in_the_face() {
     let at_the_face = |body: usize| {
         let mut o = quiet_office(4);
         o.player.at = v3(7.4, 0.0, -20.0);
@@ -238,6 +238,5 @@ fn growth_the_second_form_is_hit_in_the_face_and_sweeps_farther() {
         o.turn_player(look.turn, look.tilt);
         o.aim().1.is_some()
     };
-    assert!(!at_the_face(1) && at_the_face(SECOND_FORM));
-    assert!(FORMS[0].longer == 0.0 && FORMS[1].longer > 0.0)
+    assert!(!at_the_face(1) && at_the_face(SECOND_FORM))
 }

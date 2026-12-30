@@ -143,6 +143,18 @@ fn sweep_does_not_reach_past_a_metre_and_a_half() {
     assert_eq!(met(1.7, BlowKind::Sweep).next_blow(), Some(BlowKind::Claw))
 }
 
+/// A garra da segunda forma dá a volta mais longe: ao lado dele, a 1,9 m, só ela alcança.
+#[test]
+fn sweep_of_the_second_form_goes_farther() {
+    let sweeps = |body: usize| {
+        let mut o = met(1.9, BlowKind::Sweep);
+        o.villain.yaw += 90.0_f32.to_radians();
+        o.villain.body = body;
+        o.next_blow() == Some(BlowKind::Sweep)
+    };
+    assert!(!sweeps(1) && sweeps(SECOND_FORM))
+}
+
 // --- O estilhaço
 #[test]
 fn shard_flies_in_a_straight_line_at_whoever_stands_and_costs_a_quarter() {
