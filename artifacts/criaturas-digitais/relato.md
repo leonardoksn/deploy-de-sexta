@@ -75,6 +75,7 @@ A suíte completa e a rápida ainda estão rodando; os números entram aqui quan
 
 - **A vida do parado não aparece no jogo.** A animação existe, mas o jogo congela `parado` no primeiro quadro. Só se vê nas fotos de pose.
 - **A 8 m sem lanterna, o pequeno ainda aparece em pontos.** Ele tem uns 18 pixels de altura ali. Veem-se o anel e o contorno do corpo, mas a pele cheia só aparece mais perto, ou com a lanterna.
+- **O rumo da seta não se distingue a 8 m.** Em `apontando` ela brilha e cresce, e chama a atenção de longe, mas ali tem uns 10 pixels. A 3 m, no escuro, já se vê a forma; de perto, o rumo é claro.
 - **Só vi fotos, não vi movimento.** A 8 m, a borda do pequeno tem um ou dois pixels. Andando, ela pode cintilar, e isso contaria como piscar. É preciso ver em movimento antes de usá-lo.
 - **Pontas atravessam o chão ao cair:** até 63 cm no Data Daemon, 32 cm no Glitch Man, 26 cm no Window Spirit e 28 cm no pequeno, em quadros de passagem.
 - **O limite de 1.500 triângulos não é cobrado por teste.** Medi à parte.
