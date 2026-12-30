@@ -1891,6 +1891,8 @@ impl Shots<'_> {
             ("m-parede-escura", v3(6.4, 0.0, -18.0), v3(8.4, 0.0, -21.6), 155.0, 1.4, true, None, calm, STILL),
             ("m-escala", v3(-1.8, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 1.5, true, None, calm, STILL),
             ("m-lado", v3(-1.6, 0.0, -37.4), v3(-4.8, 0.0, -36.7), 222.0, 1.1, true, None, calm, STILL),
+            ("m-de-frente", v3(-1.5, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 1.15, true, None, calm, STILL),
+            ("m-no-chao", v3(-1.9, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 0.2, true, None, calm, STILL),
             ("m-porta-perto", way.add(v3(0.5, 0.0, 3.4)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.4, true, Some(wide), calm, 0.4),
             ("m-andando-1", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, calm, 0.1),
             ("m-andando-2", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.0), 172.0, 1.4, true, None, calm, 0.6),

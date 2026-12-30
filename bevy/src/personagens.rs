@@ -226,7 +226,10 @@ impl Cast {
 /// Pede só os arquivos que existem: os outros são o caso comum, e não um erro.
 pub fn ask_for_files(folder: &Path, server: &AssetServer) -> Cast {
     let all = [Role::Manager, Role::Player].into_iter();
-    let waiting = all.filter(|role| folder.join(file_of(*role)).is_file()).map(|role| (role, server.load(file_of(role))));
+    // Nas fotos, `DEPLOY_MODELO=criatura.glb` põe outro corpo no lugar do monstro.
+    let asked = std::env::var("DEPLOY_MODELO").ok();
+    let file = |role| asked.clone().filter(|_| role == Role::Manager).unwrap_or_else(|| file_of(role).to_string());
+    let waiting = all.filter(|role| folder.join(file(*role)).is_file()).map(|role| (role, server.load(file(role))));
     Cast { waiting: waiting.collect(), ready: HashMap::default() }
 }
 
@@ -458,10 +461,11 @@ pub fn direct(
     let asked = if chase.instant { std::env::var("DEPLOY_POSE").ok() } else { None };
     if let Some((name, second)) = asked.as_deref().and_then(|text| text.split_once(':'))
         && let Some(cue) = cues.iter_mut().find(|cue| cue.role == Role::Manager)
-        && let Some(own) =
-            ONCE.into_iter().chain(IN_DOORWAY.into_iter().flat_map(|(a, b)| [a, b])).chain([FALL, CRAWL]).find(|own| *own == name)
+        && cast.ready[&Role::Manager].clips.contains_key(name)
     {
-        cue.clip = own;
+        // Uma só por programa: só as fotos passam por aqui.
+        static ASKED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        cue.clip = ASKED.get_or_init(|| name.to_string());
         cue.held = second.parse().ok();
     }
     for cue in &mut cues {
@@ -831,8 +835,14 @@ fn find_player(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let (mut flesh, mut slit) = (Vec::new(), Vec::new());
+    // Nas fotos, `DEPLOY_SEM_PARTE=uniforme,...` tira os materiais com esses nomes.
+    let left_out = std::env::var("DEPLOY_SEM_PARTE").unwrap_or_default();
     for part in children.iter_descendants(ready.entity) {
         let Ok((material, stuff)) = dressed.get(part) else { continue };
+        if stuff.is_some_and(|stuff| left_out.split(',').any(|name| name == stuff.0)) {
+            commands.entity(part).despawn();
+            continue;
+        }
         // A caixa da malha é a da pose de repouso: um braço esticado sairia dela.
         commands.entity(part).insert(NoFrustumCulling);
         // A lanterna sai da cabeça de quem joga: o próprio corpo taparia o facho.
