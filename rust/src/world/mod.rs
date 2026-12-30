@@ -84,6 +84,9 @@ mod light_tests;
 mod look;
 #[cfg(test)]
 mod masking_tests;
+mod marcos;
+#[cfg(test)]
+mod marcos_tests;
 mod marks;
 mod mesh;
 #[cfg(test)]
@@ -197,6 +200,7 @@ pub use interest::*;
 pub use light::*;
 pub use locks::*;
 pub use look::*;
+pub use marcos::*;
 pub use mesh::*;
 pub use monster::*;
 pub use navigation::*;

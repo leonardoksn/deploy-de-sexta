@@ -66,6 +66,9 @@ impl Office {
     pub fn read_clue(&mut self, clue: Clue) {
         if !self.puzzles.has_read(clue) {
             self.puzzles.read_clue(clue);
+            if clue == Clue::WorkOrder {
+                self.mark(Marco::ServiceOrder)
+            }
             // O papel que fala de um painel também o põe no mapa.
             if let Some(job) = clue.job() {
                 self.discovered[job.index()] = true

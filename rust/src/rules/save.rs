@@ -255,6 +255,8 @@ saved_fields! {
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
     case_open: bool = false,
+    /// Quando quem joga deu cada passo de `MARCOS`.
+    marcos: Vec<Option<f32>> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.

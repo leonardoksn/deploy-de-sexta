@@ -31,6 +31,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         player,
         villain,
         mission,
+        marcos,
         visited,
         searched,
         discovered,
@@ -220,6 +221,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, active);
     let Mission { case_open, villain_fell: _, won: _ } = mission;
     saved!(all, case_open);
+    let moments = marcos.saved();
+    saved!(all, moments);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
     let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;

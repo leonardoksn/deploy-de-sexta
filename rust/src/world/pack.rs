@@ -116,6 +116,9 @@ impl Office {
         // When it does not fit, what the key does already says so.
         if self.stow(Carried { thing }).is_some() {
             self.loose.remove(i);
+            if thing == Thing::Crowbar {
+                self.mark(Marco::Crowbar)
+            }
             self.sting(S_PICKUP, -4.0)
         }
     }
