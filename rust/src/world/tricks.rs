@@ -101,6 +101,11 @@ impl Office {
             to.y = ceiling;
             f.velocity.y = 0.0;
         }
+        // A descida não é lugar de deixar nada: dali ninguém volta.
+        if fall_at(to).is_some() {
+            to.x = BAR_DOOR.at.x + 0.1;
+            f.velocity.x = 0.0
+        }
         // It hits him: he knows where it came from.
         if self.villain.active && !f.has_landed {
             let him = seen_from(f.at, lifted(self.villain.at));

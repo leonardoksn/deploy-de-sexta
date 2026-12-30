@@ -354,12 +354,13 @@ fn medida_da_corrida_entre_objetivos() {
     eprintln!("MEDIDA corrida mais longa entre dois objetivos: {:.0} s, {} a {}", longest.0, longest.1, longest.2);
 }
 
-/// As 72 noites: nenhuma pode acabar com o robô parado.
+/// As 72 noites: nenhuma pode acabar com o robô parado. O tempo é o das outras 48: com o data center no caminho, uma
+/// noite de muita perseguição passa de vinte minutos sem ninguém parar.
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
 fn robot_never_stands_stuck_in_72_nights() {
     let stuck: Vec<String> = std::thread::scope(|all| {
-        let parts: Vec<_> = (0..9).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, Robot::default(), true, 1200.0))).collect();
+        let parts: Vec<_> = (0..9).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, Robot::default(), true, 1800.0))).collect();
         parts.into_iter().flat_map(|part| part.join().unwrap().times.split(' ').filter(|t| t.contains("tempo")).map(String::from).collect::<Vec<_>>()).collect()
     });
     assert!(stuck.is_empty(), "{stuck:?}");

@@ -21,8 +21,9 @@ impl Door {
     pub(crate) fn leaf_of_width(&self) -> Transform {
         let DoorSpot { at, yaw, width, .. } = self.spot;
         match self.spot.leaves {
-            Leaves::Hinged | Leaves::Glass => stretched(hinged(at, yaw, width * -0.5, 0.0, self.angle), width),
+            Leaves::Hinged | Leaves::Service | Leaves::Glass => stretched(hinged(at, yaw, width * -0.5, 0.0, self.angle), width),
             Leaves::Swing => stretched(hinged(at, yaw, width * -0.5, 0.0, self.angle), width * 0.5),
+            Leaves::Rolling => self.rolled()[0],
             Leaves::Sliding => {
                 let open = (self.angle / self.spot.open_degrees).clamp(0.0, 1.0);
                 stretched(hinged(at, yaw, width * (open - 0.5), TRACK, 0.0), width)

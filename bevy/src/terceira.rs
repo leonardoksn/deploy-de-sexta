@@ -284,6 +284,16 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         return;
     }
 
+    // Uma cena tem a câmera dela: corte seco.
+    if let Some(shot) = o.scene_shot {
+        chase.cut.rest();
+        chase.staged = 1.0;
+        (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (shot.eye.distance(shot.look) + 5.0, 0.0, None);
+        chase.eye = vec(shot.eye);
+        chase.ahead = (vec(shot.look) - chase.eye).normalize_or(ahead);
+        return;
+    }
+
     // Mirando, volta às costas: é preciso ver os dois.
     let long = o.doing().is_some_and(|now| o.act_seconds(now.act, now.target) >= WORTH_A_CUT);
     let still = still.filter(|_| !o.player.aiming && !long);

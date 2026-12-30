@@ -221,6 +221,9 @@ impl Office {
     // --- O que a tela conta
     /// O passo de agora, em poucas palavras.
     pub fn objective(&self) -> String {
+        if self.map == Map::Market {
+            return self.market_objective().to_string();
+        }
         let i = match self.goal() {
             Goal::Network => 0,
             Goal::Power => 1,

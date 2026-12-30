@@ -26,6 +26,12 @@ mod discs;
 #[cfg(test)]
 mod discs_tests;
 mod machine;
+mod descent;
+#[cfg(test)]
+mod descent_tests;
+mod scenes;
+#[cfg(test)]
+mod scenes_tests;
 #[cfg(test)]
 mod machine_tests;
 #[cfg(test)]
@@ -97,6 +103,15 @@ mod marks;
 mod market;
 mod market_build;
 mod market_doors;
+mod market_locks;
+mod market_map;
+mod market_marcos;
+mod market_props;
+mod market_quest;
+mod market_robot;
+#[cfg(test)]
+mod market_quest_tests;
+mod market_rooms;
 mod market_round;
 mod market_shapes;
 #[cfg(test)]
@@ -196,6 +211,8 @@ pub use fixtures::*;
 pub use cupboards::*;
 pub use discs::*;
 pub use machine::*;
+pub use descent::*;
+pub use scenes::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;
@@ -217,6 +234,13 @@ pub use locks::*;
 pub use look::*;
 pub use marcos::*;
 pub use market::*;
+pub use market_rooms::*;
+pub use market_locks::*;
+pub use market_map::*;
+pub use market_marcos::*;
+pub use market_props::*;
+pub use market_quest::*;
+pub use market_robot::*;
 pub use market_round::*;
 pub use mesh::*;
 pub use monster::*;

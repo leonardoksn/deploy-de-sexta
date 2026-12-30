@@ -11,6 +11,7 @@ pub enum Shape {
     Door,
     BlindDoor,
     /// As do mercado: `market_doors.rs`.
+    ServiceLeaf,
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -54,7 +55,12 @@ pub enum Shape {
     /// As marcas dele, como em `LockPart`.
     Gouges,
     Shred,
-    /// O lampejo de um papel e o das outras coisas que se pegam.
+    /// A porta da barra, inteira ou já entortada; a barra; e o pano do mercado, quadro a quadro.
+    BarDoor(bool),
+    DoorBar,
+    Cloth(usize),
+    /// As peças das trancas do mercado: `market_props.rs`.
+    Market(MarketPart),
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
     /// Do catálogo: pessoas, telas, luzinhas e balões.
@@ -133,6 +139,7 @@ impl Shape {
         let mut all = vec![
             Door,
             BlindDoor,
+            ServiceLeaf,
             SwingLeaf,
             SlidingLeaf,
             GlassLeaf,
@@ -166,8 +173,11 @@ impl Shape {
             Gouges,
             Shred,
         ];
+        all.extend([BarDoor(false), BarDoor(true), DoorBar]);
+        all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
+        all.extend(MARKET_PARTS.map(Market));
         all.extend(self::Litter::ALL.map(Shape::Litter));
         all
     }
@@ -179,6 +189,7 @@ impl Shape {
         match self {
             Shape::Door => m.door_leaf(here),
             Shape::BlindDoor => m.blind_door_leaf(here),
+            Shape::ServiceLeaf => m.service_leaf(here),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
@@ -213,6 +224,10 @@ impl Shape {
             Shape::AidLid => m.aid_lid(),
             Shape::Gouges => m.gouges(),
             Shape::Shred => m.cloak_shred(),
+            Shape::BarDoor(is_bent) => m.bar_door(is_bent),
+            Shape::DoorBar => m.door_bar(),
+            Shape::Cloth(frame) => m.cloth(frame),
+            Shape::Market(part) => m.market_part(part),
             Shape::Litter(litter) => litter.build(&mut m),
             Shape::Prop(_) => return None,
         }
@@ -321,7 +336,8 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
     let pose = Pose { at: seen_from(o.player.at, lifted(o.villain.pose.at)), ..o.villain.pose };
     let villain = Foe { id: 0, pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
-    (o.arrived && !o.is_reforming()).then_some(villain).into_iter().collect()
+    // Na descida ele ficou do outro lado da porta.
+    (o.arrived && !o.is_reforming() && o.descent.is_none()).then_some(villain).into_iter().collect()
 }
 
 /// O que se mexe ou muda no andar, onde quer que esteja: quem desenha descarta o que não se vê.
@@ -355,6 +371,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,
             LockPart::Shred => Shape::Shred,
+            LockPart::Market(part) => Shape::Market(part),
         };
         all.push(Shown { glow, ..one(shape, at) })
     }
@@ -372,9 +389,12 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         let shape = match d.spot.leaves {
             Leaves::Hinged if d.spot.has_blinds => Shape::BlindDoor,
             Leaves::Hinged => Shape::Door,
+            Leaves::Service => Shape::ServiceLeaf,
             Leaves::Swing => Shape::SwingLeaf,
             Leaves::Sliding => Shape::SlidingLeaf,
             Leaves::Glass => Shape::GlassLeaf,
+            // As de enrolar vêm em pedaços, com as trancas.
+            Leaves::Rolling => continue,
         };
         all.push(one(shape, d.leaf()));
         all.extend(d.twin().map(|at| one(shape, at)))
@@ -384,6 +404,14 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         return;
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
+    // A descida, e o que se vê do fundo dela.
+    let now = o.descent.unwrap_or_default();
+    all.push(one(Shape::BarDoor(now.blows > 0), leaf(BAR_DOOR.at, BAR_DOOR.yaw, now.bar_angle())));
+    if now.is_barred() {
+        all.push(one(Shape::DoorBar, BAR_DOOR.place()))
+    }
+    all.push(one(Shape::Door, leaf(STAFF_DOOR.at, STAFF_DOOR.yaw, now.staff_angle())));
+    all.push(one(Shape::Cloth(now.cloth_frame()), placed_yaw(CLOTH_AT, 0.0)));
     // O elevador não abre: as folhas ficam no lugar.
     let x = 0.35;
     all.extend([-1.0, 1.0].map(|side| one(Shape::ElevatorLeaf, ELEVATOR.place().mul(placed_yaw(v3(side * x, 0.0, 0.0), 0.0)))));

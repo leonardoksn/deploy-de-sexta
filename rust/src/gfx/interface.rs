@@ -237,7 +237,10 @@ impl Interface {
         self.draw_close_up(o);
         self.draw_discs(o);
         self.draw_machine(o);
-        self.moved((0.0, low), || self.draw_battery(&o.player.battery, sway));
+        // Num corte para longe, a mão de quem joga não está na tela.
+        if !o.scene_shot.is_some_and(|shot| shot.is_apart) {
+            self.moved((0.0, low), || self.draw_battery(&o.player.battery, sway))
+        }
         // What is in the hand does nothing while the hand is on a panel.
         if hand <= 0.0 && o.panel.is_none() && o.tells_hand() {
             self.moved(frame.corner(), || self.draw_hand(o, sway))

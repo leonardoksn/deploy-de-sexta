@@ -99,6 +99,7 @@ impl Office {
             Target::Item(i) => self.pickups.get(i).filter(|p| !p.taken).map(|p| p.spot.at.add(v3(0.0, 0.08, 0.0))),
             Target::Loose(i) => self.loose.get(i).map(|l| l.at.add(v3(0.0, 0.06, 0.0))),
             Target::Find(find) => self.find_at(find),
+            Target::Market(station) => self.station_point(station),
             Target::Aid(i) => (!self.aid.taken[i]).then(|| AID_BOXES[i].on_wall().point(v3(0.0, 0.0, 0.14))),
             Target::Gun => self.is_gun_offered().then(|| GUN_CASE.point(v3(0.0, 1.35, 0.12))),
             Target::Clue(clue) => self.is_clue_out(clue).then(|| self.clue_place(clue).at),
@@ -108,12 +109,22 @@ impl Office {
 
     /// O meio da maçaneta de uma porta, do lado `side` da folha, onde a folha estiver agora.
     pub fn handle_point(&self, i: usize, side: f32) -> Vec3 {
+        // Uma grade se pega onde se está.
+        if self.doors[i].spot.leaves == Leaves::Rolling {
+            let door = &self.doors[i];
+            let half = door.spot.width * 0.5 - 0.2;
+            let along = door.local(self.player.at).x.clamp(-half, half);
+            return placed_yaw(door.spot.at, door.spot.yaw).transform_point3(v3(along, 1.1, 0.06 * side));
+        }
         let grip = v3(DOOR_WIDTH * 0.5 + HANDLE_X - 0.07, DOOR_HEIGHT * 0.5 - 0.02, 0.08 * side);
         self.doors[i].leaf().transform_point3(grip)
     }
 
     /// De que lado da folha, aberta ou fechada, o ponto está.
     pub fn leaf_side(&self, i: usize, p: Vec3) -> f32 {
+        if self.doors[i].spot.leaves == Leaves::Rolling {
+            return self.doors[i].side_of(p);
+        }
         let leaf = self.doors[i].leaf();
         if p.sub(leaf.translation).dot(leaf.z) < 0.0 { -1.0 } else { 1.0 }
     }
@@ -263,6 +274,7 @@ impl Office {
                 Target::Gun => self.take_gun(),
                 Target::Aid(i) => self.take_aid(i),
                 Target::Clue(clue) => self.read_clue(clue),
+                Target::Market(station) => self.use_station(station),
                 _ => {}
             },
             Fetch::Door(i) => {

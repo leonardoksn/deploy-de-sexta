@@ -1,6 +1,94 @@
-# Ato 2, o mercado: a estrutura vazia e andável
+# Ato 2, o mercado: trancas, chaves e celular (etapa 2)
 
-Branch `leonardoksn/ato2-mercado`, sem push.
+Branch `leonardoksn/ato2-mercado`, sem push. O relato da etapa 1, o mercado vazio, está logo abaixo.
+
+## Como jogar
+
+`cd bevy && target/release/deploy-de-sexta-bevy mercado`. A partida começa no corredor dos funcionários, com o pé de cabra na mão.
+
+## O que fiz
+
+| Parte | Commit |
+| --- | --- |
+| A. Materiais, portas de chapa e 69 objetos por área | `8883e8a` |
+| A. Teto alto na área de venda e no depósito (gosto, sozinho) | `7bf7010` |
+| B. As cinco sequências de portas, o robô e o teste das sementes | `41ad0c5` |
+| C. Salvar, passo de agora e mapa no celular | `4bc5fee` |
+| Junção de `terceira-pessoa` até `7c4df34` | `00ef6c5` |
+
+- **Trancas.** Todos os passos, de *a* até *o*, funcionam, com chaves, haste, crachá, quadro de energia, pedido em três passos e três trincos na sala do rack. As regras estão em `rust/README.md`, em "O mercado".
+- **Papéis.** Seis para ler, mais a guia, que toma o lugar do canhoto. O armário certo muda a cada partida.
+- **Marcos.** `market_marcos.rs`, no molde de `marcos.rs`: 17 passos que criaturas e cenas podem escutar.
+- **Celular.** Um quarto aplicativo, o mapa, que só existe no mercado. `M` abre direto nele.
+- **Salvar.** Impressora no monitoramento. É a única do ato, e só se chega a ela depois do pedido.
+- **A falha de `refresh_his_way`.** Consertei na raiz: no mercado ele sai no começo. Outras três funções liam a tabela de portas do escritório: `can_unlock`, `bolt` e `drop_the_network_locks`.
+
+Fotos: `trancas-1..3.jpg`, `trancas-portas.jpg`, `trancas-papeis.jpg`, `celular-e-salvar.jpg` (as três primeiras e a das portas estão clareadas para se ver melhor). Elas me fizeram pôr na tela o nome do armário e da alavanca: a câmera de cima não mostrava o número.
+
+## O que é provisório
+
+- O molho do gerente está à mão num corpo coberto, na câmara de carnes.
+- O crachá do gerente está num caixote, na câmara de congelados, sem guardiã.
+- Passar pelo portão das docas só marca o fim e mostra "Fim do segundo ato.".
+
+## O que medi
+
+- O robô, correndo e sabendo o caminho, fecha o ato em **382 s**. Quem não sabe vai levar bem mais; não medi quanto.
+- **240 sementes, 240 fecham.** Cada uma começa com 12 ações sorteadas, fora de ordem, e é salva e aberta duas vezes no meio.
+- **Quadros por segundo: a medição continua sem valer.** Não repeti: às 13:29 a máquina tinha carga 87 em 16 núcleos, com testes de outros trabalhos rodando. O número da etapa 1, abaixo, também não vale.
+
+## Testes
+
+Rodados depois da junção com `terceira-pessoa`:
+
+| Parte | Passaram | Falharam |
+| --- | --- | --- |
+| Núcleo, rápidos | 662 | 0 |
+| Núcleo, lentos | 30 | **2** |
+| Bevy, todos | 92 | 0 |
+
+O clippy não aponta nada. As 240 sementes do mercado estão entre os lentos e passaram de novo.
+
+**A suíte completa não está verde.** As duas falhas são do escritório:
+
+- `escape_running_out_of_sight_works_without_any_hiding_place`: só correndo, escapa em 53,4% das vezes, e o teste pede ao menos 55%.
+- `robot_never_stands_stuck_in_72_nights`: na semente 34, a noite passa dos 1200 s já na etapa da saída.
+
+**Elas não vieram deste trabalho.** Rodei os dois casos em `7c4df34`, sem o mercado novo, e deram o mesmo resultado: 0,5343915 e `34:tempo(Exit)/3/1203s/67`. Não mexi nos limites dos testes nem no equilíbrio do ato 1, e não procurei a causa.
+
+## O que NÃO fiz
+
+- Criaturas, monstro, ordens do celular, bateria, guardiã e cenas 11 a 20, como pedido.
+- Ligação com o fim do ato 1 e com o ato 3.
+- Sons próprios do mercado: as trancas usam os do escritório.
+
+## O que não está provado
+
+- **Ninguém jogou com teclado e mouse, nem abri a janela.** Vi por fotos e robô.
+- O robô sabe onde está tudo. Ele prova que nada trava, e não que as pistas bastam para uma pessoa.
+- O teste das sementes não larga nem troca o pé de cabra. Sem ele na mão não se abrem os armários nem a corrente; largado, ele fica no chão, onde se pode pegar de novo.
+
+## Para você saber
+
+- **A corrente do controle** pode ser arrebentada antes do pedido. A tabela de portas diz "pedido", mas o pé de cabra já está com quem joga, e nada no lugar explicaria a recusa.
+- **Portas que nunca abrem** (lotérica, ótica, comercial e outras) não respondem ao `E` e não aparecem no mapa.
+- Dúvidas de gosto: `duvidas-de-gosto.md`, itens 7 a 11 desta etapa. Elas vieram dentro dos commits das partes B e C, e não em commits só delas; digo onde se muda cada uma.
+
+## O que mudou em arquivo comum
+
+- **Portas** (`locks.rs`, `office.rs`, `bot.rs`, `pack.rs`, `encaixe.rs`, `reaching.rs`, `breakers.rs`): as do mercado têm regras próprias, e há a folha de enrolar.
+- **O que `E` usa** (`office.rs`, `player.rs`, `assist.rs`, `obstruction.rs`, `acts.rs`): alvo novo, `Target::Market`.
+- **Papéis** (`puzzles.rs`, `exam.rs`, `panel_hand.rs`, `gfx/exam_screen.rs`, `gfx/pack_screen.rs`): `Panel::Sheet` e os bolsos do mercado.
+- **Celular** (`handset.rs`, `phone_pages.rs`, `paper_map.rs`, `sabotagem.rs`, `gfx/phone.rs`, `session.rs`, `bevy/src/interface.rs`): página do mapa e passo de agora.
+- **Salvar** (`salvar.rs`, `snapshot.rs`, `rules/save.rs`): impressora por lugar e seis campos novos.
+- **Aparência** (`gfx/paint.rs`, `floor.rs`, `bake.rs`, `stairs.rs`, `bevy/src/retro.rs`, `bevy/src/facho.rs`, `nucleo/src/vitrine.rs`, `nucleo/src/gfx/mod.rs`): da Parte A e as peças das trancas.
+- **Outros**: `tuning.rs` (tempo da guia), `tools.rs` (fotos dos passos), `mod.rs`, testes e `rust/README.md`.
+
+---
+
+# Etapa 1: a estrutura vazia e andável
+
+O que segue é como estava na entrega da etapa 1. Portas destrancadas, falta de salvamento, de objetivo e de mapa já não valem.
 
 ## Como jogar
 

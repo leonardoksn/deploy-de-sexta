@@ -171,7 +171,7 @@ impl<'a> Nearby<'a> {
 
     /// What is left of the light on a corner of the floor or of a wall.
     fn openness(&self, p: Vec3, normal: Vec3) -> f32 {
-        let mut open = 1.0_f32;
+        let (mut open, roof) = (1.0_f32, roof_over(p));
         for s in self.cells.get(&(p.x.floor() as i32, p.z.floor() as i32)).into_iter().flatten() {
             let near = v3(p.x.clamp(s.lo.x, s.hi.x), p.y.clamp(s.lo.y, s.hi.y), p.z.clamp(s.lo.z, s.hi.z));
             let to = near.sub(p);
@@ -180,7 +180,7 @@ impl<'a> Nearby<'a> {
                 continue;
             }
             // What touches it darkens only the floor and the ceiling: a wall has its own solid behind it.
-            let is_flat = (normal.y > 0.5 && p.y < 0.05) || (normal.y < -0.5 && p.y > HEIGHT - 0.05);
+            let is_flat = (normal.y > 0.5 && p.y < 0.05) || (normal.y < -0.5 && p.y > roof - 0.05);
             let facing = if gap < 0.002 { if is_flat { 0.0 } else { continue } } else { to.scale(1.0 / gap).dot(normal) };
             if facing < -0.2 {
                 continue;
@@ -190,7 +190,7 @@ impl<'a> Nearby<'a> {
         }
         // Where the walls meet the floor and the ceiling.
         if normal.y.abs() < 0.5 {
-            let edge = p.y.min(HEIGHT - p.y).max(0.0);
+            let edge = p.y.min(roof - p.y).max(0.0);
             open *= 1.0 - 0.5 * (1.0 - edge / 0.6).max(0.0).powi(2);
         }
         open

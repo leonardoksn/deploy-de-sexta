@@ -2,7 +2,7 @@
  "Jogador": {
   "Começo da partida": [
    "A porta bateu. Por dentro ela não abre.",
-   "Um rollback. Eu faço isso e vou embora."
+   "O sistema parou. Eu conserto e vou embora."
   ],
   "Planta na mão": [
    "Os servidores são aqui do lado da recepção."
@@ -94,13 +94,13 @@
  "Vilão": {},
  "Celular": {
   "Alertas do Koeche Retail": [
-   "Sistema fora do ar desde 21:47. Rollback só no local."
+   "Sistema fora do ar desde 21:47. Conserto só no local."
   ],
   "Portaria": [
    "Abri a porta da escada daqui, mas só dá para subir. Para descer, o leitor precisa de energia e do seu crachá."
   ],
   "Agendador de tarefas": [
-   "Tarefa 0001: resposta recebida. 21:47.",
+   "Tarefa 0001: 347 milhões de vezes sem resposta. 21:47: resposta recebida.",
    "Saída retida. Tarefa 0001. Origem: máquina antiga, 2º andar."
   ]
  },
@@ -116,9 +116,6 @@
    "A lanterna ficou acesa.",
    "Ninguém desceu.",
    "A porta continua fechada."
-  ],
-  "Em casa": [
-   "Tarefa 0001: resposta recebida."
   ],
   "Servidor antigo": [
    "sem resposta"

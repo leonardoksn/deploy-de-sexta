@@ -54,12 +54,6 @@ impl Office {
         }
         [D_STORAGE, D_PANTRY, D_SERVICE, D_FIRE_SOUTH, D_FIRE_NORTH, D_RECEPTION, D_FIRE_WEST].iter().position(|d| *d == door)
     }
-
-    /// Se o que se leva abre a porta agora: um leitor sem energia não lê crachá nenhum.
-    pub fn can_unlock(&self, door: usize) -> bool {
-        let bolt = bolt_of(door);
-        self.pockets.opens(bolt) && (!matches!(bolt, Bolt::Badge(_)) || self.has_power())
-    }
 }
 
 /// Uma gaveta ou um armário que se abre.
@@ -118,6 +112,16 @@ impl Door {
 }
 
 impl Office {
+    /// Se o que se tem abre a porta agora: um leitor sem energia não lê crachá nenhum. No mercado as portas têm outros
+    /// números, e quem responde é `market_locks.rs`.
+    pub fn can_unlock(&self, door: usize) -> bool {
+        if self.map == Map::Market {
+            return self.market_opens(door);
+        }
+        let bolt = bolt_of(door);
+        self.pockets.opens(bolt) && (!matches!(bolt, Bolt::Badge(_)) || self.has_power())
+    }
+
     /// Como a noite começa.
     pub fn set_locks(&mut self) {
         for i in 0..self.doors.len() {
@@ -148,6 +152,16 @@ impl Office {
         self.refresh_his_way()
     }
 
+    /// O que segura a porta no escritório. As do mercado têm as suas em `market_locks.rs`.
+    pub(crate) fn bolt(&self, i: usize) -> Bolt {
+        if self.map == Map::Market { Bolt::Free } else { bolt_of(i) }
+    }
+
+    /// Se a porta abre para quem joga com o que ele tem.
+    pub fn opens_for_player(&self, i: usize) -> bool {
+        !self.is_locked_to_player(i) || self.can_unlock(i)
+    }
+
     /// Se ela não abre para quem está onde o jogador está, sem o que abre.
     pub fn is_locked_to_player(&self, i: usize) -> bool {
         let d = &self.doors[i];
@@ -163,7 +177,7 @@ impl Office {
     /// A rede voltou: as fechaduras eletrônicas respondem e soltam.
     pub fn drop_the_network_locks(&mut self) {
         for i in 0..self.doors.len() {
-            if bolt_of(i) == Bolt::Electronic {
+            if self.bolt(i) == Bolt::Electronic {
                 self.doors[i].locked = false;
                 self.doors[i].tried = false
             }
@@ -173,6 +187,9 @@ impl Office {
 
     /// `E` numa porta trancada para quem joga. Devolve se ela destrancou.
     pub(crate) fn try_the_lock(&mut self, i: usize) -> bool {
+        if self.map == Map::Market {
+            return self.try_market_door(i);
+        }
         let at = self.doors[i].spot.at;
         // A que ele trancou se destranca segurando: veja `hold_lock`.
         if self.doors[i].his_lock {
@@ -206,6 +223,9 @@ impl Office {
     }
 
     pub fn door_prompt(&self, i: usize) -> String {
+        if self.map == Map::Market {
+            return self.market_door_prompt(i);
+        }
         let d = &self.doors[i];
         // Nada na porta diz que ela está trancada: só a maçaneta, depois de tentada.
         if self.is_locked_to_player(i) && d.tried {
@@ -267,6 +287,10 @@ impl Office {
     /// O caminho dele: o andar, menos o que está atrás de chave, de barra ou de leitor. A divisa do andar de cima também o
     /// segura, senão ele daria a volta por lá às barras do de baixo.
     pub fn refresh_his_way(&mut self) {
+        // As portas e as salas daqui são as do escritório, e no mercado ele ainda não anda.
+        if self.map == Map::Market {
+            return;
+        }
         let mut grid = self.grid.clone();
         for (i, door) in self.doors.iter().enumerate() {
             if door.locked && !matches!(bolt_of(i), Bolt::Free | Bolt::Electronic) {
@@ -274,11 +298,9 @@ impl Office {
             }
         }
         self.his_grid = grid;
-        // No mercado as portas são outras e em outro número: as do escritório que lá não existem contam como abertas.
-        let is_locked = |door: usize| self.doors.get(door).is_some_and(|d| d.locked);
-        let shut = KEY_ROOMS.iter().filter(|(door, _)| is_locked(*door));
+        let shut = KEY_ROOMS.iter().filter(|(door, _)| self.doors[*door].locked);
         let mut off_limits: Vec<Area> = shut.map(|(_, room)| ZONES[*room].area).collect();
-        if [D_WELL, D_DIVIDE].iter().all(|door| is_locked(*door)) {
+        if [D_WELL, D_DIVIDE].iter().all(|door| self.doors[*door].locked) {
             off_limits.push(FRONT_UPSTAIRS)
         }
         self.villain.brain.planner.off_limits = off_limits;
@@ -301,6 +323,9 @@ impl Office {
             for i in &shut {
                 close_doorway(&mut grid, &self.doors[*i].spot)
             }
+            if self.map == Map::Market {
+                return grid.path(from, to);
+            }
             // A barra que se alcança pelo lado de dentro sai na mão, e com ela o que vem depois. Se o outro lado
             // também já se alcança, fica como está: o caminho mais curto podia ser o do lado que não abre.
             let reached = grid.reached(grid.nearest_point(from));
@@ -321,6 +346,9 @@ impl Office {
 
     /// As portas trancadas que não abrem com o que se tem.
     fn shut_doorways(&self, from: Vec3) -> Vec<usize> {
+        if self.map == Map::Market {
+            return self.shut_market_doorways();
+        }
         let here = zone_of(from);
         let stops = |i: usize, door: &Door| {
             let bolt = bolt_of(i);
@@ -474,6 +502,8 @@ pub enum LockPart {
     Sheet,
     /// A alavanca de um disjuntor.
     Lever,
+    /// As do mercado.
+    Market(MarketPart),
     /// A maçaneta de uma porta, dos dois lados.
     Handle,
     /// A tampa de uma caixa de primeiros socorros.
@@ -501,6 +531,9 @@ pub fn reader_places(door: &DoorSpot) -> [Transform; 2] {
 impl Office {
     /// Barras das portas, gavetas, portas de armário e o que se pega para os bolsos.
     pub fn lock_parts(&self) -> Vec<(LockPart, Transform, f32)> {
+        if self.map == Map::Market {
+            return self.market_parts();
+        }
         let mut all = Vec::new();
         for (i, ..) in BARS {
             let door = &self.doors[i];
@@ -525,14 +558,7 @@ impl Office {
                 let out = if is_open { DRAWER_OUT } else { DRAWER_OUT * pulled };
                 all.push((LockPart::Drawer, front.mul(placed_yaw(v3(0.0, DRAWER_HEIGHT, 0.315 + out), 0.0)), 1.0))
             } else {
-                // Fechada, a folha está torta: emperrou.
-                // Forçada, ela cede aos trancos, cada um um pouco mais, e volta quase tudo.
-                let pried = self.doing_at(Target::Stash(i)).map_or(0.0, |now| {
-                    let heave = (now.done * 3.0).fract();
-                    now.done * 6.0 + 7.0 * eased(heave, 0.35, 0.6) * (1.0 - eased(heave, 0.7, 0.9))
-                });
-                let (turn, tilt) = if is_open { (-112.0, 0.0) } else { (-4.0 - pried, 2.5) };
-                let hinge = front.mul(placed(v3(-0.39, 0.88, 0.29), v3(0.0, turn, tilt)));
+                let hinge = stash_leaf(&stash.stand, is_open, self.doing_at(Target::Stash(i)));
                 all.push((LockPart::StashDoor, hinge, 1.0))
             }
         }
@@ -565,6 +591,17 @@ impl Office {
         all.extend(self.act_parts());
         all
     }
+}
+
+/// A folha de um armário emperrado. Fechada, está torta; forçada, cede aos trancos, cada um um pouco mais, e volta quase
+/// tudo.
+pub(crate) fn stash_leaf(stand: &Stand, is_open: bool, doing: Option<Doing>) -> Transform {
+    let pried = doing.map_or(0.0, |now| {
+        let heave = (now.done * 3.0).fract();
+        now.done * 6.0 + 7.0 * eased(heave, 0.35, 0.6) * (1.0 - eased(heave, 0.7, 0.9))
+    });
+    let (turn, tilt) = if is_open { (-112.0, 0.0) } else { (-4.0 - pried, 2.5) };
+    stand.place().mul(placed(v3(-0.39, 0.88, 0.29), v3(0.0, turn, tilt)))
 }
 
 const STEEL: Look = Look { tint: v3(0.36, 0.4, 0.42), ..METAL };

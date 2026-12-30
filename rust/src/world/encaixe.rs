@@ -182,6 +182,10 @@ impl Plan {
         let mut open: Vec<Footprint> = Vec::new();
         for i in 0..self.doors.len() {
             let spot = self.doors[i];
+            // Sobe para dentro da parede: não varre o chão.
+            if spot.leaves == Leaves::Rolling {
+                continue;
+            }
             let way = spot.open_degrees.signum();
             let blocks = self.in_the_way(i);
             let is_free = |degrees: &f32| {

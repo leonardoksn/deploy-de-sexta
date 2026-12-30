@@ -52,7 +52,6 @@ DELIVERIES = {
 PLAYER = {
     "start": [
         "The door slammed. It won't open from the inside.",
-        "One rollback. I do that, and I go home.",
     ],
     "dark": [
         "I can't see a thing. Where's the flashlight?",

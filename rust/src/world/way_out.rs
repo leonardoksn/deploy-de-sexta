@@ -60,6 +60,7 @@ impl Office {
             self.chat(Speaker::Player, PLAYER_AT_THE_EXIT, 2);
             if !self.marcos.has(Marco::ExitHeld) {
                 self.mark(Marco::ExitHeld);
+                self.call_him_to(EXIT_AT);
                 self.post(Mail::new(name_of(FROM_THE_TASK), line_of(FROM_THE_TASK, 1), About::Anything).urgent())
             }
         }
@@ -141,9 +142,8 @@ impl Office {
         let (wanted, pace) = if self.exit.lock == Lock::Open { (100.0, 166.0) } else { (GIVES * done + strain, 60.0) };
         self.exit.angle = move_toward(self.exit.angle, wanted, delta * pace);
         let is_out = (self.player.at.z - EXIT_AT.z).abs() < 0.9 && self.player.at.x < EXIT_AT.x - 0.4;
-        if self.exit.lock == Lock::Open && is_out && self.mission.win() {
-            self.running = false;
-            self.cues.push(Cue::Won)
+        if self.exit.lock == Lock::Open && is_out && self.descent.is_none() {
+            self.begin_descent()
         }
     }
 }

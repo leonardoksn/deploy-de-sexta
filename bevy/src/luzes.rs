@@ -209,7 +209,10 @@ pub fn point_torch(
         beam.1.translation = eye - ahead * CHASE_BACK
     }
     // Com o celular na mão, o facho desenhado sai dele, e acaba onde acabava.
-    let phone = lamp.from.and_then(|e| places.get(e).ok()).filter(|_| chase.active && lamp.weight > 0.0);
+    let phone = lamp
+        .from
+        .and_then(|e| places.get(e).ok())
+        .filter(|_| chase.active && lamp.weight > 0.0 && now.office().his_moment().is_none());
     if let Some(phone) = phone {
         let from = phone.translation() + ahead * PHONE_CLEAR;
         let carry = |light: &mut SpotLight, place: &mut Transform| {

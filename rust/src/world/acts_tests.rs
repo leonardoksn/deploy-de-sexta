@@ -236,3 +236,26 @@ fn acts_the_hands_at_work_do_not_call_him() {
         assert!(worked > 20, "{target:?}: {worked}")
     }
 }
+
+/// Em pânico se aperta `E` sem parar: a porta de crachá abre mesmo assim, e depressa.
+#[test]
+fn acts_the_badge_opens_the_door_however_often_the_key_is_pressed() {
+    for every in [usize::MAX, 30, 12, 5] {
+        let mut o = office();
+        o.set_locks();
+        o.powered = true;
+        o.pockets.take(Find::Card);
+        let d = o.doors[D_HR].spot;
+        let side = -o.doors[D_HR].inside;
+        o.player.at = placed_yaw(d.at, d.yaw).transform_point3(v3(0.0, 0.0, 0.9 * side));
+        assert!(o.is_locked_to_player(D_HR));
+        let look = Bot::look_at(&o, d.at.add(v3(0.0, 1.1, 0.0)));
+        o.tick(TICK, Controls { use_pressed: true, ..look });
+        let mut ticks = 1;
+        while !o.doors[D_HR].is_open {
+            o.tick(TICK, if ticks % every == 0 { press() } else { Controls::default() });
+            ticks += 1;
+            assert!(ticks as f32 * TICK < 1.5, "um toque a cada {every} passos")
+        }
+    }
+}

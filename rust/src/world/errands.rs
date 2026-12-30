@@ -128,6 +128,9 @@ impl Bot {
             Some(_) => return Controls { use_pressed: true, ..Controls::default() },
             None => {}
         }
+        if o.descent.is_some() {
+            return o.descent_hands();
+        }
         let goal = e.stand(o);
         // Once there, a small push does not count.
         let near = flat_distance(o.player.at, goal) < (if self.working { 0.6 } else { 0.25 });
