@@ -52,7 +52,10 @@ impl Office {
         // Só entre o que se pega, se lê e se abre: um esconderijo, um painel ou o corpo dele valem pelo mais perto,
         // que quem corre para um armário não escolhe com o olhar.
         let is_small = |target: &Target| {
-            matches!(target, Target::Clue(_) | Target::Item(_) | Target::Loose(_) | Target::Find(_) | Target::Cupboard(_))
+            matches!(
+                target,
+                Target::Clue(_) | Target::Item(_) | Target::Loose(_) | Target::Find(_) | Target::Cupboard(_) | Target::Market(_)
+            )
         };
         let (closest, ..) = *hand.iter().min_by(|a, b| a.1.total_cmp(&b.1))?;
         let small: Vec<_> = hand.iter().copied().filter(|(target, ..)| is_small(target)).collect();
@@ -94,7 +97,7 @@ impl Office {
     /// O mesmo, com o meio de cada coisa.
     fn in_hand(&self) -> Vec<(Target, f32, Vec3)> {
         let near = |(target, b): (Target, Solid)| {
-            let reach = if matches!(target, Target::Item(_) | Target::Loose(_) | Target::Find(_)) { ITEM_REACH } else { NEAR };
+            let reach = if matches!(target, Target::Item(_) | Target::Loose(_) | Target::Find(_) | Target::Market(Station::Take(_))) { ITEM_REACH } else { NEAR };
             let found = self.near(b.lo, b.hi, reach).filter(|_| self.is_unobstructed(target));
             found.map(|gap| (target, gap, b.lo.add(b.hi).scale(0.5)))
         };
@@ -104,7 +107,7 @@ impl Office {
     /// Tudo o que se usa ou se pega, com a caixa de cada coisa: o `E` e o olhar da cabeça tiram daqui.
     pub(crate) fn usable(&self) -> Vec<(Target, Solid)> {
         let mut found: Vec<(Target, Solid)> = self.fixtures_to_use();
-        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.is_down() && door.spot.leaves != Leaves::Swing) {
+        for (i, door) in self.doors.iter().enumerate().filter(|(i, door)| !door.is_down() && self.is_door_for_hand(*i)) {
             found.push((Target::Door(i), door.box_to_use()));
         }
         for i in 0..self.closed_hideouts {

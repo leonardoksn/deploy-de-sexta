@@ -404,6 +404,10 @@ pub struct SliceTuning {
     pub message_seconds: f32,
     /// Quanto o leitor da saída leva para aceitar o crachá.
     pub reader_seconds: f32,
+    /// E o crachá no leitor de uma porta: um toque, que quem foge também consegue dar.
+    pub badge_seconds: f32,
+    /// Quanto a guia do pedido leva para sair, no caixa central do mercado.
+    pub order_seconds: f32,
     /// Cada tranco na porta da escada, o quanto se ouve ao fim dele e o quanto ela range no meio.
     pub tug_seconds: f32,
     pub tug_noise: f32,
@@ -462,6 +466,8 @@ impl Default for SliceTuning {
             intro_message_delay: 2.0,
             message_seconds: 7.0,
             reader_seconds: 0.8,
+            badge_seconds: 0.5,
+            order_seconds: 40.0,
             tug_seconds: 3.0,
             tug_noise: 30.0,
             creak_noise: 12.0,

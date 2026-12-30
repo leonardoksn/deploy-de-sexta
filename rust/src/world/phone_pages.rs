@@ -42,6 +42,7 @@ impl Office {
         match page {
             PhonePage::Messages => self.message_entries(),
             PhonePage::Objectives => self.objective_entries(),
+            PhonePage::Map => self.map_entries(),
             PhonePage::Home | PhonePage::Lamp => Vec::new(),
         }
     }

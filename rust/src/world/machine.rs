@@ -309,14 +309,8 @@ impl Office {
         }
         if self.marcos.has(Marco::FirstDrive) {
             self.machine.decoded = (self.machine.decoded + delta / t.line_seconds).min(READ_LINES);
-            // Lido, ele arranca o pendrive e o leva.
-            if self.machine.decoded >= READ_LINES && self.machine.plug == Plug::Office {
-                self.machine.plug = Plug::Away;
-                self.sound(S_PANEL_UNPLUG, Office::machine_mouth(), 0.0);
-                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 3);
-                if self.panel == Some(Panel::Machine) {
-                    self.close_panel()
-                }
+            if self.machine.decoded >= READ_LINES && self.reading == Reading::None {
+                self.begin_reading_scene()
             }
         }
         // O disco dela e, quando ela chama, o zumbido de sempre.

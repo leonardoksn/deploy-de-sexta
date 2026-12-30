@@ -1,5 +1,6 @@
 //! The textures, painted by code when the game opens: 128x128 each, all dirty.
 
+use super::paint_market::*;
 use crate::gfx::rl::Image;
 use crate::prelude::*;
 
@@ -60,6 +61,18 @@ tiles! {
     T_FACE_YOUNG = face_young;
     T_BLOOD = blood;
     T_FROSTED = frosted;
+    T_SHOP_FLOOR = shop_floor;
+    T_PANEL_CEILING = panel_ceiling;
+    T_SHOP_WALL = shop_wall;
+    T_WHITE_TILES = white_tiles;
+    T_QUARRY = quarry_tiles;
+    T_COLD_PANELS = cold_panels;
+    T_TREAD = tread_plate;
+    T_BLOCKS = blocks;
+    T_WAREHOUSE = warehouse_floor;
+    T_ROOF = metal_roof;
+    T_STAFF_WALL = staff_wall;
+    T_VINYL = worn_vinyl;
     T_FONT = letters;
 }
 

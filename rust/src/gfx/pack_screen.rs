@@ -11,6 +11,9 @@ const TOLD_TOP: f32 = 170.0;
 /// O que se leva e não se examina: tem a tecla dele.
 pub fn pockets(o: &Office) -> String {
     let mut all = vec!["lanterna", "celular"];
+    if o.map == Map::Market {
+        all.extend(o.quest.carried().map(MarketFind::name))
+    }
     if o.pockets.has(Find::Plan) {
         all.push(Find::Plan.name())
     }

@@ -160,6 +160,8 @@ pub struct Session {
     /// Presses seen by a frame that had no step of the simulation.
     pub pending: Controls,
     pub shown_step: Goal,
+    /// No mercado o passo muda sem que `Goal` mude.
+    pub shown_objective: String,
 }
 
 impl Session {
@@ -192,6 +194,7 @@ impl Session {
             shown_for: 0.0,
             pending: Controls::default(),
             shown_step: Goal::Network,
+            shown_objective: String::new(),
         }
     }
 
@@ -277,7 +280,8 @@ impl Session {
         self.left_over = 0.0;
         self.pending = Controls::default();
         self.shown_step = self.office.goal();
-        self.hud.show_objective(&self.office.objective());
+        self.shown_objective = self.office.objective();
+        self.hud.show_objective(&self.shown_objective);
         self.go(Screen::Playing)
     }
 
@@ -658,14 +662,14 @@ impl Session {
             self.keep_night()
         }
         let step = self.office.goal();
-        if self.screen != Screen::Playing
-            || step == Goal::Done
-            || step == self.shown_step
+        let now = self.office.objective();
+        if self.screen != Screen::Playing || step == Goal::Done || (step == self.shown_step && now == self.shown_objective)
         {
             return;
         }
         self.shown_step = step;
-        self.hud.show_objective(&self.office.objective())
+        self.hud.show_objective(&now);
+        self.shown_objective = now
     }
 }
 

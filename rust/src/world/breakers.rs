@@ -57,9 +57,11 @@ impl Office {
         !self.has_power() || self.is_blacked_out(at)
     }
 
-    /// Um disjuntor, ou a recepção que se apagou no fim, tirou a luz de tudo ali, até o que é de emergência.
+    /// Um disjuntor apagou tudo ali, até o que é de emergência; ou a saída, ao travar, apagou a recepção.
     pub fn is_blacked_out(&self, at: Vec3) -> bool {
-        sector_of(at).is_some_and(|i| self.breakers[i].dark_left > 0.0) || self.is_row_out(at)
+        self.is_reception_out(at)
+            || self.is_cut_at_the_board(at)
+            || sector_of(at).is_some_and(|i| self.breakers[i].dark_left > 0.0)
     }
 
     /// Whether the light keeps on without the breakers: the servers have batteries, the stairs and the

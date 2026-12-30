@@ -31,6 +31,8 @@ pub enum Kept {
     Pocket(Find),
     /// Um papel ou objeto de pista já lido.
     Paper(Clue),
+    /// O que está escrito pelo mercado. Lê-se no lugar, e não se leva.
+    Sheet(MarketSheet),
     /// O disco de backup que se leva.
     Disc(u8),
 }
@@ -144,7 +146,7 @@ pub struct Exam {
 impl Exam {
     pub fn of(item: Kept, from_floor: bool) -> Exam {
         // Um papel vem de frente, para ser lido; uma coisa, de três quartos, para se ver que tem volume.
-        let (yaw, pitch) = if matches!(item, Kept::Paper(_)) { (0, 0) } else { (25, 10) };
+        let (yaw, pitch) = if matches!(item, Kept::Paper(_) | Kept::Sheet(_)) { (0, 0) } else { (25, 10) };
         // O modelo de uma coisa é medido para caber inteiro de qualquer lado: o que é baixo e comprido, ou pequeno,
         // começa mais perto.
         let zoom = match item {
@@ -215,6 +217,7 @@ impl Kept {
             Kept::Carried(thing) => capital(thing.name()),
             Kept::Pocket(find) => capital(find.name()),
             Kept::Paper(clue) => clue_text(clue, s).0.to_string(),
+            Kept::Sheet(sheet) => sheet.title().to_string(),
             Kept::Disc(disc) => format!("Disco de {}", disc_label(disc)),
         }
     }
@@ -273,6 +276,7 @@ impl Kept {
             ),
             Kept::Pocket(Find::Bag) => ("Uma bolsa de lona, de alça comprida.", "Atrás, um bolso vazio."),
             Kept::Pocket(Find::Plan) => ("A planta do andar, dobrada em quatro.", "O verso em branco."),
+            Kept::Sheet(_) => ("", "Verso em branco."),
             Kept::Disc(_) => ("Um disco de backup, no estojo. Cada um guarda um mês.", "Atrás, o plástico liso."),
             Kept::Paper(Clue::Email) => {
                 ("Um e-mail do TI para o RH, com uma resposta à caneta no pé.", "Verso em branco. Só a marca de uma caneca.")
@@ -354,13 +358,13 @@ impl Office {
 
     /// O item que está sendo examinado, com a mochila aberta ou recém-pego do andar.
     pub fn exam(&self) -> Option<&Exam> {
-        let is_shown = self.pack.is_open || matches!(self.panel, Some(Panel::Clue(_)));
+        let is_shown = self.pack.is_open || matches!(self.panel, Some(Panel::Clue(_) | Panel::Sheet(_)));
         self.pack.exam.as_ref().filter(|_| is_shown)
     }
 
     /// Se o mouse é do inventário ou do exame, e não de quem olha em volta.
     pub fn wants_cursor(&self) -> bool {
-        self.pack.is_open || matches!(self.panel, Some(Panel::Clue(_)))
+        self.pack.is_open || matches!(self.panel, Some(Panel::Clue(_) | Panel::Sheet(_)))
     }
 
     /// O que o cursor toca no inventário.

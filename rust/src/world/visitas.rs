@@ -3,6 +3,7 @@
 //! refaz fora da vista, com o aviso de `reform.rs`, e vai direto aonde quem joga estava.
 
 use crate::prelude::*;
+use crate::world::scenes::{BEFORE_ROWS, ROW, ROW_SECONDS, LIGHT_ROWS};
 
 /// Depois da ordem de serviço, no visor: até a fenda começar a sumir, até ela sumir, e até o manto cair do outro lado.
 const LOOKS_BACK: f32 = 1.4;
@@ -13,11 +14,7 @@ const VISOR_SEEN: f32 = 14.0;
 /// Do lado de cá da divisa.
 const BEHIND_THE_DIVIDE: [Vec3; 3] = [v(67.5, -79.4), v(63.0, -68.5), v(45.0, -68.5)];
 
-/// A saída trancou de novo: a primeira fileira se apaga, e as outras, uma a uma, da porta da rua até o trecho do corredor
-/// principal que dá para a recepção, por onde ele vem.
-const FIRST_ROW: f32 = 1.2;
-const EACH_ROW: f32 = 0.8;
-const ROWS: usize = 6;
+/// Por onde ele vem quando a saída tranca de novo.
 const MAIN_CORRIDOR: [Vec3; 4] = [v(7.5, -42.0), v(7.5, -34.0), v(7.5, -52.0), v(7.5, -26.0)];
 
 /// Em volta do data center antigo.
@@ -49,7 +46,7 @@ impl Office {
         if !self.visits.done[DIVIDE] {
             self.tick_visor(delta)
         }
-        let is_dark = self.since(Marco::ExitHeld).is_some_and(|time| time > FIRST_ROW + EACH_ROW * ROWS as f32);
+        let is_dark = self.since(Marco::ExitHeld).is_some_and(|time| time > BEFORE_ROWS + ROW_SECONDS * LIGHT_ROWS as f32);
         if is_dark && !self.visits.done[RECEPTION] {
             self.visits.done[RECEPTION] = self.he_comes(&MAIN_CORRIDOR)
         }
@@ -110,37 +107,20 @@ impl Office {
     }
 
     // --- A recepção
-    /// Quando a fileira deste ponto se apaga, em segundos desde que a saída trancou.
-    fn row_goes_at(at: Vec3) -> Option<f32> {
-        let a = ZONES[Z_RECEPTION].area;
-        let row = match zone_of(at) {
-            Some(Z_RECEPTION) => ((at.x - a.x) / a.width * (ROWS - 1) as f32) as usize,
-            Some(Z_MAIN_CORRIDOR) if at.z > a.z && at.z < a.z + a.depth => ROWS - 1,
-            _ => return None,
-        };
-        Some(FIRST_ROW + EACH_ROW * row as f32)
-    }
-
     /// Com a energia de volta, as da recepção acendem todas e firmes, até a saída trancar: sem isso não haveria o que se
-    /// apagar, porque ali só duas funcionam, e uma com defeito.
+    /// apagar, porque ali só duas funcionam, e uma com defeito. Como se apagam está em `scenes.rs`.
     pub fn is_steady_row(&self, at: Vec3) -> bool {
-        self.marcos.has(Marco::Power) && Self::row_goes_at(at).is_some() && !self.is_row_out(at)
-    }
-
-    /// Se a luz dali já se foi. Não volta neste ato.
-    pub fn is_row_out(&self, at: Vec3) -> bool {
-        self.since(Marco::ExitHeld).is_some_and(|time| Self::row_goes_at(at).is_some_and(|goes| time >= goes))
+        self.marcos.has(Marco::Power) && zone_of(at) == Some(Z_RECEPTION) && !self.is_reception_out(at)
     }
 
     /// Cada fileira se ouve apagar.
     fn tick_rows(&mut self, delta: f32) {
         let Some(time) = self.since(Marco::ExitHeld) else { return };
-        for row in 0..ROWS {
-            let goes = FIRST_ROW + EACH_ROW * row as f32;
+        for row in 0..LIGHT_ROWS {
+            let goes = BEFORE_ROWS + ROW_SECONDS * row as f32;
             if time >= goes && time - delta < goes {
                 let a = ZONES[Z_RECEPTION].area;
-                let x = a.x + a.width * (row as f32 + 0.5) / (ROWS - 1) as f32;
-                self.sound(S_SWITCH, v3(x, 2.6, a.z + a.depth * 0.5), 6.0)
+                self.sound(S_SWITCH, v3(a.x + a.width - ROW * (row as f32 + 0.5), 2.6, a.z + a.depth * 0.5), 6.0)
             }
         }
     }

@@ -4,12 +4,13 @@ Jogo de terror 3D escrito em **Rust**, com visual entre o PS1 e o PS2. Para Linu
 
 Versão atual: **0.11.0** ([releases](https://github.com/leonardoksn/deploy-de-sexta/releases)).
 
-Sexta, 21:47. Você volta ao escritório para desfazer um deploy, e a porta da escada bate atrás de você. O andar está sem luz e sem rede. Numa sala, um servidor velho repete a mesma linha há onze anos: "sem resposta". Para sair:
+Sexta, 21:47. Você volta ao escritório porque o sistema parou, e a porta da escada bate atrás de você. O andar está sem luz e sem rede. Numa sala, um servidor velho repete a mesma linha há onze anos: "sem resposta". Para sair:
 
 1. **Religar a rede**, nos servidores. Ela solta a porta do norte. É também quando alguma coisa responde.
 2. **Religar a energia**, no quadro geral da copa. As luzes voltam, e com elas você é visto de mais longe.
 3. **Refazer o crachá**, que ficou em casa: o relógio de ponto do RH imprime a segunda via.
-4. **Forçar a porta da escada**, em três trancos que se ouvem de longe.
+4. **Soltar a trava da saída**, que volta sozinha: quem a segura é uma máquina velha no andar de cima, que pede um disco, um pendrive e três momentos de uma noite antiga.
+5. **Forçar a porta da escada**, em três trancos que se ouvem de longe, e descer.
 
 As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações.
 

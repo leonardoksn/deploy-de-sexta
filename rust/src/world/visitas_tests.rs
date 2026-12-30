@@ -50,13 +50,13 @@ fn visits_when_the_exit_locks_again_the_reception_goes_dark_row_by_row_and_he_co
     put(&mut o, v3(-13.6, 0.0, -36.6));
     let inside: Vec<usize> = (0..o.lamps.len()).filter(|i| {
         let at = o.lamps[*i].spot.at;
-        zone_of(at) == Some(Z_RECEPTION) || at.x == 7.5 && at.z > -47.5 && at.z < -30.5
+        zone_of(at) == Some(Z_RECEPTION)
     }).collect();
-    assert_eq!(inside.len(), 4);
+    assert_eq!(inside.len(), 2);
     o.mark(Marco::ExitHeld);
-    let out = |o: &Office| inside.iter().filter(|i| o.is_row_out(o.lamps[**i].spot.at)).count();
+    let out = |o: &Office| inside.iter().filter(|i| o.is_reception_out(o.lamps[**i].spot.at)).count();
     assert_eq!(out(&o), 0);
-    stay(&mut o, 2.4);
+    stay(&mut o, 3.0);
     let halfway = out(&o);
     assert!(halfway > 0 && halfway < inside.len(), "{halfway} de {}", inside.len());
     stay(&mut o, 4.2);

@@ -19,23 +19,14 @@ const REMADE_SECONDS: f32 = 1.0;
 /// O corpo dele depois do corte. Antes, é sempre o primeiro.
 pub const SECOND_FORM: usize = 2;
 
-/// O corte em que ele chega à quarta etapa: quanto depois de o pendrive entrar, para o texto da máquina velha se ler
-/// inteiro e as portas se soltarem antes; quanto dura; e quando ele guincha. A forma muda no começo: quem desenha só mostra a
-/// segunda quando ele está encolhido, a 1,2 s.
-pub const CUT_AFTER: f32 = 8.0;
-pub const CUT_SECONDS: f32 = 3.0;
-const CUT_SCREAMS: f32 = 1.3;
-/// Até onde a câmera do corte se afasta dele, e a folga de que ela precisa.
-pub const CUT_FAR: f32 = 3.3;
-/// Onde ele está no corte, se ainda não estava em lugar nenhum: no corredor de cima.
-const GROWS_AT: Vec3 = Vec3 { x: 52.0, y: 0.0, z: -41.5 };
 /// Quanto tempo quem joga tem, na volta, antes de um golpe poder começar.
 const CUT_GRACE: f32 = 1.5;
 
 impl Office {
     /// De 1 a 4. As do mercado são do ato 2. A quarta só vale do corte em diante: a mudança se vê antes de doer.
     pub fn growth(&self) -> usize {
-        let has = |marco: &Marco| self.since(*marco).is_some_and(|time| *marco != Marco::FirstDrive || time >= CUT_AFTER);
+        let is_read = matches!(self.reading, Reading::Him(_) | Reading::Over);
+        let has = |marco: &Marco| self.marcos.has(*marco) && (*marco != Marco::FirstDrive || is_read);
         1 + STEPS.iter().rposition(has).map_or(0, |i| i + 1)
     }
 
@@ -54,7 +45,7 @@ impl Office {
             self.arms.tuning.hits_to_kneel = now.hits_to_kneel
         }
         let form = if stage == GROWTH.len() { SECOND_FORM } else { 1 };
-        if self.villain.body != form && self.growing.is_none() && (!self.villain.active || self.is_out_of_sight(self.villain.at)) {
+        if self.villain.body != form && self.his_moment().is_none() && (!self.villain.active || self.is_out_of_sight(self.villain.at)) {
             self.villain.body = form
         }
         let is_busy = self.villain.strike.blow.is_some() || self.arms.stun_left > 0.0;
@@ -66,66 +57,21 @@ impl Office {
         v.remade = v.remade.map(|time| time + delta).filter(|time| *time < REMADE_SECONDS && !is_busy)
     }
 
-    // --- O corte
-    /// Três segundos em que só ele se mexe. True enquanto dura.
-    pub fn tick_growing(&mut self, delta: f32) -> bool {
-        let since = self.since(Marco::FirstDrive);
-        if self.growing.is_none() && since.is_some_and(|time| time >= CUT_AFTER && time - delta < CUT_AFTER) {
-            self.start_growing()
-        }
-        let Some(was) = self.growing else { return false };
-        let now = was + delta;
-        self.growing = Some(now).filter(|time| *time < CUT_SECONDS);
-        let starts = |moment: f32| was < moment && now >= moment;
-        if starts(CUT_SCREAMS) {
-            // De dois lugares ao mesmo tempo: dele, e do outro lado de quem joga.
-            let (him, me) = (self.villain.at, self.player.at);
-            let over = me.add(me.sub(him).normalize_or_zero().scale(9.0));
-            for at in [seen_from(me, him), over] {
-                self.sound(S_SCREECH, at.add(v3(0.0, 2.0, 0.0)), 6.0)
-            }
-        }
-        if self.growing.is_none() {
-            self.grace = self.grace.max(CUT_GRACE);
-            if self.villain.brain.mood != Mood::Chase {
-                let at = self.his_grid.nearest_point(self.player.at);
-                self.villain.brain.go_check(at)
-            }
-        }
-        true
-    }
-
-    /// Ele para onde está, de frente para o lado mais livre: é de lá que a câmera o vê.
-    fn start_growing(&mut self) {
-        if !self.with_villain || self.downed.is_some() {
-            return;
-        }
-        if !self.villain.active {
-            let at = self.reform.now.take().map_or(GROWS_AT, |now| now.at);
-            self.summon(at, 0.0)
-        }
-        // Nada aberto por cima do corte.
-        self.player.handset = Handset::default();
-        self.player.paper = PaperMap::default();
-        self.pack.is_open = false;
-        self.close_panel();
+    // --- O corte, de `scenes.rs`
+    /// No começo dele. Quem desenha só mostra a segunda forma quando ele está encolhido, a 1,2 s.
+    pub(crate) fn take_second_form(&mut self) {
         self.villain.body = SECOND_FORM;
         self.villain.strike.blow = None;
-        self.villain.velocity = Vec3::ZERO;
-        (self.villain.ram, self.villain.remade, self.villain.door) = (None, None, None);
-        let at = self.villain.at;
-        let free = |yaw: f32| {
-            let way = forward_of(yaw);
-            (1..=14).map(|k| 0.3 * k as f32).take_while(|far| {
-                let to = at.add(way.scale(*far));
-                [0.6, 1.4].iter().all(|y| line_clear(&self.solids, at.add(v3(0.0, *y, 0.0)), to.add(v3(0.0, *y, 0.0)), BLOCKS_SIGHT))
-            }).count()
-        };
-        let yaw = (0..16).map(|i| self.villain.yaw + i as f32 * TAU / 16.0).max_by_key(|yaw| (free(*yaw), -((*yaw - self.villain.yaw) * 100.0) as i32));
-        let yaw = yaw.unwrap_or(self.villain.yaw);
-        (self.villain.yaw, self.villain.look_yaw) = (yaw, yaw);
-        self.villain.pose = Pose { at, yaw, ..Pose::default() };
-        self.growing = Some(0.0)
+        (self.villain.ram, self.villain.remade, self.villain.door) = (None, None, None)
+    }
+
+    /// Na volta: um respiro, e ele vai aonde quem joga está.
+    pub(crate) fn come_after_the_cut(&mut self) {
+        self.grace = self.grace.max(CUT_GRACE);
+        if self.villain.active && self.villain.brain.mood != Mood::Chase {
+            let at = self.his_grid.nearest_point(self.player.at);
+            self.villain.brain.go_check(at)
+        }
     }
 
     /// Correndo atrás de alguém, ele não abre mais porta nenhuma.

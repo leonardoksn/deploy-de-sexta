@@ -41,8 +41,6 @@ pub const FROM_THE_TASK: Pool = Pool(2, "Agendador");
 pub const OBJECTIVES: Pool = Pool(3, "Objetivos");
 /// O título de cada derrota.
 pub const ENDINGS: Pool = Pool(3, "Finais");
-/// O que se lê no celular, no fim.
-pub const AT_HOME: Pool = Pool(3, "Em casa");
 pub const NO_ANSWER: Pool = Pool(3, "Servidor antigo");
 
 /// One moment of the file.
@@ -142,7 +140,6 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (FROM_THE_TASK, &[0, 1]),
     (OBJECTIVES, &[0, 1, 2, 3, 4]),
     (ENDINGS, &[0, 1, 2]),
-    (AT_HOME, &[0]),
     (NO_ANSWER, &[0]),
 ];
 

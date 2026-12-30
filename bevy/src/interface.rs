@@ -713,7 +713,7 @@ mod tests {
                 let lens = hand_lens(view, picture.as_vec2());
                 let size = window.as_vec2();
                 for page in [jogo::PhonePage::Home, jogo::PhonePage::Objectives, jogo::PhonePage::Lamp] {
-                    for (spot, a) in jogo::phone_spots(page) {
+                    for (spot, a) in jogo::phone_spots(page, false) {
                         for at in [(a.x, a.z), (a.x + a.width, a.z), (a.x, a.z + a.depth), (a.x + a.width, a.z + a.depth)] {
                             let drawn = on_glass(placed(glass), lens, (width, height), size, at);
                             let pixel = (drawn.x + size.x * 0.5, size.y * 0.5 - drawn.y);

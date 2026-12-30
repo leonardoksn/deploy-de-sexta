@@ -84,6 +84,94 @@ impl Shots<'_> {
         }
     }
 
+    /// Cada passo das cinco sequências do mercado, de frente para a coisa e com ela à mão, e os papéis abertos.
+    fn market_steps(&mut self) {
+        let steps: [(&str, Station); 17] = [
+            ("cartoes", Station::Sheet(2)),
+            ("chaves-do-ponto", Station::Sheet(1)),
+            ("armario", Station::Locker(3)),
+            ("chave-preparos", Station::Take(MarketFind::PrepKey)),
+            ("quadro", Station::Lever(2)),
+            ("aviso-do-quadro", Station::Sheet(4)),
+            ("caixa-apagado", Station::Sheet(3)),
+            ("haste", Station::Take(MarketFind::Rod)),
+            ("chave-do-fiscal", Station::Take(MarketFind::FiscalKey)),
+            ("caixa-aceso", Station::Till),
+            ("aviso-do-rack", Station::Sheet(0)),
+            ("chave-frio", Station::Take(MarketFind::ColdKey)),
+            ("molho", Station::Take(MarketFind::ManagerKeys)),
+            ("cracha", Station::Take(MarketFind::Badge)),
+            ("gerencia", Station::ManagerDesk),
+            ("recebimento", Station::ReceivingDesk),
+            ("servidor", Station::Server),
+        ];
+        for (i, (name, station)) in steps.into_iter().enumerate() {
+            self.pose(MARKET_START, MARKET_START_LOOK, true);
+            let o = self.office();
+            if i >= 3 {
+                o.quest.lockers[o.quest.locker] = true
+            }
+            if i >= 8 {
+                o.quest.levers = [false, false, true, true]
+            }
+            if name == "cracha" {
+                o.quest.taken[MarketFind::ManagerKeys as usize] = true;
+                o.mark_market(MarketMarco::ManagerKeys)
+            }
+            let (at, target) = MarketErrand::Use(station).stand(o);
+            o.player.at = o.grid.nearest_point(at);
+            let look = target.map_or(at, |(_, at)| at);
+            self.look(look.add(v3(0.0, 1.2, 0.0)));
+            self.session().hud = Hud::default();
+            self.save(&format!("passo-{i:02}-{name}"));
+            if let Station::Sheet(k) = station {
+                self.office().read_market_sheet(k);
+                self.wait(20);
+                self.save(&format!("papel-{k}"))
+            }
+        }
+        // O celular do mercado: a tela inicial, o passo e o mapa, com o que já se andou.
+        for (name, page) in [("inicio", PhonePage::Home), ("fazer", PhonePage::Objectives), ("mapa", PhonePage::Map)] {
+            self.pose(v3(31.0, 0.0, 15.8), v3(31.0, 1.2, 20.0), true);
+            let o = self.office();
+            for zone in [Z_STAFF_CORRIDOR, Z_FIRST_CHANGING_ROOM, Z_OFFICE_STAIRS, Z_TIME_CLOCK, Z_MONITORS] {
+                o.visited[zone] = true
+            }
+            o.use_door(market_door(31.0, 17.0));
+            o.player.handset = Handset { page, has_map: true, ..Handset::held(1.0) };
+            self.session().hud = Hud::default();
+            self.save(&format!("celular-{name}"))
+        }
+        self.pose(MARKET_SAVE_SPOT.point(v3(0.4, 0.0, 1.4)), MARKET_SAVE_SPOT.point(v3(0.0, 1.0, 0.3)), false);
+        self.session().hud = Hud::default();
+        self.save("passo-salvar");
+        // As portas, do lado de quem chega: a grade no meio da subida também.
+        for (name, x, z, side, up) in [
+            ("grade-restaurante", 72.0, 62.0, 1.6, 0.0),
+            ("grade-subindo", 72.0, 62.0, 1.6, 0.5),
+            ("grade-chaveiro", 54.0, 65.0, -1.6, 0.0),
+            ("etiqueta-preparos", 31.0, 17.0, 1.2, 0.0),
+            ("etiqueta-frio", 43.0, 17.0, 1.2, 0.0),
+            ("trincos", 13.0, 50.0, -1.2, 0.0),
+            ("corrente", 18.0, 57.0, 1.2, 0.0),
+            ("portao-conferencia", 96.0, 12.0, -1.6, 0.0),
+            ("portao-docas", 107.0, 12.0, -1.6, 0.0),
+            ("camara", 35.0, 14.0, 1.2, 0.0),
+            ("vestiario", 10.0, 17.0, -2.4, 0.0),
+        ] {
+            self.pose(MARKET_START, MARKET_START_LOOK, true);
+            let o = self.office();
+            let door = market_door(x, z);
+            let spot = o.doors[door].spot;
+            let out = if spot.yaw.abs() == 90.0 { v3(side, 0.0, 0.0) } else { v3(0.0, 0.0, side) };
+            o.player.at = o.grid.nearest_point(spot.at.add(out));
+            o.doors[door].angle = spot.open_degrees * up;
+            self.look(spot.at.add(v3(0.0, 1.3, 0.0)));
+            self.session().hud = Hud::default();
+            self.save(&format!("porta-{name}"))
+        }
+    }
+
     /// De frente para cada parede de cada sala, encostado e a um passo: a luz não pode aparecer onde não chega.
     fn walls(&mut self) {
         for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate().filter(|(_, zone)| zone.is_room) {
@@ -332,6 +420,78 @@ impl Shots<'_> {
         self.office().pack.exam = None;
         self.wait(4);
         self.save("caminho-inventario")
+    }
+
+    /// As cenas do fim do ato no andar: a recepção que apaga e o corte para o monstro, em três lugares dele.
+    fn act_scenes(&mut self) {
+        for (i, seconds) in [0.0, 3.0, 8.0].into_iter().enumerate() {
+            self.pose(v3(-6.0, 0.0, -35.0), v3(6.0, 1.2, -36.0), true);
+            let o = self.office();
+            o.without_villain();
+            for job in JOBS_IN_ORDER {
+                o.finish_job(job)
+            }
+            self.wait(60);
+            if i > 0 {
+                self.office().mark(Marco::ExitHeld);
+                self.wait((seconds * 60.0) as usize)
+            }
+            self.session().hud = Hud::default();
+            self.save(&format!("cena-7-{i}"))
+        }
+        for (i, him) in [v3(7.5, 0.0, -30.0), v3(48.0, 0.0, -42.0), v3(-3.0, 0.0, -45.5)].into_iter().enumerate() {
+            self.pose(MACHINE.point(v3(0.0, 0.0, 1.0)), MACHINE.point(v3(0.0, 1.2, 0.0)), true);
+            let o = self.office();
+            for job in JOBS_IN_ORDER {
+                o.finish_job(job)
+            }
+            let him = o.grid.nearest_point(him);
+            o.summon(him, 0.6);
+            o.reading = Reading::Doors(0.0);
+            for door in &mut o.doors {
+                door.locked = false
+            }
+            self.wait(75);
+            self.session().hud = Hud::default();
+            self.save(&format!("cena-9-{i}"))
+        }
+    }
+
+    /// A descida inteira, com as teclas do robô: uma foto em cada trecho.
+    fn descent(&mut self) {
+        self.pose(EXIT.point(v3(0.0, 0.0, -0.8)), EXIT.point(v3(0.0, 1.4, -4.0)), true);
+        let o = self.office();
+        o.without_villain();
+        o.exit.lock = Lock::Open;
+        o.exit.angle = 100.0;
+        self.wait(20);
+        self.office().begin_descent();
+        type Moment = (&'static str, fn(&Office, Descent) -> bool);
+        let mut left: Vec<Moment> = vec![
+            ("a-corredor", |o, _| o.player.at.x < -17.6),
+            ("b-barra", |_, now| now.shut.is_some_and(|time| time > 1.5)),
+            ("c-pancada", |_, now| now.blows == 1),
+            ("d-lance-1", |o, _| o.player.at.x < -23.0),
+            ("e-lance-2", |o, _| o.player.at.x < -27.5),
+            ("f-lance-3", |o, _| o.player.at.x < -33.0),
+            ("g-cartaz", |_, now| now.staff_angle() > 20.0),
+            ("h-sala", |o, _| o.player.at.x < -38.5),
+            ("i-mercado", |_, now| now.window.is_some_and(|time| time > 1.0)),
+            ("j-pano", |_, now| now.cloth_frame() == CLOTH_FRAMES / 2),
+            ("k-de-pe", |_, now| now.window.is_some_and(|time| time > 6.5)),
+        ];
+        for _ in 0..5400 {
+            let o = self.office();
+            let (true, Some(now)) = (o.running, o.descent) else { break };
+            if left.first().is_some_and(|(_, is_now)| is_now(o, now)) {
+                let (name, _) = left.remove(0);
+                self.session().hud = Hud::default();
+                self.save(&format!("cena-10-{name}"));
+                continue;
+            }
+            let c = o.descent_hands();
+            o.tick(1.0 / 60.0, c)
+        }
     }
 
     /// A máquina velha: a sala, ela de perto e a tela em cada momento.
@@ -885,7 +1045,7 @@ impl Shots<'_> {
         let o = self.office();
         o.unlock_door(D_FIRE_SOUTH);
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
-        o.elapsed += CUT_AFTER + 1.0;
+        o.reading = Reading::Over;
         o.villain.body = SECOND_FORM;
         o.summon(door.add(v3(0.0, 0.0, 1.4)), 0.0);
         o.villain.brain.start_chase(Reason::Sight);
@@ -903,6 +1063,7 @@ impl Shots<'_> {
         o.swing_door(D_FIRE_SOUTH, true);
         o.elapsed += 9.0;
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.reading = Reading::Over;
         (0..40).for_each(|_| self.session().play(TICK, Controls::default()));
         let o = self.office();
         o.villain.body = SECOND_FORM;
@@ -921,8 +1082,11 @@ impl Shots<'_> {
         o.villain.body = 1;
         o.elapsed += 9.0;
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
-        o.arms.stun_left = CUT_AFTER;
-        (0..(CUT_AFTER / TICK) as usize + 3).for_each(|_| self.session().play(TICK, Controls::default()));
+        o.arms.stun_left = 20.0;
+        o.reading = Reading::Doors(0.0);
+        while self.office().his_moment().is_none() {
+            self.session().play(TICK, Controls::default())
+        }
         for i in 0..8 {
             clean(self, &format!("69-corte-{i}"));
             (0..24).for_each(|_| self.session().play(TICK, Controls::default()))
@@ -1152,7 +1316,7 @@ impl Shots<'_> {
         self.all_saved &= last == 6
     }
 
-    /// As duas telas do fim, em alguns momentos de cada uma.
+    /// As duas telas do fim, em alguns momentos de cada uma. A do ato vem depois da descida.
     fn endings(&mut self) {
         self.pose(EXIT.point(v3(0.0, 0.0, 0.9)), EXIT.point(v3(0.0, 1.4, -3.0)), true);
         let o = self.office();
@@ -1165,6 +1329,10 @@ impl Shots<'_> {
         self.wait(60);
         self.office().player.at = EXIT.point(v3(0.0, 0.0, -1.1));
         self.wait(2);
+        for _ in 0..(90.0 / TICK) as usize {
+            let c = self.office().descent_hands();
+            self.office().tick(TICK, c)
+        }
         self.pass_cues();
         self.all_saved &= self.session().screen == Screen::Won;
         self.session().play_time = 1031.0;
@@ -1321,7 +1489,7 @@ impl Shots<'_> {
         self.office().player.handset.choice = 2;
         self.save("c-inicio-teclado-na-lanterna");
         self.office().player.handset = held(PhonePage::Home);
-        self.point_at_phone(app_area(1));
+        self.point_at_phone(app_area(1, false));
         self.save("c-inicio-mouse-nas-mensagens");
         for (page, name) in [(PhonePage::Messages, "mensagens"), (PhonePage::Objectives, "fazer"), (PhonePage::Lamp, "lanterna")]
         {
@@ -2818,6 +2986,7 @@ impl Game {
         let mut shots = Shots { game: self, folder, wanted, all_saved: true };
         if shots.office().map == Map::Market {
             shots.market();
+            shots.market_steps();
             shots.change_of_place();
             return shots.all_saved;
         }
@@ -2865,6 +3034,8 @@ impl Game {
         shots.stairs();
         shots.first_act();
         shots.old_machine();
+        shots.act_scenes();
+        shots.descent();
         shots.all_saved
     }
 
@@ -2895,7 +3066,10 @@ impl Game {
             Scenario::Chased => begin_round(&mut self.session),
             Scenario::Fight => begin_fight(&mut self.session),
             Scenario::Stairs => begin_climb(&mut self.session),
-            Scenario::Market => begin_market(&mut self.session),
+            Scenario::Market => {
+                begin_market(&mut self.session);
+                self.session.office.open_market()
+            }
         }
         if scene == Scenario::Pause {
             self.session.go(Screen::Paused);

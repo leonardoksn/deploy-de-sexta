@@ -2,14 +2,14 @@
 
 use crate::prelude::*;
 
-/// Leva a partida a esta etapa, com os passos dados antes de agora: o corte já passou, e o relógio não pula.
+/// Leva a partida a esta etapa, com o corte já passado.
 pub(super) fn reach_stage(o: &mut Office, stage: usize) {
-    let now = o.elapsed;
-    o.elapsed = now - CUT_AFTER - 1.0;
     for marco in [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().take(stage - 1) {
         o.mark(marco)
     }
-    o.elapsed = now
+    if stage == 4 {
+        o.reading = Reading::Over
+    }
 }
 
 /// Nesta etapa, com um passo dado para os números valerem.
@@ -169,34 +169,26 @@ fn growth_from_the_second_badge_the_left_claw_follows_the_right_that_missed() {
 }
 
 #[test]
-fn growth_the_cut_of_the_first_drive_stops_everything_else_for_three_seconds() {
+fn growth_the_cut_of_the_first_drive_gives_him_the_second_form_and_the_last_danger() {
     let mut o = at_stage(3);
     o.player.at = v3(7.4, 0.0, -20.0);
     o.summon(v3(7.4, 0.0, -40.0), PI);
     (o.with_villain, o.villain.body) = (true, 1);
-    o.machine.plug = Plug::Office;
+    (o.machine.plug, o.machine.pieces) = (Plug::Office, PIECES);
     o.mark(Marco::FirstDrive);
     // O texto se lê e as portas se soltam antes; até lá, nada mudou.
-    stay(&mut o, CUT_AFTER - 0.2);
-    assert!(o.growing.is_none() && o.villain.grown == 3 && o.villain.body == 1);
-    assert!(wait_for(&mut o, 0.5, |o| o.growing.is_some()));
-    assert!(o.machine.plug == Plug::Away, "o corte não interrompe a leitura");
-    let (him, me) = (o.villain.at, o.player.at);
-    let ahead = Controls { ahead: 1.0, ..Controls::default() };
-    let mut time = 0.0;
-    while o.growing.is_some() {
-        o.tick(STEP, ahead);
-        time += STEP;
-        assert!(o.villain.at == him && o.player.at == me);
-        assert_eq!(o.villain.body, SECOND_FORM, "a troca é no começo do corte")
-    }
-    assert!((time - CUT_SECONDS).abs() < 0.1, "{time}");
+    stay(&mut o, 1.0);
+    assert!(o.his_moment().is_none() && o.villain.grown == 3 && o.villain.body == 1);
+    o.begin_reading_scene();
+    assert!(wait_for(&mut o, 20.0, |o| o.his_moment().is_some()));
+    assert_eq!(o.villain.body, SECOND_FORM, "a troca é no começo do corte");
+    assert!(wait_for(&mut o, HIS_SECONDS + 0.2, |o| o.his_moment().is_none()));
     stay(&mut o, 0.1);
     assert!(o.villain.grown == 4 && o.villain.brain.mood != Mood::Patrol && o.grace > 0.5);
     // Uma vez só, e não ao abrir o salvamento.
     let mut back = Office::restore(empty_plan(), &o.snapshot(), true);
     stay(&mut back, 1.0);
-    assert!(back.growing.is_none() && o.growing.is_none())
+    assert!(back.his_moment().is_none() && back.villain.body == SECOND_FORM)
 }
 
 #[test]

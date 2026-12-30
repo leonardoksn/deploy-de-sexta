@@ -45,6 +45,8 @@ mod packed;
 mod packed_tests;
 #[path = "../../../../rust/src/gfx/paint.rs"]
 mod paint;
+#[path = "../../../../rust/src/gfx/paint_market.rs"]
+mod paint_market;
 #[path = "../../../../rust/src/gfx/paper.rs"]
 mod paper;
 #[cfg(test)]

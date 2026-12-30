@@ -44,7 +44,7 @@ impl Screens {
         }
         match s.screen {
             Screen::Paused => ui.cover(ink(0.0, 0.0, 0.0, 0.72)),
-            // Lá fora não há mais andar nenhum para ver.
+            // Tudo o que se viu pela janelinha se apaga.
             Screen::Won if !s.in_options => ui.cover(ink(0.0, 0.0, 0.0, 1.0)),
             // O golpe se vê; depois, só o chão.
             Screen::Caught => ui.cover(ink(0.004, 0.004, 0.005, (s.shown_for / FALLS).min(1.0))),
@@ -97,7 +97,7 @@ impl Screens {
                 if s.has_old_save {
                     line(OLD_SAVE, 68.0, 300.0, ink(1.0, 0.82, 0.3, 1.0));
                 } else {
-                    line(&format!("{}. Sexta, 21:47. Um rollback do {}.", n.company_long, n.deploy_system), 68.0, 300.0, pale);
+                    line(&format!("{}. Sexta, 21:47. O {} parou.", n.company_long, n.deploy_system), 68.0, 300.0, pale);
                 }
                 line(KEYS, 176.0, 0.0, grey);
             }
@@ -112,25 +112,13 @@ impl Screens {
                 line(&reason_text(s.reason), 180.0, 296.0, pale);
             }
             Screen::Won => {
-                self.draw_phone_at_home(s);
+                title(ACT_ENDS, 104.0, pale);
                 if s.locked_left <= 0.0 {
                     line(&clock_text(s.play_time), 184.0, 0.0, ink(0.4, 0.4, 0.38, 1.0));
                 }
             }
         }
         self.draw_rows(s)
-    }
-
-    /// Em casa, com o celular na mão: o registro corre, para sozinho numa linha, e surge outra.
-    fn draw_phone_at_home(&self, s: &Session) {
-        let ui = &self.ui;
-        let glass = (64.0, 10.0, 192.0, 164.0);
-        ui.fill(glass.0 - 5.0, glass.1 - 5.0, glass.2 + 10.0, glass.3 + 10.0, ink(0.05, 0.05, 0.055, 1.0));
-        ui.fill(glass.0, glass.1, glass.2, glass.3, ink(0.018, 0.026, 0.034, 1.0));
-        for (i, (text, is_read)) in log_at_home(s.office.elapsed, s.shown_for).into_iter().enumerate() {
-            let color = if is_read { ink(0.93, 0.95, 0.96, 1.0) } else { ink(0.34, 0.42, 0.47, 1.0) };
-            ui.text(&text, glass.0 + 8.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, color);
-        }
     }
 
     /// A lanterna que rolou pelo chão e, no facho, a barra do manto; acima dela, a fenda.

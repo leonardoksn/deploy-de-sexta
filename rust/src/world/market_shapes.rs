@@ -355,12 +355,6 @@ impl Mesh {
         self.box_of(HERE, v3(0.4, 0.08, 0.14), v3(0.0, 0.3, 0.0), IRON)
     }
 
-    pub fn raised_gate(&mut self, variant: u64) {
-        let width = variant as f32 * 0.01;
-        self.box_of(HERE, v3(width, 0.42, 0.36), v3(0.0, DOOR_HEIGHT - 0.1, 0.0), STEEL);
-        self.box_of(HERE, v3(width, 0.06, 0.1), v3(0.0, DOOR_HEIGHT - 0.34, 0.0), IRON)
-    }
-
     /// Como `door_leaf`: dobradiça na origem, `DOOR_WIDTH` ao longo de +X. Com um visor e o rodapé de chapa.
     pub fn swing_leaf(&mut self, at: Transform) {
         let middle = at_point(at, DOOR_WIDTH * 0.5, DOOR_HEIGHT * 0.5, 0.0);

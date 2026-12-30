@@ -4,6 +4,8 @@ use crate::prelude::*;
 
 /// A mureta da linha dos caixas, e o tampo dos balcões.
 const LOW_WALL: f32 = 1.1;
+/// Acima do pé-direito das outras salas só há a chapa do galpão.
+const UPPER_WALL: Look = stuff(T_ROOF, v3(1.1, 1.1, 1.05), 0.4);
 /// Uma lâmpada para tantos metros, no máximo.
 const LAMP_APART: f32 = 7.5;
 /// Os vidros da sala do rack.
@@ -18,8 +20,9 @@ impl Plan {
     /// O lugar do segundo ato.
     pub fn market(font: Font) -> Plan {
         let mut p = Plan::empty(Map::Market, font);
-        for zone in &ZONES[Map::Market.zones()] {
-            p.floor(zone.area, zone.ground, zone.layers)
+        for i in Map::Market.zones() {
+            let zone = &ZONES[i];
+            p.floor_under(zone.area, zone.ground, (ceiling_of(zone), ceiling_height(i)), zone.layers)
         }
         for part in partitions() {
             p.divide(&part)
@@ -34,6 +37,8 @@ impl Plan {
         for stand in market_lockers() {
             p.locker(stand.at, stand.yaw, L_OPEN)
         }
+        p.own_things();
+        p.quest_things();
         p.stairs_up();
         p.rack_room();
         p.market_lamps();
@@ -54,6 +59,7 @@ impl Plan {
 
     fn divide(&mut self, part: &Partition) {
         let Partition { vertical, line, from, to, sides } = *part;
+        self.upper_wall(part);
         if part.is_low() {
             return self.low_wall(part);
         }
@@ -81,6 +87,20 @@ impl Plan {
         self.hide(vertical, middle, from, to, gaps)
     }
 
+    /// Onde um lado é mais alto, a parede dele continua para cima do teto do outro.
+    fn upper_wall(&mut self, part: &Partition) {
+        let heights = part.sides.map(|side| side.map(ceiling_height));
+        for (side, off) in [(0, -WALL * 0.5), (1, WALL * 0.5)] {
+            if heights[side] != Some(TALL) || heights[1 - side] == Some(TALL) {
+                continue;
+            }
+            // Para a rua a folha é a de fora, como embaixo.
+            let off = if heights[1 - side].is_none() { -off } else { off };
+            let run = WallRun { vertical: part.vertical, line: part.line + off, from: part.from, to: part.to, bottom: HEIGHT, top: TALL };
+            self.wall(run, UPPER_WALL, L_OPEN)
+        }
+    }
+
     /// Não esconde nada: vê-se por cima.
     fn low_wall(&mut self, part: &Partition) {
         let mut ways: Vec<&Way> = part.ways().collect();
@@ -90,7 +110,7 @@ impl Plan {
             for off in [-WALL * 0.5, WALL * 0.5] {
                 self.wall(
                     WallRun { vertical: false, line: part.line + off, from, to, bottom: 0.0, top: LOW_WALL },
-                    WALL_WHITE,
+                    ZONES[Z_SALES_FLOOR].wall,
                     L_OPEN,
                 )
             }
@@ -135,11 +155,7 @@ impl Plan {
                 Area { x: way.at.x - half + 0.13, z: way.at.z - 0.13, width: way.width, depth: 0.26 }
             };
             self.slab(sill, 0.004, IRON, L_OPEN, false);
-            if way.passage == WayKind::Common && way.width == DOOR_WIDTH {
-                self.thing("batente", 0, place, L_OPEN, Mesh::door_frame)
-            } else {
-                self.thing("batente de aço", (way.width * 50.0).round() as u64, place, L_OPEN, Mesh::steel_frame)
-            }
+            self.thing("batente de aço", (way.width * 50.0).round() as u64, place, L_OPEN, Mesh::steel_frame)
         }
         let whole = v3(0.0, DOOR_HEIGHT * 0.5, 0.0);
         let filling = v3(way.width, DOOR_HEIGHT, 0.08);
@@ -149,8 +165,9 @@ impl Plan {
                 self.thing("tiras", centimetres, place, L_OPEN, Mesh::strip_curtain);
                 self.solids.push(Solid::turned(way.at, radians(way.yaw()), whole, filling, ON_COVER))
             }
-            WayKind::Steel if way.is_raised() => self.thing("portão levantado", centimetres, place, L_OPEN, Mesh::raised_gate),
-            WayKind::Steel => {
+            // A porta corre por fora; dentro do vão, as tiras seguram o frio.
+            WayKind::Cold => self.thing("tiras", centimetres, place, L_OPEN, Mesh::strip_curtain),
+            WayKind::Steel if way.leaves().is_none() => {
                 self.thing("portão", centimetres, place, L_OPEN, Mesh::steel_gate);
                 self.solids.push(Solid::turned(way.at, radians(way.yaw()), whole, filling, ON_WORLD))
             }
@@ -218,13 +235,21 @@ impl Plan {
 
     /// Fria e baixa, e parada: aqui nada pisca. Nas salas grandes, uma em cada quatro queimou.
     fn market_lamps(&mut self) {
-        for zone in &ZONES[Map::Market.zones()] {
+        for i in Map::Market.zones() {
+            let zone = &ZONES[i];
             let a = zone.area;
+            // Nos galpões ela desce do teto por dois cabos, até a altura das outras.
+            let cable = ceiling_height(i) - HEIGHT;
             let (columns, rows) = ((a.width / LAMP_APART).ceil() as usize, (a.depth / LAMP_APART).ceil() as usize);
             for row in 0..rows {
                 for column in 0..columns {
                     let part = |i: usize, count: usize| (i as f32 + 0.5) / count as f32;
                     let at = v3(a.x + a.width * part(column, columns), HEIGHT, a.z + a.depth * part(row, rows));
+                    for x in [-0.5_f32, 0.5] {
+                        if cable > 0.0 {
+                            self.case(v3(0.012, cable, 0.012), at.add(v3(x, cable * 0.5, 0.0)), IRON, L_OPEN)
+                        }
+                    }
                     let is_dead = columns * rows > 3 && (column + row * 2) % 4 == 1;
                     let condition = if is_dead { Condition::Dead } else { Condition::Steady };
                     self.lamp(at, condition, if zone.is_room { 1.0 } else { 0.8 }, L_OPEN, true)
@@ -238,18 +263,24 @@ fn is_over(counter: &Area, part: &Partition) -> bool {
     !part.vertical && counter.holds(v3(counter.x + 0.1, 0.0, part.line)) && counter.x >= part.from && counter.x < part.to
 }
 
-/// Em `Plan.doors`, se ela tem folha.
+/// Em `Plan.doors`, se a folha dela tapa a vista. Por uma grade se vê o outro lado.
 fn door_of(way: &Way) -> Option<usize> {
+    if way.leaves() == Some(Leaves::Rolling) {
+        return None;
+    }
     MARKET_WAYS.iter().filter(|w| w.leaves().is_some()).position(|w| w.at == way.at && w.vertical == way.vertical)
 }
 
 impl Office {
-    /// O que uma partida no mercado tem de diferente ao começar. As trancas, as chaves e as ordens ainda não
-    /// existem: nada aqui é sorteado, e todas as portas abrem.
+    /// O que uma partida no mercado tem de diferente ao começar.
     pub(crate) fn enter_market(&mut self) {
         for lamp in self.lamps.iter_mut().filter(|lamp| lamp.spot.condition != Condition::Dead) {
             (lamp.emergency, lamp.level) = (true, 1.0)
         }
+        self.set_market_locks();
+        self.player.handset.has_map = true;
+        // O pé de cabra vem do escritório.
+        self.stow(Carried { thing: Thing::Crowbar });
         self.player.at = MARKET_START;
         self.player.yaw = yaw_of(MARKET_START_LOOK.sub(MARKET_START));
         // Nem ele, nem as mensagens do começo da noite, que são do escritório.

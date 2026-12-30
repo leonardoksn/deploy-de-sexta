@@ -269,7 +269,7 @@ fn blow_clip(o: &jogo::Office, stance: Stance) -> Option<(&'static str, f32)> {
 /// O que ele faz fora dos golpes com o tempo contado pela regra: crescer, os joelhos, a porta e refazer-se.
 fn told_clip(o: &jogo::Office) -> Option<(&'static str, f32)> {
     let him = &o.villain;
-    if let Some(time) = o.growing {
+    if let Some(time) = o.his_moment() {
         return Some(("crescendo", time));
     }
     if let Some((stance, time)) = o.arms.kneeling() {

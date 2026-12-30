@@ -205,6 +205,15 @@ pub fn force_the_exit(o: &mut Office) {
 
 /// E sai por ela.
 pub fn leave_now(o: &mut Office) {
+    step_out(o);
+    for _ in 0..(90.0 / STEP) as usize {
+        let c = o.descent_hands();
+        o.tick(STEP, c)
+    }
+}
+
+/// Só até o outro lado da porta da saída.
+pub fn step_out(o: &mut Office) {
     force_the_exit(o);
     put(o, EXIT.point(v3(0.0, 0.0, -1.1)));
     stay(o, 0.1)

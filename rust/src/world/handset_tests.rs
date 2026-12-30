@@ -45,11 +45,11 @@ fn handset_the_mouse_chooses_what_is_under_it_and_the_click_opens() {
     for margin in [(0.0, 0.0), (53.0, 0.0), (120.0, 0.0), (0.0, 40.0)] {
         let mut s = with_phone_out();
         assert!(!s.catches_pointer() && s.office.player.handset.pointer.is_none());
-        s.advance(STEP, over(app_area(1), margin));
+        s.advance(STEP, over(app_area(1, false), margin));
         let hand = s.office.player.handset;
         assert!(hand.pointer.is_some() && hand.chosen() == Some(PhoneSpot::App(1)) && hand.page == PhonePage::Home);
         assert!(s.office.phone_hover(margin) == Some(PhoneSpot::App(1)), "{margin:?}");
-        s.advance(STEP, Input { click: true, drag: true, ..over(app_area(1), margin) });
+        s.advance(STEP, Input { click: true, drag: true, ..over(app_area(1, false), margin) });
         assert!(s.office.player.handset.page == PhonePage::Messages, "{margin:?}");
         // As setas de rolar não são de quem usa o teclado, mas o mouse as acha.
         s.advance(STEP, over(PHONE_DOWN, margin));
@@ -76,7 +76,7 @@ fn handset_a_click_on_the_phone_never_fires() {
     s.office.take_gun();
     let rounds = s.office.arms.rounds;
     let click = Controls { fire_pressed: true, ..Default::default() };
-    s.advance(STEP, Input { controls: click, click: true, drag: true, ..over(app_area(0), (0.0, 0.0)) });
+    s.advance(STEP, Input { controls: click, click: true, drag: true, ..over(app_area(0, false), (0.0, 0.0)) });
     let hand = s.office.player.handset;
     assert!(hand.is_out && hand.page == PhonePage::Objectives && s.office.arms.rounds == rounds);
 }
@@ -118,14 +118,14 @@ fn handset_enter_opens_and_the_side_arrows_choose() {
 #[test]
 fn handset_every_spot_fits_the_screen_and_is_found_by_its_middle() {
     for page in [PhonePage::Home, PhonePage::Objectives, PhonePage::Messages, PhonePage::Lamp] {
-        let spots = phone_spots(page);
-        assert!(!phone_choices(page).is_empty(), "{page:?}");
+        let spots = phone_spots(page, false);
+        assert!(!phone_choices(page, false).is_empty(), "{page:?}");
         for (spot, a) in &spots {
             assert!(a.x >= 0.0 && a.z >= 0.0 && a.x + a.width <= PHONE_SCREEN.0 && a.z + a.depth <= PHONE_SCREEN.1, "{spot:?}");
-            assert!(phone_spot_at(page, (a.x + a.width * 0.5, a.z + a.depth * 0.5)) == Some(*spot), "{page:?} {spot:?}");
+            assert!(phone_spot_at(page, false, (a.x + a.width * 0.5, a.z + a.depth * 0.5)) == Some(*spot), "{page:?} {spot:?}");
         }
     }
-    assert!(phone_spot_at(PhonePage::Home, (90.0, 60.0)).is_none());
+    assert!(phone_spot_at(PhonePage::Home, false, (90.0, 60.0)).is_none());
 }
 
 /// Onde um ponto da tela do aparelho cai no bloco de 320 por 240, numa janela deste tamanho: o caminho que o
@@ -156,7 +156,7 @@ fn handset_every_button_of_every_page_answers_at_its_middle_and_at_its_four_corn
     let mut tried = 0;
     for (state, set) in states {
         for page in [PhonePage::Home, PhonePage::Objectives, PhonePage::Messages, PhonePage::Lamp] {
-            for (spot, a) in phone_spots(page) {
+            for (spot, a) in phone_spots(page, false) {
                 let clear = 2.0;
                 let inside = a.x >= clear && a.x + a.width <= PHONE_SCREEN.0 - clear && a.z + a.depth <= PHONE_SCREEN.1 - clear;
                 assert!(inside && a.z >= crate::gfx::PHONE_STATUS as f32, "{page:?} {spot:?}: {a:?} não cabe no vidro");

@@ -174,10 +174,10 @@ pub fn aim(
         None => chase.room_of_shot,
     };
     let (mut room, mut inside, mut far) = (Vec4::ZERO, Vec4::ZERO, blind);
-    if let Some(area) = zone.map(|zone| jogo::ZONES[zone].area) {
+    if let Some((area, height)) = zone.map(|zone| (jogo::ZONES[zone].area, jogo::ceiling_height(zone))) {
         room = Vec4::new(area.x, area.z, area.x + area.width, area.z + area.depth)
             + Vec4::new(-WALL_FACE, -WALL_FACE, WALL_FACE, WALL_FACE);
-        inside = Vec4::new(ROOM_LEFT, jogo::HEIGHT + WALL_FACE, 0.0, 0.0);
+        inside = Vec4::new(ROOM_LEFT, height + WALL_FACE, 0.0, 0.0);
     } else if let Some(door) = chase.door_of_shot.filter(|_| chase.hiding) {
         // Escondido fora de uma sala, não há paredes que digam até onde: vai até a porta que o plano mostra.
         far = far.max(eye.distance(door) + 1.5);

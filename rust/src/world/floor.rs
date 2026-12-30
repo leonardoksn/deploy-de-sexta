@@ -538,7 +538,7 @@ pub(crate) fn gaps_in(vertical: bool, line: f32, from: f32, to: f32) -> Vec<Gap>
             all.push(door(along, i))
         }
     }
-    for (at, width) in [(EXIT_AT, DOOR_WIDTH), (ELEVATOR_AT, ELEVATOR_WIDTH)] {
+    for (at, width) in [(EXIT_AT, DOOR_WIDTH), (ELEVATOR_AT, ELEVATOR_WIDTH), (BAR_DOOR.at, DOOR_WIDTH)] {
         if vertical && at.x == line && at.z > from && at.z < to {
             all.push(opening(at.z, width))
         }
@@ -564,6 +564,7 @@ impl Plan {
             self.raise(vertical, line, from, to, kind)
         }
         self.stairwells();
+        self.descent();
         for (at, yaw, half, layers) in [(EXIT_AT, EXIT.yaw, 60, L_STAIRS), (ELEVATOR_AT, ELEVATOR.yaw, 70, L_CABIN)] {
             self.thing("batente de aço", half, placed_yaw(at, yaw), layers | L_OPEN, Mesh::steel_frame)
         }
@@ -706,6 +707,11 @@ impl Plan {
 
     /// A floor and its ceiling, in pieces, because each chunk has a limit of lights.
     pub(crate) fn floor(&mut self, area: Area, ground: Look, layers: u32) {
+        self.floor_under(area, ground, (CEILING, HEIGHT), layers)
+    }
+
+    /// O mesmo, com outro forro.
+    pub(crate) fn floor_under(&mut self, area: Area, ground: Look, (above, height): (Look, f32), layers: u32) {
         let columns = (area.width / 9.0).ceil();
         let rows = (area.depth / 9.0).ceil();
         for row in 0..rows as usize {
@@ -717,7 +723,7 @@ impl Plan {
                     depth: area.depth / rows,
                 };
                 self.slab(piece, 0.0, ground, layers, false);
-                self.slab(piece, HEIGHT, CEILING, layers, true)
+                self.slab(piece, height, above, layers, true)
             }
         }
     }
