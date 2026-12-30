@@ -274,9 +274,11 @@ impl Office {
             }
         }
         self.his_grid = grid;
-        let shut = KEY_ROOMS.iter().filter(|(door, _)| self.doors[*door].locked);
+        // No mercado as portas são outras e em outro número: as do escritório que lá não existem contam como abertas.
+        let is_locked = |door: usize| self.doors.get(door).is_some_and(|d| d.locked);
+        let shut = KEY_ROOMS.iter().filter(|(door, _)| is_locked(*door));
         let mut off_limits: Vec<Area> = shut.map(|(_, room)| ZONES[*room].area).collect();
-        if [D_WELL, D_DIVIDE].iter().all(|door| self.doors[*door].locked) {
+        if [D_WELL, D_DIVIDE].iter().all(|door| is_locked(*door)) {
             off_limits.push(FRONT_UPSTAIRS)
         }
         self.villain.brain.planner.off_limits = off_limits;
@@ -421,14 +423,14 @@ impl Office {
 
 /// Fecha na malha o vão de uma porta.
 pub fn close_doorway(grid: &mut NavGrid, spot: &DoorSpot) {
-    let (w, d) = if spot.yaw == 90.0 { (0.2, DOOR_WIDTH) } else { (DOOR_WIDTH, 0.2) };
+    let (w, d) = if spot.yaw == 90.0 { (0.2, spot.width) } else { (spot.width, 0.2) };
     let area = Area {
         x: spot.at.x - w * 0.5 - CLEARANCE,
         z: spot.at.z - d * 0.5 - CLEARANCE,
         width: w + CLEARANCE * 2.0,
         depth: d + CLEARANCE * 2.0,
     };
-    let cells: Vec<usize> = grid.cells_around(spot.at, DOOR_WIDTH).collect();
+    let cells: Vec<usize> = grid.cells_around(spot.at, spot.width).collect();
     for cell in cells {
         if area.holds(grid.center(cell)) {
             grid.open[cell] = false
@@ -555,7 +557,7 @@ impl Office {
         if let Some(at) = self.find_at(Find::Plan) {
             all.push((LockPart::Plan, placed_yaw(at, PLAN_TURN), 2.2))
         }
-        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.spot.has_blinds) {
+        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.spot.has_blinds && door.spot.leaves == Leaves::Hinged) {
             let axis = v3(DOOR_WIDTH * 0.5 + HANDLE_X, DOOR_HEIGHT * 0.5 - 0.01, 0.0);
             all.push((LockPart::Handle, door.leaf().mul(placed(axis, v3(0.0, 0.0, self.handle_turn(i)))), 1.0))
         }

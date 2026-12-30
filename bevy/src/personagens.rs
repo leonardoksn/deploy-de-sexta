@@ -7,6 +7,7 @@
 
 use crate::andar::{Floor, Piece, part_of};
 use crate::estoque::Body;
+use crate::etapas::{self, BodyStage, base_of};
 use crate::gestos;
 use crate::materiais::{Paint, placed, tangents, vec};
 use crate::partida::Match;
@@ -33,8 +34,6 @@ const EMBER: f32 = 1.0;
 /// Quanto a fenda cresce de luz enquanto ele mira, em vezes, e até onde então aparece: o tiro chega a doze metros.
 const EMBER_GAIN: f32 = 5.0;
 const AIMING_SEEN: std::ops::Range<f32> = 15.0..19.0;
-/// O nome do material do manto no arquivo: é o que sobra dele no fim.
-const CLOAK: &str = "manto";
 /// Quanto o manto vazio tomba, em radianos: a barra ainda fica um pouco no ar.
 const LIES: f32 = 1.42;
 /// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
@@ -101,7 +100,7 @@ const STARE: &str = "encarando";
 /// escolhe é a regra.
 const IN_DOORWAY: [(&str, &str); 2] = [("andando", "estreito"), ("correndo", "estreito_correndo")];
 /// As que vão até a última pose e ficam nela, em vez de recomeçar.
-const ONCE: [&str; 18] = [
+const ONCE: [&str; 23] = [
     "erguendo",
     "erguendo_porta",
     "golpeando",
@@ -120,6 +119,11 @@ const ONCE: [&str; 18] = [
     "varrendo",
     "mirando",
     "lancando",
+    "arrombando",
+    "refazendo",
+    "crescendo",
+    "de_joelhos",
+    "levantando_dos_joelhos",
 ];
 /// Quanto a cintura avança nas animações do golpe, em metros, até que segundo de `presa` ela fica lá, e quando ele já
 /// está de pé outra vez.
@@ -134,7 +138,7 @@ const DOORWAY: (f32, f32) = (0.8, 1.5);
 /// Em que ponto da animação ele está, de 0 a 1. `None` deixa ela correr sozinha. Os passos seguem o chão, e
 /// não o relógio: assim o pé não escorrega.
 fn phase_of(clip: &str, stride: f32) -> Option<f32> {
-    match clip {
+    match base_of(clip) {
         "andando" | "correndo" | "agachado_andando" | "estreito" | "estreito_correndo" | "investindo" | CRAWL => {
             Some((stride * 0.5).rem_euclid(1.0))
         }
@@ -145,6 +149,7 @@ fn phase_of(clip: &str, stride: f32) -> Option<f32> {
 
 /// O segundo da animação que segue o relógio, em degraus de `POSES`. Parado não se mexe: sem respiração.
 fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
+    let clip = base_of(clip);
     match clip {
         IDLE => 0.0,
         _ if ONCE.contains(&clip) => held_at(since, seconds),
@@ -155,7 +160,7 @@ fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
 /// Em quantos segundos uma animação do vilão toma o lugar da outra. O golpe e o tranco de um tiro entram de uma vez: o
 /// aviso tem de estar inteiro na segunda pose.
 fn blend_of(from: &str, to: &str) -> f32 {
-    match (from, to) {
+    match (base_of(from), base_of(to)) {
         ("", _) | (_, "erguendo" | "erguendo_porta" | "golpeando" | "golpeando_porta" | "ferido" | FALL) => 0.0,
         (_, "preparando" | "investindo" | "atordoado" | "recolhendo" | "varrendo" | "mirando" | "lancando") => 0.0,
         // A última pose de uma é a primeira da outra.
@@ -174,7 +179,7 @@ fn through_door(clip: &'static str) -> &'static str {
 /// Quantos metros a cintura já avançou neste segundo da animação. A regra anda o passo do golpe, e o desenho desconta o
 /// da animação: senão ele andaria duas vezes, e voltaria no fim.
 fn advance_of(clip: &str, second: f32) -> f32 {
-    match clip {
+    match base_of(clip) {
         "golpeando" | "golpeando_porta" => ADVANCE.min(0.65 + second * 2.3),
         "presa" => ADVANCE * (1.0 - (second - STUCK_THERE) / (UPRIGHT_AGAIN - STUCK_THERE)).clamp(0.0, 1.0),
         "derrota" => ADVANCE,
@@ -226,7 +231,10 @@ impl Cast {
 /// Pede só os arquivos que existem: os outros são o caso comum, e não um erro.
 pub fn ask_for_files(folder: &Path, server: &AssetServer) -> Cast {
     let all = [Role::Manager, Role::Player].into_iter();
-    let waiting = all.filter(|role| folder.join(file_of(*role)).is_file()).map(|role| (role, server.load(file_of(role))));
+    // Nas fotos, `DEPLOY_MODELO=criatura.glb` põe outro corpo no lugar do monstro.
+    let asked = std::env::var("DEPLOY_MODELO").ok();
+    let file = |role| asked.clone().filter(|_| role == Role::Manager).unwrap_or_else(|| file_of(role).to_string());
+    let waiting = all.filter(|role| folder.join(file(*role)).is_file()).map(|role| (role, server.load(file(role))));
     Cast { waiting: waiting.collect(), ready: HashMap::default() }
 }
 
@@ -445,6 +453,7 @@ pub fn direct(
     mut players: Query<&mut AnimationPlayer>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
     mut lamp: ResMut<gestos::Lamp>,
+    stage: Res<BodyStage>,
 ) {
     if !chase.active {
         lamp.weight = 0.0;
@@ -453,16 +462,23 @@ pub fn direct(
     if chase.active {
         cues.push(player_cue(now.office()));
     }
+    for cue in cues.iter_mut().filter(|cue| cue.role == Role::Manager) {
+        cue.clip = etapas::clip_at(stage.0, cue.clip);
+    }
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
     // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça.
     let asked = if chase.instant { std::env::var("DEPLOY_POSE").ok() } else { None };
     if let Some((name, second)) = asked.as_deref().and_then(|text| text.split_once(':'))
         && let Some(cue) = cues.iter_mut().find(|cue| cue.role == Role::Manager)
-        && let Some(own) =
-            ONCE.into_iter().chain(IN_DOORWAY.into_iter().flat_map(|(a, b)| [a, b])).chain([FALL, CRAWL]).find(|own| *own == name)
+        && cast.ready[&Role::Manager].clips.contains_key(name)
     {
-        cue.clip = own;
+        // Uma só por programa: só as fotos passam por aqui.
+        static ASKED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        cue.clip = ASKED.get_or_init(|| name.to_string());
         cue.held = second.parse().ok();
+    }
+    for cue in cues.iter_mut().filter(|cue| cue.role == Role::Manager) {
+        cue.root.scale *= etapas::size_during(stage.0, cue.clip, cue.held);
     }
     for cue in &mut cues {
         if cue.held.is_none()
@@ -831,8 +847,14 @@ fn find_player(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let (mut flesh, mut slit) = (Vec::new(), Vec::new());
+    // Nas fotos, `DEPLOY_SEM_PARTE=uniforme,...` tira os materiais com esses nomes.
+    let left_out = std::env::var("DEPLOY_SEM_PARTE").unwrap_or_default();
     for part in children.iter_descendants(ready.entity) {
         let Ok((material, stuff)) = dressed.get(part) else { continue };
+        if stuff.is_some_and(|stuff| left_out.split(',').any(|name| name == stuff.0)) {
+            commands.entity(part).despawn();
+            continue;
+        }
         // A caixa da malha é a da pose de repouso: um braço esticado sairia dela.
         commands.entity(part).insert(NoFrustumCulling);
         // A lanterna sai da cabeça de quem joga: o próprio corpo taparia o facho.
@@ -866,7 +888,7 @@ fn find_player(
                 let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: EMBER_SEEN, use_aabb: false };
                 commands.entity(part).insert((range, NotShadowCaster));
                 slit.push(part)
-            } else if stuff.is_none_or(|stuff| stuff.0 != CLOAK) {
+            } else if stuff.is_none_or(|stuff| !etapas::is_cloak(&stuff.0)) {
                 flesh.push(part)
             }
         }
@@ -1173,6 +1195,7 @@ mod tests {
                 .insert_resource(Time::<Real>::default())
                 .init_resource::<crate::terceira::Chase>()
                 .init_resource::<gestos::Lamp>()
+                .init_resource::<BodyStage>()
                 .add_systems(Update, direct);
             app.world_mut().spawn(Floor { id: 0 });
             Stage { app, graph, walk }

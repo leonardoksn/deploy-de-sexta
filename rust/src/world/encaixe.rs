@@ -155,12 +155,12 @@ impl DoorSpot {
     /// O chão que a folha ocupa aberta em `degrees`: ela e as maçanetas. Fica de fora o palmo junto da
     /// dobradiça, que roda dentro do próprio batente.
     pub fn open_prints(&self, degrees: f32) -> [Footprint; 2] {
-        let leaf = hinged(self.at, self.yaw, DOOR_WIDTH * -0.5, 0.0, degrees);
-        [Footprint::of(leaf, 0.2, DOOR_WIDTH - 0.015, 0.03), Footprint::of(leaf, 0.93, 1.12, 0.1)]
+        let (leaf, more) = (hinged(self.at, self.yaw, self.width * -0.5, 0.0, degrees), self.width - DOOR_WIDTH);
+        [Footprint::of(leaf, 0.2, self.width - 0.015, 0.03), Footprint::of(leaf, 0.93 + more, 1.12 + more, 0.1)]
     }
 
     pub fn frame_print(&self) -> Footprint {
-        Footprint::of(placed_yaw(self.at, self.yaw), -JAMB, JAMB, 0.135)
+        Footprint::of(placed_yaw(self.at, self.yaw), -JAMB - (self.width - DOOR_WIDTH) * 0.5, JAMB + (self.width - DOOR_WIDTH) * 0.5, 0.135)
     }
 }
 

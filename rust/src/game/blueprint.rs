@@ -33,7 +33,7 @@ impl Sheet {
 
 /// Only from the solids and the spots of the plan, never from its tables: a missing wall shows.
 pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
-    for z in &ZONES {
+    for z in &plan.map.zones().map(|i| ZONES[i]).collect::<Vec<_>>() {
         let a = z.area;
         println!("{}: {} x {} m, a partir de {}, {}", z.name, a.width, a.depth, a.x, a.z)
     }

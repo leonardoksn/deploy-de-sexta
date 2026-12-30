@@ -65,7 +65,7 @@ fn tint_of(zone: Option<usize>) -> Vec3 {
     const AMBER: Vec3 = Vec3::new(1.0, 0.72, 0.38);
     const RED: Vec3 = Vec3::new(1.0, 0.38, 0.34);
     const VIOLET: Vec3 = Vec3::new(0.76, 0.58, 1.0);
-    let Some(zone) = zone.and_then(|i| jogo::ZONES.get(i)) else { return BLUE };
+    let Some(zone) = zone.filter(|i| jogo::Map::Office.zones().contains(i)).and_then(|i| jogo::ZONES.get(i)) else { return BLUE };
     match zone.name {
         "MESAS LESTE" | "MESAS OESTE" => TEAL,
         "SALA DA TI" | "SERVIDORES" => GREEN,

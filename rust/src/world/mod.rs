@@ -100,6 +100,13 @@ mod marcos;
 #[cfg(test)]
 mod marcos_tests;
 mod marks;
+mod market;
+mod market_build;
+mod market_doors;
+mod market_round;
+mod market_shapes;
+#[cfg(test)]
+mod market_tests;
 mod mesh;
 #[cfg(test)]
 mod mesh_tests;
@@ -217,6 +224,8 @@ pub use light::*;
 pub use locks::*;
 pub use look::*;
 pub use marcos::*;
+pub use market::*;
+pub use market_round::*;
 pub use mesh::*;
 pub use monster::*;
 pub use navigation::*;

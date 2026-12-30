@@ -26,6 +26,7 @@ impl Office {
         }
         let (marks, doors_seen, last_throw) = self.memory.saved();
         Snapshot {
+            map: self.map,
             marks,
             doors_seen,
             last_throw,
@@ -89,7 +90,8 @@ impl Office {
     /// The same night, as it was saved. The villain comes back patrolling, resting and not too near.
     pub fn restore(plan: &Plan, s: &Snapshot, with_villain: bool) -> Office {
         let mut o = Office::new(plan, s.seed as usize);
-        o.with_villain = with_villain;
+        // No mercado ele ainda não anda.
+        o.with_villain = with_villain && plan.map == Map::Office;
         // Um arquivo mexido à mão não pode levar os painéis para fora deles.
         let q = &mut o.puzzles;
         flags(&mut q.read, &s.papers_read);

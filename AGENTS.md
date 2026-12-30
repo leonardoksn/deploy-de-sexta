@@ -23,7 +23,7 @@ rust/src (regras, andar, falas, som)  ←  bevy/nucleo (sem Bevy)  ←  bevy/src
 | `rust/src/world/` | andar, vilão, jogador, itens, robôs de teste |
 | `rust/src/names.cfg` | nomes da empresa, das pessoas e dos sistemas |
 | `rust/docs/roteiro.json` | falas; `SPOKEN`, em `world/script.rs`, escolhe as usadas |
-| `rust/docs/mapa-aprovado.json`, `mapa-aprovado-dois-andares.json` | plantas aprovadas; testes comparam os andares com elas |
+| `rust/docs/mapa-aprovado.json`, `mapa-aprovado-dois-andares.json`, `mapa-aprovado-mercado.json` | plantas aprovadas; testes comparam os andares com elas |
 | `docs/superpowers/` | desenhos e planos das funções já feitas (registro histórico) |
 
 ## Comandos

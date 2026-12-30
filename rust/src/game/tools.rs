@@ -56,9 +56,37 @@ impl Shots<'_> {
         }
     }
 
+    /// Carrega uma noite salva no escritório e depois começa outra no mercado: tudo o que está montado troca duas vezes.
+    fn change_of_place(&mut self) {
+        let office = Plan::of(Map::Office, self.session().plan.font.clone());
+        self.session().saved = Some(Office::new(&office, 7).snapshot());
+        self.session().load();
+        self.look(v3(0.0, 1.2, -20.0));
+        self.save("troca-1-escritorio");
+        self.pose(MARKET_START, MARKET_START_LOOK, false);
+        self.session().hud = Hud::default();
+        self.save("troca-2-mercado")
+    }
+
+    /// Cada sala do mercado e cada parada da ronda, sem lanterna e com ela.
+    fn market(&mut self) {
+        let extra = [(22.0, 28.4), (28.0, 36.0), (40.7, 33.0), (57.5, 47.0), (70.4, 37.0), (30.8, 57.0), (66.0, 55.0), (79.8, 10.0), (89.8, 27.0)];
+        let stops: Vec<Vec3> = [MARKET_START].into_iter().chain(market_round()).chain(extra.map(|(x, z)| v3(x, 0.0, z))).collect();
+        for (i, at) in stops.iter().enumerate() {
+            let name = zone_of(*at).map_or("fora", |zone| ZONES[zone].name).to_lowercase().replace([' ', '(', ')'], "-");
+            // De costas para a lente ou de lado, tanto faz: olha para o fundo da sala.
+            let look = if i == 0 { MARKET_START_LOOK } else { stops.get(i + 1).copied().unwrap_or(MARKET_START) };
+            for (suffix, torch) in [("", false), ("-lanterna", true)] {
+                self.pose(*at, look.add(v3(0.0, 1.2, 0.0)), torch);
+                self.session().hud = Hud::default();
+                self.save(&format!("mercado-{i:02}-{name}{suffix}"))
+            }
+        }
+    }
+
     /// De frente para cada parede de cada sala, encostado e a um passo: a luz não pode aparecer onde não chega.
     fn walls(&mut self) {
-        for (i, zone) in ZONES.iter().enumerate().filter(|(_, zone)| zone.is_room) {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate().filter(|(_, zone)| zone.is_room) {
             let a = zone.area;
             let middle = v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5);
             for (side, way) in [("n", v3(0.0, 0.0, -1.0)), ("s", v3(0.0, 0.0, 1.0)), ("o", v3(-1.0, 0.0, 0.0)), ("l", v3(1.0, 0.0, 0.0))]
@@ -201,7 +229,7 @@ impl Shots<'_> {
             }
         };
         // Cada área, de dois cantos opostos.
-        for (i, zone) in ZONES.iter().enumerate() {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate() {
             let a = &zone.area;
             for (side, low, high) in [("nw", 0.0, 1.0), ("se", 1.0, 0.0)] {
                 let inside = |t: f32, from: f32, size: f32| from + 0.9 + t * (size - 1.8);
@@ -1862,7 +1890,7 @@ impl Shots<'_> {
         if !self.wanted.iter().any(|part| part.contains("varredura")) {
             return;
         }
-        for (i, zone) in ZONES.iter().enumerate() {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate() {
             let a = zone.area;
             let count = (a.width.max(a.depth) / 12.0).ceil().max(1.0) as usize;
             for part in 0..count {
@@ -1909,7 +1937,7 @@ impl Shots<'_> {
         self.wait(30);
         self.pass_cues();
         self.still_frames("cintila-print", SETTLED, FRAMES, BLINK);
-        for (i, zone) in ZONES.iter().enumerate() {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate() {
             let a = zone.area;
             for (side, way) in
                 [v3(0.0, 0.0, -4.0), v3(4.0, 0.0, 0.0), v3(0.0, 0.0, 4.0), v3(-4.0, 0.0, 0.0)].into_iter().enumerate()
@@ -2077,6 +2105,8 @@ impl Shots<'_> {
             ("m-parede-escura", v3(6.4, 0.0, -18.0), v3(8.4, 0.0, -21.6), 155.0, 1.4, true, None, calm, STILL),
             ("m-escala", v3(-1.8, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 1.5, true, None, calm, STILL),
             ("m-lado", v3(-1.6, 0.0, -37.4), v3(-4.8, 0.0, -36.7), 222.0, 1.1, true, None, calm, STILL),
+            ("m-de-frente", v3(-1.5, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 1.15, true, None, calm, STILL),
+            ("m-no-chao", v3(-1.9, 0.0, -36.5), v3(-4.0, 0.0, -36.5), 270.0, 0.2, true, None, calm, STILL),
             ("m-porta-perto", way.add(v3(0.5, 0.0, 3.4)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.4, true, Some(wide), calm, 0.4),
             ("m-andando-1", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, calm, 0.1),
             ("m-andando-2", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.0), 172.0, 1.4, true, None, calm, 0.6),
@@ -2108,7 +2138,7 @@ impl Shots<'_> {
     /// Cada sala fechada, e os corredores do andar de cima: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
     fn rooms(&mut self) {
         let is_closed = |i: usize| ZONES[i].is_room;
-        for zone in (0..ZONES.len()).filter(|i| is_closed(*i) || *i >= GROUND_ZONES) {
+        for zone in (Map::Office.zones()).filter(|i| is_closed(*i) || *i >= GROUND_ZONES) {
             let a = ZONES[zone].area;
             let name = format!("sala-{zone:02}-{}", ZONES[zone].name.to_lowercase().replace(' ', "-"));
             let spot = |fx: f32, fz: f32| v3(a.x + a.width * fx, 0.0, a.z + a.depth * fz);
@@ -2622,6 +2652,7 @@ pub struct Pilot {
     goal: usize,
     /// How long each picture took to be made, without the wait for the next.
     times: Vec<Duration>,
+    round: MarketRound,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -2636,6 +2667,8 @@ enum Scenario {
     Fight,
     /// De um andar ao outro, sem parar, com ele atrás.
     Stairs,
+    /// Por todas as salas do mercado, sozinho, com a lanterna acesa.
+    Market,
 }
 
 const CLIMB: [Vec3; 5] =
@@ -2675,6 +2708,11 @@ fn begin_round(s: &mut Session) {
     s.office.summon(v3(-9.0, 0.0, -21.8), 0.0);
 }
 
+fn begin_market(s: &mut Session) {
+    s.start_attempt();
+    s.office.player.battery.toggle()
+}
+
 fn begin_fight(s: &mut Session) {
     begin_round(s);
     let o = &mut s.office;
@@ -2709,6 +2747,14 @@ impl Pilot {
             let controls = self.bot.walk_to(&s.office, round[self.goal], false, delta);
             return Some(Input { controls, ..Input::default() });
         }
+        if self.scene == Scenario::Market {
+            if s.screen != Screen::Playing {
+                begin_market(s)
+            }
+            // A medição é da imagem, e no escuro ela seria outra.
+            s.office.player.battery.charge = s.office.player.tuning.battery_seconds;
+            return Some(Input { controls: self.round.step(&s.office, delta), ..Input::default() });
+        }
         Some(Input::default())
     }
 
@@ -2725,6 +2771,11 @@ impl Game {
     /// False when one of them could not be saved.
     pub fn shots(&mut self, folder: &Path, wanted: &[String]) -> bool {
         let mut shots = Shots { game: self, folder, wanted, all_saved: true };
+        if shots.office().map == Map::Market {
+            shots.market();
+            shots.change_of_place();
+            return shots.all_saved;
+        }
         shots.floor();
         shots.cameras();
         shots.walls();
@@ -2782,8 +2833,9 @@ impl Game {
             "vilao" => Scenario::Chased,
             "confronto" => Scenario::Fight,
             "escada" => Scenario::Stairs,
+            "mercado" if self.session.first == Map::Market => Scenario::Market,
             _ => {
-                eprintln!("deploy: as cenas são titulo, pausa, parado, celular, mochila, vilao, confronto e escada");
+                eprintln!("deploy: as cenas são titulo, pausa, parado, celular, mochila, vilao, confronto, escada e, com DEPLOY_ATO=2, mercado");
                 return false;
             }
         };
@@ -2798,6 +2850,7 @@ impl Game {
             Scenario::Chased => begin_round(&mut self.session),
             Scenario::Fight => begin_fight(&mut self.session),
             Scenario::Stairs => begin_climb(&mut self.session),
+            Scenario::Market => begin_market(&mut self.session),
         }
         if scene == Scenario::Pause {
             self.session.go(Screen::Paused);
@@ -2812,7 +2865,7 @@ impl Game {
                 o.stow(Carried { thing });
             }
         }
-        let mut pilot = Pilot { scene, left: seconds, bot: Bot::default(), goal: 0, times: Vec::with_capacity(8192) };
+        let mut pilot = Pilot { scene, left: seconds, bot: Bot::default(), round: MarketRound::default(), goal: 0, times: Vec::with_capacity(8192) };
         self.run(Some(&mut pilot));
         let mut times = pilot.times;
         times.sort();

@@ -104,7 +104,7 @@ fn closed_from_nowhere_the_eye_runs_far() {
         o.set_door(door, false);
     }
     let mut seen: Vec<(usize, Vec3, f32, f32, Vec3)> = Vec::new();
-    for (zone, Zone { area: a, .. }) in ZONES.iter().enumerate() {
+    for (zone, Zone { area: a, .. }) in ZONES[Map::Office.zones()].iter().enumerate() {
         let mut z = a.z + 0.6;
         while z < a.z + a.depth {
             let mut x = a.x + 0.6;
@@ -148,7 +148,7 @@ fn closed_from_nowhere_the_eye_runs_far() {
         over(20.0),
         over(25.0)
     );
-    for (zone, z) in ZONES.iter().enumerate() {
+    for (zone, z) in ZONES[Map::Office.zones()].iter().enumerate() {
         let here: Vec<_> = seen.iter().filter(|s| s.0 == zone).collect();
         if here.is_empty() {
             continue;

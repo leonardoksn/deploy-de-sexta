@@ -1,6 +1,6 @@
 # De onde vêm os personagens
 
-O jogo leva dois arquivos: `vilao.glb` e `jogador.glb`, um por papel. Os dois são uma malha de poucos polígonos
+O jogo leva três arquivos: `vilao.glb`, `jogador.glb` e `criatura.glb`. Os dois primeiros são uma malha de poucos polígonos
 presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão vêm depois, em `gerador/demonio.py`.
 
 ## Malhas e texturas
@@ -15,11 +15,17 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   referência feitas de fotos do próprio autor do projeto (`origem/jogador-tripo.glb`). **As fotos não estão no
   repositório.**
 
+- **Criatura menor:** mesmo serviço (2026-12-30), a partir de uma imagem gerada só de texto (Nano Banana 2). Nenhuma foto,
+  nenhuma pessoa real, nenhum personagem de outro jogo e nenhuma imagem de referência enviada. `gerador/criatura.py` leva o
+  modelo de 11.694 triângulos (`origem/criatura-tripo.glb`) a 1.150, repinta em 256 px e 40 cores, e faz por código os
+  ossos, as animações e o uniforme (224 triângulos, 128 x 64 px). O pedido e a imagem estão em `artifacts/ato1-corpos/conceito/`.
+
 ## Esqueleto e movimentos
 
 - Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
   Mixamo com os braços abertos; todas as outras (o aviso, o golpe, a queda, o rastejar...) são poses chave escritas em
   `gerador/demonio.py`, sem captura de movimento. A lista e os tempos estão em `artifacts/monstro/animacoes/relato.md`.
+  As partes e animações das etapas 2, 3 e 4 também são só código: `artifacts/ato1-corpos/nota.md`.
 - `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
   passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).
@@ -32,7 +38,7 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
 Pede o Blender 5.3. Sem rede, a partir de `origem/`:
 
 ```sh
-gerador/construir.sh            # grava vilao.glb e jogador.glb
+gerador/construir.sh            # grava vilao.glb, jogador.glb e criatura.glb
 ```
 
 Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/demonio-tripo.glb`,

@@ -40,7 +40,7 @@ fn cupboards_are_few_with_one_or_two_empty_in_a_room_and_none_beside_a_hiding_pl
             assert!(gap >= CLEAR_OF_HIDEOUTS, "{i} {:?} a {gap} m de um esconderijo", c.stand.at);
         }
     }
-    for zone in 0..ZONES.len() {
+    for zone in Map::Office.zones() {
         let here = o.cupboards.iter().filter(|c| zone_of(c.before(0.3)) == Some(zone));
         let empty = here.filter(|c| matches!(c.holds, Holds::Nothing | Holds::Sheets)).count();
         assert!(empty <= 2, "{}: {empty} vazios", ZONES[zone].name);
