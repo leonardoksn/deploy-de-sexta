@@ -25,8 +25,10 @@ pub fn bolt_of(door: usize) -> Bolt {
     match door {
         D_STORAGE => Bolt::Key(Key::Storage),
         D_PANTRY => Bolt::Key(Key::Pantry),
-        D_ROOM_1 => Bolt::Key(Key::Offices),
-        D_FIRE_NORTH | D_DIVIDE => Bolt::Electronic,
+        D_SERVICE => Bolt::Key(Key::Service),
+        D_FIRE_NORTH => Bolt::Electronic,
+        D_HR | D_AUDITORIUM | D_WELL | D_DIVIDE => Bolt::Badge(Level::One),
+        D_OLD_DATA_CENTER => Bolt::Badge(Level::Two),
         _ if BARS.iter().any(|bar| bar.0 == door) => Bolt::Bar,
         _ => Bolt::Free,
     }
@@ -35,11 +37,23 @@ pub fn bolt_of(door: usize) -> Bolt {
 /// De `PLAYER_FINDS_IT_LOCKED`: a que o vilão trancou.
 const LOCKED_BY_HIM: usize = 7;
 
-/// De `PLAYER_FINDS_IT_LOCKED`: o que ele diz de cada porta que começa trancada.
-pub fn locked_line(door: usize) -> Option<usize> {
-    // As duas de rede dizem o mesmo.
-    let door = if door == D_DIVIDE { D_FIRE_NORTH } else { door };
-    [D_STORAGE, D_PANTRY, D_ROOM_1, D_FIRE_SOUTH, D_FIRE_NORTH, D_RECEPTION, D_FIRE_WEST].iter().position(|d| *d == door)
+/// E as de leitor: apagado, sem crachá nenhum e com o crachá que não chega.
+const READER_IS_DEAD: usize = 8;
+const READER_WANTS_A_BADGE: usize = 9;
+const BADGE_FALLS_SHORT: usize = 10;
+
+impl Office {
+    /// De `PLAYER_FINDS_IT_LOCKED`: o que ele diz de cada porta que começa trancada.
+    pub fn locked_line(&self, door: usize) -> Option<usize> {
+        if let Bolt::Badge(_) = bolt_of(door) {
+            return Some(match self.pockets.has(Find::FirstBadge) {
+                _ if !self.has_power() => READER_IS_DEAD,
+                false => READER_WANTS_A_BADGE,
+                true => BADGE_FALLS_SHORT,
+            });
+        }
+        [D_STORAGE, D_PANTRY, D_SERVICE, D_FIRE_SOUTH, D_FIRE_NORTH, D_RECEPTION, D_FIRE_WEST].iter().position(|d| *d == door)
+    }
 }
 
 /// Uma gaveta ou um armário que se abre.
@@ -48,18 +62,33 @@ pub struct Stash {
     pub stand: Stand,
     /// Só o pé de cabra abre.
     pub is_jammed: bool,
+    /// A gaveta de um arquivo de aço, e não um armário de uma folha.
+    pub is_drawer: bool,
 }
 
 pub const ST_DRAWER: usize = 0;
-pub const ST_HR: usize = 1;
+/// O armário da Vigilância, onde vai ficar a arma: o ponto dela é `WEAPON_AT`.
+pub const ST_WATCH: usize = 1;
 pub const ST_SERVERS: usize = 2;
+/// As duas gavetas de aço: o pendrive vazio está numa delas, por sorteio.
+pub const ST_FILES: usize = 3;
+pub const ST_SUPPLIES: usize = 4;
 
-pub const STASHES: [Stash; 3] = [
+const fn stash(x: f32, z: f32, yaw: f32, is_jammed: bool, is_drawer: bool) -> Stash {
+    Stash { stand: Stand { at: Vec3 { x, y: 0.0, z }, yaw }, is_jammed, is_drawer }
+}
+
+pub const STASHES: [Stash; 5] = [
     // Um dos gaveteiros do jurídico.
-    Stash { stand: Stand { at: Vec3 { x: -20.0, y: 0.0, z: -8.0 }, yaw: 180.0 }, is_jammed: false },
-    Stash { stand: Stand { at: Vec3 { x: 15.66, y: 0.0, z: -16.6 }, yaw: -90.0 }, is_jammed: true },
-    Stash { stand: Stand { at: Vec3 { x: -2.84, y: 0.0, z: -45.7 }, yaw: -90.0 }, is_jammed: true },
+    stash(-20.0, -8.0, 180.0, false, true),
+    stash(65.66, -77.0, -90.0, true, false),
+    stash(-2.84, -45.7, -90.0, true, false),
+    stash(53.62, -73.5, -90.0, true, true),
+    stash(49.0, -56.88, 180.0, true, true),
 ];
+
+/// Na prateleira do meio do armário da Vigilância, que só se alcança com ele forçado.
+pub const WEAPON_AT: Vec3 = Vec3 { x: 65.42, y: 1.05, z: -77.0 };
 
 /// A altura da gaveta da chave, e quanto ela sai.
 pub const DRAWER_HEIGHT: f32 = 0.79;
@@ -67,8 +96,8 @@ pub const DRAWER_OUT: f32 = 0.3;
 
 pub fn stash_box(i: usize) -> Solid {
     let stand = STASHES[i].stand;
-    match i {
-        ST_DRAWER => stand.case(v3(0.66, 0.4, 0.12), v3(0.0, DRAWER_HEIGHT, 0.32)),
+    match STASHES[i].is_drawer {
+        true => stand.case(v3(0.66, 0.4, 0.12), v3(0.0, DRAWER_HEIGHT, 0.32)),
         _ => stand.case(v3(0.8, 1.0, 0.14), v3(0.0, 0.95, 0.3)),
     }
 }
@@ -83,6 +112,16 @@ impl Door {
 }
 
 impl Office {
+    /// Se o que se tem abre a porta agora: um leitor sem energia não lê crachá nenhum. No mercado as portas têm outros
+    /// números, e quem responde é `market_locks.rs`.
+    pub fn can_unlock(&self, door: usize) -> bool {
+        if self.map == Map::Market {
+            return self.market_opens(door);
+        }
+        let bolt = bolt_of(door);
+        self.pockets.opens(bolt) && (!matches!(bolt, Bolt::Badge(_)) || self.has_power())
+    }
+
     /// Como a noite começa.
     pub fn set_locks(&mut self) {
         for i in 0..self.doors.len() {
@@ -93,7 +132,7 @@ impl Office {
                     let room = match key {
                         Key::Storage => Z_STORAGE,
                         Key::Pantry => Z_PANTRY,
-                        Key::Offices => Z_ROOM_1,
+                        Key::Service => Z_SERVICE_WELL,
                     };
                     let a = ZONES[room].area;
                     self.doors[i].side_of(v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5))
@@ -102,6 +141,11 @@ impl Office {
                     let bar = BARS.iter().find(|bar| bar.0 == i).expect("é barrada");
                     self.doors[i].side_of(v3(bar.1, 0.0, bar.2))
                 }
+                // Por dentro, a sala de crachá sempre deixa sair.
+                Bolt::Badge(_) => KEY_ROOMS.iter().find(|(door, _)| *door == i).map_or(0.0, |(_, room)| {
+                    let a = ZONES[*room].area;
+                    self.doors[i].side_of(v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5))
+                }),
                 _ => 0.0,
             };
         }
@@ -115,8 +159,7 @@ impl Office {
 
     /// Se a porta abre para quem joga com o que ele tem.
     pub fn opens_for_player(&self, i: usize) -> bool {
-        let has_it = if self.map == Map::Market { self.market_opens(i) } else { self.pockets.opens(bolt_of(i)) };
-        !self.is_locked_to_player(i) || has_it
+        !self.is_locked_to_player(i) || self.can_unlock(i)
     }
 
     /// Se ela não abre para quem está onde o jogador está, sem o que abre.
@@ -134,7 +177,7 @@ impl Office {
     /// A rede voltou: as fechaduras eletrônicas respondem e soltam.
     pub fn drop_the_network_locks(&mut self) {
         for i in 0..self.doors.len() {
-            if bolt_of(i) == Bolt::Electronic {
+            if self.bolt(i) == Bolt::Electronic {
                 self.doors[i].locked = false;
                 self.doors[i].tried = false
             }
@@ -156,15 +199,19 @@ impl Office {
             }
             return false;
         }
-        if !self.pockets.opens(bolt_of(i)) {
+        if !self.can_unlock(i) {
             self.refuse_door(i);
-            if let Some(line) = locked_line(i) {
+            if matches!(bolt_of(i), Bolt::Badge(_)) && self.has_power() {
+                self.sound(S_DENIED, at.add(Vec3::Y), -4.0)
+            }
+            if let Some(line) = self.locked_line(i) {
                 self.player_finds_it_locked(line)
             }
             return false;
         }
         self.unlock_door(i);
-        self.sound(S_LOCK_DONE, at.add(Vec3::Y), 2.0);
+        let done = if matches!(bolt_of(i), Bolt::Badge(_)) { S_CARD_DONE } else { S_LOCK_DONE };
+        self.sound(done, at.add(Vec3::Y), 2.0);
         true
     }
 
@@ -187,6 +234,9 @@ impl Office {
                 _ if d.his_lock => "[E] Destrancar com o crachá".to_string(),
                 Bolt::Electronic => "Trancada: fechadura sem rede".to_string(),
                 Bolt::Bar => "Barrada pelo outro lado".to_string(),
+                Bolt::Badge(_) if !self.has_power() => "Trancada: leitor sem energia".to_string(),
+                Bolt::Badge(_) if self.can_unlock(i) => "[E] Encostar o crachá".to_string(),
+                Bolt::Badge(_) => "O leitor não aceita".to_string(),
                 _ if self.pockets.opens(bolt) => "[E] Destrancar porta".to_string(),
                 _ => "Porta trancada à chave".to_string(),
             };
@@ -234,28 +284,32 @@ impl Office {
         }
     }
 
-    /// O caminho dele: o andar, menos o que está atrás de chave ou de barra. A divisa do andar de cima também o segura,
-    /// senão ele daria a volta por lá às barras do de baixo.
+    /// O caminho dele: o andar, menos o que está atrás de chave, de barra ou de leitor. A divisa do andar de cima também o
+    /// segura, senão ele daria a volta por lá às barras do de baixo.
     pub fn refresh_his_way(&mut self) {
-        // No mercado ele ainda não anda.
+        // As portas e as salas daqui são as do escritório, e no mercado ele ainda não anda.
         if self.map == Map::Market {
             return;
         }
         let mut grid = self.grid.clone();
         for (i, door) in self.doors.iter().enumerate() {
-            if door.locked && (i == D_DIVIDE || matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar)) {
+            if door.locked && !matches!(bolt_of(i), Bolt::Free | Bolt::Electronic) {
                 close_doorway(&mut grid, &door.spot)
             }
         }
         self.his_grid = grid;
         let shut = KEY_ROOMS.iter().filter(|(door, _)| self.doors[*door].locked);
-        self.villain.brain.planner.off_limits = shut.map(|(_, room)| ZONES[*room].area).collect();
+        let mut off_limits: Vec<Area> = shut.map(|(_, room)| ZONES[*room].area).collect();
+        if [D_WELL, D_DIVIDE].iter().all(|door| self.doors[*door].locked) {
+            off_limits.push(FRONT_UPSTAIRS)
+        }
+        self.villain.brain.planner.off_limits = off_limits;
         self.villain.path_target = None
     }
 
-    /// O cartão do armário só aparece com ele aberto.
+    /// O crachá esquecido sai do balcão com quem o leu.
     pub fn is_clue_out(&self, clue: Clue) -> bool {
-        clue != Clue::Card || self.stashes[ST_HR]
+        clue != Clue::Badge || !self.pockets.has(Find::FirstBadge)
     }
 
     /// O caminho de um robô, que conhece as portas que não abrem para ele como se já as tivesse tentado.
@@ -302,10 +356,10 @@ impl Office {
             let leaves = match bolt {
                 Bolt::Key(Key::Storage) => here == Some(Z_STORAGE),
                 Bolt::Key(Key::Pantry) => here == Some(Z_PANTRY),
-                Bolt::Key(Key::Offices) => here == Some(Z_ROOM_1),
+                Bolt::Key(Key::Service) => here == Some(Z_SERVICE_WELL),
                 _ => false,
             };
-            door.locked && !door.is_open && !leaves && !self.pockets.opens(bolt)
+            door.locked && !door.is_open && !leaves && !self.can_unlock(i)
         };
         self.doors.iter().enumerate().filter(|(i, door)| stops(*i, door)).map(|(i, _)| i).collect()
     }
@@ -316,7 +370,7 @@ impl Office {
         match STASHES[i].is_jammed {
             false => "[E] Abrir a gaveta".to_string(),
             true if self.held() == Some(Thing::Crowbar) => "[E] Forçar com o pé de cabra".to_string(),
-            true if i == ST_HR => "Armário emperrado: algo colorido na fresta".to_string(),
+            true if STASHES[i].is_drawer => "Gaveta emperrada".to_string(),
             true => "Armário emperrado".to_string(),
         }
     }
@@ -350,17 +404,22 @@ impl Office {
             return None;
         }
         match find {
+            // No bolso desde a leitura.
+            Find::FirstBadge => None,
+            Find::Adapter => Some(ADAPTER_AT),
+            Find::Drive => {
+                let i = if self.puzzles.solutions.drive_in_supplies { ST_SUPPLIES } else { ST_FILES };
+                self.stashes[i].then(|| in_the_drawer(i))
+            }
             Find::Card => self
                 .sabotage
                 .is_done(Job::Mail)
                 .then(|| Job::Mail.stand().point(v3(0.0, 1.06, 0.17))),
             Find::StorageKey => {
-                self.stashes[ST_DRAWER]
-                    .then(|| STASHES[ST_DRAWER].stand.point(v3(0.0, DRAWER_HEIGHT + 0.09, 0.3 + DRAWER_OUT * 0.6)))
+                self.stashes[ST_DRAWER].then(|| in_the_drawer(ST_DRAWER))
             }
-            Find::PantryKey => Some(pantry_key_at(self.puzzles.solutions.pantry)),
-            // A solta, que já era uma coisa do andar.
-            Find::OfficeKey => None,
+            Find::PantryKey => Some(key_on_table(self.puzzles.solutions.pantry)),
+            Find::ServiceKey => Some(key_on_table(self.puzzles.solutions.rooms[0])),
             Find::Plan => Some(PLAN_AT),
             Find::Bag => Some(BAG_AT),
         }
@@ -369,6 +428,9 @@ impl Office {
     pub fn take_find(&mut self, find: Find) {
         self.pockets.take(find);
         self.sting(S_PICKUP, -2.0);
+        if find == Find::Card {
+            self.mark(Marco::SecondBadge)
+        }
         if find == Find::Plan {
             // Pegar já a abre, e diz a tecla.
             self.open_plan();
@@ -404,8 +466,19 @@ pub fn close_doorway(grid: &mut NavGrid, spot: &DoorSpot) {
     }
 }
 
+/// Na mesa de quem joga, ao lado da agenda.
+pub const ADAPTER_AT: Vec3 = Vec3 { x: -26.95, y: 0.775, z: -24.86 };
+
+/// Do andar de cima, tudo o que fica para cá da divisa: sem crachá, só se entra ali pela escada interna.
+const FRONT_UPSTAIRS: Area = Area { x: 30.0, z: -56.5, width: 46.0, depth: 49.0 };
+
+/// O que ficou numa gaveta de aço puxada.
+fn in_the_drawer(i: usize) -> Vec3 {
+    STASHES[i].stand.point(v3(0.0, DRAWER_HEIGHT + 0.09, 0.3 + DRAWER_OUT * 0.6))
+}
+
 /// Na ponta sul de uma mesa da sala sorteada, ao lado de onde fica o papel.
-pub fn pantry_key_at(room: u8) -> Vec3 {
+pub fn key_on_table(room: u8) -> Vec3 {
     let (at, _) = table_of(room);
     at.add(v3(-0.6, 0.02, 0.1))
 }
@@ -420,6 +493,8 @@ pub enum LockPart {
     StashDoor,
     Card,
     Key,
+    Adapter,
+    Drive,
     Plan,
     /// A gaveta de uma mesa, a folha de um armário baixo e uma folha de papel guardada.
     SmallDrawer,
@@ -440,14 +515,16 @@ pub enum LockPart {
     Shred,
 }
 
-/// Os leitores de crachá, objetos sem luz: só as corta-fogo eletrônicas têm, um de cada lado.
-pub const READER_DOORS: [usize; 2] = [D_FIRE_NORTH, D_DIVIDE];
+/// Os leitores de crachá, objetos sem luz: um de cada lado da porta de rede e das de crachá.
+pub const READER_DOORS: [usize; 6] = [D_FIRE_NORTH, D_DIVIDE, D_HR, D_AUDITORIUM, D_WELL, D_OLD_DATA_CENTER];
 /// O lugar do leitor ao longo da parede, no modelo dele. As costas já vêm na face da parede.
 pub const READER_X: f32 = 0.9;
 
 /// O lugar do leitor de uma porta, para cada face dela, sempre do lado do trinco.
 pub fn reader_places(door: &DoorSpot) -> [Transform; 2] {
-    [(0.0, 0.0), (180.0, -2.0 * READER_X)]
+    // A parede da porta da escada só tem dois metros: ali o leitor chega para junto do batente.
+    let nearer = if door.at == v3(DOORS[D_WELL].0, 0.0, DOORS[D_WELL].1) { 0.13 } else { 0.0 };
+    [(0.0, -nearer), (180.0, nearer - 2.0 * READER_X)]
         .map(|(face, x)| placed_yaw(door.at, door.yaw + face).mul(placed_yaw(v3(x, 0.0, 0.0), 0.0)))
 }
 
@@ -472,8 +549,12 @@ impl Office {
         for (i, stash) in STASHES.iter().enumerate() {
             let is_open = self.stashes[i];
             let front = stash.stand.place();
-            if i == ST_DRAWER {
-                let pulled = self.doing_at(Target::Stash(i)).map_or(0.0, |now| eased(now.done, 0.4, 1.0));
+            if stash.is_drawer {
+                let pulled = self.doing_at(Target::Stash(i)).map_or(0.0, |now| match stash.is_jammed {
+                    false => eased(now.done, 0.4, 1.0),
+                    // Cede um palmo a cada tranco, e só no último sai.
+                    true => 0.12 * eased((now.done * 3.0).fract(), 0.35, 0.6) + 0.7 * eased(now.done, 0.9, 1.0),
+                });
                 let out = if is_open { DRAWER_OUT } else { DRAWER_OUT * pulled };
                 all.push((LockPart::Drawer, front.mul(placed_yaw(v3(0.0, DRAWER_HEIGHT, 0.315 + out), 0.0)), 1.0))
             } else {
@@ -485,9 +566,15 @@ impl Office {
             let slot = placed(at, v3(-10.0, MAIL_DESK.yaw, 0.0));
             all.push((LockPart::Card, slot, 2.4))
         }
-        for find in [Find::StorageKey, Find::PantryKey] {
+        for (part, find, turn, bigger) in [
+            (LockPart::Key, Find::StorageKey, 35.0, 1.8),
+            (LockPart::Key, Find::PantryKey, 35.0, 1.8),
+            (LockPart::Key, Find::ServiceKey, -20.0, 1.8),
+            (LockPart::Adapter, Find::Adapter, 24.0, 1.6),
+            (LockPart::Drive, Find::Drive, -38.0, 1.6),
+        ] {
             if let Some(at) = self.find_at(find) {
-                all.push((LockPart::Key, placed_yaw(at, 35.0), 1.8))
+                all.push((part, placed_yaw(at, turn), bigger))
             }
         }
         if let Some(at) = self.find_at(Find::Bag) {
@@ -575,10 +662,34 @@ impl Mesh {
     }
 }
 
+/// Um pouco menos escuro que o plástico dos móveis: preto sobre aço, à luz da lanterna.
+const DRIVE_SHELL: Look = Look { tint: v3(0.13, 0.13, 0.14), ..stuff(T_PLASTIC, WHITE, 4.0) };
+
+impl Mesh {
+    /// O pendrive, deitado, com a etiqueta para cima e a ponta para +X.
+    pub fn usb_drive(&mut self) {
+        self.soft(HERE, v3(0.062, 0.011, 0.02), v3(0.0, 0.006, 0.0), 0.002, DRIVE_SHELL);
+        self.box_of(HERE, v3(0.016, 0.005, 0.0125), v3(0.038, 0.006, 0.0), METAL);
+        self.box_of(HERE, v3(0.04, 0.0008, 0.015), v3(-0.006, 0.0118, 0.0), Look { tint: v3(0.86, 0.83, 0.72), ..SHEET });
+        for z in [-0.004_f32, 0.0, 0.004] {
+            self.box_of(HERE, v3(0.026, 0.0004, 0.0012), v3(-0.008, 0.0124, z), Look { tint: grey(0.12), ..SHEET })
+        }
+    }
+
+    /// O adaptador: a boca larga de um lado, a ponta fina do outro e o rabicho entre elas.
+    pub fn usb_adapter(&mut self) {
+        let shell = Look { tint: v3(0.42, 0.43, 0.45), ..METAL };
+        self.soft(HERE, v3(0.032, 0.012, 0.02), v3(-0.032, 0.007, 0.0), 0.002, shell);
+        self.box_of(HERE, v3(0.002, 0.006, 0.0135), v3(-0.0485, 0.007, 0.0), HOLE);
+        self.wire(HERE, &[(-0.017, 0.007, 0.0), (0.0, 0.006, 0.006), (0.016, 0.006, 0.004), (0.03, 0.006, 0.0)], 0.0028, 6, PLASTIC_DARK);
+        self.soft(HERE, v3(0.018, 0.008, 0.012), v3(0.038, 0.006, 0.0), 0.002, shell);
+        self.box_of(HERE, v3(0.008, 0.003, 0.0085), v3(0.05, 0.006, 0.0), METAL)
+    }
+}
+
 impl Plan {
-    /// Os armários emperrados. O gaveteiro do jurídico já está com os outros móveis.
     pub fn locks(&mut self) {
-        for (i, layers) in [(ST_HR, L_HR), (ST_SERVERS, L_SERVERS)] {
+        for (i, layers) in [(ST_WATCH, layers_of(Z_WATCH_ROOM)), (ST_SERVERS, L_SERVERS)] {
             let stand = STASHES[i].stand;
             self.thing("armário de aço", 0, stand.place(), layers, Mesh::steel_cabinet);
             self.solids.push(Solid::turned(stand.at, radians(stand.yaw), v3(0.0, 0.85, -0.04), v3(0.82, 1.7, 0.5), ON_WORLD))

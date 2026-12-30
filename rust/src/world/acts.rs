@@ -96,7 +96,8 @@ impl Office {
             Target::Door(i) if self.map == Map::Market => self.market_door_act(i),
             Target::Market(station) => self.station_act(station),
             Target::Door(i) if self.is_locked_to_player(i) => {
-                self.pockets.opens(bolt_of(i)).then_some(Act::Key)
+                let act = if matches!(bolt_of(i), Bolt::Badge(_)) { Act::Card } else { Act::Key };
+                self.can_unlock(i).then_some(act)
             }
             Target::Door(i) => (self.doors[i].locked && bolt_of(i) == Bolt::Bar).then_some(Act::Bar),
             Target::Breaker(i) if self.takes_fuse(i) => Some(Act::Fuse),
@@ -179,6 +180,7 @@ impl Office {
             Target::Breaker(i) => before(SECTORS[i].breaker.on_wall().place(), v3(0.0, 0.0, 0.2), LEFT_HAND, 0.5),
             Target::Reader if act == Act::Tug => before(EXIT.place(), v3(HANDLE_X, 0.0, 0.06), LEFT_HAND, 0.58),
             Target::Reader => before(EXIT.place(), v3(0.9, 0.0, 0.15), LEFT_HAND, 0.55),
+            Target::Stash(i) if act == Act::Pry && STASHES[i].is_drawer => before(STASHES[i].stand.place(), v3(0.2, 0.0, 0.33), -0.2, 0.7),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
             Target::SaveSpot(i) => before(save_spot(i).place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),

@@ -131,7 +131,7 @@ impl Office {
             return true;
         }
         let shines = match target {
-            Target::Task(_) | Target::SaveSpot(_) => true,
+            Target::Task(_) | Target::SaveSpot(_) | Target::Machine => true,
             Target::Reader => self.has_power() || flat_distance(self.player.at, EXIT_AT) <= BY_HAND * 2.0,
             // A porta se acha pelo tato: quem está diante dela abre no escuro.
             Target::Door(_) => true,

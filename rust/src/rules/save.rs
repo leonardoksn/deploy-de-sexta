@@ -5,9 +5,9 @@
 
 use crate::prelude::*;
 
-pub const SAVE_VERSION: u32 = 7;
+pub const SAVE_VERSION: u32 = 8;
 /// The first one of this floor and of this story.
-pub const OLDEST_VERSION: u32 = 7;
+pub const OLDEST_VERSION: u32 = 8;
 
 fn version_of(text: &str) -> Option<u32> {
     text.lines().next()?.strip_prefix("version=")?.parse().ok()
@@ -257,6 +257,8 @@ saved_fields! {
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
     case_open: bool = false,
+    /// Quando quem joga deu cada passo de `MARCOS`.
+    marcos: Vec<Option<f32>> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.
@@ -270,15 +272,11 @@ saved_fields! {
     doors_open: Vec<bool> = Vec::new(),
     doors_locked: Vec<bool> = Vec::new(),
     doors_his: Vec<bool> = Vec::new(),
-    finds: [bool; DOOR_FINDS] = [false; DOOR_FINDS],
-    /// A planta de papel, e as portas que ela mostra com um X.
-    plan: bool = false,
-    /// A bolsa de ombro.
-    bag: bool = false,
+    finds: [bool; FINDS.len()] = [false; FINDS.len()],
+    /// As portas que a planta de papel mostra com um X.
     doors_tried: Vec<bool> = Vec::new(),
     /// As que ela mostra com a seta.
     doors_crossed: Vec<bool> = Vec::new(),
-    stashes: [bool; 3] = [false; 3],
     /// O mercado: os passos dados, o que se pegou e o que já saiu do bolso, as alavancas, os armários e a guia.
     quest_marcos: Vec<Option<f32>> = Vec::new(),
     quest_taken: [bool; MARKET_FINDS.len()] = [false; MARKET_FINDS.len()],
@@ -286,6 +284,11 @@ saved_fields! {
     quest_levers: [bool; 4] = [true, true, false, false],
     quest_lockers: [bool; LOCKERS] = [false; LOCKERS],
     quest_printing: f32 = 0.0,
+    stashes: [bool; STASHES.len()] = [false; STASHES.len()],
+    /// O disco de backup que se leva.
+    disc: Option<u8> = None,
+    /// O que já está na máquina velha: o disco certo, o pendrive e os pedaços copiados.
+    machine: [u8; 3] = [0; 3],
     /// Os armários e as gavetas do cenário: abertos agora, e os que já foram abertos alguma vez.
     cupboards_open: Vec<bool> = Vec::new(),
     cupboards_opened: Vec<bool> = Vec::new(),

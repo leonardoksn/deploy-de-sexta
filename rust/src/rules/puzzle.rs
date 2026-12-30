@@ -9,8 +9,11 @@ use crate::prelude::*;
 pub const CODE: usize = 4;
 pub const CABLES: usize = 4;
 pub const LEVERS: usize = 6;
-/// As salas de vidro do terceiro ato, onde se sorteia o que fica sobre as mesas.
-pub const ROOMS_FOR_PIECES: usize = 3;
+/// As salas de vidro onde se sorteia o que fica sobre as mesas: da 2 à 5.
+pub const ROOMS_FOR_PIECES: usize = 4;
+/// Os anos das gavetas de discos, e quantos discos há em cada uma: um por mês.
+pub const DISC_YEARS: [u16; 5] = [2013, 2014, 2015, 2016, 2017];
+pub const DISCS: usize = DISC_YEARS.len() * 12;
 /// O teclado: 1 a 9, apagar, 0 e um vazio, em três colunas.
 pub const KEYPAD: [Option<u8>; 12] =
     [Some(1), Some(2), Some(3), Some(4), Some(5), Some(6), Some(7), Some(8), Some(9), Some(ERASE), Some(0), None];
@@ -52,10 +55,22 @@ pub struct Solutions {
     pub breakers: [u8; LEVERS],
     /// A sala de cada alavanca, em `BOOKED`: o cartão diz isto, e a ata diz a ordem das salas.
     pub lever_rooms: [u8; LEVERS],
-    /// Em quais salas ficaram a ordem de serviço e a ata.
+    /// Em quais salas ficaram a chave da escada de serviço e a ata.
     pub rooms: [u8; 2],
     /// E a chave da despensa.
     pub pantry: u8,
+    /// O disco da noite em que a máquina velha foi ligada: o ano vezes doze, mais o mês.
+    pub first_night: u8,
+    /// Se o pendrive ficou no almoxarifado, e não no arquivo morto.
+    pub drive_in_supplies: bool,
+    /// Quando foi cada momento daquela noite, em quartos de segundo, na ordem de `BEATS`.
+    pub beats: [u8; 5],
+}
+
+/// O mês e o ano de um disco.
+pub fn disc_date(disc: u8) -> (usize, u16) {
+    let disc = usize::from(disc) % DISCS;
+    (disc % 12, DISC_YEARS[disc / 12])
 }
 
 fn two_digits(n: usize) -> [u8; 2] {
@@ -73,11 +88,12 @@ impl Solutions {
         rng.shuffle(&mut cables);
         let (mut breakers, mut lever_rooms) = ([0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]);
         rng.shuffle(&mut breakers);
-        let mut rooms: [u8; ROOMS_FOR_PIECES] = std::array::from_fn(|i| i as u8);
-        rng.shuffle(&mut rooms);
-        let pantry = rng.below(ROOMS_FOR_PIECES) as u8;
         rng.shuffle(&mut services);
         rng.shuffle(&mut lever_rooms);
+        let mut rooms: [u8; ROOMS_FOR_PIECES] = std::array::from_fn(|i| i as u8);
+        rng.shuffle(&mut rooms);
+        // Nunca o primeiro nem o último ano: há sempre discos de antes e de depois.
+        let first_night = (12 * (1 + rng.below(DISC_YEARS.len() - 2)) + rng.below(12)) as u8;
         Solutions {
             terminal: [d, e, m, n],
             keypad: [h, i, j, k],
@@ -86,7 +102,10 @@ impl Solutions {
             breakers,
             lever_rooms,
             rooms: [rooms[0], rooms[1]],
-            pantry,
+            pantry: rooms[2],
+            first_night,
+            drive_in_supplies: rng.below(2) == 1,
+            beats: draw_beats(&mut rng),
         }
     }
 
@@ -107,6 +126,18 @@ impl Solutions {
     pub fn bookings(&self) -> [usize; LEVERS] {
         self.breakers.map(|lever| self.lever_rooms[lever as usize] as usize)
     }
+}
+
+/// Os cinco momentos da primeira noite, em quartos de segundo: os três do papel, sempre na ordem dele, e os dois que
+/// enganam, em qualquer lugar depois do primeiro. Dois nunca se encostam.
+fn draw_beats(rng: &mut Rng) -> [u8; 5] {
+    let places: [u8; 5] = std::array::from_fn(|i| (24 + 42 * i + rng.below(21)) as u8);
+    // Os lugares dos falsos, entre os quatro últimos.
+    let first = 1 + rng.below(4);
+    let second = 1 + (first + rng.below(3)) % 4;
+    let mut real = (0..5).filter(|i| *i != first && *i != second).map(|i| places[i]);
+    let mut next = || real.next().unwrap_or(0);
+    [next(), next(), next(), places[first], places[second]]
 }
 
 /// Um objeto do escritório que se lê. Nem todos servem para algo: quem lê é que julga.
@@ -132,9 +163,13 @@ pub enum Clue {
     Minutes,
     /// A sala de cada alavanca.
     Legend,
+    /// O papel de instalação, nos servidores: a chave nasceu na primeira noite, em três momentos.
+    Install,
+    /// A máquina velha no primeiro dia, com o calendário atrás.
+    Photo,
 }
 
-pub const CLUES: [Clue; 10] = [
+pub const CLUES: [Clue; 12] = [
     Clue::Email,
     Clue::Card,
     Clue::Roster,
@@ -145,6 +180,8 @@ pub const CLUES: [Clue; 10] = [
     Clue::WorkOrder,
     Clue::Minutes,
     Clue::Legend,
+    Clue::Install,
+    Clue::Photo,
 ];
 
 impl Clue {
@@ -155,7 +192,7 @@ impl Clue {
             Clue::Tag | Clue::Planner | Clue::Badge => Some(Job::Network),
             Clue::WorkOrder | Clue::Minutes | Clue::Legend => Some(Job::Power),
             // Não abre painel nenhum.
-            Clue::Receipt => None,
+            Clue::Receipt | Clue::Install | Clue::Photo => None,
         }
     }
 

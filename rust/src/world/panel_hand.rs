@@ -208,14 +208,14 @@ impl Office {
     pub fn shown_job(&self) -> Option<Job> {
         match self.panel {
             Some(Panel::Job(job)) => Some(job),
-            Some(Panel::Clue(_) | Panel::Sheet(_)) => None,
+            Some(Panel::Clue(_) | Panel::Sheet(_) | Panel::Discs | Panel::Machine) => None,
             None => self.hand.farewell.map(|(job, _)| job),
         }
     }
 
     /// Se o mouse é da mão, e não de quem olha em volta.
     pub fn wants_pointer(&self) -> bool {
-        matches!(self.panel, Some(Panel::Job(_)))
+        matches!(self.panel, Some(Panel::Job(_) | Panel::Discs))
     }
 
     /// Onde a ponta de um cabo quer estar.
@@ -262,6 +262,10 @@ impl Office {
 
     /// O mouse e as teclas de número sobre o painel aberto.
     pub fn touch_panel(&mut self, t: Touch) {
+        if self.panel == Some(Panel::Discs) {
+            self.touch_discs(t);
+            return;
+        }
         let Some(Panel::Job(job)) = self.panel else {
             return;
         };

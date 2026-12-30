@@ -215,6 +215,9 @@ impl Office {
             all.push(glow_at(at, v3(0.35, 0.75, 1.0), racks, 3.5, L_SERVERS))
         }
         // A tela do servidor velho nunca apaga.
+        if self.has_power() {
+            all.push(glow_at(MACHINE.point(v3(0.0, 1.35, 0.95)), v3(0.8, 0.86, 0.66), 0.9, 3.4, layers_of(Z_OLD_DATA_CENTER)))
+        }
         all.push(glow_at(OLD_SERVER.point(v3(0.0, 1.4, 0.75)), v3(0.5, 1.0, 0.62), 0.9, 2.8, L_SERVERS));
         if self.has_power() && self.exit.lock != Lock::Open {
             let color = if self.exit.lock == Lock::Locked { v3(1.0, 0.62, 0.25) } else { v3(0.4, 1.0, 0.5) };
@@ -234,12 +237,30 @@ const OLD_ROWS: usize = 7;
 
 impl Office {
     /// Changes only when some text of the boards does.
-    pub fn board_state(&self) -> [usize; 2] {
-        [usize::from(self.sabotage.is_done(Job::Network)), usize::from(self.has_power())]
+    pub fn board_state(&self) -> [usize; 3] {
+        let is_read = self.marcos.has(Marco::FirstDrive);
+        [usize::from(self.sabotage.is_done(Job::Network)), usize::from(self.has_power()), usize::from(is_read)]
     }
 
-    /// As duas únicas telas do andar que se leem, sempre na mesma ordem; um texto vazio é uma tela apagada.
+    /// As três únicas telas que se leem, sempre na mesma ordem; um texto vazio é uma tela apagada. A da máquina velha vem
+    /// em duas partes: os símbolos e o que já é palavra.
     pub fn boards(&self) -> Vec<Board> {
+        let (ciphered, words) = match self.has_power() {
+            true => far_rows(self.marcos.has(Marco::FirstDrive)),
+            false => Default::default(),
+        };
+        let machine = |text: String, color: Vec3| Board {
+            how: Lettering {
+                at: MACHINE.point(v3(-0.34, 1.54, MACHINE_SIZE.z * 0.5 + 0.024)),
+                yaw: MACHINE.yaw,
+                pixel: 0.0066,
+                color,
+                centered: false,
+                limit: 0.0,
+                layers: layers_of(Z_OLD_DATA_CENTER),
+            },
+            text,
+        };
         let green = v3(0.55, 1.0, 0.65);
         vec![
             Board {
@@ -269,6 +290,8 @@ impl Office {
                 },
                 text: stopped_rows(OLD_ROWS).join("\n"),
             },
+            machine(ciphered, v3(0.5, 0.56, 0.42)),
+            machine(words, v3(0.93, 0.91, 0.75)),
         ]
     }
 }

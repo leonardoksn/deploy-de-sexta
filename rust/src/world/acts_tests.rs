@@ -78,10 +78,10 @@ fn acts_each_one_lasts_its_time_and_ends_with_its_own_sound() {
             S_PRY_WORK,
             S_PRY_DONE,
             |o| {
-                stand_before(o, STASHES[ST_HR].stand, 0.0, 0.9);
+                stand_before(o, STASHES[ST_WATCH].stand, 0.0, 0.9);
                 o.hold_only(Thing::Crowbar)
             },
-            |o| o.stashes[ST_HR],
+            |o| o.stashes[ST_WATCH],
         ),
         (Act::Print, S_PRINT_WORK, S_PRINT_DONE, |o| stand_before(o, SAVE_SPOTS[0], 0.0, 1.2), |_| true),
         (
@@ -137,7 +137,7 @@ fn acts_each_one_lasts_its_time_and_ends_with_its_own_sound() {
 #[test]
 fn acts_let_go_halfway_cut_the_sound_and_do_nothing() {
     let mut o = office();
-    stand_before(&mut o, STASHES[ST_HR].stand, 0.0, 0.9);
+    stand_before(&mut o, STASHES[ST_WATCH].stand, 0.0, 0.9);
     o.hold_only(Thing::Crowbar);
     o.tick(TICK, press());
     for _ in 0..90 {
@@ -146,7 +146,7 @@ fn acts_let_go_halfway_cut_the_sound_and_do_nothing() {
     assert!(o.doing().is_some_and(|now| now.done > 0.2));
     o.cues.clear();
     o.tick(TICK, press());
-    assert!(o.doing().is_none() && o.working.is_none() && !o.stashes[ST_HR]);
+    assert!(o.doing().is_none() && o.working.is_none() && !o.stashes[ST_WATCH]);
     assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Stop(S_PRY_WORK))));
     assert!(!o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_PRY_DONE, .. })));
     // E recomeça do zero.

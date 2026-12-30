@@ -96,11 +96,24 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 A noite começa às 21:47, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
 
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
-2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
-3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída.
-4. **Saída**: encostar o crachá e forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
+2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Um dos três papéis, a ordem de serviço, está na Manutenção, no andar de cima: a chave da escada de serviço fica numa das salas de vidro, por sorteio. Com a energia, as luzes voltam, os leitores das portas de crachá, o da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
+3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis: o cartão está na Diretoria, e a escala, no Financeiro, no andar de cima; o e-mail do RH diz isso. Imprime a segunda via do crachá de quem joga, o **crachá 2**, que serve no leitor da saída e no data center antigo.
+4. **A porta que volta**: o leitor da saída aceita o crachá 2, e a trava volta sozinha. O celular diz de onde: a tarefa 0001, na máquina antiga do 2º andar.
+5. **Máquina velha** (data center antigo): o disco da primeira noite, o pendrive vazio e três momentos. Ver abaixo. Ligado o pendrive na entrada "Escritório", a saída se solta.
+6. **Saída**: forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
 O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força e o rack valem também agachado. O computador da TI é cenário.
+
+### A máquina velha
+
+`E` diante dela põe o que se tem, na ordem: o disco na gaveta, o pendrive na boca ao lado, e, com os três pedaços copiados, o pendrive na entrada "Escritório".
+
+- **Qual é o disco:** o do mês e do ano do calendário que está na foto da máquina, no Estoque de informática; o papel de instalação diz que a noite que interessa é a em que ela foi ligada. O disco errado volta com um tranco, e o monstro ouve. Quem já viu a gaveta vazia e passa 4 min sem o disco comenta que deve haver uma foto.
+- **Os três momentos:** com o disco e o pendrive no lugar, `A` e `D` levam aquela noite para trás e para frente, devagar (quase mudo: 2,5 m) ou depressa, com `Shift` (14 m), e `E` copia. Valem os três do papel, na ordem dele: a força (estalo, luzes todas de uma vez, símbolos que surgem do preto), o disco que pega giro (motor que firma, símbolos que param de tremer) e a chamada (zumbido, símbolos em colunas). Uma queda de luz e um reinício enganam. Copiar fora de hora faz barulho e chama o monstro; o terceiro pedaço também o chama.
+- **Nada se perde:** pedaço copiado fica, mesmo saindo da sala. A tela não conta nada: a cada pedaço, uma linha para de se embaralhar.
+- O mês do disco, a hora de cada momento e a gaveta do pendrive mudam por sorteio. `robot_every_draw_ends_the_act_in_240_seeds`, na suíte completa, joga 240 sorteios até o fim e confere que eles cobrem todos os casos.
+
+As regras estão em `src/world/machine.rs`; a tela, em `src/gfx/machine_screen.rs`; os números, em `MachineTuning`.
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
@@ -125,13 +138,28 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | do centro para o norte | a rede de volta |
 | corta-fogo do corredor principal | a barra, do lado do RH: atalho do sul para a escada |
 | do noroeste | a barra, do lado do norte: atalho de volta |
-| escada (saída) | energia, crachá e os três trancos |
+| escada (saída) | o primeiro pendrive, ligado na máquina velha, e os três trancos |
+| escada de serviço, ao norte | a chave que fica numa das salas de vidro |
+| RH, auditório, escada interna e divisa de cima | crachá 1, o esquecido no balcão, com a energia de volta |
+| data center antigo, em cima | crachá 2, com a energia de volta |
 
-O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
+O depósito e a despensa pedem chave. A do depósito está numa gaveta do jurídico; o pé de cabra, que fica lá dentro, força o que está emperrado: o armário dos servidores, o da Vigilância e as duas gavetas de aço de cima. A porta de crachá diz por que não abriu: leitor apagado, falta de crachá ou crachá de nível baixo. Por dentro, sala de crachá sempre deixa sair. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
 ### O andar de cima e as duas escadas
 
-São dois andares. A escada interna sai do canto dos armários, ao lado do banheiro; a de serviço, do fim do corredor principal, ao norte. Em cima há 17 salas, cinco corredores e a espera, por enquanto vazios: não há o que achar nem o que fazer lá. A planta aprovada é `docs/mapa-aprovado-dois-andares.json`, e um teste compara o andar com ela. As salas e as portas estão nas tabelas de `src/world/floor.rs`; as paredes, as lâmpadas e a ronda, em `src/world/upstairs.rs`; as escadas, em `src/world/stairs.rs`.
+São dois andares. A escada interna sai do canto dos armários, ao lado do banheiro; a de serviço, do fim do corredor principal, ao norte. Em cima há 17 salas, cinco corredores e a espera. Só têm móveis as salas em que se busca alguma coisa:
+
+| Sala | O que há |
+| --- | --- |
+| Manutenção | ordem de serviço |
+| Diretoria, Financeiro | cartão e escala, para o crachá 2 |
+| Vigilância | armário emperrado (o ponto da arma é `WEAPON_AT`) |
+| Arquivo morto **ou** Almoxarifado, por sorteio | pendrive vazio, numa gaveta de aço que só o pé de cabra abre |
+| Estoque de informática | foto da máquina no primeiro dia, com o calendário atrás: o mês e o ano, sorteados |
+| Sala de backups | os discos: uma gaveta por ano, um disco por mês. Leva-se um por vez, e o trocado volta para o lugar |
+
+O papel de instalação, na parede dos servidores, embaixo, diz qual é a noite que interessa. O adaptador de USB para USB-C está na mesa de quem joga, junto da agenda. As gavetas de discos estão em `src/world/discs.rs`; os móveis de cima, em `src/world/furniture/upstairs.rs`.
+ A planta aprovada é `docs/mapa-aprovado-dois-andares.json`, e um teste compara o andar com ela. As salas e as portas estão nas tabelas de `src/world/floor.rs`; as paredes, as lâmpadas e a ronda, em `src/world/upstairs.rs`; as escadas, em `src/world/stairs.rs`.
 
 - O andar de cima fica no mesmo plano do de baixo, 60 m a leste, e o bloco de cada escada existe nos dois, igual. Quem passa do meio do patamar troca de cópia. O andar sai da posição: não há campo novo no salvamento.
 - As portas de cima não têm tranca, menos a divisa, a corta-fogo entre os fundos e a diretoria: abre com a rede, como a do andar de baixo. Sem ela, quem subisse por uma escada e descesse pela outra passaria por fora da corta-fogo de baixo. Até lá, ela também segura o monstro.
@@ -248,13 +276,13 @@ São quatro espaços, e seis com a bolsa de ombro, que está em cima de um caixo
 | --- | --- | --- |
 | Fusível | no disjuntor, religa as luzes do setor: você enxerga sem lanterna, e o vilão enxerga você melhor | uma vez |
 | Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; dois no andar e dois nas caixas |
-| Chave | abre a sala 1; vai direto para o bolso | não se gasta |
+| Chaves | depósito, despensa e escada de serviço; vão direto para o bolso | não se gastam |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
 | Caneca e grampeador | arremessar | ver abaixo |
 
-A mochila aberta é o inventário inteiro: os espaços, o que há de examinável nos bolsos (chaves e crachás) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
+A mochila aberta é o inventário inteiro: os espaços, o que há de examinável nos bolsos (chaves, crachás, adaptador, pendrive e disco) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
 
-O que é largado fica no chão, ao alcance, e o vilão não recolhe. Quase tudo o que serve está à vista, em cima de um móvel; dos móveis, só 16 abrem, e um ou outro está vazio. Atrás das portas com chave não há nada da missão, e por dentro elas abrem sem ela. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
+O que é largado fica no chão, ao alcance, e o vilão não recolhe. Quase tudo o que serve está à vista, em cima de um móvel; dos móveis, só 16 abrem, e um ou outro está vazio. Atrás das portas com chave só há o pé de cabra e as impressoras, e por dentro elas abrem sem ela. Com a mochila aberta, os avisos e as mensagens continuam aparecendo.
 
 ## Salvamento
 

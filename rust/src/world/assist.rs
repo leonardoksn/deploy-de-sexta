@@ -83,7 +83,7 @@ impl Office {
         // O que está à vista e se pega, em cima da mesa ou ao lado, também vem antes da gaveta.
         let takes = |target: &Target| match *target {
             Target::Item(_) | Target::Find(_) => true,
-            Target::Loose(k) => !self.is_pack_full() || self.loose[k].thing == Thing::Key,
+            Target::Loose(_) => !self.is_pack_full(),
             _ => false,
         };
         let in_sight: Vec<_> = hand.iter().copied().filter(|(target, ..)| takes(target)).collect();

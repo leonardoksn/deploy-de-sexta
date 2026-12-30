@@ -250,8 +250,8 @@ fn every_thing_to_pick_up_answers_to_the_key_from_where_one_can_walk() {
             }
         }
     }
-    // Uma pilha, a caneca, dois curativos, a chave e o pé de cabra, em cada noite.
-    assert_eq!(seen, 8 * 6);
+    // Uma pilha, a caneca, dois curativos e o pé de cabra, em cada noite.
+    assert_eq!(seen, 8 * 5);
     assert!(deaf.is_empty(), "{}:\n{}", deaf.len(), deaf.into_iter().collect::<Vec<_>>().join("\n"));
 }
 

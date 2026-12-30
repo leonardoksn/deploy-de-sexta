@@ -43,8 +43,11 @@ fn puzzle_the_answers_are_drawn_again_in_each_match() {
     assert!(different(|s| s.lever_rooms.to_vec()) > 250);
     assert_eq!(different(|s| s.cables.to_vec()), 24);
     assert!(different(|s| s.breakers.to_vec()) > 250);
-    // Dois objetos em três salas: saem todos os arranjos.
-    assert_eq!(different(|s| s.rooms.to_vec()), 6);
+    // Três objetos em quatro salas: saem todos os arranjos, e nunca dois na mesma.
+    assert_eq!(different(|s| vec![s.rooms[0], s.rooms[1], s.pantry]), 24);
+    // O disco e a gaveta do pendrive.
+    assert_eq!(different(|s| vec![s.first_night]), 36);
+    assert_eq!(different(|s| vec![u8::from(s.drive_in_supplies)]), 2);
     for s in &all {
         let mut ports = s.cables;
         ports.sort();
@@ -57,7 +60,9 @@ fn puzzle_the_answers_are_drawn_again_in_each_match() {
         let [h, i, j, k] = s.keypad;
         assert!((18..24).contains(&(h * 10 + i)) && j * 10 + k < 60);
         let [a, b] = s.rooms;
-        assert!(a != b && s.rooms.iter().all(|r| (*r as usize) < ROOMS_FOR_PIECES));
+        assert!(a != b && a != s.pantry && b != s.pantry && [a, b, s.pantry].iter().all(|r| (*r as usize) < ROOMS_FOR_PIECES));
+        let (month, year) = disc_date(s.first_night);
+        assert!(month < 12 && year > DISC_YEARS[0] && year < DISC_YEARS[DISC_YEARS.len() - 1]);
     }
 }
 

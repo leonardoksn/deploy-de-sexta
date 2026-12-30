@@ -31,6 +31,60 @@ fn lock_the_night_starts_with_each_bolt_shut() {
     assert_eq!(o.pockets, Pockets::default());
 }
 
+/// De fora, um leitor pede energia e o crachá do nível dele, e diz de qual dos dois precisa.
+#[test]
+fn lock_a_badge_door_wants_the_power_and_its_own_level() {
+    for door in [D_HR, D_AUDITORIUM, D_WELL, D_DIVIDE, D_OLD_DATA_CENTER] {
+        let Bolt::Badge(level) = bolt_of(door) else { panic!("{door}") };
+        let mut o = locked_office(3);
+        let outside = if o.doors[door].inside == 0.0 { 1.0 } else { -o.doors[door].inside };
+        let tries = |o: &mut Office, line: usize| {
+            press_door(o, door, outside);
+            assert!(o.doors[door].locked && !o.doors[door].is_open && o.locked_line(door) == Some(line), "{door}");
+        };
+        o.pockets.take(Find::FirstBadge);
+        tries(&mut o, 8);
+        o.finish_job(Job::Network);
+        o.finish_job(Job::Power);
+        if level == Level::Two {
+            tries(&mut o, 10);
+            o.pockets.take(Find::Card)
+        }
+        press_door(&mut o, door, outside);
+        assert!(!o.doors[door].locked && o.doors[door].is_open, "{door}");
+    }
+}
+
+/// O pendrive está numa das duas gavetas de aço, e a outra está vazia.
+#[test]
+fn lock_the_drive_is_in_one_of_the_two_steel_drawers() {
+    let mut seen = [false; 2];
+    for seed in 0..12 {
+        let mut o = locked_office(seed);
+        let in_supplies = o.puzzles.solutions.drive_in_supplies;
+        let (full, empty) = if in_supplies { (ST_SUPPLIES, ST_FILES) } else { (ST_FILES, ST_SUPPLIES) };
+        o.hold_only(Thing::Crowbar);
+        o.open_stash(empty);
+        assert!(o.stashes[empty] && o.find_at(Find::Drive).is_none());
+        o.open_stash(full);
+        let at = o.find_at(Find::Drive).expect("na outra");
+        assert_eq!(zone_of(at), Some(if in_supplies { Z_SUPPLIES } else { Z_DEAD_FILES }));
+        o.take_find(Find::Drive);
+        assert!(o.pockets.has(Find::Drive) && o.find_at(Find::Drive).is_none());
+        seen[usize::from(in_supplies)] = true
+    }
+    assert_eq!(seen, [true; 2]);
+}
+
+#[test]
+fn lock_reading_takes_what_is_beside_the_paper() {
+    let mut o = locked_office(3);
+    o.read_clue(Clue::Badge);
+    o.read_clue(Clue::Planner);
+    assert!(o.pockets.has(Find::FirstBadge) && o.pockets.has(Find::Adapter));
+    assert!(o.find_at(Find::Adapter).is_none() && !o.is_clue_out(Clue::Badge));
+}
+
 #[test]
 fn lock_the_mail_prints_the_card_and_no_door_asks_for_it() {
     let mut o = locked_office(3);
@@ -85,12 +139,11 @@ fn lock_the_drawer_has_the_storeroom_key() {
 #[test]
 fn lock_a_jammed_cabinet_asks_for_the_crowbar_in_the_hand() {
     let mut o = locked_office(3);
-    assert!(!o.is_clue_out(Clue::Card));
-    o.open_stash(ST_HR);
-    assert!(!o.stashes[ST_HR]);
+    o.open_stash(ST_WATCH);
+    assert!(!o.stashes[ST_WATCH]);
     o.hold_only(Thing::Crowbar);
-    o.open_stash(ST_HR);
-    assert!(o.stashes[ST_HR] && o.is_clue_out(Clue::Card));
+    o.open_stash(ST_WATCH);
+    assert!(o.stashes[ST_WATCH]);
     // O pé de cabra não se gasta.
     assert_eq!(o.held(), Some(Thing::Crowbar));
 }
@@ -104,12 +157,12 @@ fn lock_there_is_one_crowbar_in_the_storeroom() {
 }
 
 #[test]
-fn lock_the_loose_key_goes_to_the_pocket() {
+fn lock_the_service_key_is_on_a_table_and_goes_to_the_pocket() {
     let mut o = locked_office(3);
-    let i = o.loose.iter().position(|l| l.thing == Thing::Key).unwrap();
-    o.pick_up(i);
-    assert!(o.pockets.has(Find::OfficeKey) && o.pack.count() == 0);
-    assert!(o.loose.iter().all(|l| l.thing != Thing::Key));
+    let at = o.find_at(Find::ServiceKey).expect("à vista");
+    assert_eq!(zone_of(at), Some(piece_zone(o.puzzles.solutions.rooms[0])));
+    o.take_find(Find::ServiceKey);
+    assert!(o.pockets.has(Find::ServiceKey) && o.pack.count() == 0 && o.find_at(Find::ServiceKey).is_none());
 }
 
 #[test]
@@ -151,7 +204,7 @@ fn lock_a_locked_door_only_tells_when_it_is_tried() {
         o.cues.iter().filter(is_rattle).count()
     };
     let bolted: Vec<usize> = (0..DOORS.len()).filter(|i| bolt_of(*i) != Bolt::Free).collect();
-    assert!(bolted.iter().all(|i| locked_line(*i).is_some()));
+    assert!(bolted.iter().all(|i| locked_office(3).locked_line(*i).is_some()));
     for i in bolted {
         let mut o = locked_office(3);
         let outside = if o.doors[i].inside == 0.0 { 1.0 } else { -o.doors[i].inside };
@@ -167,7 +220,7 @@ fn lock_a_locked_door_only_tells_when_it_is_tried() {
         assert!(!o.door_prompt(i).starts_with("[E]"), "porta {i}: {}", o.door_prompt(i));
         assert!(o.plan_notes().contains(&Note::Locked(i)));
         stay(&mut o, 5.0);
-        let line = line_of(PLAYER_FINDS_IT_LOCKED, locked_line(i).unwrap());
+        let line = line_of(PLAYER_FINDS_IT_LOCKED, o.locked_line(i).unwrap());
         assert_eq!(subtitles(&o).matches(line).count(), 1, "porta {i}: {}", subtitles(&o));
         // De novo: a maçaneta outra vez, a fala não.
         press_door(&mut o, i, outside);
@@ -196,9 +249,9 @@ fn lock_he_goes_around_keys_and_bars() {
     let mut free = locked_office(3);
     free.unlock_door(D_FIRE_SOUTH);
     assert!(gets_there(&free), "sem a barra, o corredor é dele");
-    let locked = v3(-13.5, 0.0, -55.0);
+    let locked = v3(12.5, 0.0, -29.0);
     let path = o.his_grid.path(south, locked);
-    assert!(path.is_empty() || flat_distance(path[0], locked) > 1.0, "a sala 1 trancada");
+    assert!(path.is_empty() || flat_distance(path[0], locked) > 1.0, "o depósito trancado");
     // A recepção barrada: pela porta corta-fogo aberta, mais longe.
     let (desks, desk) = (v3(-13.5, 0.0, -29.3), v3(-13.5, 0.0, -31.8));
     assert!(path_len(&free.his_grid.path(desks, desk), desks) > 20.0);
@@ -307,22 +360,23 @@ enum Act {
     Drawer,
     Take(Find),
     Crowbar,
-    Cabinet,
+    Force(usize),
     Read(Clue),
     Job(Job),
 }
 
 #[test]
 fn lock_no_order_of_doing_things_traps_anybody_or_anything() {
-    let mut rooms = std::collections::BTreeSet::new();
+    // Cada chave em cada sala, e o pendrive em cada gaveta.
+    let mut seen = std::collections::BTreeSet::new();
     let mut seed = 0;
-    while rooms.len() < ROOMS_FOR_PIECES {
+    while seen.len() < ROOMS_FOR_PIECES * 2 + 2 {
         seed += 1;
-        let o = locked_office(seed);
-        if !rooms.insert(o.puzzles.solutions.pantry) {
-            continue;
+        let s = Solutions::draw(seed);
+        let news = [(0, s.pantry), (1, s.rooms[0]), (2, u8::from(s.drive_in_supplies))].map(|new| seen.insert(new));
+        if news.contains(&true) {
+            every_order(&locked_office(seed))
         }
-        every_order(&o);
     }
 }
 
@@ -330,19 +384,24 @@ fn every_order(o: &Office) {
     let regions = Regions::of(o);
     let locked: Vec<usize> = (0..o.doors.len()).filter(|i| bolt_of(*i) != Bolt::Free).collect();
     let start = regions.at(o.player.at);
-    let mut acts: Vec<Act> = vec![Act::Drawer, Act::Crowbar, Act::Cabinet];
-    acts.extend(FINDS.map(Act::Take));
+    let mut acts: Vec<Act> = vec![Act::Drawer, Act::Crowbar];
+    acts.extend((0..STASHES.len()).filter(|i| STASHES[*i].is_jammed).map(Act::Force));
+    // O crachá esquecido vem com a leitura dele.
+    acts.extend(FINDS.into_iter().filter(|find| *find != Find::FirstBadge).map(Act::Take));
+    let drive_in = if o.puzzles.solutions.drive_in_supplies { ST_SUPPLIES } else { ST_FILES };
     acts.extend(CLUES.map(Act::Read));
     acts.extend(JOBS.map(Act::Job));
     let crowbar = o.loose.iter().find(|l| l.thing == Thing::Crowbar).unwrap().at;
-    let office_key = o.loose.iter().find(|l| l.thing == Thing::Key).unwrap().at;
     // Onde se fica para fazer cada coisa.
     let spot = |act: Act| match act {
         Act::Drawer | Act::Take(Find::StorageKey) => STASHES[ST_DRAWER].stand.point(v3(0.0, 0.0, 0.8)),
-        Act::Cabinet => STASHES[ST_HR].stand.point(v3(0.0, 0.0, 0.8)),
+        Act::Force(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.8)),
+        Act::Take(Find::Drive) => STASHES[drive_in].stand.point(v3(0.0, 0.0, 0.8)),
+        Act::Take(Find::Adapter) => o.clue_place(Clue::Planner).front,
+        Act::Take(Find::FirstBadge) => o.clue_place(Clue::Badge).front,
         Act::Take(Find::Card) => Job::Mail.stand().point(v3(0.0, 0.0, 0.7)),
-        Act::Take(Find::PantryKey) => pantry_key_at(o.puzzles.solutions.pantry),
-        Act::Take(Find::OfficeKey) => office_key,
+        Act::Take(Find::PantryKey) => key_on_table(o.puzzles.solutions.pantry),
+        Act::Take(Find::ServiceKey) => key_on_table(o.puzzles.solutions.rooms[0]),
         Act::Take(Find::Plan) => PLAN_AT,
         Act::Take(Find::Bag) => o.grid.nearest_point(BAG_AT),
         Act::Crowbar => crowbar,
@@ -377,18 +436,20 @@ fn every_order(o: &Office) {
         let here = reach(done);
         let mut pockets = Pockets::default();
         for find in FINDS {
-            if has(done, Act::Take(find)) {
+            let taken = if find == Find::FirstBadge { Act::Read(Clue::Badge) } else { Act::Take(find) };
+            if has(done, taken) {
                 pockets.take(find)
             }
         }
         let network = has(done, Act::Job(Job::Network));
+        let power = has(done, Act::Job(Job::Power));
         let mut next = 0;
         for (n, act) in acts.iter().enumerate() {
             let ready = match *act {
                 Act::Take(Find::Card) => has(done, Act::Job(Job::Mail)),
                 Act::Take(Find::StorageKey) => has(done, Act::Drawer),
-                Act::Cabinet => has(done, Act::Crowbar),
-                Act::Read(Clue::Card) => has(done, Act::Cabinet),
+                Act::Take(Find::Drive) => has(done, Act::Force(drive_in)),
+                Act::Force(_) => has(done, Act::Crowbar),
                 Act::Job(job) => CLUES.into_iter().filter(|c| c.is_needed_for(job)).all(|c| has(done, Act::Read(c))),
                 _ => true,
             };
@@ -404,6 +465,7 @@ fn every_order(o: &Office) {
                         // A eletrônica solta com a rede, sem ninguém nela.
                         Bolt::Electronic => network,
                         Bolt::Bar => from_inside,
+                        bolt @ Bolt::Badge(_) => from_inside || power && pockets.opens(bolt),
                         bolt => from_inside || pockets.opens(bolt),
                     }
             });

@@ -153,7 +153,7 @@ impl Bench {
 }
 
 /// De um lugar numa figura pintada com tantos pontos por medida.
-fn cut(a: Area, grain: f32) -> Rect {
+pub(super) fn cut(a: Area, grain: f32) -> Rect {
     Rect { x: a.x * grain, y: a.z * grain, width: a.width * grain, height: a.depth * grain }
 }
 

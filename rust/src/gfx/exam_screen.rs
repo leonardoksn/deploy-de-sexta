@@ -23,13 +23,13 @@ type Painted = Vec<(Kept, Early<Option<Pixels>>)>;
 
 /// Tudo o que cabe numa vaga do inventário.
 fn every_item() -> impl Iterator<Item = Kept> {
-    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket));
+    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket)).chain([Kept::Disc(0)]);
     CLUES.map(Kept::Paper).into_iter().chain(things)
 }
 
 /// Uma folha pintada dos dois lados: leva vários quadros. O modelo de uma coisa cabe num só.
 fn is_sheet(item: Kept) -> bool {
-    matches!(item, Kept::Paper(_) | Kept::Sheet(_) | Kept::Pocket(Find::Card | Find::Plan))
+    matches!(item, Kept::Paper(_) | Kept::Sheet(_) | Kept::Pocket(Find::Card | Find::Plan | Find::FirstBadge))
 }
 
 /// O item nesta posição, na grade em que a tela o mostra.
@@ -71,7 +71,7 @@ fn to_rect(a: Area) -> Rect {
     Rect { x: a.x, y: a.z, width: a.width, height: a.depth }
 }
 
-fn bytes(leaf: &Leaf) -> Vec<[u8; 4]> {
+pub(super) fn bytes(leaf: &Leaf) -> Vec<[u8; 4]> {
     leaf.pixels.iter().map(|p| p.map(|level| (level * 255.0 + 0.5) as u8)).collect()
 }
 
@@ -190,7 +190,7 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
             let (front, back, _) = market_sheet(letters, sheet);
             Model::sheet(front, back)
         }
-        Kept::Carried(Thing::Key) | Kept::Pocket(Find::OfficeKey | Find::PantryKey) => key(false),
+        Kept::Carried(Thing::Key) | Kept::Pocket(Find::ServiceKey | Find::PantryKey) => key(false),
         Kept::Pocket(Find::StorageKey) => key(true),
         Kept::Pocket(Find::Bag) => {
             let mut mesh = Mesh::default();
@@ -198,6 +198,24 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
             let mut model = Model::of_mesh(&mesh, base_of(Thing::Mug));
             model.settle();
             model
+        }
+        Kept::Pocket(find @ (Find::Adapter | Find::Drive)) => {
+            let mut mesh = Mesh::default();
+            if find == Find::Drive { mesh.usb_drive() } else { mesh.usb_adapter() }
+            let mut model = Model::of_mesh(&mesh, base_of(Thing::Key));
+            model.settle();
+            model
+        }
+        Kept::Disc(_) => {
+            let mut mesh = Mesh::default();
+            mesh.backup_disc();
+            let mut model = Model::of_mesh(&mesh, base_of(Thing::Mug));
+            model.settle();
+            model
+        }
+        Kept::Pocket(Find::FirstBadge) => {
+            let (front, back, _) = painted(letters, Clue::Badge, s);
+            Model::sheet(front, back)
         }
         Kept::Carried(thing) => {
             let mut mesh = Mesh::default();
@@ -330,6 +348,22 @@ fn paper_icon(e: &mut Easel, clue: Clue) {
                 e.fill(x + 17.0, y + 6.0, 22.0, 5.0, dark)
             }
         }
+        Clue::Install => {
+            sheet(e, m, (112.0, 86.0), 0.0, 0xc8bd98);
+            e.fill(20.0, 32.0, 52.0, 8.0, dark);
+            rows(e, (20.0, 48.0), 92.0, 5, grey);
+            for (x, y) in [(14.0, 27.0), (118.0, 27.0), (14.0, 105.0), (118.0, 105.0)] {
+                e.slab((x, y), (20.0, 10.0), 0.0, if (x > 66.0) == (y > 66.0) { -42.0 } else { 42.0 }, tint(0xd9c98e, 1.0))
+            }
+        }
+        Clue::Photo => {
+            sheet(e, m, (114.0, 90.0), -2.0, 0xd9d3bd);
+            e.slab((66.0, 64.0), (102.0, 74.0), 0.0, -2.0, tint(0x4a463a, 1.0));
+            e.slab((50.0, 66.0), (38.0, 56.0), 2.0, -2.0, tint(0xa69e84, 1.0));
+            e.slab((50.0, 54.0), (28.0, 18.0), 2.0, -2.0, tint(0x0c130d, 1.0));
+            e.slab((95.0, 52.0), (28.0, 36.0), 0.0, -2.0, tint(0xe4dec6, 1.0));
+            e.slab((94.0, 38.0), (28.0, 8.0), 0.0, -2.0, tint(0x7c241d, 1.0))
+        }
     }
 }
 
@@ -354,6 +388,8 @@ impl ExamArt {
     }
 
     fn icon(&mut self, item: Kept) -> Option<Texture> {
+        // Os discos só mudam no que está escrito.
+        let item = if let Kept::Disc(_) = item { Kept::Disc(0) } else { item };
         if let Some((_, texture)) = self.icons.iter().find(|(of, _)| *of == item) {
             return Some(*texture);
         }
@@ -461,7 +497,7 @@ impl Interface {
                 rl::draw_texture(texture, whole, to_rect(STAGE), ink(light, light, light, 1.0))
             }
             // De lado, uma folha é só o fio dela.
-            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Sheet(_) | Kept::Pocket(Find::Card));
+            let is_flat = matches!(exam.item, Kept::Paper(_) | Kept::Sheet(_) | Kept::Pocket(Find::Card | Find::FirstBadge));
             if is_flat && exam.yaw % 180 == 90 {
                 let tall = STAGE.depth * 0.8 * exam.scale().min(1.2) * radians(exam.pitch as f32).cos();
                 self.fill(159.0, STAGE.z + (STAGE.depth - tall) * 0.5, 1.0, tall, ink(0.7, 0.68, 0.6, 1.0))

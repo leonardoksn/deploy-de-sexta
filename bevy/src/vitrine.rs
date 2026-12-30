@@ -228,7 +228,7 @@ fn muzzle_flash(
 /// Os textos dos quadros, monitores e telas.
 #[derive(Resource, Default)]
 pub struct Boards {
-    state: Option<[usize; 2]>,
+    state: Option<[usize; 3]>,
     /// O texto de cada quadro e a entidade que o mostra.
     shown: Vec<(String, Option<Entity>)>,
 }

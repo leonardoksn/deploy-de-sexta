@@ -48,6 +48,8 @@ pub enum Shape {
     AidLid,
     /// A planta de papel, caída no corredor.
     FallenPlan,
+    Adapter,
+    Drive,
     /// A bolsa de ombro, na despensa.
     ShoulderBag,
     /// As marcas dele, como em `LockPart`.
@@ -161,6 +163,8 @@ impl Shape {
             DoorHandle,
             AidLid,
             FallenPlan,
+            Adapter,
+            Drive,
             ShoulderBag,
             Gouges,
             Shred,
@@ -202,6 +206,8 @@ impl Shape {
             Shape::Paperwork(i) => m.clue_object(here, CLUES[i]),
             Shape::LockBar => m.lock_bar(),
             Shape::FallenPlan => m.fallen_plan(),
+            Shape::Adapter => m.usb_adapter(),
+            Shape::Drive => m.usb_drive(),
             Shape::ShoulderBag => m.shoulder_bag(),
             Shape::Drawer => m.drawer_front(),
             Shape::StashDoor => m.stash_door(),
@@ -344,6 +350,8 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Card => Shape::Badge,
             LockPart::Key => Shape::Thing(Thing::Key as usize),
             LockPart::Plan => Shape::FallenPlan,
+            LockPart::Adapter => Shape::Adapter,
+            LockPart::Drive => Shape::Drive,
             LockPart::SmallDrawer => Shape::SmallDrawer,
             LockPart::CupboardLeaf => Shape::CupboardLeaf,
             LockPart::Sheet => Shape::Paper,
