@@ -206,7 +206,9 @@ class Body:
         ids = [self.point(V(at) + m @ V((x * wide / 2, 0, z * high / 2)), bone) for x, z in ((1, -1), (-1, -1), (-1, 1), (1, 1))]
         self.face(ids, tone, stuff, region)
         if back:
-            self.face([ids[1], ids[0], ids[3], ids[2]], back, back_stuff, back_region)
+            # com vértices próprios: o Blender joga fora uma face que repete os de outra
+            behind = [self.point(self.points[i], bone) for i in (ids[1], ids[0], ids[3], ids[2])]
+            self.face(behind, back, back_stuff, back_region)
 
     def triangles(self):
         return sum(len(ids) - 2 for ids, _, _ in self.faces)
