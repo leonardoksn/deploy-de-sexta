@@ -6,7 +6,7 @@ Quatro criaturas da imagem do dono, mais uma versão pequena do Data Daemon, ped
 
 | Criatura | Arquivo em `bevy/modelos` | Triângulos | Ossos | Altura |
 | --- | --- | --- | --- | --- |
-| Glitch Man | `glitch.glb` | 1.148 | 28 | 2,5 m |
+| Glitch Man | `glitch.glb` | 1.292 | 28 | 2,5 m |
 | Corrupted Process | `processo.glb` | 1.444 | 24 | 1,8 m com os cabos |
 | Window Spirit | `janelas.glb` | 766 | 15 | 2,3 m |
 | Data Daemon | `daemon.glb` | 1.488 | 25 | 2,4 m |
@@ -44,6 +44,7 @@ Tiradas dentro do jogo, em `artifacts/criaturas-digitais/fotos/` (os PNG inteiro
 - `daemon-pequeno.jpg`: o pequeno, nas mesmas situações, e ao lado do grande.
 - `daemon-pequeno-antes-depois.jpg`: à esquerda, a versão de pontinhos; à direita, a sólida.
 - `glitch-antes-depois.jpg`: o aviso, o golpe e as costas do Glitch Man, antes (à esquerda) e depois do filme.
+- `glitch-retoques.jpg`: depois do segundo filme. As costas antes e depois, o golpe, o corpo caído com a tela apagada, o aviso e o caído visto do corredor.
 - `daemon-pequeno-aponta.jpg`: a pose de apontar, a 8 m e a 3 m sem lanterna, de frente e de lado.
 - `daemon-grande-teste.jpg`: o grande de hoje e o de teste, e o Window Spirit de costas e de lado.
 
@@ -52,7 +53,7 @@ As folhas ao lado da imagem do dono estão em `folhas/`, só nesta máquina, por
 ## Onde não ficou fiel à imagem
 
 - **Todas:** os cacos de cor da pele são mais borrados e menos nítidos que os da imagem.
-- **Glitch Man:** de lado, é menos curvado. A faixa clara dos ombros e dos braços não existe na imagem: entrou depois do filme, para ele se ler de costas.
+- **Glitch Man:** de lado, é menos curvado. Os pedaços de luz, os blocos das costas e o contorno do monitor não existem na imagem, e a garra direita é mais grossa: entraram depois dos filmes, para ele se ler no escuro.
 - **Corrupted Process:** as patas são mais lisas e retas, sem os nós. A baba é mais vermelha e mais cheia, e as garras são mais finas.
 - **Window Spirit:** o cone tem menos camadas, e as janelas são mais limpas. A imagem não mostra os lados; inventei.
 - **Data Daemon:** o tronco é mais liso, parece uma árvore, e o monte de tiras no chão é menor. Por trás, a cabeça aparece inteira; na imagem, ela quase some entre os galhos.
