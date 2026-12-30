@@ -320,9 +320,10 @@ def turned(angles):
 
 
 class Rig:
-    """Um esqueleto em árvore. `bones` é nome -> (ponto, pai); `legs`, nome -> (coxa, canela, pé), que alcançam um ponto."""
+    """Um esqueleto em árvore. `bones` é nome -> (ponto, pai); `legs`, nome -> (coxa, canela, pé), que alcançam um ponto.
+    `looks` é nome -> giro de repouso, só para ossos sem filhos: a pose deles vale nos eixos do próprio osso."""
 
-    def __init__(self, body, bones, legs=None):
+    def __init__(self, body, bones, legs=None, looks=None):
         self.body, self.bones, self.legs = body, {n: (V(p), up) for n, (p, up) in bones.items()}, legs or {}
         data = bpy.data.armatures.new('esqueleto')
         self.arm = bpy.data.objects.new('esqueleto', data)
@@ -331,7 +332,10 @@ class Rig:
         bpy.ops.object.mode_set(mode='EDIT')
         for name, (at, up) in self.bones.items():
             bone = data.edit_bones.new(name)
-            bone.head, bone.tail = at, at + V((0, .1, 0))
+            look = (looks or {}).get(name, Quaternion())
+            bone.head, bone.tail = at, at + look @ V((0, .1, 0))
+            if looks and name in looks:
+                bone.align_roll(look @ Z)
             bone.parent = data.edit_bones[up] if up else None
         bpy.ops.object.mode_set(mode='OBJECT')
         body.parent = self.arm

@@ -10,11 +10,12 @@ Quatro criaturas da imagem do dono, mais uma versão pequena do Data Daemon, ped
 | Corrupted Process | `processo.glb` | 1.444 | 24 | 1,8 m com os cabos |
 | Window Spirit | `janelas.glb` | 766 | 15 | 2,3 m |
 | Data Daemon | `daemon.glb` | 1.488 | 25 | 2,4 m |
-| Data Daemon pequeno | `daemon_pequeno.glb` | 984 | 23 | 0,9 m com os galhos; 0,8 m até o alto do anel |
+| Data Daemon pequeno | `daemon_pequeno.glb` | 988 | 23 | 0,9 m com os galhos; 0,8 m até o alto do anel |
 
 - Textura da pele: 256 px. As das telas têm 64 px, e as das janelas, 128 px.
 - Cada uma tem cinco animações: parado, andar ou deslizar, um ataque, ser atingido e cair.
 - As que têm tela têm dois estados, acesa e apagada. Nada pisca.
+- O Data Daemon pequeno tem uma sexta, `apontando`: a seta sai do anel, cresce e trava em quem está à frente.
 - A seta dos dois Data Daemon gira num osso só dela, `cursor`, e pode apontar para qualquer lado.
 - As janelas não têm texto, marca nem sistema de verdade: só barras, traços e retângulos.
 
@@ -42,6 +43,7 @@ Tiradas dentro do jogo, em `artifacts/criaturas-digitais/fotos/` (os PNG inteiro
 - `escala-e-escuro.jpg`: as quatro ao lado do jogador e a 8 m sem lanterna, com a tela acesa e apagada.
 - `daemon-pequeno.jpg`: o pequeno, nas mesmas situações, e ao lado do grande.
 - `daemon-pequeno-antes-depois.jpg`: à esquerda, a versão de pontinhos; à direita, a sólida.
+- `daemon-pequeno-aponta.jpg`: a pose de apontar, a 8 m e a 3 m sem lanterna, de frente e de lado.
 - `daemon-grande-teste.jpg`: o grande de hoje e o de teste, e o Window Spirit de costas e de lado.
 
 As folhas ao lado da imagem do dono estão em `folhas/`, só nesta máquina, porque contêm a imagem.
@@ -54,6 +56,8 @@ As folhas ao lado da imagem do dono estão em `folhas/`, só nesta máquina, por
 - **Window Spirit:** o cone tem menos camadas, e as janelas são mais limpas. A imagem não mostra os lados; inventei.
 - **Data Daemon:** o tronco é mais liso, parece uma árvore, e o monte de tiras no chão é menor. Por trás, a cabeça aparece inteira; na imagem, ela quase some entre os galhos.
 - **Data Daemon pequeno:** não está na imagem. A borda violeta é mais forte do que qualquer coisa que ela mostra.
+
+Nomes, tempos, alcance do golpe e como acender a tela estão em `nota-para-o-jogo.md`.
 
 ## Medido
 
