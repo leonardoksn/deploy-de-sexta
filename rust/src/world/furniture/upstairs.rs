@@ -15,7 +15,8 @@ impl Plan {
         self.watch_desks();
         self.supply_shelves();
         self.maintenance_bench();
-        self.backup_room()
+        self.backup_room();
+        self.old_data_center()
     }
 
     /// A mesa da diretoria, com o cartão por assinar em cima.
@@ -93,6 +94,19 @@ impl Plan {
         self.solids.push(Solid::turned(DISC_BANK.at, radians(DISC_BANK.yaw), v3(0.0, size.y * 0.5, 0.0), size, ON_WORLD));
         self.shelf(v3(60.42, 0.0, -53.4), 90.0, 4.0, UPSTAIRS_SHELF, layers);
         self.shelf(v3(65.58, 0.0, -47.6), -90.0, 4.0, UPSTAIRS_SHELF, layers)
+    }
+
+    /// A máquina velha, contra a parede do fundo, e os armários mortos em volta: dois a dois, com passagem entre eles.
+    fn old_data_center(&mut self) {
+        let layers = layers_of(Z_OLD_DATA_CENTER);
+        self.thing("máquina velha", 0, MACHINE.place(), layers, Mesh::old_machine);
+        let size = MACHINE_SIZE;
+        self.solids.push(Solid::turned(MACHINE.at, radians(MACHINE.yaw), v3(0.0, size.y * 0.5, 0.0), size, ON_WORLD));
+        for (x, z) in [(53.0, -55.95), (53.76, -55.95), (54.52, -55.95), (52.4, -47.2), (53.16, -47.2), (58.6, -52.6), (58.6, -53.36)] {
+            let yaw = if x > 58.0 { -90.0 } else if z > -50.0 { 180.0 } else { 0.0 };
+            self.thing("servidor", 0, placed_yaw(v3(x, 0.0, z), yaw), layers, Mesh::rack);
+            self.solid(v3(x, 1.0, z), v3(0.75, 2.0, 0.75))
+        }
     }
 
     /// O arquivo de uma gaveta emperrada de `STASHES`.

@@ -306,6 +306,56 @@ impl Shots<'_> {
         self.save("caminho-inventario")
     }
 
+    /// A máquina velha: a sala, ela de perto e a tela em cada momento.
+    fn old_machine(&mut self) {
+        for (name, (x, z), at) in [
+            ("sala", (54.0, -46.5), v3(47.5, 1.0, -56.0)),
+            ("fundo", (48.5, -46.0), v3(55.0, 1.0, -56.0)),
+            ("perto", (47.9, -54.4), v3(47.5, 1.0, -56.0)),
+        ] {
+            self.pose(v3(x, 0.0, z), at, true);
+            self.office().without_villain();
+            self.office().finish_job(Job::Power);
+            self.wait(160);
+            self.session().hud = Hud::default();
+            self.save(&format!("maquina-{name}"));
+            if name == "perto" {
+                self.office().mark(Marco::FirstDrive);
+                self.wait(4);
+                self.save("maquina-perto-lida")
+            }
+        }
+        let s = self.office().puzzles.solutions;
+        self.office().open_machine();
+        let mut shot = |name: &str, change: &dyn Fn(&mut Office)| {
+            change(self.office());
+            self.wait(12);
+            self.session().hud = Hud::default();
+            self.save(&format!("maquina-painel-{name}"))
+        };
+        shot("0-vazia", &|_| {});
+        shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
+        let at = |time: f32| {
+            move |o: &mut Office| {
+                (o.machine.disc, o.machine.plug, o.machine.at, o.machine.thrown) = (Some(s.first_night), Plug::Slot, time, 0.0)
+            }
+        };
+        shot("2-antes", &at(1.0));
+        shot("3-forca", &at(s.beat_at(Beat::Power) + 0.6));
+        shot("4-tremendo", &at(s.beat_at(Beat::Power) + 2.5));
+        shot("5-firme", &at(s.beat_at(Beat::Spin) + 0.6));
+        shot("6-colunas", &at(s.beat_at(Beat::Call) + 1.3));
+        shot("7-queda", &at(s.beat_at(Beat::Outage) + 1.6));
+        shot("8-reinicio", &at(s.beat_at(Beat::Restart) + 1.8));
+        shot("9-um-pedaco", &|o| (o.machine.pieces, o.machine.at) = (1, 2.0));
+        shot("a-palavras", &|o| {
+            (o.machine.pieces, o.machine.plug) = (3, Plug::Office);
+            o.machine.decoded = 2.4;
+            o.mark(Marco::FirstDrive)
+        });
+        self.office().close_panel()
+    }
+
     /// As trancas: cada porta antes e depois, o que se lê ao tentar, as coisas de arremessar, as gavetas, os armários, o crachá saindo e os atalhos.
     fn locks(&mut self) {
         let door = |shots: &mut Self, name: &str, i: usize, side: f32, far: f32| {
@@ -2640,6 +2690,7 @@ impl Game {
         shots.standing();
         shots.stairs();
         shots.first_act();
+        shots.old_machine();
         shots.all_saved
     }
 

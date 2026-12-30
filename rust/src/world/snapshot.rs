@@ -58,7 +58,9 @@ impl Office {
             doors_tried: self.doors.iter().map(|d| d.tried).collect(),
             doors_crossed: self.doors.iter().map(|d| d.crossed).collect(),
             stashes: self.stashes,
-            disc: self.discs.carried,
+            // O que ela ainda ia recusar volta para a mão.
+            disc: self.discs.carried.or(self.machine.disc.filter(|_| self.machine.settling > 0.0)),
+            machine: self.machine.saved(),
             cupboards_open: self.shuts.iter().map(|s| s.is_open).collect(),
             cupboards_opened: self.shuts.iter().map(|s| s.was_opened).collect(),
             pickups_taken: self.pickups.iter().map(|p| p.taken).collect(),
@@ -123,6 +125,7 @@ impl Office {
         }
         o.stashes = s.stashes;
         o.discs.carried = s.disc.filter(|disc| usize::from(*disc) < DISCS);
+        o.machine = Machine::restored(s.machine, o.puzzles.solutions.first_night, o.marcos.has(Marco::FirstDrive));
         for (i, shut) in o.shuts.iter_mut().enumerate() {
             shut.is_open = s.cupboards_open.get(i).copied().unwrap_or(false);
             shut.was_opened = s.cupboards_opened.get(i).copied().unwrap_or(false);

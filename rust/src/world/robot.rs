@@ -258,6 +258,7 @@ impl Robot {
         match o.goal() {
             Goal::Exit if self.tours && self.toured < ROUND_UPSTAIRS.len() => self.tour(o),
             Goal::Network | Goal::Power | Goal::Badge => self.restore(o),
+            Goal::Machine => self.first_drive(o),
             Goal::Exit => self.leave(o),
             Goal::Done => {}
         }
@@ -494,6 +495,57 @@ impl Robot {
         while o.running && o.showdown.is_on() {
             let c = hands.controls(o);
             self.tick(o, c)
+        }
+    }
+
+    /// O pendrive da gaveta de aço, o disco da primeira noite e a máquina velha. Quem está perdido abre as duas gavetas, lê
+    /// o papel e a foto antes, e procura os momentos devagar.
+    fn first_drive(&mut self, o: &mut Office) {
+        let right = o.puzzles.solutions.first_night;
+        if !o.pockets.has(Find::Drive) {
+            let steel = if o.puzzles.solutions.drive_in_supplies { ST_SUPPLIES } else { ST_FILES };
+            let first = if self.lost && !o.stashes[ST_FILES] { ST_FILES } else { steel };
+            match o.find_at(Find::Drive) {
+                Some(at) => self.fetch(o, at),
+                None => self.force_open(o, first),
+            }
+            return;
+        }
+        if self.lost && let Some(clue) = [Clue::Install, Clue::Photo].into_iter().find(|clue| !o.puzzles.has_read(*clue)) {
+            self.read(o, clue);
+            return;
+        }
+        let errand = if Errand::Disc.is_done(o) { Errand::Machine } else { Errand::Disc };
+        if !self.travel(o, errand.stand(o), 0.35) {
+            return;
+        }
+        self.cursor = self.way.len();
+        self.use_it(o, errand.aim(o));
+        let mut wait = 0.0;
+        while o.running && o.panel.is_some() && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
+            let c = if errand == Errand::Machine {
+                o.machine_hands(!self.lost)
+            } else {
+                wait -= STEP_SECONDS;
+                if wait > 0.0 {
+                    Controls::default()
+                } else {
+                    wait = PRESS_PACE;
+                    o.disc_hands(right)
+                }
+            };
+            self.keys = Controls { crouch: !self.careless && self.hears(o), ..c };
+            self.step(o)
+        }
+        o.close_panel();
+        self.release();
+        if !o.running || self.careless {
+            return;
+        }
+        if self.is_chased(o) {
+            self.escape_chase(o)
+        } else if self.is_in_danger(o) {
+            self.avoid(o)
         }
     }
 

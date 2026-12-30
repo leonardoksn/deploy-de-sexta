@@ -53,6 +53,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         pockets,
         stashes,
         discs,
+        machine,
         // Never saved: the furniture of the plan.
         cupboards: _,
         // Never saved: a gesture, and where the player stands.
@@ -152,6 +153,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Onde a mão estava, com as gavetas abertas.
     let Discs { carried: disc, row: _, column: _, pointer: _, out: _ } = discs;
     saved!(all, disc);
+    // Em que ponto da noite dela se estava, e o que só dura um instante, recomeçam.
+    let machine = machine.saved();
+    saved!(all, machine);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
@@ -259,6 +263,7 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Bag);
     o.stashes = [true, false, true, true, false];
     o.discs.carried = Some(31);
+    (o.machine.disc, o.machine.plug, o.machine.pieces) = (Some(o.puzzles.solutions.first_night), Plug::Slot, 2);
     // Uma gaveta aberta, e uma que já foi aberta e fechada.
     o.finish_cupboard(3);
     o.finish_cupboard(5);

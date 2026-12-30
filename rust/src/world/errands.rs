@@ -14,6 +14,10 @@ pub enum Errand {
     Take(Find),
     Crowbar,
     Gun,
+    /// Tirar da gaveta o disco da primeira noite.
+    Disc,
+    /// Fazer tudo o que a máquina velha pede, até ligar o pendrive.
+    Machine,
     Reader,
     /// Os trancos na porta da escada.
     Force,
@@ -46,7 +50,12 @@ impl Errand {
             Errand::Open(i) => o.stashes[i],
             Errand::Take(find) => o.pockets.has(find),
             Errand::Crowbar => o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar),
-            Errand::Reader => o.exit.lock != Lock::Locked,
+            Errand::Disc => {
+                let right = Some(o.puzzles.solutions.first_night);
+                o.discs.carried == right || o.machine.disc == right
+            }
+            Errand::Machine => o.marcos.has(Marco::FirstDrive) && o.machine.plug == Plug::Away,
+            Errand::Reader => o.exit.lock != Lock::Locked || o.is_exit_held(),
             Errand::Force => o.exit.lock == Lock::Open,
             Errand::Leave => o.mission.won,
             Errand::Gun => o.showdown.stage != Stage::Peace,
@@ -62,6 +71,8 @@ impl Errand {
             Errand::Open(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.9)),
             Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if job == Job::Mail { 1.1 } else { 0.9 })),
             Errand::Read(clue) => o.clue_place(clue).front,
+            Errand::Disc => DISC_BANK.point(v3(0.0, 0.0, 0.95)),
+            Errand::Machine => MACHINE.point(v3(0.0, 0.0, 1.0)),
             Errand::Reader | Errand::Force => EXIT.point(v3(0.4, 0.0, 0.9)),
             Errand::Leave => EXIT.point(v3(0.0, 0.0, 0.7)),
         };
@@ -79,6 +90,8 @@ impl Errand {
             Errand::Take(find) => o.find_at(find).unwrap_or(o.player.at),
             Errand::Crowbar => loose_crowbar(o),
             Errand::Gun => GUN_CASE.point(v3(0.0, 1.35, 0.12)),
+            Errand::Disc => DISC_BANK.point(v3(0.0, 1.0, 0.25)),
+            Errand::Machine => MACHINE.point(v3(0.0, 1.2, 0.3)),
             Errand::Task(Job::Mail) => MAIL_DESK.point(v3(0.0, 1.0, 0.0)),
             Errand::Task(job) => job.stand().point(v3(0.0, if job == Job::Screen { 1.45 } else { 1.4 }, 0.1)),
             Errand::Leave => EXIT.point(v3(0.0, 1.5, -4.0)),
@@ -103,6 +116,15 @@ impl Bot {
                 self.press_left = PRESS_PACE;
                 return o.known_press().map_or(Controls::default(), controls_of);
             }
+            Some(Panel::Discs) if e == Errand::Disc => {
+                self.press_left -= delta;
+                if self.press_left > 0.0 {
+                    return Controls::default();
+                }
+                self.press_left = PRESS_PACE;
+                return o.disc_hands(o.puzzles.solutions.first_night);
+            }
+            Some(Panel::Machine) if e == Errand::Machine => return o.machine_hands(true),
             Some(_) => return Controls { use_pressed: true, ..Controls::default() },
             None => {}
         }

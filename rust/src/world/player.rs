@@ -408,6 +408,7 @@ impl Office {
             Target::Aid(_) => self.aid_prompt(),
             Target::Gun => "[E] Pegar a arma".to_string(),
             Target::Discs => "[E] Abrir as gavetas".to_string(),
+            Target::Machine => "[E] Mexer na máquina".to_string(),
             Target::Loose(i) if self.is_pack_full() => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
@@ -445,7 +446,7 @@ impl Office {
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => !self.is_pack_full(),
             Some(Target::Loose(_)) => !self.is_pack_full(),
-            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Discs) => true,
+            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Discs | Target::Machine) => true,
             _ => false,
         }
     }
@@ -489,6 +490,9 @@ impl Office {
         }
         if flat_distance(self.player.at, DISC_BANK.at) < 5.0 {
             boxes.push((Target::Discs, Office::disc_box()))
+        }
+        if flat_distance(self.player.at, MACHINE.at) < 5.0 {
+            boxes.push((Target::Machine, Office::machine_box()))
         }
         for i in (0..AID_BOXES.len()).filter(|i| !self.aid.taken[*i]) {
             if flat_distance(self.player.at, AID_BOXES[i].at) < 5.0 {
@@ -557,6 +561,7 @@ impl Office {
             Target::Reader if self.exit.lock == Lock::Locked => self.use_reader(),
             Target::Gun => self.take_gun(),
             Target::Discs => self.open_discs(),
+            Target::Machine => self.open_machine(),
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),
             Target::SaveSpot(_) => self.use_save_spot(),

@@ -1,6 +1,7 @@
 //! Text and rectangles over the picture, in blocks of 320x240 whatever its size.
 
 use super::discs_screen::DiscArt;
+use super::machine_screen::MachineArt;
 use super::rl::{self, Color, Image, Rect, Texture};
 use crate::prelude::*;
 use std::cell::RefCell;
@@ -17,6 +18,7 @@ pub struct Interface {
     /// O painel em close, como foi pintado da última vez.
     pub(super) bench: RefCell<Bench>,
     pub(super) disc_art: RefCell<DiscArt>,
+    pub(super) machine_art: RefCell<MachineArt>,
     /// As figurinhas do inventário e o item que se examina, como foram pintados por último.
     pub(super) exam: RefCell<ExamArt>,
     /// A tela do celular, como foi pintada das últimas vezes.
@@ -99,6 +101,7 @@ impl Interface {
             sheet: RefCell::default(),
             bench: RefCell::default(),
             disc_art: RefCell::default(),
+            machine_art: RefCell::default(),
             exam: RefCell::default(),
             handset: RefCell::default(),
             frame: Frame::default(),
@@ -118,6 +121,17 @@ impl Interface {
     pub fn fill(&self, x: f32, y: f32, width: f32, height: f32, color: Color) {
         let place = snapped(Rect { x, y, width, height }, self.scale as f32);
         rl::rectangle(place, color);
+    }
+
+    /// Uma letra só, sem sombra, no canto dado.
+    pub(super) fn symbol(&self, letter: char, x: f32, y: f32, color: Color) {
+        let mut layout = self.layout.borrow_mut();
+        self.font.layout_into(letter.encode_utf8(&mut [0; 4]), 0.0, false, &mut layout);
+        for l in &layout.letters {
+            let g = l.glyph;
+            let to = Rect { x: x.round() + l.x, y: y.round() + l.y, width: g.width, height: g.height };
+            rl::draw_texture(self.letters, Rect { x: g.x, y: g.y, width: g.width, height: g.height }, to, color)
+        }
     }
 
     /// `x` is the left side or the middle of the text. Returns the height it took.
@@ -192,6 +206,7 @@ impl Interface {
         self.exam.borrow_mut().prepare(&o.puzzles.solutions);
         self.bench.borrow_mut().prepare(o);
         self.disc_art.borrow_mut().prepare(o);
+        self.machine_art.borrow_mut().prepare(o);
         self.sheet.borrow_mut().prepare(o);
         if paused {
             return;
@@ -221,6 +236,7 @@ impl Interface {
         // Under all that is told: a panel that was just solved leaves while the game goes on.
         self.draw_close_up(o);
         self.draw_discs(o);
+        self.draw_machine(o);
         self.moved((0.0, low), || self.draw_battery(&o.player.battery, sway));
         // What is in the hand does nothing while the hand is on a panel.
         if hand <= 0.0 && o.panel.is_none() && o.tells_hand() {

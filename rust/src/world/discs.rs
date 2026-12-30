@@ -77,6 +77,18 @@ impl Office {
         self.sound(S_DRAWER_OPEN, DISC_BANK.point(v3(0.0, 0.8, 0.3)), -4.0)
     }
 
+    /// O toque que falta para levar este disco, para quem joga sozinho.
+    pub fn disc_hands(&self, disc: u8) -> Controls {
+        let (row, column) = (usize::from(disc) / DISCS_IN_A_ROW, usize::from(disc) % DISCS_IN_A_ROW);
+        let toward = |from: usize, to: usize| (to as i32 - from as i32).signum();
+        Controls {
+            lift: toward(self.discs.row, row),
+            step: if self.discs.row == row { toward(self.discs.column, column) } else { 0 },
+            use_pressed: self.discs.chosen() == disc && self.discs.carried != Some(disc),
+            ..Controls::default()
+        }
+    }
+
     pub fn tick_discs(&mut self, delta: f32) {
         self.discs.out = move_toward(self.discs.out, 1.0, delta / SLIDE_SECONDS)
     }

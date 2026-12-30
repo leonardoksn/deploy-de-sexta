@@ -278,6 +278,8 @@ saved_fields! {
     stashes: [bool; STASHES.len()] = [false; STASHES.len()],
     /// O disco de backup que se leva.
     disc: Option<u8> = None,
+    /// O que já está na máquina velha: o disco certo, o pendrive e os pedaços copiados.
+    machine: [u8; 3] = [0; 3],
     /// Os armários e as gavetas do cenário: abertos agora, e os que já foram abertos alguma vez.
     cupboards_open: Vec<bool> = Vec::new(),
     cupboards_opened: Vec<bool> = Vec::new(),

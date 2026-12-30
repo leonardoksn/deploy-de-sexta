@@ -454,6 +454,19 @@ fn room_views(o: &jogo::Office, zone: usize) -> Vec<(jogo::Area, Still)> {
     room_views_among(o, zone, &near(o, corners.into_iter().chain(leaves).chain(kept)))
 }
 
+/// A tela da máquina velha, na altura dos olhos.
+fn machine_front() -> jogo::Vec3 {
+    jogo::MACHINE.point(jogo::v3(0.0, 1.35, 0.5))
+}
+
+/// Quanto a tela dela se mostra dali, de 0 a 1: de lado o bastante para quem está diante não a tapar.
+fn machine_reads(solids: &[jogo::Solid], eye: jogo::Vec3) -> f32 {
+    let front = machine_front();
+    let far = jogo::flat_distance(eye, front);
+    let facing = (eye.z - front.z) / far.max(0.1);
+    if facing < 0.35 || far > 9.0 || !sees(solids, eye, front) { 0.0 } else { 1.0 - (facing - 0.76).abs() }
+}
+
 fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Vec<(jogo::Area, Still)> {
     let room = jogo::ZONES[zone].area;
     let doors = doors_of(o, zone);
@@ -508,6 +521,7 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
                 - if doors.iter().any(|door| jogo::flat_distance(eye, door.middle) < CLEAR_OF_DOOR) { 15.0 } else { 0.0 }
                 - 260.0 * crowded(solids, eye, jogo::Vec3 { y: 1.0, ..middle })
                 + held
+                + if holds(area, machine_front(), 0.0) { 120.0 * machine_reads(solids, eye) } else { 0.0 }
         };
         // Para caber a impressora e o que se procura ali, só do fundo do canto.
         let tight = if keep.is_some() { WALL_ROOM } else { INSET };

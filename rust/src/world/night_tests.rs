@@ -3,7 +3,7 @@
 
 use crate::prelude::*;
 
-/// Diante da porta, com o leitor convencido.
+/// Diante da porta, com o leitor convencido e a trava solta lá em cima.
 fn at_the_stuck_door() -> Office {
     let mut o = quiet_office(3);
     sabotage_three(&mut o);
@@ -11,6 +11,7 @@ fn at_the_stuck_door() -> Office {
     let at = Errand::Reader.stand(&o);
     put(&mut o, at);
     o.use_reader();
+    o.release_exit();
     assert!(o.exit.lock == Lock::Stuck);
     let aim = Bot::look_at(&o, Errand::Force.aim(&o));
     o.tick(STEP, aim);
@@ -53,6 +54,7 @@ fn night_the_tugs_are_heard_from_far() {
 #[test]
 fn night_the_reader_wants_the_power_and_then_the_badge() {
     let mut o = quiet_office(3);
+    o.finish_job(Job::Network);
     o.powered = false;
     o.use_reader();
     assert!(o.exit.lock == Lock::Locked && o.exit_prompt().contains("apagado"));
@@ -60,8 +62,14 @@ fn night_the_reader_wants_the_power_and_then_the_badge() {
     o.use_reader();
     assert!(o.exit.lock == Lock::Locked && o.exit_prompt().contains("crachá"));
     o.pockets.take(Find::Card);
+    o.cues.clear();
     o.use_reader();
-    assert!(o.exit.lock == Lock::Stuck);
+    // Aceita, e a trava volta: o celular diz de onde.
+    assert!(o.exit.lock == Lock::Locked && o.is_exit_held() && o.goal() == Goal::Machine);
+    o.take_phone_out();
+    assert!(wait_for(&mut o, 12.0, |o| messages(o).contains("máquina antiga, 2º andar")), "{}", messages(&o));
+    o.release_exit();
+    assert!(o.exit.lock == Lock::Stuck && o.goal() == Goal::Exit && o.exit_prompt().contains("Forçar"));
 }
 
 /// De qualquer lugar em que ele fique parado, o monstro surge longe e fora da vista.

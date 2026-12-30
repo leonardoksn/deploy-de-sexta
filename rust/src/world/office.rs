@@ -135,6 +135,8 @@ pub enum Target {
     Cupboard(usize),
     /// O arquivo de discos da sala de backups.
     Discs,
+    /// A máquina velha.
+    Machine,
 }
 
 pub struct Office {
@@ -189,6 +191,7 @@ pub struct Office {
     pub stashes: [bool; STASHES.len()],
     /// O disco que se leva, e a mão nas gavetas deles.
     pub discs: Discs,
+    pub machine: Machine,
     /// Os armários e as gavetas do cenário, e como está cada um.
     pub cupboards: Vec<Cupboard>,
     pub shuts: Vec<Shut>,
@@ -350,6 +353,7 @@ impl Office {
             pockets: Pockets::default(),
             stashes: [false; STASHES.len()],
             discs: Discs::default(),
+            machine: Machine::default(),
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
             pulling: None,
@@ -468,6 +472,7 @@ impl Office {
         self.tick_aid(delta);
         self.tick_hideouts(delta);
         self.tick_exit(delta);
+        self.tick_machine(delta);
         self.tick_bright_room();
         if self.running {
             self.tick_showdown(delta)

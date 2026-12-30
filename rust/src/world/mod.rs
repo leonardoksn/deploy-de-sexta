@@ -25,6 +25,9 @@ mod cupboards;
 mod discs;
 #[cfg(test)]
 mod discs_tests;
+mod machine;
+#[cfg(test)]
+mod machine_tests;
 #[cfg(test)]
 mod cupboards_tests;
 mod upstairs;
@@ -185,6 +188,7 @@ pub use exam::*;
 pub use fixtures::*;
 pub use cupboards::*;
 pub use discs::*;
+pub use machine::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;

@@ -319,7 +319,8 @@ impl Office {
     /// O que está nos bolsos e se pode examinar. A planta tem a tela dela, a bolsa se vê nas vagas, e o crachá esquecido
     /// está entre os papéis lidos.
     pub fn pocket_items(&self) -> Vec<Kept> {
-        let finds = FINDS.into_iter().filter(|find| !matches!(find, Find::Plan | Find::Bag | Find::FirstBadge) && self.pockets.has(*find)).map(Kept::Pocket);
+        let is_plugged = self.machine.plug != Plug::Away;
+        let finds = FINDS.into_iter().filter(|find| !(is_plugged && *find == Find::Drive)).filter(|find| !matches!(find, Find::Plan | Find::Bag | Find::FirstBadge) && self.pockets.has(*find)).map(Kept::Pocket);
         finds.chain(self.discs.carried.map(Kept::Disc)).collect()
     }
 
