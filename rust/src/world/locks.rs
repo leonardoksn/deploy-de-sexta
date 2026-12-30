@@ -274,9 +274,11 @@ impl Office {
             }
         }
         self.his_grid = grid;
-        let shut = KEY_ROOMS.iter().filter(|(door, _)| self.doors[*door].locked);
+        // No mercado as portas são outras e em outro número: as do escritório que lá não existem contam como abertas.
+        let is_locked = |door: usize| self.doors.get(door).is_some_and(|d| d.locked);
+        let shut = KEY_ROOMS.iter().filter(|(door, _)| is_locked(*door));
         let mut off_limits: Vec<Area> = shut.map(|(_, room)| ZONES[*room].area).collect();
-        if [D_WELL, D_DIVIDE].iter().all(|door| self.doors[*door].locked) {
+        if [D_WELL, D_DIVIDE].iter().all(|door| is_locked(*door)) {
             off_limits.push(FRONT_UPSTAIRS)
         }
         self.villain.brain.planner.off_limits = off_limits;
