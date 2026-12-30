@@ -113,19 +113,17 @@ fn pack_he_never_takes_what_the_player_put_down() {
 }
 
 #[test]
-fn pack_the_key_in_the_pocket_opens_both_rooms_without_a_slot() {
-    let mut o = quiet_office(3);
-    o.set_locks();
-    for (n, (door, _)) in KEY_DOORS.into_iter().enumerate() {
+fn pack_the_key_in_the_pocket_opens_its_door_without_a_slot() {
+    for (door, key) in [(D_STORAGE, Find::StorageKey), (D_PANTRY, Find::PantryKey), (D_SERVICE, Find::ServiceKey)] {
+        let mut o = quiet_office(3);
+        o.set_locks();
         let spot = o.doors[door].spot;
         let outside = placed_yaw(spot.at, spot.yaw).transform_point3(v3(0.0, 0.0, -0.8 * o.doors[door].inside.signum()));
         put(&mut o, outside);
         assert!(o.is_locked_to_player(door));
-        if n == 0 {
-            o.use_door(door);
-            assert!(!o.doors[door].is_open, "without the key");
-            o.take_find(Find::OfficeKey);
-        }
+        o.use_door(door);
+        assert!(!o.doors[door].is_open, "without the key");
+        o.take_find(key);
         o.use_door(door);
         assert!(o.doors[door].is_open && !o.is_locked_to_player(door) && o.pack.count() == 0);
     }
@@ -133,7 +131,7 @@ fn pack_the_key_in_the_pocket_opens_both_rooms_without_a_slot() {
 
 #[test]
 fn pack_a_locked_room_lets_out_without_the_key() {
-    for (door, room) in KEY_DOORS {
+    for (door, room) in KEY_ROOMS {
         let mut o = quiet_office(3);
         o.set_locks();
         let a = ZONES[room].area;
@@ -148,24 +146,28 @@ fn pack_a_locked_room_lets_out_without_the_key() {
 /// Whatever is needed to win is out of the locked rooms, and so is the key.
 #[test]
 fn pack_nothing_essential_is_behind_the_key() {
-    let locked = |at: Vec3| KEY_DOORS.iter().any(|(_, room)| zone_of(at) == Some(*room));
+    let locked = |at: Vec3| KEY_ROOMS.iter().any(|(_, room)| zone_of(at) == Some(*room));
+    let mut places = std::collections::BTreeSet::new();
     for seed in 0..40 {
         let o = quiet_office(seed);
-        let keys: Vec<_> = o.loose.iter().filter(|l| l.thing == Thing::Key).collect();
-        assert!(keys.len() == 1 && !locked(keys[0].at));
+        for key in [Find::ServiceKey, Find::PantryKey, Find::Adapter] {
+            assert!(!locked(o.find_at(key).expect("à vista")), "{key:?}");
+        }
+        places.insert(o.puzzles.solutions.rooms[0]);
     }
-    let places: std::collections::BTreeSet<_> = (0..40)
-        .map(|seed| quiet_office(seed).loose.iter().find(|l| l.thing == Thing::Key).map(|l| (l.at.x * 100.0) as i32))
-        .collect();
-    assert!(places.len() >= 3, "the key is always in the same place");
+    assert!(places.len() == ROOMS_FOR_PIECES, "the key is always in the same places");
     let o = quiet_office(1);
-    let stands = [TERMINAL, PANEL, GUN_CASE, EXIT, ELEVATOR].map(|s| s.at).into_iter();
-    let all = stands.chain(PHONES.map(|s| s.at)).chain(AMMO_AT).chain([START_AT, MANAGER_ENTRY]);
+    // Os cartuchos do auditório pedem o crachá, e não fazem falta para sair.
+    // O telão da reunião fica no auditório, que já não faz parte do caminho.
+    let stands = [TERMINAL, STASHES[ST_WATCH].stand, EXIT, ELEVATOR].map(|s| s.at).into_iter();
+    let all = stands.chain(PHONES.map(|s| s.at)).chain([START_AT, MANAGER_ENTRY]);
     for at in all {
         assert!(!locked(at), "{at:?}");
     }
+    // O pé de cabra fica no depósito, e a chave dele, no jurídico, que está aberto.
+    assert!(!locked(STASHES[ST_DRAWER].stand.at));
     // One of each kind can be had without it.
-    for thing in THINGS {
+    for thing in THINGS.into_iter().filter(|thing| !matches!(thing, Thing::Key | Thing::Crowbar)) {
         let kept = o.cupboards.iter().any(|c| c.holds == Holds::Thing(thing) && !locked(c.stand.at));
         assert!(kept || o.loose.iter().any(|l| l.thing == thing && !locked(l.at)), "{thing:?}");
     }

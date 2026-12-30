@@ -123,12 +123,11 @@ impl Arms {
 }
 
 impl Office {
-    /// A arma está lá para ser pega.
+    /// Na prateleira do armário da Vigilância, depois de forçado.
     pub fn is_gun_offered(&self) -> bool {
-        !self.arms.has_gun && self.mission.case_open
+        !self.arms.has_gun && self.stashes[ST_WATCH]
     }
 
-    /// Quem põe a arma no andar chama isto quando ela é pega.
     pub fn take_gun(&mut self) {
         self.arms.has_gun = true;
         self.arms.rounds = self.arms.tuning.magazine;

@@ -5,9 +5,9 @@
 
 use crate::prelude::*;
 
-pub const SAVE_VERSION: u32 = 7;
+pub const SAVE_VERSION: u32 = 8;
 /// The first one of this floor and of this story.
-pub const OLDEST_VERSION: u32 = 7;
+pub const OLDEST_VERSION: u32 = 8;
 
 fn version_of(text: &str) -> Option<u32> {
     text.lines().next()?.strip_prefix("version=")?.parse().ok()
@@ -280,7 +280,6 @@ saved_fields! {
     battery_charge: f32 = PlayerTuning::default().battery_seconds,
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
-    case_open: bool = false,
     /// A arma de fogo, os tiros nela e os cartuchos no bolso.
     gun: bool = false,
     rounds: usize = 0,
@@ -301,15 +300,14 @@ saved_fields! {
     doors_open: Vec<bool> = Vec::new(),
     doors_locked: Vec<bool> = Vec::new(),
     doors_his: Vec<bool> = Vec::new(),
-    finds: [bool; DOOR_FINDS] = [false; DOOR_FINDS],
-    /// A planta de papel, e as portas que ela mostra com um X.
-    plan: bool = false,
-    /// A bolsa de ombro.
-    bag: bool = false,
+    finds: [bool; FINDS.len()] = [false; FINDS.len()],
+    /// As portas que a planta de papel mostra com um X.
     doors_tried: Vec<bool> = Vec::new(),
     /// As que ela mostra com a seta.
     doors_crossed: Vec<bool> = Vec::new(),
-    stashes: [bool; 3] = [false; 3],
+    stashes: [bool; STASHES.len()] = [false; STASHES.len()],
+    /// O disco de backup que se leva.
+    disc: Option<u8> = None,
     /// Os armários e as gavetas do cenário: abertos agora, e os que já foram abertos alguma vez.
     cupboards_open: Vec<bool> = Vec::new(),
     cupboards_opened: Vec<bool> = Vec::new(),

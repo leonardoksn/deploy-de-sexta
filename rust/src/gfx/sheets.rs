@@ -550,7 +550,78 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
             }
+            Clue::Install => {
+                // Uma folha datilografada há muito tempo, colada na parede e nunca trocada.
+                self.slab((464.0, 360.0), (860.0, 660.0), 0.0, 0.0, tint(0xc8bd98, 1.0));
+                self.write(Type, "INSTALAÇÃO", (74.0, 82.0), 520.0, 46.0, 50.0, BLACK);
+                self.write(Type, "NÃO REMOVER", (614.0, 82.0), 250.0, 32.0, 50.0, tint(0x7a1f1a, 1.0));
+                self.fill(74.0, 116.0, 780.0, 4.0, BLACK);
+                let mut y = 158.0;
+                for part in &text {
+                    y = self.write(Type, part, (74.0, y), 780.0, 36.0, 43.0, BLACK) + 18.0
+                }
+                for (x, y, r) in [(790.0, 610.0, 130.0), (120.0, 640.0, 90.0)] {
+                    self.stain((x, y), r, tint(0x5a4420, 0.05))
+                }
+                self.age(1.6);
+                for (x, y, turn) in [(60.0, 56.0, -42.0), (868.0, 56.0, 42.0), (60.0, 664.0, 42.0), (868.0, 664.0, -42.0)] {
+                    self.tape((x, y), (150.0, 50.0), turn)
+                }
+            }
+            Clue::Photo => self.first_day(line(0), line(1)),
         }
+    }
+
+    /// A máquina velha no primeiro dia: ligada, sozinha na sala, com o calendário na parede.
+    fn first_day(&mut self, month: &str, year: &str) {
+        self.slab((464.0, 360.0), (900.0, 690.0), 4.0, 0.0, tint(0xd9d3bd, 1.0));
+        let (left, top, wide, tall) = (46, 46, 836, 600);
+        let (x0, y0) = (left as f32, top as f32);
+        self.fill(x0, y0, wide as f32, tall as f32, tint(0x4a463a, 1.0));
+        // O clarão do flash na parede, e o canto que ele não alcança.
+        for i in 0..14 {
+            let r = 420.0 - 26.0 * i as f32;
+            self.glaze((400.0, 280.0), (r * 1.7, r * 1.2), r * 0.55, 0.0, tint(0xc9bd98, 0.05))
+        }
+        self.fill(x0, 540.0, wide as f32, 106.0, tint(0x3a362c, 1.0));
+        for i in 0..7 {
+            self.stroke(&[(120.0 + 120.0 * i as f32, 540.0), (40.0 + 146.0 * i as f32, 646.0)], 2.0, tint(0x1e1c16, 0.8), 0.5)
+        }
+        // A sombra dura do flash, e o corpo dela.
+        self.slab((372.0, 356.0), (330.0, 432.0), 6.0, 0.0, tint(0x15130f, 0.75));
+        self.slab((336.0, 348.0), (320.0, 436.0), 8.0, 0.0, tint(0xa69e84, 1.0));
+        self.fill(184.0, 138.0, 300.0, 8.0, tint(0xd8d0b4, 1.0));
+        self.slab((336.0, 236.0), (244.0, 160.0), 14.0, 0.0, tint(0x3a382e, 1.0));
+        self.slab((336.0, 236.0), (216.0, 134.0), 12.0, 0.0, tint(0x0c130d, 1.0));
+        for (i, w) in [120.0, 168.0, 92.0, 150.0].into_iter().enumerate() {
+            self.fill(244.0, 190.0 + 26.0 * i as f32, w, 9.0, tint(0x9fb58c, 0.85))
+        }
+        self.slab((336.0, 366.0), (244.0, 56.0), 4.0, 0.0, tint(0x6e6856, 1.0));
+        self.fill(232.0, 360.0, 150.0, 10.0, tint(0x15130f, 1.0));
+        for i in 0..4 {
+            self.disc((404.0 + 16.0 * i as f32, 366.0), 5.0, tint(if i == 0 { 0xd8c060 } else { 0x2a2820 }, 1.0))
+        }
+        for i in 0..8 {
+            self.fill(224.0, 420.0 + 14.0 * i as f32, 224.0, 5.0, tint(0x5a5442, 1.0))
+        }
+        // O cabo grosso, que sai dela e some no chão.
+        self.stroke(&[(496.0, 500.0), (540.0, 548.0), (640.0, 566.0), (760.0, 610.0), (882.0, 622.0)], 13.0, tint(0x12110d, 1.0), 2.0);
+        // O calendário, com a sombra dele.
+        self.slab((704.0, 268.0), (264.0, 336.0), 0.0, 1.2, tint(0x15130f, 0.6));
+        self.slab((694.0, 258.0), (264.0, 336.0), 0.0, 1.2, tint(0xe4dec6, 1.0));
+        self.slab((697.0, 124.0), (264.0, 66.0), 0.0, 1.2, tint(0x7c241d, 1.0));
+        for row in 0..5 {
+            for column in 0..7 {
+                let at = (588.0 + 35.0 * column as f32, 282.0 + 30.0 * row as f32);
+                if (row, column) != (0, 0) && (row, column) != (4, 6) {
+                    self.slab(at, (17.0, 11.0), 0.0, 1.2, tint(if column == 0 { 0x9a2a20 } else { 0x4a4638 }, 1.0))
+                }
+            }
+        }
+        self.low_res((left, top), (wide, tall), 6);
+        self.center(Face::Type, year, (697.0, 126.0), 230.0, 62.0, tint(0xf0e6c8, 1.0));
+        self.center(Face::Type, month, (693.0, 218.0), 240.0, 62.0, BLACK);
+        self.age(1.4)
     }
 
     /// O verso: a mesma silhueta, o que estiver escrito atrás e a sujeira de cada um.
@@ -569,6 +640,8 @@ impl<'a> Easel<'a> {
             Clue::WorkOrder => 0xd8a4a6,
             Clue::Minutes => 0x7f8384,
             Clue::Legend => 0xc2b27a,
+            Clue::Install => 0xb9ae8a,
+            Clue::Photo => 0xd2ccb6,
         };
         self.behind(front, tint(paper, 1.0));
         match clue {
@@ -650,6 +723,20 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
                 self.glaze((300.0, 330.0), (70.0, 900.0), 0.0, -32.0, tint(0xffffff, 0.07));
+            }
+            Clue::Install => {
+                // A tinta da parede veio junto com a fita.
+                for (x, y, turn) in [(60.0, 56.0, 42.0), (868.0, 56.0, -42.0), (60.0, 664.0, -42.0), (868.0, 664.0, 42.0)] {
+                    self.tape((x, y), (150.0, 50.0), turn);
+                    self.glaze((x, y), (70.0, 40.0), 8.0, turn, tint(0x8a8a80, 0.5))
+                }
+                self.stain((420.0, 330.0), 210.0, tint(0x5a4420, 0.03))
+            }
+            Clue::Photo => {
+                self.write(Hand, line(2), (130.0, 330.0), 660.0, 84.0, 90.0, PEN);
+                for (x, y) in [(90.0, 80.0), (838.0, 80.0), (90.0, 640.0), (838.0, 640.0)] {
+                    self.stain((x, y), 50.0, tint(0x7a6a3a, 0.06))
+                }
             }
         }
         self.age(1.1)

@@ -53,6 +53,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         later: _,
         pockets,
         stashes,
+        discs,
         // Never saved: the furniture of the plan.
         cupboards: _,
         // Never saved: a gesture, and where the player stands.
@@ -148,6 +149,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, doors);
     let Pockets { finds } = pockets;
     saved!(all, finds, stashes);
+    // Onde a mão estava, com as gavetas abertas.
+    let Discs { carried: disc, row: _, column: _, pointer: _, out: _ } = discs;
+    saved!(all, disc);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
@@ -219,8 +223,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, charge, is_on);
     let Villain { active, .. } = villain;
     saved!(all, active);
-    let Mission { case_open, won: _ } = mission;
-    saved!(all, case_open);
+    // Ganha, a partida acabou.
+    let Mission { won: _ } = mission;
     // Do que se faz com as armas nada se salva: um golpe, a recarga e o que ele sente duram segundos.
     let Arms { has_gun, rounds, spare, .. } = arms;
     saved!(all, has_gun, rounds, spare);
@@ -249,7 +253,7 @@ fn busy_night() -> Office {
     o.summon(v3(7.5, 0.0, -55.0), 0.0);
     o.pending_noise = Some(v3(1.0, 0.0, -2.0));
     o.set_door(1, true);
-    o.doors[KEY_DOORS[0].0].locked = false;
+    o.doors[KEY_ROOMS[0].0].locked = false;
     o.doors[D_STORAGE].locked = true;
     o.doors[D_FIRE_SOUTH].his_lock = true;
     o.doors[D_LEGAL].tried = true;
@@ -257,7 +261,8 @@ fn busy_night() -> Office {
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.pockets.take(Find::Bag);
-    o.stashes = [true, false, true];
+    o.stashes = [true, false, true, true, false];
+    o.discs.carried = Some(31);
     // Uma gaveta aberta, e uma que já foi aberta e fechada.
     o.finish_cupboard(3);
     o.finish_cupboard(5);
@@ -283,7 +288,6 @@ fn busy_night() -> Office {
     for job in [Job::Power, Job::Mail] {
         o.finish_job(job);
     }
-    o.mission.case_open = true;
     (o.arms.has_gun, o.arms.rounds, o.arms.spare) = (true, 3, 4);
     o.cloths.all[1] = Cloth { state: ClothState::Fallen, at: v3(47.0, 0.0, -23.0), yaw: 0.4, hits: 2, ..Cloth::default() };
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
@@ -353,7 +357,6 @@ fn snapshot_a_stapler_in_the_air_is_not_lost() {
 fn snapshot_with_the_gun_one_still_saves_and_finds_it_with_what_it_had() {
     let mut o = new_office(2);
     o.player.at = v3(11.5, 0.0, -28.3);
-    o.mission.open_case();
     o.take_gun();
     (o.arms.rounds, o.arms.spare) = (1, 8);
     o.use_save_spot();
@@ -367,7 +370,7 @@ fn snapshot_with_the_gun_one_still_saves_and_finds_it_with_what_it_had() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=7", "version=6", 1);
+    let old = text.replacen("version=8", "version=7", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

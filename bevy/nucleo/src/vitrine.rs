@@ -42,6 +42,8 @@ pub enum Shape {
     AidLid,
     /// A planta de papel, caída no corredor.
     FallenPlan,
+    Adapter,
+    Drive,
     /// A bolsa de ombro, na despensa.
     ShoulderBag,
     /// As marcas dele, como em `LockPart`.
@@ -151,6 +153,8 @@ impl Shape {
             DoorHandle,
             AidLid,
             FallenPlan,
+            Adapter,
+            Drive,
             ShoulderBag,
             Gouges,
             Shred,
@@ -187,6 +191,8 @@ impl Shape {
             Shape::Paperwork(i) => m.clue_object(here, CLUES[i]),
             Shape::LockBar => m.lock_bar(),
             Shape::FallenPlan => m.fallen_plan(),
+            Shape::Adapter => m.usb_adapter(),
+            Shape::Drive => m.usb_drive(),
             Shape::ShoulderBag => m.shoulder_bag(),
             Shape::Drawer => m.drawer_front(),
             Shape::StashDoor => m.stash_door(),
@@ -329,6 +335,8 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Card => Shape::Badge,
             LockPart::Key => Shape::Thing(Thing::Key as usize),
             LockPart::Plan => Shape::FallenPlan,
+            LockPart::Adapter => Shape::Adapter,
+            LockPart::Drive => Shape::Drive,
             LockPart::SmallDrawer => Shape::SmallDrawer,
             LockPart::CupboardLeaf => Shape::CupboardLeaf,
             LockPart::Sheet => Shape::Paper,
@@ -384,12 +392,11 @@ fn loose_things(o: &Office, all: &mut Vec<Shown>) {
 
 /// A arma na caixa dela, os buracos de bala e o sangue.
 fn gun_and_blood(o: &Office, all: &mut Vec<Shown>) {
-    let case = GUN_CASE.place();
+    // A caixa do corredor continua fechada: a arma está no armário da Vigilância.
+    all.push(one(Shape::GunShutter, GUN_CASE.place()));
     if o.is_gun_offered() {
-        let at = case.mul(placed(v3(0.05, 1.33, 0.13), v3(0.0, 90.0, 0.0)));
-        all.push(Shown { glow: 1.6, ..one(Shape::Gun, at) })
-    } else if !o.arms.has_gun {
-        all.push(one(Shape::GunShutter, case))
+        // Deitada na prateleira, de lado para quem abre.
+        all.push(Shown { glow: 1.6, ..one(Shape::Gun, placed_yaw(WEAPON_AT, STASHES[ST_WATCH].stand.yaw + 90.0)) })
     }
     for s in &o.arms.specks {
         let on_floor = s.rests && s.at.y < 0.02;

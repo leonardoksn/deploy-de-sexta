@@ -12,15 +12,8 @@ pub enum Goal {
 
 #[derive(Clone, Copy, Default)]
 pub struct Mission {
-    /// A caixa da arma está aberta.
-    pub case_open: bool,
     /// Do outro lado da porta.
     pub won: bool,
-}
-
-/// True only the first time.
-fn note(fact: &mut bool) -> bool {
-    !std::mem::replace(fact, true)
 }
 
 impl Goal {
@@ -37,12 +30,8 @@ impl Goal {
 }
 
 impl Mission {
-    // Each returns true only the first time.
-    pub fn open_case(&mut self) -> bool {
-        note(&mut self.case_open)
-    }
-
+    /// True only the first time.
     pub fn win(&mut self) -> bool {
-        note(&mut self.won)
+        !std::mem::replace(&mut self.won, true)
     }
 }

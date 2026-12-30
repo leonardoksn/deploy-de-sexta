@@ -12,8 +12,7 @@ const FIRE: Controls = Controls { fire_pressed: true, ..AIM };
 pub fn armed(seed: usize, villain: Vec3) -> Office {
     let mut o = quiet_office(seed);
     o.later.clear();
-    let at = Errand::Gun.stand(&o);
-    put(&mut o, at);
+    put(&mut o, GUN_CASE.point(v3(0.1, 0.0, 1.1)));
     o.summon(villain, 0.0);
     o.take_gun();
     o.cues.clear();
@@ -50,14 +49,16 @@ fn hit(o: &mut Office, times: usize) {
 }
 
 #[test]
-fn arms_the_gun_is_only_there_with_the_case_open_and_taking_it_starts_nothing() {
+fn arms_the_gun_is_only_there_with_the_cupboard_forced_and_taking_it_starts_nothing() {
     let mut o = quiet_office(3);
+    o.stashes[ST_WATCH] = false;
     assert!(!o.is_gun_offered());
-    o.mission.open_case();
+    o.hold_only(Thing::Crowbar);
+    o.open_stash(ST_WATCH);
     assert!(o.is_gun_offered());
     let at = Errand::Gun.stand(&o);
     put(&mut o, at);
-    use_at(&mut o, Errand::Gun.aim(&Office::new(empty_plan(), 3)));
+    use_at(&mut o, WEAPON_AT);
     assert!(o.arms.has_gun && !o.is_gun_offered() && !o.villain.active);
     assert_eq!((o.arms.rounds, o.arms.spare), (4, 0));
     assert!(o.can_save(), "com a arma ainda se salva")

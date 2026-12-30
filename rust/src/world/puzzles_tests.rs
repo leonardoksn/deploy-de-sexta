@@ -66,7 +66,7 @@ fn puzzle_every_clue_can_be_reached_and_read_before_any_panel() {
             assert!(o.puzzles.knows(job));
         }
         for clue in CLUES.into_iter().filter(|clue| clue.job().is_none()) {
-            assert!(do_it(&mut o, Errand::Read(clue), 240.0), "não deu para ler {clue:?}");
+            assert!(do_it(&mut o, Errand::Read(clue), 240.0), "não deu para ler {clue:?} na noite {seed}, em {:?}, porta {:?}", o.player.at, o.target());
             o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
         }
     }
@@ -75,7 +75,7 @@ fn puzzle_every_clue_can_be_reached_and_read_before_any_panel() {
 #[test]
 fn puzzle_no_piece_is_left_in_a_locked_room() {
     for room in 0..ROOMS_FOR_PIECES as u8 {
-        assert!(KEY_DOORS.iter().all(|(_, locked)| *locked != piece_zone(room)));
+        assert!(KEY_ROOMS.iter().all(|(_, locked)| *locked != piece_zone(room)));
     }
 }
 

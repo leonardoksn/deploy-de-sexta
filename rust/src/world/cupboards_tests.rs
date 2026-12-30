@@ -59,7 +59,7 @@ fn cupboards_and_tables_share_few_things_and_nothing_special_is_shut_in_a_drawer
     assert_eq!(all(Thing::Fuse), 1);
     // Com as do armário emperrado dos servidores.
     assert_eq!(o.pickups.iter().filter(|p| p.spot.item == Item::Batteries).count() + 1, 4);
-    assert_eq!(CLUES.len(), 10);
+    assert_eq!(CLUES.len(), 12);
     for thing in [Thing::Bandage, Thing::Crowbar, Thing::Key] {
         assert!(kept(thing) == 0, "{thing:?} numa gaveta");
         assert!(o.loose.iter().filter(|l| l.thing == thing).all(|l| l.at.y > 0.4), "{thing:?} no chão");
@@ -271,12 +271,12 @@ fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
     o.set_locks();
     use_it(&mut o);
     assert!(o.doors[D_STORAGE].tried && o.shown_prompt() == "Porta trancada à chave", "{}", o.shown_prompt());
-    // O armário emperrado conta o que não se vê.
-    o.stashes[ST_HR] = false;
-    o.player.at = STASHES[ST_HR].stand.point(v3(0.0, 0.0, 0.9));
-    let to = STASHES[ST_HR].stand.point(v3(0.0, 0.95, 0.3)).sub(o.eye());
+    // O armário emperrado diz que está emperrado.
+    o.stashes[ST_WATCH] = false;
+    o.player.at = STASHES[ST_WATCH].stand.point(v3(0.0, 0.0, 0.9));
+    let to = STASHES[ST_WATCH].stand.point(v3(0.0, 0.95, 0.3)).sub(o.eye());
     (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-    assert_eq!(o.shown_prompt(), "Armário emperrado: algo colorido na fresta");
+    assert_eq!(o.shown_prompt(), "Armário emperrado");
 }
 
 #[test]

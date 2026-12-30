@@ -5,8 +5,17 @@
 pub enum Key {
     Storage,
     Pantry,
-    /// A chave solta de antes: a primeira sala de vidro.
-    Offices,
+    /// A da escada de serviço.
+    Service,
+}
+
+/// O nível de um crachá.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Level {
+    /// O esquecido no balcão.
+    One,
+    /// A segunda via, que o ponto do RH imprime.
+    Two,
 }
 
 /// O que segura uma porta.
@@ -15,6 +24,8 @@ pub enum Bolt {
     Free,
     /// Só solta com a rede de volta.
     Electronic,
+    /// Um leitor, que só acende com a energia de volta e pede este nível.
+    Badge(Level),
     Key(Key),
     /// Barrada: só abre por um lado.
     Bar,
@@ -26,17 +37,30 @@ pub enum Find {
     Card,
     StorageKey,
     PantryKey,
-    OfficeKey,
+    ServiceKey,
     /// A planta de papel do andar.
     Plan,
     /// A bolsa de ombro: cabe mais na mochila.
     Bag,
+    /// O crachá esquecido: vem com a leitura dele.
+    FirstBadge,
+    /// De USB para USB-C: liga um pendrive no celular.
+    Adapter,
+    /// O primeiro pendrive.
+    Drive,
 }
 
-pub const FINDS: [Find; 6] = [Find::Card, Find::StorageKey, Find::PantryKey, Find::OfficeKey, Find::Plan, Find::Bag];
-/// Os primeiros de `FINDS`, que abrem portas. São salvos juntos: a lista não pode crescer sem perder os
-/// salvamentos de antes, e o que vier depois deles tem o próprio campo.
-pub const DOOR_FINDS: usize = 4;
+pub const FINDS: [Find; 9] = [
+    Find::Card,
+    Find::StorageKey,
+    Find::PantryKey,
+    Find::ServiceKey,
+    Find::Plan,
+    Find::Bag,
+    Find::FirstBadge,
+    Find::Adapter,
+    Find::Drive,
+];
 
 impl Find {
     pub fn name(self) -> &'static str {
@@ -44,9 +68,12 @@ impl Find {
             Find::Card => "segunda via do crachá",
             Find::StorageKey => "chave do depósito",
             Find::PantryKey => "chave da despensa",
-            Find::OfficeKey => "chave",
+            Find::ServiceKey => "chave da escada de serviço",
             Find::Plan => "mapa",
             Find::Bag => "bolsa de ombro",
+            Find::FirstBadge => "crachá esquecido",
+            Find::Adapter => "adaptador de USB para USB-C",
+            Find::Drive => "pendrive",
         }
     }
 }
@@ -71,7 +98,9 @@ impl Pockets {
             Bolt::Free => true,
             Bolt::Key(Key::Storage) => self.has(Find::StorageKey),
             Bolt::Key(Key::Pantry) => self.has(Find::PantryKey),
-            Bolt::Key(Key::Offices) => self.has(Find::OfficeKey),
+            Bolt::Key(Key::Service) => self.has(Find::ServiceKey),
+            Bolt::Badge(Level::One) => self.has(Find::FirstBadge) || self.has(Find::Card),
+            Bolt::Badge(Level::Two) => self.has(Find::Card),
             Bolt::Electronic | Bolt::Bar => false,
         }
     }

@@ -55,13 +55,6 @@ fn sabotagem_a_panel_without_power_does_not_open() {
 }
 
 #[test]
-fn sabotagem_the_gun_is_never_offered_in_this_phase() {
-    let mut o = quiet_office(3);
-    JOBS.into_iter().for_each(|job| o.finish_job(job));
-    assert!(!o.is_gun_offered() && !o.mission.case_open);
-}
-
-#[test]
 fn sabotagem_the_network_and_the_power_are_heard_from_far_and_the_rest_is_not() {
     for (job, heard) in [(Job::Network, true), (Job::Power, true), (Job::Mail, false)] {
         let mut o = new_office(6);

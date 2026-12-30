@@ -249,7 +249,7 @@ fn end_tells_who_left_how_long_it_took_and_goes_back_to_the_title() {
     check_end_waits_for_the_keys(&mut s);
     assert!(clock_text(65.9) == "1:05" && clock_text(605.0) == "10:05");
     s.advance(TICK, Input { confirm: true, ..Default::default() });
-    assert!(s.screen == Screen::Title && s.play_time == 0.0 && !s.office.mission.case_open);
+    assert!(s.screen == Screen::Title && s.play_time == 0.0 && !s.office.arms.has_gun);
 }
 
 #[test]

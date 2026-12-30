@@ -83,10 +83,10 @@ fn light_what_shines_by_itself_answers_without_the_flashlight() {
         look(&mut o, aim);
         assert!(!o.prompt().is_empty(), "{e:?}");
     }
-    o.mission.open_case();
+    o.stashes[ST_WATCH] = true;
     let at = Errand::Gun.stand(&o);
     put(&mut o, at);
-    look(&mut o, GUN_CASE.point(v3(0.0, 1.35, 0.12)));
+    look(&mut o, WEAPON_AT);
     assert!(o.target() == Some(Target::Gun));
     for (i, s) in SECTORS.iter().enumerate() {
         assert!(super::tricks_tests::stand_at_breaker(&mut o, i), "{}: {:?}", s.name, o.within_hand());

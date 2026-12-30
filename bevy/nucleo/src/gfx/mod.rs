@@ -4,6 +4,8 @@
 mod close_up;
 #[path = "../../../../rust/src/gfx/coarse.rs"]
 mod coarse;
+#[path = "../../../../rust/src/gfx/discs_screen.rs"]
+mod discs_screen;
 #[path = "../../../../rust/src/gfx/early.rs"]
 mod early;
 #[path = "../../../../rust/src/gfx/exam_screen.rs"]

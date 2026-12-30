@@ -58,11 +58,13 @@ pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
         let (width, depth) = if d.yaw == 90.0 { (0.3, DOOR_WIDTH) } else { (DOOR_WIDTH, 0.3) };
         sheet.paint(Area { x: d.at.x - width * 0.5, z: d.at.z - depth * 0.5, width, depth }, [150, 84, 32])
     }
-    // As trancas, por cima das portas: roxo eletrônica, vermelho chave, laranja barrada.
+    // As trancas, por cima das portas: roxo eletrônica, verde e azul os crachás, vermelho chave, laranja barrada.
     for (i, d) in plan.doors.iter().enumerate() {
         let color = match bolt_of(i) {
             Bolt::Free => continue,
             Bolt::Electronic => [170, 40, 230],
+            Bolt::Badge(Level::One) => [40, 150, 60],
+            Bolt::Badge(Level::Two) => [20, 90, 200],
             Bolt::Key(_) => [225, 30, 30],
             Bolt::Bar => [255, 130, 0],
         };
@@ -92,7 +94,7 @@ pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
         (EXIT_AT, [210, 40, 30]),
         (ELEVATOR_AT, [10, 10, 10]),
         (TERMINAL.at, [0, 230, 120]),
-        (GUN_CASE.at, [255, 90, 0]),
+        (WEAPON_AT, [255, 90, 0]),
     ] {
         sheet.mark(at, 0.5, color)
     }

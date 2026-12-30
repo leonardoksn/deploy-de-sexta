@@ -133,6 +133,8 @@ pub enum Target {
     Find(Find),
     /// Um armário ou uma gaveta do cenário, que abre e fecha.
     Cupboard(usize),
+    /// O arquivo de discos da sala de backups.
+    Discs,
 }
 
 pub struct Office {
@@ -185,6 +187,8 @@ pub struct Office {
     pub pockets: Pockets,
     /// Gavetas e armários abertos.
     pub stashes: [bool; STASHES.len()],
+    /// O disco que se leva, e a mão nas gavetas deles.
+    pub discs: Discs,
     /// Os armários e as gavetas do cenário, e como está cada um.
     pub cupboards: Vec<Cupboard>,
     pub shuts: Vec<Shut>,
@@ -348,6 +352,7 @@ impl Office {
             pack: Pack::default(),
             pockets: Pockets::default(),
             stashes: [false; STASHES.len()],
+            discs: Discs::default(),
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
             pulling: None,
@@ -403,7 +408,6 @@ impl Office {
         o.villain.brain.open_from = o.closed_hideouts;
         o.stock_cupboards();
         o.choose_emergency_lamps();
-        o.keep_one_key(seed);
         o.draw_room_doors(seed);
         o.set_locks();
         o
