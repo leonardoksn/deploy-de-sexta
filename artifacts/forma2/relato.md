@@ -56,7 +56,31 @@ Conferi filmando de novo com o mesmo programa do filme. `fotos/fim-do-golpe-ante
 `troca-em-quadros.png` e as duas folhas são novas. `forma-2-ao-lado-do-jogador.png` também é nova. As outras fotos, `as-duas-corredor-porta-escala.png`,
 `as-duas-ao-lado-do-jogador.png` e as soltas, são de antes destes acertos. A lanterna ao lado do jogador continua a pegar só a barriga e as mãos: isso é da luz.
 
+## Segunda rodada: o casulo e os gestos
+
+| Pedido | O que mudou |
+| --- | --- |
+| Casulo parecia uma caixa | O pano agora é calculado sobre os dois corpos encolhidos: capuz baixo para a frente, ombro mais alto de um lado, costas curvas. Fechado, tem 2,0 m de altura e 1,3 m de largura. Os chifres marcam só de leve |
+| O rasgo ia e voltava | Um só: abre no peito, cresce sem voltar, irregular, e ele sai por ali, com as mãos primeiro |
+| Fechava em três poses | Fecha em oito |
+| Restos sumiam em um ou dois quadros | O pano velho cai atrás dele em 0,6 s, fica no chão e some em 0,5 s |
+| Braços parados no alto | Não param mais: do alto já começam a descer |
+| Ponto vermelho de perfil | Fenda mais funda e rosto com um pouco mais de luz. Na forma 2, sumiu na foto de perfil no escuro. Na forma 1 continua: não mexi no corpo dela |
+| Respiração leve demais | Peito, braços e manto se mexem mais, nas duas formas |
+
+Achei também um defeito antigo: manchas escuras quadradas no casulo. Era luz calculada numa pose achatada; corrigido.
+
+Os cinco gestos pedidos estão feitos, incluídos os dois "se sobrar". Nomes, tempos e alcances em `nota.md`; fotos em
+`fotos/gesto-*.png`. O casulo tem agora 864 triângulos (tinha 384), e o arquivo da forma 2, 2,87 MB (tinha 2,41 MB).
+
+Não está feito: a tira que derruba a luminária no teto de 6,4 m; a criatura e o portão nas mãos dele; nada foi ligado às regras.
+Os gestos foram vistos em fotos, no escritório, e não no mercado nem em partida.
+
 ## Testes
+
+Na segunda rodada, com os arquivos finais: Bevy, 90 de 91. O que falta é `medida_de_como_acabam_as_noites_do_robo`, que leva
+uma hora e ainda rodava ao fechar este relato. Um teste falhou no caminho, porque procurava os gestos novos no arquivo da
+forma 1; corrigi o teste, e ele passa. Clippy sem avisos. Não repeti os das regras: nada mudou em `rust/`.
 
 Depois dos acertos: Bevy, 91 de 91; clippy sem avisos. Os corpos ganharam um último retoque (o pano que se mexe na troca) com
 essa rodada em curso; por isso repeti com eles os 16 testes das formas e dos personagens, e passaram. Não repeti os 679 das

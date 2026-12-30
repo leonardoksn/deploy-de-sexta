@@ -7,7 +7,8 @@ Esta nota substitui a parte "As etapas do monstro" de `artifacts/ato1-corpos/not
 | 1 | `bevy/modelos/vilao.glb` | 2,37 m |
 | 2 | `bevy/modelos/vilao_2.glb` | 3,08 m |
 
-Os dois arquivos têm os mesmos ossos e as mesmas 31 animações, com os mesmos nomes e durações. Quem escolhe é o recurso
+Os dois arquivos têm os mesmos ossos e as mesmas 31 animações, com os mesmos nomes e durações. A forma 2 tem mais cinco,
+os gestos do mercado. Quem escolhe é o recurso
 `BodyStage` (1 ou 2), em `bevy/src/etapas.rs`. **Hoje ninguém o muda: a partida fica na 1.**
 
 ## Para o agente do combate: ligar a troca (marco `FirstDrive`)
@@ -17,9 +18,10 @@ Os dois arquivos têm os mesmos ossos e as mesmas 31 animações, com os mesmos 
    os golpes em `blow_clip`.
 3. Depois, nada: ele segue na forma 2 em tudo.
 
-O desenho faz o resto. Até 1,2 s ainda aparece a forma 1, e a 2 já espera escondida. O manto sai das costas dele, fecha-se na
-frente em 0,95 s e esconde tudo. Em 1,2 s, lá dentro, um corpo toma o lugar do outro. De 1,3 s em diante o pano se rasga de
-cima a baixo, e ele sai crescendo até 2,1 s.
+O desenho faz o resto. Até 1,2 s ainda aparece a forma 1, e a 2 já espera escondida. O manto sai das costas dele e fecha-se
+na frente em cerca de 1 s. Em 1,2 s, lá dentro, um corpo toma o lugar do outro. De 1,35 s em diante um rasgo abre no peito e
+cresce para cima e para baixo; ele sai por ali, primeiro as mãos, e está de pé em 2,2 s. O pano velho cai atrás dele, fica
+no chão e some até 3,0 s.
 
 - `BodyStage(2)` sem `crescendo` troca o corpo na hora: é o que serve a uma partida salva depois da troca.
 - A forma não é salva ainda. `BodyStage` é do desenho; derive-o do marco ao carregar.
@@ -44,6 +46,26 @@ cima a baixo, e ele sai crescendo até 2,1 s.
 | `arrombando` | 1,2 s | uma vez, com ele andando 2,3 m; o ombro chega à porta em 0,33 s |
 | `refazendo` | 1,0 s | uma vez, com ele andando 2 m |
 
+## Os gestos do mercado (só na forma 2)
+
+Pedidos à forma 1, ela fica em `parado`. Nenhuma regra os chama ainda.
+
+| Animação | Dura | Como toca | Momento que importa |
+| --- | --- | --- | --- |
+| `arrancando_lampada` | 2,07 s | uma vez, com ele andando: são duas voltas do passo de `andando` | agarra em 0,47 s; puxa de 0,57 s a 0,70 s: apague a lâmpada em 0,57 s |
+| `correndo_no_chao` | 0,53 s | em laço, seguindo o chão pelo passo da perseguição | cada volta anda 3,93 m: 7,4 m/s na marcha natural |
+| `cravando` | 3,87 s | uma vez, parado | as garras entram no piso em 0,57 s e saem em 2,5 s; de pé, de braços abertos, em 3,1 s |
+| `rasgando` | 2,2 s | uma vez, parado | pega no chão em 0,23 s, a 1 m dele; ergue até 0,73 s; rasga entre 1,07 s e 1,2 s |
+| `dobrando_portao` | 2,8 s | uma vez, parado, a 0,9 m da folha | três trancos, em 0,6 s, 1,07 s e 1,53 s; as mãos vão de 0,3 m a 2,2 m; segura até 2,33 s |
+
+- **A lâmpada.** A garra direita chega a **4,0 m**. Nas salas de 4,2 m, alcança o que pende 20 cm ou mais do teto. Na área de
+  venda e no depósito (6,4 m) ele **não alcança**: faltam 2,4 m. Ali, sugiro que uma tira do manto saia da mão em 0,47 s, bata
+  na luminária e a derrube no puxão. O gesto é o mesmo, e a tira voando já existe em `lancando`. Falta quem a ligue.
+- **As criaturas.** Ligue o começo do levantar delas em 0,57 s e o fim em 3,1 s: sobem 2,5 s junto com ele.
+- **A corrida no chão.** Tem 1,05 m de largura e 2,13 m de altura no máximo: passa numa porta de 2,60 m sem trocar de
+  animação. A largura é a mesma de `estreito`. O manto se estende cerca de 2 m atrás dele.
+- **Rasgar e dobrar** são só o corpo dele: a criatura e a folha do portão têm de ser movidas por quem ligar, pelas mãos.
+
 ## Portas
 
 Na forma 2 ele passa dobrado (`estreito` e `estreito_correndo`, trocados sozinhos no vão): no máximo 2,37 m de altura,
@@ -53,7 +75,8 @@ De pé, com o braço erguido, a garra chega a 3,85 m, sob o teto de 4,2 m.
 ## Para fotografar e filmar
 
 `parado` agora é um laço de 3,2 s, em que ele respira. Quem o pedir com o segundo contado (`held`), como o filme, passa o
-segundo com `% 3.2`: acima disso ele fica na última pose.
+segundo com `% 3.2`: acima disso ele fica na última pose. O mesmo vale para `correndo_no_chao`, com `% 0.533`. Nas fotos com
+`DEPLOY_POSE` isso já é feito.
 
 O corte inteiro, 37 fotos a 12 por segundo (as poses dele mudam 12 vezes por segundo):
 
