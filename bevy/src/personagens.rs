@@ -41,6 +41,8 @@ const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
 /// O material das telas acesas nos protótipos das criaturas digitais. Sem ele, aparece o vidro apagado que fica atrás.
 const SCREEN: &str = "tela";
+/// A pele de borda clara, do corpo de raízes pequeno: a névoa também não a cobre, para ele se ler no escuro.
+const EDGED: &str = "borda";
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
@@ -852,9 +854,15 @@ fn find_player(
     let (mut flesh, mut slit) = (Vec::new(), Vec::new());
     // Nas fotos, `DEPLOY_SEM_PARTE=uniforme,...` tira os materiais com esses nomes.
     let left_out = std::env::var("DEPLOY_SEM_PARTE").unwrap_or_default();
+    let is_left_out = |name: &str| left_out.split(',').any(|out| out == name);
     for part in children.iter_descendants(ready.entity) {
+        // O clarão de uma tela é uma luz do modelo, e não um material: sai pelo nome.
+        if named.get(part).is_ok_and(|(name, _)| is_left_out(name)) {
+            commands.entity(part).try_despawn();
+            continue;
+        }
         let Ok((material, stuff)) = dressed.get(part) else { continue };
-        if stuff.is_some_and(|stuff| left_out.split(',').any(|name| name == stuff.0)) {
+        if stuff.is_some_and(|stuff| is_left_out(&stuff.0)) {
             commands.entity(part).despawn();
             continue;
         }
@@ -884,7 +892,7 @@ fn find_player(
             own.reflectance = 0.0;
             pale.0.entry(material.0.id()).or_insert((material.0.clone(), own.base_color.to_linear()));
             // A tela acesa de uma criatura digital se vê de longe, como a fenda dele: a névoa não a cobre.
-            if stuff.is_some_and(|stuff| stuff.0 == SCREEN) {
+            if stuff.is_some_and(|stuff| stuff.0 == SCREEN || stuff.0 == EDGED) {
                 own.fog_enabled = false
             }
             if own.emissive.red > EMBER {
@@ -1175,7 +1183,9 @@ mod tests {
     /// Os protótipos ainda não estão em regra nenhuma: só têm de abrir nas fotos, com as animações e os materiais pedidos.
     #[test]
     fn the_digital_creatures_have_their_clips_and_screens() {
-        for (name, screen) in [("glitch", true), ("processo", false), ("janelas", true), ("daemon", true)] {
+        for (name, screen) in
+            [("glitch", true), ("processo", false), ("janelas", true), ("daemon", true), ("daemon_pequeno", true)]
+        {
             let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("modelos/{name}.glb"))).unwrap();
             let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
             let text = std::str::from_utf8(&file[20..20 + size]).unwrap();

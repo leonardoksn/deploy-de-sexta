@@ -71,6 +71,37 @@ def tinted(share, amount):
 TONES = {'escuro': [(0, 0), (1, 0)], 'meio': [(2, 0), (3, 0)], 'claro': [(0, 1), (1, 1)], 'sangue': [(2, 1)], 'partido': [(3, 1)]}
 
 
+# As peles de borda clara. Cada pedaço cobre uma face inteira, para a borda cair numa quina dela.
+EDGES = {'borda': [(i * 12, 128, i * 12 + 10, 144) for i in range(6)], 'garra': [(i * 8, 152, i * 8 + 6, 164) for i in range(6)]}
+
+
+# A luz da borda. `facho.wesl` cobre, a uns metros de quem joga, o que emite menos de 0,35 no canal mais forte: o azul passa
+# disso, e os outros ficam baixos para ela não parecer acesa de perto.
+RIM = np.array([.14, .12, .53], np.float32)
+
+
+def edged(sheet, seed):
+    """Pinta em `sheet` as peles de borda clara e devolve a luz delas."""
+    rng = np.random.default_rng(seed)
+    glow = np.zeros_like(sheet)
+    for name, places in EDGES.items():
+        for x0, y0, x1, y1 in places:
+            wide, high = x1 - x0, y1 - y0
+            tile = shards(rng, wide, high, COAL, COAL_SHARE, 3.5)
+            # de um lado só, e falhada: dos dois, o corpo vira zebra
+            left, edge = rng.random() < .5, 2.0
+            for y in range(high):
+                edge = float(np.clip(edge + rng.choice([-1, 0, 0, 1]), 0 if name == 'borda' else 1, wide * .5))
+                for x in range(wide):
+                    if (x if left else wide - 1 - x) < edge or rng.random() < .05:
+                        # de vez em quando, um texel de cor solto
+                        colours, share = (BROKEN[2:], BROKEN_SHARE[2:]) if rng.random() < .16 else (ASH[:3], ASH_SHARE[:3])
+                        tile[y, x] = np.array(colours[rng.choice(len(colours), p=np.array(share) / sum(share))]) * rng.uniform(.9, 1.15)
+                        glow[y0 + y, x0 + x] = encoded(RIM * rng.uniform(.85, 1.1))
+            sheet[y0:y1, x0:x1] = np.clip(tile, 0, 1)
+    return glow
+
+
 def hide(seed):
     rng = np.random.default_rng(seed)
     sheet = np.zeros((SHEET, SHEET, 3), np.float32)
@@ -107,6 +138,8 @@ class Body:
     def face(self, ids, tone='escuro', stuff='corpo', region=None, turn=0, dense=DENSE, spots=None):
         """`region` estica um retângulo da folha (x0, y0, x1, y1 em texels) na face; sem ela, um pedaço qualquer da pele."""
         at = [self.points[i] for i in ids]
+        if tone in EDGES:
+            region = EDGES[tone][self.rng.integers(len(EDGES[tone]))]
         if spots is not None:
             pass
         elif region:
@@ -371,12 +404,22 @@ class Rig:
         print('CLIP %-10s %3d quadros  LARGO %.2f a %.2f  FRENTE ate %.2f  CHAO %.2f a %.2f  ALTO %.2f a %.2f' % (
             name, keys[-1][0] + 1, min(wide), max(wide), max(far), min(low), max(low), min(top), max(top)))
 
+    def lamp(self, name, at, bone, colour, watts, far):
+        """Uma luz presa a um osso, sem sombra: o jogo a acende junto com o modelo."""
+        data = bpy.data.lights.new(name, 'POINT')
+        data.color, data.energy, data.use_custom_distance, data.cutoff_distance = colour, watts, True, far
+        thing = bpy.data.objects.new(name, data)
+        bpy.context.scene.collection.objects.link(thing)
+        thing.parent, thing.parent_type, thing.parent_bone = self.arm, 'BONE', bone
+        # um filho de osso se mede da ponta dele
+        thing.location = V(at) - self.bones[bone][0] - V((0, .1, 0))
+
     def save(self, file):
         for bone in self.arm.pose.bones:
             bone.matrix_basis = Matrix.Identity(4)
         for track in self.animation.nla_tracks:
             track.mute = False
-        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, '..', file), export_format='GLB', export_animation_mode='ACTIONS')
+        bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, '..', file), export_format='GLB', export_animation_mode='ACTIONS', export_lights=True)
         print('GRAVADO', file, os.path.getsize(os.path.join(HERE, '..', file)) // 1024, 'KB')
 
 

@@ -12,7 +12,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from mathutils import Quaternion, Vector as V
 
-from digital import ASH, X, Y, Z, Body, Rig, body_stuff, fresh, hide, key, lamp, screen_stuff, shards
+import olho
+from digital import X, Y, Z, Body, Rig, body_stuff, fresh, hide, lamp
 
 fresh()
 body = Body(53)
@@ -116,65 +117,15 @@ body.beam(at(218, 330, -.05), at(158, 366, -.05), (.022, .022), (.018, .018), 's
 EYE = at(606, 224, .13)
 LOOK = Quaternion(Z, math.radians(10)) @ Quaternion(X, math.radians(-3))
 m = LOOK.to_matrix()
-SIDES = 12
-
-
-def around(r, y, k, tall=1.06):
-    a = math.tau * (k + .5) / SIDES
-    return EYE + m @ V((math.cos(a) * r, y, math.sin(a) * r * tall))
-
-
-# o perfil do anel: beira de dentro, frente, quina de fora, costas
-PROFILE = [(.150, .0), (.162, .052), (.196, .046), (.216, .0), (.205, -.075), (.12, -.115)]
-wheel = [[body.point(around(r * (1 + rng.normal(0, .012)), y, k), 'cabeca') for k in range(SIDES)] for r, y in PROFILE]
-for ring, (inner, outer) in enumerate(zip(wheel, wheel[1:])):
-    for k in range(SIDES):
-        n = (k + 1) % SIDES
-        ids = [inner[k], inner[n], outer[n], outer[k]]
-        a, b, c = (body.points[i] for i in ids[:3])
-        normal = (b - a).cross(c - a).normalized()
-        colour = 'claro' if ring in (1, 2) or ring == 3 and normal.z > -.3 else 'meio' if ring == 0 else 'escuro'
-        body.face(ids, colour)
-body.face(wheel[-1], 'escuro')
+olho.ring(body, EYE, LOOK)
 # a nuca, de onde saem os galhos e o pescoço
 body.tube([(EYE + m @ V((0, -.08, .02)), .10, 'cabeca'), (EYE + m @ V((.0, -.17, -.02)), .11, 'cabeca'), (at(628, 330, -.02), .06, 'cabeca')], 5, 'escuro', rough=.2)
 
-S = 64
-LENS, ARROW = (0, 0, 40, 40), (44, 0, 60, 20)
-yy, xx = np.mgrid[0:40, 0:40].astype(np.float32)
-round_ = np.hypot(xx - 19.5, yy - 19.5) / 20
-deep_ = shards(np.random.default_rng(2), 40, 40, [(.02, .015, .05), (.035, .03, .10), (.06, .05, .17), (.015, .01, .03)], [.35, .3, .15, .2], 6, long=.6)
-for y, x0, x1, c in ((8, 10, 30, .9), (20, 4, 22, 1.4), (21, 24, 35, .8), (27, 8, 28, 1.0), (33, 14, 26, .7)):
-    deep_[y, x0:x1] = np.array([.055, .05, .20]) * c
-deep_ *= np.clip(1.25 - round_ ** 2 * .9, .15, 1.2)[..., None]
-colour, light, cold = (np.zeros((S, S, 3), np.float32) for _ in range(3))
-colour[0:40, 0:40], light[0:40, 0:40], cold[0:40, 0:40] = deep_, deep_ * .75, deep_ * .5 + .008
-cover = np.ones((S, S), np.float32)
-ART = ['X...............', 'XX..............', 'XXX.............', 'XXXX............', 'XXXXX...........', 'XXXXXX..........', 'XXXXXXX.........', 'XXXXXXXX........', 'XXXXXXXXX.......', 'XXXXXXXXXX......',
-       'XXXXXXXXXXX.....', 'XXXXXXXXXXXX....', 'XXXXXXX.........', 'XXX.XXXX........', 'XX..XXXX........', 'X....XXXX.......', '.....XXXX.......', '......XXXX......', '......XXX.......', '................']
-for row, line in enumerate(ART):
-    for col, mark in enumerate(line):
-        y, x = row, 44 + col
-        cover[y, x] = mark == 'X'
-        t = min(1, (row * .6 + col) / 16)
-        blue = np.array([.42, .82, 1.0]) * (1 - t) + np.array([.10, .36, .95]) * t
-        edge = col == 0 or line[col - 1] != 'X'
-        colour[y, x] = light[y, x] = (np.array([.80, .95, 1.0]) if edge and row < 12 else blue)
-        cold[y, x] = np.array([.10, .12, .17])
-body_lens = [EYE + m @ V((math.cos(math.tau * (k + .5) / SIDES) * .158, .0, math.sin(math.tau * (k + .5) / SIDES) * .158 * 1.06)) for k in range(SIDES)]
-for push, stuff in ((.006, 'tela'), (.0, 'tela_apagada')):
-    ids = [body.point(p + m @ V((0, push, 0)), 'cabeca') for p in body_lens]
-    # de frente, +X está à esquerda
-    spots = [(20 - math.cos(math.tau * (k + .5) / SIDES) * 19.5, 20 - math.sin(math.tau * (k + .5) / SIDES) * 19.5) for k in range(SIDES)]
-    body.face(ids[::-1], stuff=stuff, spots=spots[::-1])
-# a seta gira em volta do meio do olho; o osso dela fica ali
-HIGH = .205
-for push, stuff in ((.030, 'tela'), (.024, 'tela_apagada')):
-    body.plate(EYE + m @ V((-.012, push, -.012)), HIGH * .8, HIGH, 'cursor', LOOK, ARROW, back=None, stuff=stuff)
+olho.lens(body, EYE, LOOK)
 BONES['cursor'] = (EYE + m @ V((0, .027, 0)), 'cabeca')
 
-stuffs = {'corpo': body_stuff('corpo', hide(53)), 'tela': screen_stuff('tela', colour * .5, light, cover), 'tela_apagada': screen_stuff('tela_apagada', cold, cold * .06, cover)}
-mesh = body.built('daemon', stuffs, {'corpo': (256, 256), 'tela': (S, S), 'tela_apagada': (S, S)})
+stuffs = {'corpo': body_stuff('corpo', hide(53)), **olho.stuffs()}
+mesh = body.built('daemon', stuffs, {'corpo': (256, 256), **olho.SIZES})
 print('TRIANGULOS', body.triangles())
 
 # ---------------------------------------------------------------- poses

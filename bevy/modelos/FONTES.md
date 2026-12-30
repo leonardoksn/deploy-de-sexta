@@ -20,10 +20,12 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   modelo de 11.694 triângulos (`origem/criatura-tripo.glb`) a 1.150, repinta em 256 px e 40 cores, e faz por código os
   ossos, as animações e o uniforme (224 triângulos, 128 x 64 px). O pedido e a imagem estão em `artifacts/ato1-corpos/conceito/`.
 
-- **Criaturas digitais (protótipos, fora das regras):** `glitch.glb`, `processo.glb`, `janelas.glb` e `daemon.glb`. Malha,
+- **Criaturas digitais (protótipos, fora das regras):** `glitch.glb`, `processo.glb`, `janelas.glb`, `daemon.glb` e
+  `daemon_pequeno.glb`. Malha,
   textura, ossos e animações são só código: `gerador/digital.py` é o que elas têm em comum, e cada uma tem o seu arquivo.
   Seguem uma imagem do dono do projeto, que não está no repositório e não foi enviada a serviço nenhum; nenhum pedaço dela
-  está nas texturas. O material `tela` é a tela acesa e `tela_apagada`, o vidro atrás dela. `gerador/estudio.py` as fotografa.
+  está nas texturas. O material `tela` é a tela acesa e `tela_apagada`, o vidro atrás dela. O olho dos dois `daemon` é de
+  `gerador/olho.py`; o pequeno tem ainda a pele `borda`, fora da névoa, e uma luz, `clarao`. `gerador/estudio.py` as fotografa.
 
 ## Esqueleto e movimentos
 
