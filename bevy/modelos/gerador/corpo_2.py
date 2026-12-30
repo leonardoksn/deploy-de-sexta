@@ -94,7 +94,7 @@ RAMPS = {
     'breu': ((9, 3, 5), (16, 4, 7), (26, 6, 10), (40, 8, 12), (52, 9, 14)),
 }
 # O rosto e as canelas têm mais luz própria: sem ela a fenda e os cascos pareciam soltos no escuro.
-OWN = {'pele': SKIN, 'rosto': .034, 'canela': .034, 'casco': .016, 'labio': .034, 'mao': HAND, 'osso': HORN, 'garra': HAND, 'breu': 0}
+OWN = {'pele': SKIN, 'rosto': .046, 'canela': .034, 'casco': .016, 'labio': .034, 'mao': HAND, 'osso': HORN, 'garra': HAND, 'breu': 0}
 SUN = V((.18, .62, .76)).normalized()
 rng = np.random.default_rng(29)
 colour = np.zeros((SIZE, SIZE, 3), np.float32)
@@ -386,7 +386,7 @@ for side in (-1, 1):
         ring = [a[0], a[1], b[1], b[0]]
         panel(ring[::-1] if side < 0 else ring, 'breu', .7, 0)
     # A pele em volta faz uma beira alta: a luz fica no fundo do corte e, de lado, não salta do rosto.
-    brim = [[add(on_the_face(x * open_ * side, y, lift * min(1, open_ * 2)), {'head': 1}) for x, lift in ((3.4, .4), (4.8, 4.6), (10, -.6))]
+    brim = [[add(on_the_face(x * open_ * side, y, lift * min(1, open_ * 2)), {'head': 1}) for x, lift in ((3.4, .4), (4.8, 9.5), (11, -.4))]
             for y, open_ in SLIT_ROWS]
     for a, b in zip(brim, brim[1:]):
         for k, (stuff, tone) in enumerate((('breu', .9), ('labio', .46))):

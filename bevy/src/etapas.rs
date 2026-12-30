@@ -58,9 +58,11 @@ mod tests {
     }
 
     #[test]
-    fn both_bodies_do_the_same_things() {
+    fn the_second_body_does_all_the_first_does_and_the_market_gestures() {
         let first = clips_in("vilao.glb");
-        assert_eq!(first, clips_in("vilao_2.glb"));
+        let (only, both): (Vec<_>, Vec<_>) = clips_in("vilao_2.glb").into_iter().partition(|clip| !first.contains(clip));
+        assert_eq!(first, both);
+        assert_eq!(only, ["arrancando_lampada", "correndo_no_chao", "cravando", "dobrando_portao", "rasgando"]);
         for name in ["parado", "arrombando", "refazendo", CUT, "de_joelhos", "levantando_dos_joelhos"] {
             assert!(first.iter().any(|clip| clip == name), "falta {name}")
         }

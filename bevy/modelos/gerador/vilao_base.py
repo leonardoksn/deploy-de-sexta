@@ -239,10 +239,15 @@ def cape_of(body, strand, back, two_faced=True):
 
 # ---------------------------------------------------------------- o casulo
 
-# Na troca de forma o manto se fecha em volta dele e se rasga de cima a baixo. É a mesma peça nos dois arquivos, nas medidas
-# da forma 1: no quadro da troca só ela aparece. De baixo para cima: altura, raio e quanto o meio dela vai para a frente.
-FOLDS = [(0, .70, .14), (.30, .66, .14), (.62, .65, .16), (.95, .63, .20), (1.25, .62, .25), (1.48, .50, .28), (1.62, .06, .28)]
-SHUT_COLUMNS, SMALL = 8, .01
+# Na troca de forma o manto se fecha em volta dele e se rasga. É a mesma peça nos dois arquivos, nas medidas da forma 1: no
+# quadro da troca só ela aparece. O feitio é o do pano caído sobre os dois corpos encolhidos: quem o calcula é o casulo.py,
+# que grava em casulo.npy os pontos de cada fileira, de baixo para cima e de trás para a frente, por lado.
+SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'casulo.npy')
+SMALL = .01
+# No repouso ele é uma miniatura do feitio fechado, dentro da cintura: é dela que sai a luz de cada face.
+NEST = V((0, -.02, .99))
+draped = np.load(SHEET) if os.path.isfile(SHEET) else np.zeros((2, 10, 13, 3))
+FOLDS = draped.shape[1]
 
 
 def fold_name(s, row):
@@ -251,8 +256,7 @@ def fold_name(s, row):
 
 def hinge(row):
     """Onde uma fileira do casulo se prende, atrás dele."""
-    z, wide, ahead = FOLDS[row]
-    return V((0, ahead - wide, z))
+    return V(draped[0, row, 0])
 
 
 def shroud():
@@ -269,27 +273,29 @@ def shroud():
     bpy.context.view_layer.objects.active = arm
     bpy.ops.object.mode_set(mode='EDIT')
     for s, _ in SIDES:
-        for row in range(len(FOLDS)):
+        for row in range(FOLDS):
             bone = arm.data.edit_bones.new(fold_name(s, row))
-            bone.head = V((0, -.02, 1.0))
+            bone.head = NEST + hinge(row) * SMALL
             bone.tail = bone.head + V((0, 0, .12))
     bpy.ops.object.mode_set(mode='OBJECT')
     verts, faces, uvs, weights = [], [], [], []
+    last = draped.shape[2] - 1
+    core = draped[..., :2].mean((0, 1, 2))
     for inside in (False, True):
-        for s, sign in SIDES:
+        for k, (s, sign) in enumerate(SIDES):
             start = len(verts)
-            for row, (z, wide, _) in enumerate(FOLDS):
-                for c in range(SHUT_COLUMNS + 1):
-                    # a borda da frente é rasgada, e uma metade passa por cima da outra
-                    a = math.pi * c / SHUT_COLUMNS + (.13 + .10 * (-1) ** row if c == SHUT_COLUMNS else 0)
-                    r = wide * (1 + (.10 - .012 * row if c % 2 else -.02) + .03 * math.sin(c * 2.3 + row * 1.7 + sign) + (.03 if sign > 0 else 0)) - (.006 if inside else 0)
-                    p = V((sign * r * math.sin(a), wide - r * math.cos(a), .05 * (c % 2) if row == 0 else 0))
-                    verts.append(V((0, -.02, 1.0)) + p * SMALL)
-                    uvs.append((.02 + .96 * c / SHUT_COLUMNS, (.99 - .48 * row / len(FOLDS)) - (.5 if inside else 0)))
+            for row in range(FOLDS):
+                for c in range(last + 1):
+                    p = V(draped[k, row, c])
+                    if inside:
+                        heart = V((*core, min(p.z, 1.15)))
+                        p = heart + (p - heart) * .96
+                    verts.append(NEST + p * SMALL)
+                    uvs.append((.02 + .96 * c / last, (.99 - .48 * row / FOLDS) - (.5 if inside else 0)))
                     weights.append({fold_name(s, row): 1})
-            for row in range(len(FOLDS) - 1):
-                for c in range(SHUT_COLUMNS):
-                    a = start + row * (SHUT_COLUMNS + 1) + c
-                    ring = (a, a + 1, a + SHUT_COLUMNS + 2, a + SHUT_COLUMNS + 1)
+            for row in range(FOLDS - 1):
+                for c in range(last):
+                    a = start + row * (last + 1) + c
+                    ring = (a, a + 1, a + last + 2, a + last + 1)
                     faces.append(ring if (sign < 0) == inside else ring[::-1])
     return piece('casulo', verts, faces, uvs, weights, stuff)
