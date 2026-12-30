@@ -121,6 +121,12 @@ impl Office {
         Some(FIRST_ROW + EACH_ROW * row as f32)
     }
 
+    /// Com a energia de volta, as da recepção acendem todas e firmes, até a saída trancar: sem isso não haveria o que se
+    /// apagar, porque ali só duas funcionam, e uma com defeito.
+    pub fn is_steady_row(&self, at: Vec3) -> bool {
+        self.marcos.has(Marco::Power) && Self::row_goes_at(at).is_some() && !self.is_row_out(at)
+    }
+
     /// Se a luz dali já se foi. Não volta neste ato.
     pub fn is_row_out(&self, at: Vec3) -> bool {
         self.since(Marco::ExitHeld).is_some_and(|time| Self::row_goes_at(at).is_some_and(|goes| time >= goes))
