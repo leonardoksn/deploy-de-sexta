@@ -3,6 +3,7 @@
 
 use crate::planos::{HALF_FRAME, Still, crowded, is_free, near, perimeter, sees};
 use nucleo::prelude as jogo;
+use std::ops::{Add, Sub};
 
 /// Passando tanto da borda, quem joga já está na sala do lado: quem para no vão não fica trocando de plano.
 const PAST: f32 = 0.35;
@@ -10,6 +11,9 @@ const PAST: f32 = 0.35;
 const SPAN: f32 = 8.5;
 /// As alturas em que a lente pode ficar. O teto está a 4,2, e as gôndolas têm 1,9.
 const HEIGHTS: [f32; 2] = [2.8, 3.5];
+
+/// O cosseno do ângulo até onde uma coisa ainda aparece no quadro.
+const IN_FRAME: f32 = 0.78;
 
 /// A sala cujo plano vale: a em que se está, ou a de antes enquanto não se passou da divisa.
 pub fn room_at(held: Option<usize>, at: jogo::Vec3) -> Option<usize> {
@@ -88,12 +92,24 @@ fn view(o: &jogo::Office, area: jogo::Area) -> Still {
     let middle = corners[0].lerp(corners[1], 0.5);
     // Quem entra por uma porta não pode aparecer bem embaixo da lente.
     let doors: Vec<jogo::Vec3> = jogo::MARKET_WAYS.iter().map(|way| way.at).filter(|at| touches(area, *at)).collect();
+    // O que diz que sala é esta tem de caber no quadro de quem olha o meio dela.
+    let own: Vec<jogo::Vec3> = jogo::OWN_THINGS
+        .iter()
+        .map(|own| own.at.add(jogo::turn_y(jogo::v3(0.0, 0.0, own.depth + 0.15), own.yaw.to_radians())))
+        .filter(|at| area.holds(*at))
+        .map(|at| jogo::Vec3 { y: at.y.max(1.2), ..at })
+        .collect();
+    let shown = |eye: jogo::Vec3| {
+        let ahead = jogo::Vec3 { y: 1.0, ..middle }.sub(eye).normalize_or_zero();
+        let is_in = |at: &&jogo::Vec3| at.sub(eye).normalize_or_zero().dot(ahead) > IN_FRAME && sees(&solids, eye, **at);
+        own.iter().filter(is_in).count() as f32 / own.len().max(1) as f32
+    };
     let score = |eye: jogo::Vec3| {
         let on_door = doors.iter().map(|at| (2.8 - jogo::flat_distance(eye, *at)).max(0.0)).fold(0.0, f32::max);
         let part =
             |height: f32| spots.iter().filter(|at| sees(&solids, eye, jogo::Vec3 { y: height, ..**at })).count() as f32 / count;
         let under = spots.iter().filter(|at| jogo::flat_distance(eye, **at) < 1.8).count() as f32 / count;
-        100.0 * part(1.4) + 60.0 * part(0.6) - 45.0 * under - 25.0 * on_door + 3.0 * jogo::flat_distance(eye, middle).min(6.0)
+        45.0 * shown(eye) + 100.0 * part(1.4) + 60.0 * part(0.6) - 45.0 * under - 25.0 * on_door + 3.0 * jogo::flat_distance(eye, middle).min(6.0)
             - 200.0 * crowded(&solids, eye, jogo::Vec3 { y: 1.0, ..middle })
     };
     let eyes =
@@ -108,7 +124,6 @@ fn view(o: &jogo::Office, area: jogo::Area) -> Still {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::ops::Add;
 
     fn market() -> jogo::Office {
         jogo::Office::new(&jogo::Plan::market(jogo::Font { glyphs: Vec::new() }), 1)

@@ -88,6 +88,7 @@ mod marks;
 mod market;
 mod market_build;
 mod market_doors;
+mod market_rooms;
 mod market_round;
 mod market_shapes;
 #[cfg(test)]
@@ -205,6 +206,7 @@ pub use light::*;
 pub use locks::*;
 pub use look::*;
 pub use market::*;
+pub use market_rooms::*;
 pub use market_round::*;
 pub use mesh::*;
 pub use monster::*;

@@ -19,7 +19,7 @@ impl Plan {
     pub fn market(font: Font) -> Plan {
         let mut p = Plan::empty(Map::Market, font);
         for zone in &ZONES[Map::Market.zones()] {
-            p.floor(zone.area, zone.ground, zone.layers)
+            p.floor_under(zone.area, zone.ground, ceiling_of(zone), zone.layers)
         }
         for part in partitions() {
             p.divide(&part)
@@ -34,6 +34,7 @@ impl Plan {
         for stand in market_lockers() {
             p.locker(stand.at, stand.yaw, L_OPEN)
         }
+        p.own_things();
         p.stairs_up();
         p.rack_room();
         p.market_lamps();
@@ -90,7 +91,7 @@ impl Plan {
             for off in [-WALL * 0.5, WALL * 0.5] {
                 self.wall(
                     WallRun { vertical: false, line: part.line + off, from, to, bottom: 0.0, top: LOW_WALL },
-                    WALL_WHITE,
+                    ZONES[Z_SALES_FLOOR].wall,
                     L_OPEN,
                 )
             }
@@ -135,11 +136,7 @@ impl Plan {
                 Area { x: way.at.x - half + 0.13, z: way.at.z - 0.13, width: way.width, depth: 0.26 }
             };
             self.slab(sill, 0.004, IRON, L_OPEN, false);
-            if way.passage == WayKind::Common && way.width == DOOR_WIDTH {
-                self.thing("batente", 0, place, L_OPEN, Mesh::door_frame)
-            } else {
-                self.thing("batente de aço", (way.width * 50.0).round() as u64, place, L_OPEN, Mesh::steel_frame)
-            }
+            self.thing("batente de aço", (way.width * 50.0).round() as u64, place, L_OPEN, Mesh::steel_frame)
         }
         let whole = v3(0.0, DOOR_HEIGHT * 0.5, 0.0);
         let filling = v3(way.width, DOOR_HEIGHT, 0.08);
@@ -149,6 +146,8 @@ impl Plan {
                 self.thing("tiras", centimetres, place, L_OPEN, Mesh::strip_curtain);
                 self.solids.push(Solid::turned(way.at, radians(way.yaw()), whole, filling, ON_COVER))
             }
+            // A porta corre por fora; dentro do vão, as tiras seguram o frio.
+            WayKind::Cold => self.thing("tiras", centimetres, place, L_OPEN, Mesh::strip_curtain),
             WayKind::Steel if way.is_raised() => self.thing("portão levantado", centimetres, place, L_OPEN, Mesh::raised_gate),
             WayKind::Steel => {
                 self.thing("portão", centimetres, place, L_OPEN, Mesh::steel_gate);

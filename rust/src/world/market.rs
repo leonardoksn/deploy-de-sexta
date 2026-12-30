@@ -38,15 +38,45 @@ impl Map {
 /// O chão, a parede e se é uma sala fechada.
 type Finishing = (Look, Look, bool);
 
-const COLD_WALL: Look = walls(T_METAL, v3(0.95, 1.05, 1.1));
-const DAMP: Look = stuff(T_CONCRETE, v3(0.72, 0.76, 0.78), 0.5);
-const CORRIDOR: Finishing = (TILES, WALL_WHITE, false);
-const STAFF: Finishing = (TILES, WALL_MEETING, true);
-const COLD: Finishing = (DAMP, COLD_WALL, true);
-const PREP: Finishing = (TILES, TILE_WALL, true);
-const STOCK: Finishing = (CONCRETE, CONCRETE, true);
-const SHOP: Finishing = (TILES, WALL_WHITE, true);
-const OUTSIDE: Finishing = (DAMP, CONCRETE, true);
+// Cada tipo de área tem os seus materiais, e nenhum é o do escritório.
+const SHOP_FLOOR: Look = stuff(T_SHOP_FLOOR, WHITE, 0.5);
+const VINYL: Look = stuff(T_VINYL, WHITE, 0.5);
+const QUARRY: Look = stuff(T_QUARRY, WHITE, 0.5);
+const TREAD: Look = stuff(T_TREAD, WHITE, 0.6);
+const WAREHOUSE: Look = stuff(T_WAREHOUSE, WHITE, 0.25);
+const BLOCKS: Look = walls(T_BLOCKS, WHITE);
+
+const CORRIDOR: Finishing = (VINYL, walls(T_STAFF_WALL, WHITE), false);
+const STAFF: Finishing = (VINYL, walls(T_STAFF_WALL, WHITE), true);
+/// Gasta como o resto, de outra cor.
+const fn staff(floor: Vec3, wall: Vec3) -> Finishing {
+    (stuff(T_VINYL, floor, 0.5), walls(T_STAFF_WALL, wall), true)
+}
+/// A sala de quem manda: carpete e lambri, os únicos do prédio.
+const MANAGER: Finishing = (stuff(T_CARPET, v3(0.95, 0.6, 0.5), 0.5), walls(T_PANELLING, v3(1.15, 0.95, 0.85)), true);
+const COLD: Finishing = (TREAD, walls(T_COLD_PANELS, WHITE), true);
+const PREP: Finishing = (QUARRY, walls(T_WHITE_TILES, WHITE), true);
+const PREP_CORRIDOR: Finishing = (QUARRY, walls(T_WHITE_TILES, v3(0.9, 0.95, 0.92)), false);
+const STOCK: Finishing = (WAREHOUSE, BLOCKS, true);
+const SHOP: Finishing = (SHOP_FLOOR, walls(T_SHOP_WALL, WHITE), true);
+const GALLERY: Finishing = (SHOP_FLOOR, walls(T_SHOP_WALL, WHITE), false);
+/// Uma loja da galeria: o piso é o de todas, e a parede, a de quem a alugou.
+const fn store(wall: Look) -> Finishing {
+    (SHOP_FLOOR, wall, true)
+}
+const WASHROOM: Finishing = (stuff(T_TILE, v3(0.9, 1.0, 1.0), 0.5), walls(T_WHITE_TILES, v3(0.85, 0.98, 1.0)), true);
+const DINING: Finishing = (stuff(T_PLANKS, v3(0.8, 0.66, 0.58), 0.6), walls(T_PANELLING, v3(1.5, 1.3, 1.1)), true);
+const OUTSIDE: Finishing = (WAREHOUSE, walls(T_BLOCKS, v3(0.82, 0.88, 0.95)), true);
+
+/// O que há por cima de cada tipo de área: forro de placas, painel isolante, telha, ou o forro velho de quem trabalha.
+pub fn ceiling_of(zone: &Zone) -> Look {
+    match zone.ground.tile {
+        T_SHOP_FLOOR | T_QUARRY | T_PLANKS | T_TILE => stuff(T_PANEL_CEILING, WHITE, 0.4),
+        T_TREAD => stuff(T_COLD_PANELS, WHITE, 0.37),
+        T_WAREHOUSE => stuff(T_ROOF, WHITE, 0.4),
+        _ => stuff(T_CEILING, v3(0.86, 0.82, 0.74), 0.4),
+    }
+}
 
 const fn area(name: &'static str, (x, z, width, depth): (f32, f32, f32, f32), (ground, wall, is_room): Finishing) -> Zone {
     Zone { name, area: Area { x, z, width, depth }, ground, layers: L_OPEN, wall, is_room }
@@ -55,21 +85,21 @@ const fn area(name: &'static str, (x, z, width, depth): (f32, f32, f32, f32), (g
 /// Na ordem da planta. Entram em `ZONES` depois das do escritório.
 pub const MARKET_ZONES: [Zone; 45] = [
     area("CORREDOR DOS FUNCIONÁRIOS", (10.0, 14.0, 3.0, 40.0), CORRIDOR),
-    area("CORREDOR DOS PREPAROS", (13.0, 14.0, 59.0, 3.0), CORRIDOR),
+    area("CORREDOR DOS PREPAROS", (13.0, 14.0, 59.0, 3.0), PREP_CORRIDOR),
     area("VESTIÁRIO 1", (0.0, 14.0, 10.0, 7.0), STAFF),
-    area("VESTIÁRIO 2", (0.0, 21.0, 10.0, 7.0), STAFF),
-    area("REFEITÓRIO", (0.0, 28.0, 10.0, 10.0), STAFF),
-    area("DESCANSO", (0.0, 38.0, 10.0, 6.0), STAFF),
+    area("VESTIÁRIO 2", (0.0, 21.0, 10.0, 7.0), staff(WHITE, v3(1.12, 0.9, 0.78))),
+    area("REFEITÓRIO", (0.0, 28.0, 10.0, 10.0), staff(v3(1.1, 0.86, 0.72), v3(1.2, 1.0, 0.72))),
+    area("DESCANSO", (0.0, 38.0, 10.0, 6.0), staff(v3(0.85, 0.8, 0.9), v3(0.84, 0.98, 0.84))),
     area("ESCADA DO ESCRITÓRIO", (0.0, 44.0, 10.0, 5.0), STAFF),
     area("PONTO E ARMÁRIOS", (0.0, 49.0, 10.0, 5.0), STAFF),
     area("CONTROLE", (0.0, 54.0, 18.0, 6.0), STAFF),
-    area("ALMOXARIFADO", (13.0, 17.0, 5.0, 5.0), STAFF),
-    area("COMERCIAL", (13.0, 22.0, 5.0, 6.0), STAFF),
-    area("GERÊNCIA", (13.0, 28.0, 5.0, 6.0), STAFF),
-    area("RH", (13.0, 34.0, 5.0, 5.0), STAFF),
-    area("MONITORAMENTO", (13.0, 39.0, 5.0, 7.0), STAFF),
-    area("SALA DO RACK", (13.0, 46.0, 5.0, 8.0), STAFF),
-    area("TESOURARIA", (8.0, 60.0, 10.0, 5.0), STAFF),
+    area("ALMOXARIFADO", (13.0, 17.0, 5.0, 5.0), STOCK),
+    area("COMERCIAL", (13.0, 22.0, 5.0, 6.0), staff(WHITE, v3(1.15, 1.05, 0.85))),
+    area("GERÊNCIA", (13.0, 28.0, 5.0, 6.0), MANAGER),
+    area("RH", (13.0, 34.0, 5.0, 5.0), staff(v3(0.8, 0.95, 0.95), v3(0.9, 1.12, 1.05))),
+    area("MONITORAMENTO", (13.0, 39.0, 5.0, 7.0), staff(v3(0.55, 0.58, 0.64), v3(0.52, 0.58, 0.68))),
+    area("SALA DO RACK", (13.0, 46.0, 5.0, 8.0), (stuff(T_TILE, v3(0.7, 0.78, 0.86), 0.5), walls(T_COLD_PANELS, v3(0.6, 0.66, 0.74)), true)),
+    area("TESOURARIA", (8.0, 60.0, 10.0, 5.0), (VINYL, walls(T_BLOCKS, v3(0.72, 0.84, 0.76)), true)),
     area("MÁQUINAS DE FRIO", (2.0, 0.0, 14.0, 14.0), OUTSIDE),
     area("CÂMARA DE CONGELADOS", (16.0, 0.0, 16.0, 14.0), COLD),
     area("ANTECÂMARA", (32.0, 0.0, 6.0, 14.0), COLD),
@@ -80,24 +110,24 @@ pub const MARKET_ZONES: [Zone; 45] = [
     area("CÂMARA DE CARNES", (35.0, 17.0, 5.0, 9.0), COLD),
     area("PREPARO DO AÇOUGUE", (40.0, 17.0, 10.0, 6.0), PREP),
     area("ATENDIMENTO", (40.0, 23.0, 10.0, 3.0), PREP),
-    area("PASSAGEM", (50.0, 17.0, 4.0, 9.0), CORRIDOR),
+    area("PASSAGEM", (50.0, 17.0, 4.0, 9.0), PREP_CORRIDOR),
     area("PADARIA", (54.0, 17.0, 18.0, 9.0), PREP),
     area("ÁREA DE VENDA", (18.0, 26.0, 54.0, 33.0), SHOP),
-    area("GALERIA", (18.0, 59.0, 54.0, 6.0), CORRIDOR),
-    area("BANHEIROS", (18.0, 65.0, 8.0, 8.0), SHOP),
-    area("FARMÁCIA", (26.0, 65.0, 7.0, 8.0), SHOP),
-    area("CELULARES", (33.0, 65.0, 6.0, 8.0), SHOP),
-    area("ENTRADA", (39.0, 65.0, 12.0, 8.0), CORRIDOR),
-    area("CHAVEIRO", (51.0, 65.0, 6.0, 8.0), SHOP),
-    area("LOTÉRICA", (57.0, 65.0, 7.0, 8.0), SHOP),
-    area("ÓTICA", (64.0, 65.0, 8.0, 8.0), SHOP),
+    area("GALERIA", (18.0, 59.0, 54.0, 6.0), GALLERY),
+    area("BANHEIROS", (18.0, 65.0, 8.0, 8.0), WASHROOM),
+    area("FARMÁCIA", (26.0, 65.0, 7.0, 8.0), store(walls(T_SHOP_WALL, v3(0.9, 1.12, 1.0)))),
+    area("CELULARES", (33.0, 65.0, 6.0, 8.0), store(walls(T_SHOP_WALL, v3(0.42, 0.55, 1.0)))),
+    area("ENTRADA", (39.0, 65.0, 12.0, 8.0), GALLERY),
+    area("CHAVEIRO", (51.0, 65.0, 6.0, 8.0), store(walls(T_PANELLING, v3(0.95, 0.85, 0.75)))),
+    area("LOTÉRICA", (57.0, 65.0, 7.0, 8.0), store(walls(T_SHOP_WALL, v3(1.15, 0.92, 0.42)))),
+    area("ÓTICA", (64.0, 65.0, 8.0, 8.0), store(walls(T_SHOP_WALL, v3(0.86, 0.96, 1.2)))),
     area("DEPÓSITO", (72.0, 0.0, 24.0, 40.0), STOCK),
     area("CONFERÊNCIA (RM)", (96.0, 0.0, 11.0, 24.0), STOCK),
-    area("ESCRITÓRIO DO RM", (96.0, 24.0, 11.0, 7.0), STOCK),
+    area("ESCRITÓRIO DO RM", (96.0, 24.0, 11.0, 7.0), staff(WHITE, v3(1.05, 0.95, 0.8))),
     area("RESÍDUOS", (96.0, 31.0, 11.0, 9.0), OUTSIDE),
     area("COZINHA DO RESTAURANTE", (72.0, 40.0, 16.0, 10.0), PREP),
     area("DESPENSA", (88.0, 40.0, 8.0, 10.0), PREP),
-    area("RESTAURANTE", (72.0, 50.0, 24.0, 23.0), SHOP),
+    area("RESTAURANTE", (72.0, 50.0, 24.0, 23.0), DINING),
     area("DOCAS", (107.0, 0.0, 7.0, 24.0), OUTSIDE),
 ];
 
@@ -251,7 +281,7 @@ impl Way {
     /// A folha, quando é uma que se move.
     pub fn leaves(&self) -> Option<Leaves> {
         match self.passage {
-            WayKind::Common => Some(Leaves::Hinged),
+            WayKind::Common => Some(Leaves::Service),
             WayKind::Swing => Some(Leaves::Swing),
             WayKind::Cold => Some(Leaves::Sliding),
             WayKind::Bolted => Some(Leaves::Glass),
@@ -274,6 +304,8 @@ impl Way {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Leaves {
     Hinged,
+    /// De chapa, com dobradiça como a do escritório.
+    Service,
     Swing,
     Sliding,
     Glass,

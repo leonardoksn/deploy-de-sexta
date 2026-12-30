@@ -11,6 +11,7 @@ pub enum Shape {
     Door,
     BlindDoor,
     /// As do mercado: `market_doors.rs`.
+    ServiceLeaf,
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -131,6 +132,7 @@ impl Shape {
         let mut all = vec![
             Door,
             BlindDoor,
+            ServiceLeaf,
             SwingLeaf,
             SlidingLeaf,
             GlassLeaf,
@@ -175,6 +177,7 @@ impl Shape {
         match self {
             Shape::Door => m.door_leaf(here),
             Shape::BlindDoor => m.blind_door_leaf(here),
+            Shape::ServiceLeaf => m.service_leaf(here),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
@@ -364,6 +367,7 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         let shape = match d.spot.leaves {
             Leaves::Hinged if d.spot.has_blinds => Shape::BlindDoor,
             Leaves::Hinged => Shape::Door,
+            Leaves::Service => Shape::ServiceLeaf,
             Leaves::Swing => Shape::SwingLeaf,
             Leaves::Sliding => Shape::SlidingLeaf,
             Leaves::Glass => Shape::GlassLeaf,
