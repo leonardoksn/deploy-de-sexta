@@ -36,6 +36,8 @@ struct Balance {
     strike: StrikeTuning,
     /// A etapa em que ele está, de 1 a 4.
     stage: usize,
+    /// Com os dois Data Daemon pequenos entre os dois, já apontando.
+    is_pointed_at: bool,
 }
 
 /// One chase: where the player and the villain are when it begins.
@@ -244,6 +246,13 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     }
     // Só ele: as criaturas menores têm a medida delas.
     o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
+    if balance.is_pointed_at {
+        for (i, side) in [(6, -0.8), (7, 0.8)] {
+            let way = m.villain.sub(m.player).normalize_or_zero();
+            let at = o.grid.nearest_point(m.player.add(way.scale(3.0)).add(v3(-way.z, 0.0, way.x).scale(side)));
+            o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw: yaw_of(m.player.sub(at)), points: Some(1.0), ..Cloth::default() }
+        }
+    }
     o.villain.brain.start_chase(Reason::Sight);
     let mut r = Runaway { plan: what, delay: WARNED_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
@@ -334,6 +343,7 @@ fn new_balance() -> Balance {
         player: PlayerTuning::default(),
         strike: StrikeTuning::default(),
         stage: 1,
+        is_pointed_at: false,
     }
 }
 
@@ -394,6 +404,31 @@ fn escape_at_every_stage_the_third() {
 #[ignore = "lento: ./test.sh --tudo"]
 fn escape_at_every_stage_the_fourth() {
     they_still_get_away(4)
+}
+
+/// Na descida, com o monstro no fim do que cresce e os dois pequenos apontando desde o primeiro instante.
+fn they_get_away_from_the_two_that_point(what: Conduct) {
+    let balance = Balance { stage: GROWTH.len(), is_pointed_at: true, ..new_balance() };
+    let escapes = told("etapa 4, apontado", balance, what).escapes();
+    assert!(escapes >= 0.5, "{what:?}: {escapes}")
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_pointed_at_and_hiding() {
+    they_get_away_from_the_two_that_point(Conduct::Flees)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_pointed_at_and_only_running() {
+    they_get_away_from_the_two_that_point(Conduct::OnlyRuns)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_pointed_at_and_slamming_doors() {
+    they_get_away_from_the_two_that_point(Conduct::SlamsDoors)
 }
 
 /// Without any limit to running, being seen is still a risk: about one in two gets away.

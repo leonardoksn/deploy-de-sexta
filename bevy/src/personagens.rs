@@ -105,6 +105,8 @@ pub fn clip_of_act(act: jogo::ClothAct, part: f32, seconds: impl Fn(&str) -> f32
         Lies => of(FALL, seconds(FALL)),
         Stirs => of(FALL, seconds(FALL) - 0.15 * (part * std::f32::consts::PI).sin()),
         Rises => of(FALL, seconds(FALL) * (1.0 - part)),
+        // A última pose mantém a seta travada.
+        Points => of("apontando", part.min(seconds("apontando"))),
     }
 }
 

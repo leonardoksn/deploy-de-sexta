@@ -36,7 +36,7 @@ pub const CLOTH_STATES: [ClothState; 6] =
 pub enum ClothKind {
     /// Anda devagar e bate de perto: a comum do escritório.
     GlitchMan,
-    /// Não bate: mexe na máquina velha. Veja `daemons.rs`.
+    /// Não bate: aponta quem joga para o monstro. Veja `daemons.rs`.
     SmallDaemon,
     /// Do ato 2, só previstos: o que corre de quatro e dá o bote, e o grande, da câmara fria. Falta o comportamento dos dois.
     Process,
@@ -72,7 +72,7 @@ const fn spot(x: f32, z: f32, yaw: f32, comes: Marco, first: ClothState, wakes: 
 
 /// Um dos dois da máquina velha: sai dela, e este é o canto para onde volta.
 const fn daemon(x: f32, z: f32) -> ClothSpot {
-    ClothSpot { kind: ClothKind::SmallDaemon, ..spot(x, z, 0.0, Marco::SecondPiece, ClothState::Rising, None, None) }
+    ClothSpot { kind: ClothKind::SmallDaemon, ..spot(x, z, 0.0, Marco::FirstDrive, ClothState::Rising, None, None) }
 }
 
 const fn there(x: f32, z: f32) -> Option<Vec3> {
@@ -119,6 +119,8 @@ pub struct Cloth {
     pub waking: f32,
     /// Atingida, cambaleia.
     pub reels: f32,
+    /// Há quanto tempo a seta dele está em quem joga.
+    pub points: Option<f32>,
     /// Quantos metros arrastou, e se anda agora.
     pub stride: f32,
     pub moving: bool,
@@ -132,11 +134,11 @@ impl Cloth {
 
     fn become_(&mut self, state: ClothState) {
         (self.state, self.time) = (state, 0.0);
-        (self.blow, self.moving, self.waking) = (None, false, 0.0)
+        (self.blow, self.moving, self.waking, self.points) = (None, false, 0.0, None)
     }
 
     /// Volta a não saber de ninguém.
-    fn calm(&mut self) {
+    pub(crate) fn calm(&mut self) {
         (self.is_after, self.unseen, self.stuck) = (false, 0.0, 0.0);
         self.goal = None;
         self.path.clear()
@@ -216,7 +218,7 @@ impl Office {
         for (i, spot) in CLOTHS.iter().enumerate() {
             let state = self.cloths.all[i].state;
             let is_daemon = spot.kind == ClothKind::SmallDaemon;
-            if state == ClothState::Away && self.marcos.has(spot.comes) && (is_daemon || self.is_unwatched(spot.at)) {
+            if state == ClothState::Away && self.marcos.has(spot.comes) && if is_daemon { self.may_daemons_come() } else { self.is_unwatched(spot.at) } {
                 let at = if is_daemon { self.daemon_comes_from(i) } else { spot.at };
                 let c = &mut self.cloths.all[i];
                 (c.at, c.yaw) = (at, radians(spot.yaw));
@@ -534,6 +536,7 @@ impl Office {
                 _ => match c.blow {
                     Some(time) if time < t.warning => (ClothAct::Raises, time / t.warning),
                     Some(time) => (ClothAct::Strikes, ((time - t.warning) / t.recover).min(1.0)),
+                    None if c.points.is_some() => (ClothAct::Points, c.points.unwrap_or(0.0)),
                     None if c.moving => (ClothAct::Drags, c.stride),
                     None => (ClothAct::Stands, 0.0),
                 },
@@ -562,6 +565,8 @@ pub enum ClothAct {
     Rises,
     /// Deixa de fingir que é um manequim.
     Wakes,
+    /// A seta em quem joga. `part` são os segundos.
+    Points,
 }
 
 #[derive(Clone, Copy, Debug)]

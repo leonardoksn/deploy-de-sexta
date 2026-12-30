@@ -1158,7 +1158,7 @@ impl Shots<'_> {
         shot("acordando", 1, v3(47.5, 0.0, -23.5), CLOTHS[1].at, waking, 0.05, 0);
         shot("arquivo-morto", 4, v3(41.0, 0.0, -73.5), CLOTHS[4].at, after.clone(), 0.05, 0);
         for i in [6, 7] {
-            shot(&format!("data-center-{i}"), i, CLOTHS[i].at.add(v3(-2.5, 0.0, 1.6)), CLOTHS[i].at, after.clone(), 0.05, 0)
+            shot(&format!("data-center-{i}"), i, CLOTHS[i].at.add(v3(-2.5, 0.0, 1.6)), CLOTHS[i].at, after.clone(), 1.2, 0)
         }
     }
 

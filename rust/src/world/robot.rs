@@ -139,12 +139,7 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
 
 /// Uma criatura menor já quase ao alcance de quem está debruçado na máquina velha: larga a máquina e se defende.
 fn is_cloth_upon(o: &Office) -> bool {
-    let comes = |(i, c): (usize, &Cloth)| match CLOTHS[i].kind {
-        // Não bate: só vale largar a máquina por ele com o pé de cabra na mão.
-        ClothKind::SmallDaemon => o.held() == Some(Thing::Crowbar) && flat_distance(c.at, o.player.at) < 2.0,
-        _ => c.is_after && flat_distance(c.at, o.player.at) < 2.6,
-    };
-    o.cloths.all.iter().enumerate().filter(|(_, c)| c.state == ClothState::Awake).any(comes)
+    o.cloths.all.iter().any(|c| c.state == ClothState::Awake && c.is_after && flat_distance(c.at, o.player.at) < 2.6)
 }
 
 /// Diante de uma criatura menor: bate com o pé de cabra ou atira, se tem com quê, e senão dá a volta sem parar.

@@ -326,13 +326,13 @@ Na tela nada conta tiros: a mochila diz só "pistola", "pistola vazia" ou "pisto
 
 O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, dois golpes ou um tiro. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. Os corpos são `glitch.glb` e `daemon_pequeno.glb`, ligados em `role_of` (`bevy/src/personagens.rs`).
 
-Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; as do data center antigo, no segundo pedaço da chave.
+Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive.
 
 - Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas. No máximo duas vão atrás de quem joga ao mesmo tempo.
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. Quem cai por uma delas tem um fim próprio.
 - Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. No chão, antes de se levantar, não dá para acertá-la.
 
-- **Data Daemon pequeno:** são os dois do data center antigo. Saem da máquina velha com o segundo pedaço, andam a 3 m/s e não batem. O que chega à máquina leva a noite de 12 a 25 s para longe, nunca para cima do momento que falta, e só volta 15 s depois. O pedaço copiado não se perde. Um golpe ou um tiro o derruba. As regras dele estão em `src/world/daemons.rs`.
+- **Data Daemon pequeno:** são dois. Saem da máquina velha quando o corte do primeiro pendrive acaba, andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta; 0,55 s depois o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
 
 Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
 

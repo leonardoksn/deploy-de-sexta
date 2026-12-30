@@ -1,31 +1,30 @@
-//! O Data Daemon pequeno, na máquina velha.
+//! O Data Daemon pequeno, que aponta quem joga.
 
 use crate::prelude::*;
 
 const TWO: [usize; 2] = [6, 7];
 
-/// A máquina aberta, com o disco e o pendrive nela e dois pedaços copiados, e os dois já saindo.
-fn at_the_machine() -> Office {
+/// No corredor de baixo: ele a cinco metros, de frente para quem joga, e o monstro ao longe, sem ver nada.
+fn in_the_corridor() -> Office {
     let mut o = quiet_office(3);
-    let disc = Some(o.puzzles.solutions.first_night);
-    (o.machine.disc, o.machine.plug, o.machine.pieces, o.machine.seen) = (disc, Plug::Slot, 2, true);
-    put(&mut o, MACHINE.point(v3(0.0, 0.0, 1.1)));
-    o.open_machine();
-    o.machine.at = 30.0;
-    o.mark(Marco::ExitHeld);
-    o.mark(Marco::SecondPiece);
-    stay(&mut o, 0.1);
+    put(&mut o, v3(7.5, 0.0, -20.0));
+    o.cloths.all[6] = Cloth { state: ClothState::Awake, at: v3(7.5, 0.0, -25.0), yaw: PI, ..Cloth::default() };
+    o.summon(v3(7.5, 0.0, -74.0), 0.0);
+    o.grace = 0.0;
     o
 }
 
 #[test]
-fn daemon_two_come_out_of_the_machine_in_sight_with_the_second_piece_and_not_before() {
+fn daemon_two_come_out_of_the_machine_only_when_the_cut_is_over() {
     let mut o = quiet_office(3);
-    o.mark(Marco::ExitHeld);
-    o.mark(Marco::FirstPiece);
-    stay(&mut o, 0.2);
+    put(&mut o, MACHINE.point(v3(0.0, 0.0, 1.1)));
+    for marco in [Marco::ExitHeld, Marco::SecondPiece, Marco::ThirdPiece, Marco::FirstDrive] {
+        o.mark(marco)
+    }
+    stay(&mut o, 0.5);
     assert!(TWO.iter().all(|i| o.cloths.all[*i].state == ClothState::Away));
-    let o = at_the_machine();
+    o.reading = Reading::Over;
+    stay(&mut o, 0.1);
     for i in TWO {
         let c = &o.cloths.all[i];
         assert!(c.state == ClothState::Rising && flat_distance(c.at, MACHINE.at) < 2.0, "{i}: {:?}", c.at)
@@ -33,45 +32,57 @@ fn daemon_two_come_out_of_the_machine_in_sight_with_the_second_piece_and_not_bef
 }
 
 #[test]
-fn daemon_moves_the_night_and_keeps_the_pieces_and_never_hurts() {
-    let mut o = at_the_machine();
-    let wanted = BEATS[2];
-    let mut jumps = 0;
-    let mut was = o.machine.at;
-    for _ in 0..(40.0 / STEP) as usize {
-        o.tick(STEP, Controls::default());
-        if (o.machine.at - was).abs() > 5.0 {
-            jumps += 1;
-            assert!(o.puzzles.solutions.beat_near(o.machine.at) != Some(wanted))
+fn daemon_that_sees_the_player_tells_the_monster_and_never_hurts() {
+    let mut o = in_the_corridor();
+    stay(&mut o, 0.3);
+    assert!(o.cloths.all[6].points.is_some() && o.villain.brain.mood == Mood::Patrol, "a seta trava antes");
+    stay(&mut o, 1.0);
+    let was = o.cloths.all[6].at;
+    let told = |o: &Office| o.villain.brain.mood == Mood::Investigate && flat_distance(o.villain.brain.target, o.player.at) < 1.0;
+    assert!(told(&o));
+    // Ele acompanha quem anda, sem sair do lugar.
+    o.player.at = v3(7.5, 0.0, -18.0);
+    stay(&mut o, 0.2);
+    assert!(told(&o) && o.cloths.all[6].at == was);
+    o.villain.active = false;
+    stay(&mut o, 10.0);
+    assert!(o.life.is_full())
+}
+
+#[test]
+fn daemon_loses_the_player_behind_a_corner_and_falls_to_one_blow() {
+    let mut o = in_the_corridor();
+    stay(&mut o, 1.2);
+    o.player.at = START_AT;
+    stay(&mut o, 0.1);
+    assert!(o.cloths.all[6].points.is_none());
+    let target = o.villain.brain.target;
+    o.player.at = START_AT.add(v3(2.0, 0.0, 0.0));
+    stay(&mut o, 0.1);
+    assert!(o.villain.brain.target == target, "ninguém mais conta");
+    let mut o = in_the_corridor();
+    stay(&mut o, 1.2);
+    o.hit_cloth(6, Hit::Crowbar);
+    stay(&mut o, 0.1);
+    assert!(o.cloths.all[6].state == ClothState::Fallen && o.cloth_figures().iter().all(|figure| figure.act != ClothAct::Points))
+}
+
+/// Quem entra num esconderijo diante dele está entregue; quem já estava escondido, não.
+#[test]
+fn daemon_gives_away_the_hideout_it_saw_and_no_other() {
+    for pointing in [true, false] {
+        let mut o = in_the_corridor();
+        let i = (0..o.hideouts.len()).find(|i| !is_upstairs(o.hideouts[*i].place.entrance)).unwrap();
+        let door = o.hideouts[i].place.entrance;
+        let near = (0..16).map(|k| door.add(turn_y(v3(0.0, 0.0, 1.6), k as f32 * TAU / 16.0)));
+        let clear = |at: &Vec3| line_clear(&o.solids, at.add(v3(0.0, 0.75, 0.0)), door.add(Vec3::Y), BLOCKS_SIGHT | BLOCKS_BODY);
+        o.cloths.all[6].at = near.into_iter().find(clear).unwrap();
+        o.player.at = door;
+        o.player.spot = Some(i);
+        if pointing {
+            o.cloths.all[6].points = Some(2.0)
         }
-        was = o.machine.at
-    }
-    assert!((2..=6).contains(&jumps), "{jumps}");
-    assert!(o.machine.pieces == 2 && o.life.is_full() && o.panel == Some(Panel::Machine))
-}
-
-#[test]
-fn daemon_falls_to_one_blow_and_then_the_night_stays() {
-    let mut o = at_the_machine();
-    assert!(wait_for(&mut o, 5.0, |o| TWO.iter().all(|i| o.cloths.all[*i].is_up())));
-    for i in TWO {
-        o.hit_cloth(i, Hit::Crowbar);
-        assert_eq!(o.cloths.all[i].state, ClothState::Fallen)
-    }
-    let was = o.machine.at;
-    stay(&mut o, 30.0);
-    assert_eq!(o.machine.at, was)
-}
-
-/// Quem sabe o que procura termina mesmo sem derrubar nenhum.
-#[test]
-fn daemon_never_keeps_the_last_piece_out_of_reach() {
-    let mut o = at_the_machine();
-    let mut time = 0.0;
-    while !o.marcos.has(Marco::ThirdPiece) {
-        let c = o.machine_hands(true);
-        o.tick(STEP, c);
-        time += STEP;
-        assert!(time < 60.0)
+        stay(&mut o, 0.1);
+        assert_eq!(o.villain.brain.hiding_place_known, pointing)
     }
 }

@@ -469,6 +469,29 @@ impl ManagerBrain {
         self.wait = self.tuning.investigate_wait;
     }
 
+    /// Alguém aponta quem joga: atrás dele, não o perde; fora disso, vai até lá.
+    pub fn is_told_where(&mut self, at: Vec3) {
+        if self.mood == Mood::Chase {
+            self.unseen_time = 0.0;
+            self.target = at
+        } else {
+            self.go_check(at)
+        }
+    }
+
+    /// O mesmo, com quem joga dentro de um esconderijo.
+    pub fn is_told_the_hideout(&mut self, entrance: Vec3) {
+        if self.hiding_place_known {
+            return;
+        }
+        self.hiding_place_known = true;
+        self.reason = Reason::Hiding;
+        self.target = entrance;
+        if self.mood != Mood::Chase {
+            self.enter(Mood::Chase)
+        }
+    }
+
     /// Back to a place where he found somebody once, to look inside again.
     pub fn revisit(&mut self, spot: usize, entrance: Vec3) {
         self.inspected_spot = Some(spot);
