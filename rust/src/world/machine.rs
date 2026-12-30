@@ -195,6 +195,15 @@ impl Office {
         }
     }
 
+    /// Quem sabe da máquina e não viu a foto diz onde ela deve estar, e a marca na planta.
+    pub(crate) fn miss_the_photo(&mut self) {
+        let knows = self.machine.seen || self.puzzles.has_read(Clue::Install);
+        if knows && !self.puzzles.has_read(Clue::Photo) {
+            self.puzzles.wanted[Clue::Photo as usize] = true;
+            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 2)
+        }
+    }
+
     /// O que as teclas fazem agora, para a beirada da tela.
     pub fn machine_keys(&self) -> &'static str {
         let m = &self.machine;
@@ -362,7 +371,7 @@ impl Office {
             let before = self.machine.puzzled;
             self.machine.puzzled += delta;
             if before < t.hint_seconds && self.machine.puzzled >= t.hint_seconds {
-                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 2)
+                self.miss_the_photo()
             }
         }
         if self.marcos.has(Marco::FirstDrive) {

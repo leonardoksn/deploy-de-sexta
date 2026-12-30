@@ -74,7 +74,8 @@ impl Office {
         self.panel = Some(Panel::Discs);
         (self.discs.pointer, self.discs.out) = (None, 0.0);
         self.drop_act();
-        self.sound(S_DRAWER_OPEN, DISC_BANK.point(v3(0.0, 0.8, 0.3)), -4.0)
+        self.sound(S_DRAWER_OPEN, DISC_BANK.point(v3(0.0, 0.8, 0.3)), -4.0);
+        self.miss_the_photo()
     }
 
     /// O toque que falta para levar este disco, para quem joga sozinho.

@@ -1916,9 +1916,10 @@ impl Shots<'_> {
             self.office().close_panel();
         }
         self.office().puzzles.read_clue(Clue::Email);
+        self.office().puzzles.wanted[Clue::Photo as usize] = true;
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
-        for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima")] {
+        for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima"), (Wing::UpperCentre, "de-cima-centro")] {
             self.office().player.paper = PaperMap::held(wing);
             self.save(&format!("99-mapa-com-marca-{name}"));
         }

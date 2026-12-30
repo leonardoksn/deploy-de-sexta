@@ -108,11 +108,19 @@ fn paper_opens_turns_and_closes_while_the_game_goes_on() {
     assert!(o.shows_plan() && o.player.paper.raise == 1.0 && o.elapsed > clock + 0.9);
     assert!(o.player.paper.wing == Wing::South);
     let mut seen = Vec::new();
-    for _ in WINGS {
+    for _ in 0..FLOOR_WINGS {
         press(&mut o, z());
         seen.push(o.player.paper.wing)
     }
-    assert_eq!(seen, [Wing::Centre, Wing::North, Wing::Upper, Wing::Floor, Wing::South]);
+    assert_eq!(seen, [Wing::Centre, Wing::North, Wing::Floor, Wing::South]);
+    // A mesma parte do andar de cima, com um toque só, e de volta.
+    let floor = Controls { floor_pressed: true, ..rest() };
+    press(&mut o, floor);
+    assert!(o.player.paper.wing == Wing::UpperSouth);
+    press(&mut o, z());
+    assert!(o.player.paper.wing == Wing::UpperCentre);
+    press(&mut o, floor);
+    assert!(o.player.paper.wing == Wing::Centre);
     press(&mut o, z());
     press(&mut o, x());
     assert!(o.player.paper.wing == Wing::South);
@@ -306,14 +314,15 @@ fn paper_taking_the_plan_player_says_where_to_begin() {
 #[test]
 fn paper_every_place_of_the_floor_is_on_the_page_of_its_wing() {
     let o = locked_night();
-    // O andar de cima ainda não tem folha.
-    for zone in &ZONES[..GROUND_ZONES] {
+    for zone in &ZONES[..OFFICE_ZONES] {
         let middle = v3(zone.area.x + zone.area.width * 0.5, 0.0, zone.area.z + zone.area.depth * 0.5);
-        assert!(WINGS[1..].iter().any(|wing| wing.holds(middle)), "{}", zone.name);
-        assert!(Wing::Floor.holds(middle));
+        let is_part = |at: Vec3| WINGS.iter().any(|wing| !wing.is_whole() && wing.holds(at));
+        assert!(is_part(middle), "{}", zone.name);
+        let is_upstairs = middle.x >= 30.0;
+        assert!(Wing::Floor.holds(middle) != is_upstairs && Wing::Upper.holds(middle) == is_upstairs, "{}", zone.name);
     }
-    for door in &o.doors[..APPROVED_DOORS] {
-        assert!(WINGS[1..].iter().any(|wing| wing.holds(door.spot.at)), "{:?}", door.spot.at);
+    for door in &o.doors {
+        assert!(WINGS.iter().any(|wing| !wing.is_whole() && wing.holds(door.spot.at)), "{:?}", door.spot.at);
     }
     for (job, wing) in [(Job::Power, Wing::of(Job::Power.stand().at)), (Job::Mail, Wing::of(Job::Mail.stand().at))] {
         assert!(wing.holds(job.stand().at), "{job:?}");

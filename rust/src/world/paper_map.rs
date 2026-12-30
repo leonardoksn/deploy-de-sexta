@@ -41,7 +41,7 @@ pub const SEARCHED_ROOMS: [usize; 15] = [
     Z_ROOM_5,
 ];
 
-/// Uma página da planta: o andar, um pedaço dele para cada ato da noite, e a folha do andar de cima.
+/// Uma página da planta: cada andar inteiro e os três pedaços dele, cortados nas portas corta-fogo.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Wing {
     /// O andar inteiro.
@@ -50,12 +50,25 @@ pub enum Wing {
     North,
     Centre,
     South,
-    /// O andar de cima, inteiro, na outra folha.
+    /// O andar de cima, na outra folha.
     Upper,
+    UpperNorth,
+    UpperCentre,
+    UpperSouth,
 }
 
-/// Na ordem em que `Z` passa.
-pub const WINGS: [Wing; 5] = [Wing::Floor, Wing::South, Wing::Centre, Wing::North, Wing::Upper];
+/// As de cada andar, na ordem em que `Z` passa. `V` vai para a mesma parte do outro andar.
+pub const FLOOR_WINGS: usize = 4;
+pub const WINGS: [Wing; FLOOR_WINGS * 2] = [
+    Wing::Floor,
+    Wing::South,
+    Wing::Centre,
+    Wing::North,
+    Wing::Upper,
+    Wing::UpperSouth,
+    Wing::UpperCentre,
+    Wing::UpperNorth,
+];
 
 impl Wing {
     /// O que o jogador escreveu no alto da página.
@@ -66,6 +79,9 @@ impl Wing {
             Wing::Centre => "ala do centro",
             Wing::South => "ala sul",
             Wing::Upper => "andar de cima",
+            Wing::UpperNorth => "em cima, norte",
+            Wing::UpperCentre => "em cima, centro",
+            Wing::UpperSouth => "em cima, sul",
         }
     }
 
@@ -76,12 +92,18 @@ impl Wing {
         const CENTRE: [Area; 1] = [Area { x: -19.0, z: -47.5, width: 43.0, depth: 17.0 }];
         const SOUTH: [Area; 1] = [Area { x: -30.0, z: -30.5, width: 50.0, depth: 23.0 }];
         const UPPER: [Area; 1] = [Area { x: 30.0, z: -81.0, width: 50.0, depth: 73.5 }];
+        const UPPER_NORTH: [Area; 1] = [Area { x: 30.0, z: -81.0, width: 46.0, depth: 24.5 }];
+        const UPPER_CENTRE: [Area; 1] = [Area { x: 45.0, z: -56.5, width: 24.0, depth: 26.0 }];
+        const UPPER_SOUTH: [Area; 1] = [Area { x: 30.0, z: -30.5, width: 50.0, depth: 23.0 }];
         match self {
             Wing::Floor => &FLOOR,
             Wing::North => &NORTH,
             Wing::Centre => &CENTRE,
             Wing::South => &SOUTH,
             Wing::Upper => &UPPER,
+            Wing::UpperNorth => &UPPER_NORTH,
+            Wing::UpperCentre => &UPPER_CENTRE,
+            Wing::UpperSouth => &UPPER_SOUTH,
         }
     }
 
@@ -105,7 +127,7 @@ impl Wing {
 
     /// A ala de um ponto do andar.
     pub fn of(at: Vec3) -> Wing {
-        WINGS[1..].iter().copied().find(|wing| wing.holds(at)).unwrap_or(Wing::Centre)
+        WINGS.into_iter().find(|wing| !wing.is_whole() && wing.holds(at)).unwrap_or(Wing::Centre)
     }
 
     /// Se é um andar inteiro: tudo nela é menor.
@@ -113,9 +135,23 @@ impl Wing {
         matches!(self, Wing::Floor | Wing::Upper)
     }
 
+    fn number(self) -> usize {
+        WINGS.iter().position(|wing| *wing == self).unwrap_or(0)
+    }
+
+    pub fn is_upstairs(self) -> bool {
+        self.number() >= FLOOR_WINGS
+    }
+
+    /// A seguinte do mesmo andar.
     pub fn next(self) -> Wing {
-        let now = WINGS.iter().position(|wing| *wing == self).unwrap_or(0);
-        WINGS[(now + 1) % WINGS.len()]
+        let first = self.number() / FLOOR_WINGS * FLOOR_WINGS;
+        WINGS[first + (self.number() + 1) % FLOOR_WINGS]
+    }
+
+    /// A mesma parte, no outro andar.
+    pub fn other_floor(self) -> Wing {
+        WINGS[(self.number() + FLOOR_WINGS) % WINGS.len()]
     }
 }
 
@@ -264,7 +300,8 @@ impl Office {
         let next = self.sabotage.next();
         let known = JOBS_IN_ORDER.into_iter().filter(|job| self.discovered[job.index()] || self.sabotage.is_done(*job));
         all.extend(known.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
-        let is_open = |clue: &Clue| clue.job().is_some_and(|job| !self.sabotage.is_done(job));
+        // Um papel que não é de painel nenhum vale até ser lido.
+        let is_open = |clue: &Clue| clue.job().is_none_or(|job| !self.sabotage.is_done(job));
         all.extend(self.marks().into_iter().map(|(clue, _)| clue).filter(is_open).map(Note::Wanted));
         all.extend((0..SAVE_ZONES.len()).filter(|i| self.visited[SAVE_ZONES[*i]]).map(Note::Save));
         if self.mission.case_open && self.showdown.stage == Stage::Peace {
@@ -365,6 +402,9 @@ impl Office {
             let was = paper.wing;
             if c.wing_pressed {
                 paper.wing = was.next()
+            }
+            if c.floor_pressed {
+                paper.wing = was.other_floor()
             }
             if c.here_pressed {
                 paper.wing = Wing::of(self.player.at)
