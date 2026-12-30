@@ -1,6 +1,5 @@
-//! Every noise the player and the rescues make, and whether the villain hears it. Same checks as the
-//! noises of `tests/verify_level.gd`, `verify_inspection.gd` and `verify_colleagues.gd`, but from
-//! the act to his ear: taking the noise away from any of them fails here.
+//! Every noise the player makes, and whether the villain hears it, from the act to his ear: taking the
+//! noise away from any of them fails here.
 
 use crate::prelude::*;
 

@@ -145,6 +145,4 @@ Todos gerados pelos scripts do repositório.
 | `out_of_breath` | Uma tomada de ar, uma vez, quando o fôlego acaba | idem; entrou no lugar da respiração em laço, que irritava |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 
-`typing` e `rollback_done`, em `assets/sounds/`, não tocam mais; ficam como referência de volume.
-
 O jogo não tem música de esconderijo; `musica/Hiding Theme 9695__suonho__suonho-scaryscape-01.wav` não foi usado, porque pediria um som novo no código.

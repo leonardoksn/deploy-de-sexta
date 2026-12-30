@@ -1,5 +1,4 @@
 //! What the racks of the server room, the walls and the lockers do to what the player hears.
-//! Same checks as the masking of `tests/verify_mission.gd`.
 
 use crate::prelude::*;
 
