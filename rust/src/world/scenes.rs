@@ -104,10 +104,10 @@ impl Office {
         self.scene_shot = Some(shot);
         // De dois lugares ao mesmo tempo.
         let him = self.villain.at.add(v3(0.0, 1.9, 0.0));
-        self.sound(S_SCREECH, him, 6.0);
-        self.sting(S_SCREECH, -9.0);
+        self.sound(self.his_screech(), him, 6.0);
+        self.sting(self.his_screech(), -9.0);
         let other = if is_upstairs(self.player.at) { v3(52.5, 1.9, -42.0) } else { v3(7.5, 1.9, -37.0) };
-        self.cues.push(Cue::Sound { id: S_SCREECH, at: Some(other), db: 4.0, pitch: 0.82 })
+        self.cues.push(Cue::Sound { id: self.his_screech(), at: Some(other), db: 4.0, pitch: 0.82 })
     }
 
     /// O corte: nada anda, a não ser ele. Devolve se este passo foi da cena.

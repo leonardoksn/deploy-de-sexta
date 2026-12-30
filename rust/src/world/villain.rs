@@ -382,7 +382,7 @@ impl Office {
                         self.sound(S_CLAW_UP, self.villain.at.add(v3(0.0, 1.0, 0.0)), -4.0)
                     }
                     if to == Mood::Chase {
-                        self.sound(S_SCREECH, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0);
+                        self.sound(self.his_screech(), self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0);
                         self.sting(S_SPOTTED, -12.0)
                     }
                     if to == Mood::Search && from == Mood::Chase {
@@ -575,7 +575,7 @@ impl Office {
         let at = self.villain.at;
         let pitch = self.rng.range_f32(0.94, 1.04);
         // The walls are in `villain_volume_db`, which follows him while it plays.
-        self.cues.push(Cue::Sound { id: S_STEP_MANAGER + self.rng.below(3), at: Some(at), db: 0.0, pitch });
+        self.cues.push(Cue::Sound { id: self.his_steps() + self.rng.below(3), at: Some(at), db: 0.0, pitch });
         self.on_villain_step()
     }
 }

@@ -57,6 +57,15 @@ impl Office {
         v.remade = v.remade.map(|time| time + delta).filter(|time| *time < REMADE_SECONDS && !is_busy)
     }
 
+    /// O que se ouve dele é da forma: a segunda tem cascos e a voz mais grave.
+    pub(crate) fn his_steps(&self) -> usize {
+        if self.villain.body == SECOND_FORM { S_HOOF } else { S_STEP_MANAGER }
+    }
+
+    pub(crate) fn his_screech(&self) -> usize {
+        if self.villain.body == SECOND_FORM { S_SCREECH_LOW } else { S_SCREECH }
+    }
+
     // --- O corte, de `scenes.rs`
     /// No começo dele. Quem desenha só mostra a segunda forma quando ele está encolhido, a 1,2 s.
     pub(crate) fn take_second_form(&mut self) {

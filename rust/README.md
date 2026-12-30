@@ -345,16 +345,16 @@ O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele 
 | 1 | no início | corre a 3,8 m/s |
 | 2 | quando a energia volta | com as luzes, vê ao dobro da distância quem anda de lanterna apagada |
 | 3 | com o crachá 2 | corre a 4,0 m/s; a garra desce duas vezes: 0,43 s depois da que errou, vem a esquerda, e ele se vira antes dela. Sair de lado não basta; sair do alcance, sim. No vão de uma porta não há a segunda |
-| 4 | no corte de 3 s, 8 s depois do primeiro pendrive, com o texto da máquina velha já lido | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
+| 4 | no corte de 3 s do primeiro pendrive, depois de o texto se ler e as portas se soltarem | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
 
 - **Porta arrombada:** segura por 1 s, batida ou só fechada, e cai. Não existe mais: não fecha, não bate, e continua no chão depois de abrir o salvamento. Rondando, ele ainda abre portas pela maçaneta. As trancadas à chave continuam fechadas para ele.
-- **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` mostra. O tamanho dela conta (`FORMS`): na segunda, um tiro o acerta até 2,75 m de altura, e a varredura alcança 0,64 m mais longe.
+- **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` mostra. O tamanho dela conta (`FORMS`): na segunda, um tiro o acerta até 2,75 m de altura, e a varredura alcança 0,64 m mais longe. Os sons também são dela: cascos no lugar dos passos, e o guincho mais grave.
 - `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1, 3 e 4 e exige ao menos 40%.
 
 ### As vezes em que ele vem
 
 - **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. Quem religa a energia sem olhar para lá não a vê mais.
-- **Quando a saída volta a trancar:** a recepção se apaga por fileiras, da rua para o corredor principal, e ele vem por lá. As luzes não voltam neste ato.
+- **Quando a saída volta a trancar:** a recepção se apaga por fileiras (`scenes.rs`), e ele vem pelo corredor principal. As luzes não voltam neste ato.
 - **No terceiro pedaço da chave:** ele vem até o data center antigo.
 
 Sempre se refaz fora da vista, com o aviso de som, e vai aonde quem joga estava. As regras estão em `src/world/visitas.rs`.

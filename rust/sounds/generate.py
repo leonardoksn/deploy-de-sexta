@@ -555,6 +555,31 @@ def glitch(kind: tuple) -> list[float]:
     return torn(snarl(seed, long, low, high), random.Random(seed + 50), plan)
 
 
+def hoof(seed: int) -> list[float]:
+    """O casco da segunda forma no piso: um estalo duro e oco, a segunda metade do casco logo depois e o peso embaixo. Seco."""
+    rng, out = random.Random(seed), [0.0] * int(RATE * 0.34)
+    tune = rng.uniform(0.94, 1.06)
+    thud(out, rng, 0.0, 1.0, (410 * tune, 930 * tune, 1720 * tune), 62, 0.7)
+    thud(out, rng, rng.uniform(0.028, 0.04), 0.55, (520 * tune, 1180 * tune), 75, 0.5)
+    thud(out, rng, 0.004, 1.3, (62 * tune, 104 * tune), 24, 0.0)
+    return out
+
+
+def screech_low() -> list[float]:
+    """O guincho da segunda forma: o mesmo, com quase uma oitava a menos, mais longo e com o peito embaixo."""
+    high, slower = screech(), 0.6
+    out = []
+    for i in range(int((len(high) - 1) / slower)):
+        at = i * slower
+        k = int(at)
+        out.append(high[k] + (high[k + 1] - high[k]) * (at - k))
+    rng = random.Random(96)
+    chest = throat([58 + 22 * math.exp(-i / RATE * 1.4) for i in range(len(out))], ((210, 90, 1.0), (520, 140, 0.6)), rng, 0.15, 0.5)
+    long = len(out) / RATE
+    return [math.tanh(1.3 * (value + 0.7 * low * min(1.0, i / RATE * 12) * min(1.0, (long - i / RATE) / 0.9)))
+            for i, (value, low) in enumerate(zip(out, chest))]
+
+
 def screech() -> list[float]:
     """O guincho de quando ele parte para cima: sobe de uma vez, racha em três vozes que não combinam e cai rouco."""
     rng, count = random.Random(95), int(RATE * 1.7)
@@ -848,6 +873,9 @@ if __name__ == "__main__":
     for i, kind in enumerate(GLITCHES + BROKEN):
         save(f"glitch_{i + 1}", glitch(kind))
     save("screech", screech())
+    for i in range(3):
+        save(f"hoof_{i + 1}", hoof(201 + i))
+    save("screech_low", screech_low())
     save("key", key())
     for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
         save(f"murmur_1{name}", murmur(PLAYER, seconds, 110 + ord(name)))

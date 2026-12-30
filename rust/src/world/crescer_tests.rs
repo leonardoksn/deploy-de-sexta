@@ -232,3 +232,21 @@ fn growth_the_second_form_is_hit_in_the_face() {
     };
     assert!(!at_the_face(1) && at_the_face(SECOND_FORM))
 }
+
+/// Os sons da segunda forma são a mais: a primeira continua com os dela.
+#[test]
+fn growth_the_second_form_has_hooves_and_a_lower_screech() {
+    for (body, steps, screech) in [(1, S_STEP_MANAGER, S_SCREECH), (SECOND_FORM, S_HOOF, S_SCREECH_LOW)] {
+        let mut o = quiet_office(4);
+        o.player.at = v3(7.4, 0.0, -20.0);
+        o.summon(v3(7.4, 0.0, -30.0), PI);
+        o.villain.body = body;
+        let heard = |o: &Office, wanted: std::ops::Range<usize>| o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id, .. } if wanted.contains(id)));
+        o.cues.clear();
+        o.villain_steps(2.0);
+        assert!(heard(&o, steps..steps + 3));
+        o.cues.clear();
+        o.villain.brain.start_chase(Reason::Sight);
+        assert!(wait_for(&mut o, 0.5, |o| heard(o, screech..screech + 1)), "{body}")
+    }
+}
