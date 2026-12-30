@@ -199,13 +199,14 @@ impl Shots<'_> {
         if !self.wanted.iter().any(|part| part.contains("escada")) {
             return;
         }
-        let up = [v3(17.0, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(76.9, 0.0, -13.9), v3(74.6, 0.0, -14.4)];
+        let up = [v3(17.0, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(76.9, 0.0, -13.9), v3(76.7, 0.0, -14.0)];
         let round = [v3(61.0, 0.0, -14.5), v3(61.5, 0.0, -10.0), v3(70.0, 0.0, -10.5), v3(74.0, 0.0, -14.5)];
-        let down = [v3(76.9, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(14.0, 0.0, -14.0)];
+        let down = [v3(76.9, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(16.7, 0.0, -14.0)];
+        // As portas podem estar trancadas: começa e acaba nos saguões.
         for (name, from, goals, every) in [
-            ("escada-sobe", v3(14.0, 0.0, -14.0), &up[..], 40),
+            ("escada-sobe", v3(16.6, 0.0, -14.0), &up[..], 40),
             ("escada-em-cima", v3(74.6, 0.0, -14.4), &round[..], 170),
-            ("escada-desce", v3(74.6, 0.0, -14.4), &down[..], 40),
+            ("escada-desce", v3(76.6, 0.0, -14.0), &down[..], 40),
         ] {
             self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
             self.walk_and_save(name, goals, every, false)
@@ -221,9 +222,9 @@ impl Shots<'_> {
             self.walk_and_save(name, goals, 24, true)
         }
         // A de serviço, a mesma espelhada: quem sobe, quem desce e ele atrás.
-        let up = [v3(10.0, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(69.9, 0.0, -63.9), v3(67.6, 0.0, -63.4)];
-        let down = [v3(69.9, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(7.0, 0.0, -63.8)];
-        for (name, from, goals) in [("escada-servico-sobe", v3(7.0, 0.0, -63.8), &up[..]), ("escada-servico-desce", v3(67.6, 0.0, -63.4), &down[..])] {
+        let up = [v3(10.0, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(69.9, 0.0, -63.9), v3(69.7, 0.0, -63.8)];
+        let down = [v3(69.9, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(9.7, 0.0, -63.8)];
+        for (name, from, goals) in [("escada-servico-sobe", v3(9.6, 0.0, -63.8), &up[..]), ("escada-servico-desce", v3(69.6, 0.0, -63.8), &down[..])] {
             self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
             self.walk_and_save(name, goals, 40, false)
         }

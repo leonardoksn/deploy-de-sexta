@@ -478,6 +478,9 @@ pub(crate) fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec
     hit as f32 / rays as f32
 }
 
+/// A altura, sobre o piso de baixo, da lente que acompanha a subida inteira de uma escada.
+const OVER_THE_LANDING: f32 = 5.4;
+
 /// Os da escada são escolhidos à mão: as contas das salas supõem um piso só. São dois: o do saguão de baixo e o da subida.
 fn stair_views(zone: usize) -> Vec<(jogo::Area, Still)> {
     let well = jogo::ZONES[zone].area;

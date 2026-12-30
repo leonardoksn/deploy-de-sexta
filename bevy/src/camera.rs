@@ -298,7 +298,10 @@ pub fn look(
     }
     let (mut place, mut dust) = air.into_inner();
     // A caixa anda com quem olha; a poeira fica onde estava, fora o vento.
-    let middle = Vec3::new(eye.x, 1.4, eye.z);
+    // Numa escada, do mesmo piso nas duas cópias: senão o ar mudaria de repente no meio do patamar.
+    let on = nucleo::prelude::v3(eye.x, 0.0, eye.z);
+    let floor = if nucleo::prelude::is_in_well(on) && nucleo::prelude::is_upstairs(on) { -nucleo::prelude::STOREY } else { 0.0 };
+    let middle = Vec3::new(eye.x, floor + 1.4, eye.z);
     *place = Transform::from_translation(middle).with_scale(DUST_BOX);
     let wind = Vec3::new(0.013, -0.006, 0.009) * now.time();
     dust.density_texture_offset = (middle + wind * 4.0) / DUST_BOX;

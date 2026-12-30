@@ -785,6 +785,14 @@ mod tests {
             self.app.world().resource::<Chase>().ahead.with_y(0.0).normalize()
         }
 
+        /// A tecla que, na tela de agora, leva mais perto de `way`.
+        fn key_for(&self, way: Vec3) -> Vec2 {
+            let ahead = self.ahead();
+            let to = |key: &Vec2| (ahead * key.y + ahead.cross(Vec3::Y) * key.x).dot(way);
+            let keys = [Vec2::Y, Vec2::NEG_Y, Vec2::X, Vec2::NEG_X];
+            keys.into_iter().max_by(|a, b| to(a).total_cmp(&to(b))).expect("há teclas")
+        }
+
         /// Para onde o corpo aponta.
         fn front(&self) -> Vec3 {
             vec(jogo::forward_of(self.app.world().resource::<Match>().office().player.yaw))
@@ -857,6 +865,40 @@ mod tests {
                 walk.steps(Vec2::ZERO, 5)
             }
             assert!(crossed >= 4, "{}: só {crossed} travessias", jogo::ZONES[zone].name)
+        }
+    }
+
+    /// Escolhe a tecla uma vez por trecho, no saguão e no patamar, e só a segura: chega ao andar de cima nas duas escadas,
+    /// com um corte só, o do saguão de baixo.
+    #[test]
+    fn holding_one_key_on_each_flight_takes_whoever_climbs_to_the_top() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        for well in &jogo::WELLS {
+            let up = |x: f32, z: f32| well.place(jogo::v3(x, 0.0, z));
+            let above = |x: f32, z: f32| up(x, z).add(jogo::v3(jogo::ACROSS, 0.0, 0.0));
+            let start = up(16.6, -14.0);
+            let mut walk = Walk::new(Match::new(jogo::Session::new(&plan, 3)), start, -std::f32::consts::FRAC_PI_2);
+            // Até a frente do lance, por ele até o patamar, para o outro lado, e pelo segundo lance até em cima.
+            let legs = [up(18.9, -14.0), up(18.9, -8.7), above(17.1, -8.7), above(17.1, -14.0)];
+            let mut eyes: Vec<Vec3> = Vec::new();
+            for (n, to) in legs.into_iter().enumerate() {
+                walk.steps(Vec2::ZERO, 4);
+                let of_floor = |at: Vec3| at - if at.x > 40.0 { Vec3::new(jogo::ACROSS, -jogo::STOREY, 0.0) } else { Vec3::ZERO };
+                let flat = |at: Vec3| of_floor(at).with_y(0.0);
+                let way = flat(vec(to)) - flat(walk.at());
+                let way = if way.x.abs() > way.z.abs() { way.with_z(0.0) } else { way.with_x(0.0) }.normalize();
+                let key = walk.key_for(way);
+                let there = (0..500).any(|_| {
+                    walk.step(key);
+                    let eye = of_floor(walk.app.world().resource::<Chase>().eye);
+                    if eyes.last().is_none_or(|last| last.distance(eye) > 0.05) {
+                        eyes.push(eye)
+                    }
+                    (flat(vec(to)) - flat(walk.at())).dot(way) < 0.1
+                });
+                assert!(there, "trecho {n}: parou em {} com {key} para {way}", walk.at())
+            }
+            assert!(jogo::is_upstairs(point(walk.at())) && eyes.len() == 2, "{} planos: {eyes:?}", eyes.len())
         }
     }
 }
