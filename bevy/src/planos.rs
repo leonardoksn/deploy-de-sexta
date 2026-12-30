@@ -2,7 +2,7 @@
 //! atrás de quem joga. Aqui está só a escolha: que plano vale e quanto dele já entrou. Quem desenha é
 //! `terceira.rs`.
 
-use crate::porta;
+use crate::{planos_mercado, porta};
 use nucleo::prelude as jogo;
 use std::ops::Add;
 
@@ -132,6 +132,8 @@ const WALL_ROOM: f32 = 0.3;
 /// Uma sala mais comprida do que isto tem mais de um plano, e só se troca passando tanto da divisa.
 const SPAN: f32 = 7.5;
 const PAST: f32 = 0.5;
+/// Quem está bem em cima da divisa também está num dos dois pedaços.
+const ON_THE_LINE: f32 = 0.01;
 /// Até este ângulo entre o esconderijo e a porta, os dois cabem no quadro.
 const BOTH: f32 = 1.55;
 /// Para um armário, com a lente aberta.
@@ -201,22 +203,24 @@ impl Fixed {
         let p = &o.player;
         let wanted = match p.spot.or_else(|| p.passage.map(|way| way.place)) {
             Some(i) => Some(Held::Hideout(i)),
+            None if o.map == jogo::Map::Market => planos_mercado::room_at(self.room(), p.at).map(Held::Room),
             None => porta::room_of(p.at).filter(|zone| porta::is_closed(*zone)).or_else(|| self.leaving(o)).map(Held::Room),
         };
         if wanted != self.held {
             self.held = wanted;
             self.views = match wanted {
+                Some(Held::Room(zone)) if o.map == jogo::Map::Market => planos_mercado::views(o, zone),
                 Some(Held::Room(zone)) if jogo::is_stairwell(zone) => stair_views(zone),
                 Some(Held::Room(zone)) => room_views(o, zone),
                 Some(Held::Hideout(i)) => vec![(jogo::ZONES[0].area, hideout_view(o, i))],
                 None => Vec::new(),
             };
-            self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, 0.0)).unwrap_or(0);
+            self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, ON_THE_LINE)).unwrap_or(0);
         }
         if matches!(self.held, Some(Held::Room(_)))
             && self.views.get(self.current).is_some_and(|(area, _)| !holds(*area, p.at, PAST))
         {
-            self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, 0.0)).unwrap_or(self.current);
+            self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, ON_THE_LINE)).unwrap_or(self.current);
         }
         self.views.get(self.current).map(|(_, still)| *still)
     }
@@ -290,7 +294,7 @@ pub fn regions(area: jogo::Area) -> Vec<jogo::Area> {
 }
 
 /// Pontos encostados nas paredes da sala: os cantos, os meios e os quartos.
-fn perimeter(a: jogo::Area, height: f32, inset: f32) -> impl Iterator<Item = jogo::Vec3> {
+pub(crate) fn perimeter(a: jogo::Area, height: f32, inset: f32) -> impl Iterator<Item = jogo::Vec3> {
     let (x0, x1, z0, z1) = (a.x + inset, a.x + a.width - inset, a.z + inset, a.z + a.depth - inset);
     (0..=4).flat_map(move |i| {
         let t = i as f32 / 4.0;
@@ -309,7 +313,7 @@ fn on_top(b: jogo::Solid) -> jogo::Vec3 {
 }
 
 /// A lente não pode ficar dentro de um móvel nem colada nele.
-fn is_free(solids: &[jogo::Solid], at: jogo::Vec3) -> bool {
+pub(crate) fn is_free(solids: &[jogo::Solid], at: jogo::Vec3) -> bool {
     let near = 0.2;
     !solids.iter().filter(|s| s.layer & WALLS != 0).any(|s| {
         at.x > s.lo.x - near
@@ -321,13 +325,13 @@ fn is_free(solids: &[jogo::Solid], at: jogo::Vec3) -> bool {
     })
 }
 
-fn sees(solids: &[jogo::Solid], eye: jogo::Vec3, at: jogo::Vec3) -> bool {
+pub(crate) fn sees(solids: &[jogo::Solid], eye: jogo::Vec3, at: jogo::Vec3) -> bool {
     jogo::line_clear(solids, eye, at, WALLS)
 }
 
 /// Só o que pode tapar uma linha entre estes pontos, ou de um deles até `CROWD` dali. Escolher um plano traça
 /// dezenas de milhares de linhas, e quase todo o andar está longe de todas.
-fn near(o: &jogo::Office, points: impl Iterator<Item = jogo::Vec3>) -> Vec<jogo::Solid> {
+pub(crate) fn near(o: &jogo::Office, points: impl Iterator<Item = jogo::Vec3>) -> Vec<jogo::Solid> {
     let start = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
     let (x0, x1, z0, z1) = points.fold(start, |(x0, x1, z0, z1), p| (x0.min(p.x), x1.max(p.x), z0.min(p.z), z1.max(p.z)));
     let far = CROWD + 0.1;
@@ -399,7 +403,7 @@ fn door_nearby(o: &jogo::Office, at: jogo::Vec3) -> Option<Doorway> {
 }
 
 /// Quanto do quadro uma parede ou um móvel colados na lente tomariam, de 0 a 1.
-fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec3) -> f32 {
+pub(crate) fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec3) -> f32 {
     let yaw = jogo::yaw_of(jogo::v3(toward.x - eye.x, 0.0, toward.z - eye.z));
     let slope = (toward.y - eye.y) / jogo::flat_distance(eye, toward).max(0.5);
     let (mut hit, mut rays) = (0, 0);
@@ -452,6 +456,19 @@ fn room_views(o: &jogo::Office, zone: usize) -> Vec<(jogo::Area, Still)> {
     let kept = jogo::SAVE_ZONES.iter().position(|room| *room == zone);
     let kept = kept.into_iter().flat_map(kept_in);
     room_views_among(o, zone, &near(o, corners.into_iter().chain(leaves).chain(kept)))
+}
+
+/// A tela da máquina velha, na altura dos olhos.
+fn machine_front() -> jogo::Vec3 {
+    jogo::MACHINE.point(jogo::v3(0.0, 1.35, 0.5))
+}
+
+/// Quanto a tela dela se mostra dali, de 0 a 1: de lado o bastante para quem está diante não a tapar.
+fn machine_reads(solids: &[jogo::Solid], eye: jogo::Vec3) -> f32 {
+    let front = machine_front();
+    let far = jogo::flat_distance(eye, front);
+    let facing = (eye.z - front.z) / far.max(0.1);
+    if facing < 0.35 || far > 9.0 || !sees(solids, eye, front) { 0.0 } else { 1.0 - (facing - 0.76).abs() }
 }
 
 fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Vec<(jogo::Area, Still)> {
@@ -508,6 +525,7 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
                 - if doors.iter().any(|door| jogo::flat_distance(eye, door.middle) < CLEAR_OF_DOOR) { 15.0 } else { 0.0 }
                 - 260.0 * crowded(solids, eye, jogo::Vec3 { y: 1.0, ..middle })
                 + held
+                + if holds(area, machine_front(), 0.0) { 120.0 * machine_reads(solids, eye) } else { 0.0 }
         };
         // Para caber a impressora e o que se procura ali, só do fundo do canto.
         let tight = if keep.is_some() { WALL_ROOM } else { INSET };
@@ -864,7 +882,7 @@ mod tests {
     }
 
     fn closed() -> Vec<usize> {
-        (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)).collect()
+        jogo::Map::Office.zones().filter(|zone| porta::is_closed(*zone)).collect()
     }
 
     #[test]
@@ -1027,7 +1045,7 @@ mod tests {
             for i in 0..o.hideouts.len() {
                 assert_eq!(hideout_view(&o, i), hideout_view_among(&o, i, Some(&o.solids)), "{doors}: esconderijo {i}")
             }
-            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)) {
+            for zone in jogo::Map::Office.zones().filter(|zone| porta::is_closed(*zone)) {
                 let of = |views: Vec<(jogo::Area, Still)>| views.into_iter().map(|(_, still)| still).collect::<Vec<_>>();
                 let all = of(room_views_among(&o, zone, &o.solids));
                 assert_eq!(of(room_views(&o, zone)), all, "{doors}: {}", jogo::ZONES[zone].name)
@@ -1057,7 +1075,7 @@ mod tests {
             for i in 0..o.hideouts.len() {
                 timed("esconderijo", i, &|| vec![hideout_view(&o, i)])
             }
-            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)) {
+            for zone in jogo::Map::Office.zones().filter(|zone| porta::is_closed(*zone)) {
                 timed(jogo::ZONES[zone].name, zone, &|| room_views(&o, zone).into_iter().map(|(_, still)| still).collect())
             }
             println!("{} caixas no andar", o.solids.len())

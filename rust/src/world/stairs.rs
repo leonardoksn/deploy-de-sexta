@@ -51,7 +51,8 @@ const RAIL: f32 = 1.0;
 const THICK: f32 = 0.25;
 
 pub fn is_upstairs(at: Vec3) -> bool {
-    at.x > BETWEEN
+    // O mercado, em z positivo, tem um piso só.
+    at.x > BETWEEN && at.z < 0.0
 }
 
 /// O mesmo lugar, contado como se estivesse no andar de baixo.

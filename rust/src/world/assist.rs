@@ -104,9 +104,8 @@ impl Office {
     /// Tudo o que se usa ou se pega, com a caixa de cada coisa: o `E` e o olhar da cabeça tiram daqui.
     pub(crate) fn usable(&self) -> Vec<(Target, Solid)> {
         let mut found: Vec<(Target, Solid)> = self.fixtures_to_use();
-        for i in (0..self.doors.len()).filter(|i| !self.doors[*i].is_down()) {
-            let d = self.doors[i].spot;
-            found.push((Target::Door(i), Solid::centered(d.at.add(Vec3::Y), v3(0.4, 2.0, 0.4), 0)));
+        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.is_down() && door.spot.leaves != Leaves::Swing) {
+            found.push((Target::Door(i), door.box_to_use()));
         }
         for i in 0..self.closed_hideouts {
             found.push((Target::Place(i), self.closed_hideout_box(i)));

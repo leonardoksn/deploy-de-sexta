@@ -1,6 +1,7 @@
 //! Deploy de Sexta no Bevy.
 //!
 //!   deploy-de-sexta-bevy                          joga
+//!   deploy-de-sexta-bevy mercado                  joga já no segundo ato, no mercado: só para testar
 //!   deploy-de-sexta-bevy robo [semente]           um robô joga a noite inteira em uma janela, até o fim dela
 //!   deploy-de-sexta-bevy janela <cena> <segundos> joga sozinho em uma janela e diz a velocidade
 //!   deploy-de-sexta-bevy fotos [pasta] [nomes]    uma foto de cada situação, sem janela
@@ -8,7 +9,7 @@
 //!   deploy-de-sexta-bevy planta [arquivo]         o andar construído, visto de cima, para comparar com o aprovado
 //!   deploy-de-sexta-bevy percurso                 uma volta pelo andar, passo a passo
 //!
-//! `DEPLOY_TELA=1920x1080` muda o tamanho das imagens sem janela. As regras são as de `../rust`, sem cópia:
+//! `DEPLOY_ATO=2` põe qualquer um deles no mercado, menos o robô. `DEPLOY_TELA=1920x1080` muda o tamanho das imagens sem janela. As regras são as de `../rust`, sem cópia:
 //! veja `nucleo/`. Um `nomes.cfg` ao lado do programa muda os nomes, e um `modelos/vilao.glb`, o corpo.
 
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -30,6 +31,7 @@ mod gestos;
 mod interface;
 mod luzes;
 mod materiais;
+mod mercado;
 mod olhar;
 mod partida;
 #[cfg(test)]
@@ -37,6 +39,7 @@ mod partida_testes;
 mod passos;
 mod personagens;
 mod planos;
+mod planos_mercado;
 mod porta;
 mod print;
 mod retro;
@@ -75,6 +78,11 @@ fn main() -> ExitCode {
     match arg(0) {
         "" if std::env::var_os("DEPLOY_ROBO").is_none() => play(),
         "" => by_robot(robo::SEED),
+        "mercado" => {
+            // SAFETY: ainda não há outra linha de execução.
+            unsafe { std::env::set_var("DEPLOY_ATO", "2") };
+            play()
+        }
         "robo" => by_robot(arg(1).parse().unwrap_or(robo::SEED)),
         "janela" => watched(arg(1), arg(2).parse().unwrap_or(20.0)),
         "fotos" => {
@@ -153,7 +161,7 @@ fn kept_settings(path: Option<&Path>) -> jogo::Settings {
 fn play() -> ExitCode {
     let path = settings_path();
     let settings = kept_settings(path.as_deref());
-    let plan = Plan::build(interface::game_font());
+    let plan = mercado::first_plan();
     let mut session = Session::new(&plan, clock_seed());
     session.settings = settings;
     session.find_saved_game(path.as_deref().map(jogo::save_path).as_deref());
@@ -215,7 +223,7 @@ impl Palco for Stage {
     }
 
     fn run(&mut self, session: &mut Session, pilot: &mut Pilot) {
-        let plan = Plan::build(interface::game_font());
+        let plan = mercado::first_plan();
         let mut own = Session::new(&plan, 7);
         std::mem::swap(&mut own, session);
         asked_graphics(&mut own.settings);
@@ -228,7 +236,7 @@ impl Palco for Stage {
 }
 
 fn watched(scene: &str, seconds: f32) -> ExitCode {
-    let mut game = Game::new(&Plan::build(interface::game_font()), 7, Box::new(Stage));
+    let mut game = Game::new(&mercado::first_plan(), 7, Box::new(Stage));
     if game.measure(scene, 1000, seconds) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
@@ -237,11 +245,11 @@ fn unseen(still: bool, what: impl FnOnce(&mut Game) -> bool) -> ExitCode {
         let (width, height) = text.split_once('x')?;
         Some(UVec2::new(width.parse().ok()?, height.parse().ok()?))
     });
-    let plan = Plan::build(interface::game_font());
+    let plan = mercado::first_plan();
     let mut session = Session::new(&plan, 7);
     // Já na abertura: quem passa dos altos aos leves fica com a névoa deles, que o Bevy não tira do desenho.
     asked_graphics(&mut session.settings);
-    let again = Plan::build(interface::game_font());
+    let again = mercado::first_plan();
     let studio = fotos::Studio::open(build(plan, session, None), size.unwrap_or(UVec2::new(1280, 720)), still);
     let mut game = Game::new(&again, 7, Box::new(studio));
     game.session.offers_retro = true;
@@ -309,7 +317,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
         .add_systems(Update, print::take.after(Turn::Play).before(interface::draw));
     app.configure_sets(Update, (Turn::Read, Turn::Play, Turn::Show).chain())
         .add_systems(Startup, (luzes::raise, interface::raise, spawn_floor).after(camera::raise))
-        .add_systems(PreUpdate, (receive_stock, personagens::receive_files))
+        .add_systems(PreUpdate, ((mercado::change_place, receive_stock).chain(), personagens::receive_files))
         .init_resource::<etapas::BodyStage>()
         .add_systems(Update, etapas::follow_the_match.after(Turn::Play).before(Turn::Show))
         .add_systems(Update, etapas::show_the_stage.after(Turn::Show))

@@ -63,6 +63,8 @@ pub struct Solutions {
     pub first_night: u8,
     /// Se o pendrive ficou no almoxarifado, e não no arquivo morto.
     pub drive_in_supplies: bool,
+    /// Quando foi cada momento daquela noite, em quartos de segundo, na ordem de `BEATS`.
+    pub beats: [u8; 5],
 }
 
 /// O mês e o ano de um disco.
@@ -103,6 +105,7 @@ impl Solutions {
             pantry: rooms[2],
             first_night,
             drive_in_supplies: rng.below(2) == 1,
+            beats: draw_beats(&mut rng),
         }
     }
 
@@ -123,6 +126,18 @@ impl Solutions {
     pub fn bookings(&self) -> [usize; LEVERS] {
         self.breakers.map(|lever| self.lever_rooms[lever as usize] as usize)
     }
+}
+
+/// Os cinco momentos da primeira noite, em quartos de segundo: os três do papel, sempre na ordem dele, e os dois que
+/// enganam, em qualquer lugar depois do primeiro. Dois nunca se encostam.
+fn draw_beats(rng: &mut Rng) -> [u8; 5] {
+    let places: [u8; 5] = std::array::from_fn(|i| (24 + 42 * i + rng.below(21)) as u8);
+    // Os lugares dos falsos, entre os quatro últimos.
+    let first = 1 + rng.below(4);
+    let second = 1 + (first + rng.below(3)) % 4;
+    let mut real = (0..5).filter(|i| *i != first && *i != second).map(|i| places[i]);
+    let mut next = || real.next().unwrap_or(0);
+    [next(), next(), next(), places[first], places[second]]
 }
 
 /// Um objeto do escritório que se lê. Nem todos servem para algo: quem lê é que julga.

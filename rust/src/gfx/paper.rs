@@ -142,7 +142,7 @@ impl PlanLayout {
             all.jobs[job.index()] = all.job_label(letters, job)
         }
         if wing != Wing::Floor {
-            for zone in 0..ZONES.len() {
+            for zone in Map::Office.zones() {
                 all.name_zone(letters, zone)
             }
         }

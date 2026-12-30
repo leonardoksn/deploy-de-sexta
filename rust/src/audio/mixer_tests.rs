@@ -74,7 +74,7 @@ fn sounds_a_file_is_read_as_it_is_and_a_broken_one_refused() {
 fn sounds_all_the_files_are_there_and_the_loops_are_known() {
     for spec in SOUNDS {
         let clip = Clip::parse(sound_file(spec.file).unwrap()).unwrap();
-        let should = ["ambient", "chase_loop", "phone_static", "strained"].contains(&spec.file)
+        let should = ["ambient", "chase_loop", "phone_static", "machine_run"].contains(&spec.file)
             || spec.file.ends_with("_hum")
             || spec.file.starts_with("floor_hum");
         assert!(clip.loops == should && clip.len() > 100, "{}", spec.file);
@@ -84,7 +84,7 @@ fn sounds_all_the_files_are_there_and_the_loops_are_known() {
 
 #[test]
 fn sounds_the_second_players_point_to_the_right_files() {
-    assert!(S_CLOTH_DRAG == BROKEN_GROWLS[0] + 1 && S_DOOR_RAMMED == S_CLOTH_HIT + 1 && SOUNDS.len() == S_DOOR_FALLS + 1 && S_CHARGE_UP == BROKEN_GROWLS[3] + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_PRINT_DONE + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
+    assert!(S_CLOTH_DRAG == BROKEN_GROWLS[0] + 1 && S_DOOR_RAMMED == S_CLOTH_HIT + 1 && S_MACHINE_POWER == S_DOOR_FALLS + 1 && SOUNDS.len() == S_MACHINE_RUN + 1 && S_CHARGE_UP == BROKEN_GROWLS[3] + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_PRINT_DONE + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
     assert!(SOUNDS[S_SERVER_EAST].file == "server_hum" && SOUNDS[S_VENDING].file == "lamp_hum");
     assert!(SOUNDS[S_DENIED_NEAR].file == "reader_denied" && SOUNDS[S_LAMP_HUM_3].file == "lamp_hum");
     assert!(SOUNDS[S_MUG].file == "mug_break" && SOUNDS[S_STAPLER].file == "stapler_drop");

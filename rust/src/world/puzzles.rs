@@ -13,6 +13,8 @@ pub enum Panel {
     Clue(Clue),
     /// As gavetas de discos.
     Discs,
+    /// A máquina velha.
+    Machine,
 }
 
 /// Os controles de um toque.
@@ -105,7 +107,7 @@ impl Office {
     }
 
     /// O erro num painel se ouve no andar todo, por mais paredes que haja: ele vem ver, ou é o primeiro lugar a que vai.
-    fn call_him_to(&mut self, at: Vec3) {
+    pub(crate) fn call_him_to(&mut self, at: Vec3) {
         self.loud_noise(at);
         if self.villain.active {
             self.villain.noise = Some(at)
@@ -171,6 +173,7 @@ impl Office {
                     self.press_discs(press)
                 }
             }
+            Panel::Machine => self.tick_machine_panel(delta, c),
             // A lista do que falta: `E` fecha e vai procurar; uma seta mostra o painel.
             Panel::Job(_) if self.briefing => {
                 if c.use_pressed {

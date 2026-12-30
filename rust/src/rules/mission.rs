@@ -6,6 +6,8 @@ pub enum Goal {
     Power,
     /// A segunda via do crachá de quem joga.
     Badge,
+    /// A saída aceitou o crachá e não abriu: é a máquina velha que a segura.
+    Machine,
     Exit,
     Done,
 }
@@ -18,12 +20,13 @@ pub struct Mission {
 
 impl Goal {
     /// O que o andar pede agora, na ordem em que as portas se abrem.
-    pub fn of(network: bool, power: bool, badge: bool, won: bool) -> Goal {
-        match (won, network, power, badge) {
+    pub fn of(network: bool, power: bool, badge: bool, held: bool, won: bool) -> Goal {
+        match (won, network, power, badge, held) {
             (true, ..) => Goal::Done,
             (_, false, ..) => Goal::Network,
-            (_, _, false, _) => Goal::Power,
-            (.., false) => Goal::Badge,
+            (_, _, false, ..) => Goal::Power,
+            (_, _, _, false, _) => Goal::Badge,
+            (.., true) => Goal::Machine,
             _ => Goal::Exit,
         }
     }

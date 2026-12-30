@@ -83,6 +83,12 @@
    "O leitor está apagado. Sem energia, daqui ninguém sai.",
    "O crachá. Deixei em casa. O ponto do RH imprime outro.",
    "Aceitou. A trava é que está presa."
+  ],
+  "Máquina velha": [
+   "Falta um disco. A gaveta está vazia.",
+   "Falta onde gravar. É uma entrada de pendrive.",
+   "A noite em que ela foi ligada. Tem que ter uma foto disso.",
+   "Ainda está chegando. Isso não era nem ele inteiro."
   ]
  },
  "Vilão": {},
@@ -94,7 +100,8 @@
    "Abri a porta da escada daqui, mas só dá para subir. Para descer, o leitor precisa de energia e do seu crachá."
   ],
   "Agendador de tarefas": [
-   "Tarefa 0001: resposta recebida. 21:47."
+   "Tarefa 0001: resposta recebida. 21:47.",
+   "Saída retida. Tarefa 0001. Origem: máquina antiga, 2º andar."
   ]
  },
  "Telas e objetivos": {
@@ -102,7 +109,8 @@
    "Religar a rede, na sala dos servidores.",
    "Religar a energia, no quadro geral da copa.",
    "Tirar a segunda via do crachá, no ponto do RH.",
-   "Sair pela escada da recepção."
+   "Sair pela escada da recepção.",
+   "Soltar a saída, na máquina antiga do 2º andar."
   ],
   "Finais": [
    "A lanterna ficou acesa.",

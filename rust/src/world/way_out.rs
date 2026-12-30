@@ -1,5 +1,6 @@
-//! A porta da escada, por onde a noite começa e acaba: bateu atrás de quem joga, o leitor só acende com a energia
-//! e, com o crachá, a trava ainda precisa ser vencida na mão, em três trancos que se ouvem longe.
+//! A porta da escada, por onde a noite começa e acaba: bateu atrás de quem joga, o leitor só acende com a energia, e a
+//! trava, que o programa segura, volta mesmo com o crachá. Solta na máquina velha, ainda precisa ser vencida na mão, em
+//! três trancos que se ouvem longe.
 
 use crate::prelude::*;
 
@@ -12,9 +13,9 @@ const CREAK_EVERY: f32 = 0.75;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Lock {
-    /// O leitor ainda não aceitou crachá nenhum.
+    /// Com o crachá ou sem ele, o programa segura a trava.
     Locked,
-    /// Aceitou: falta a trava.
+    /// Ele largou: falta vencê-la na mão.
     Stuck,
     Open,
 }
@@ -53,9 +54,26 @@ impl Office {
             self.sound(S_DENIED, at, -2.0);
             self.chat(Speaker::Player, PLAYER_AT_THE_EXIT, 1);
         } else {
-            self.exit.lock = Lock::Stuck;
+            // A trava corre e volta sozinha.
             self.sound(S_CARD_DONE, at, 2.0);
+            self.sound(S_HELD, EXIT_AT.add(Vec3::Y), 0.0);
             self.chat(Speaker::Player, PLAYER_AT_THE_EXIT, 2);
+            if !self.marcos.has(Marco::ExitHeld) {
+                self.mark(Marco::ExitHeld);
+                self.post(Mail::new(name_of(FROM_THE_TASK), line_of(FROM_THE_TASK, 1), About::Anything).urgent())
+            }
+        }
+    }
+
+    /// O leitor já aceitou o crachá, e a máquina velha ainda segura a trava.
+    pub fn is_exit_held(&self) -> bool {
+        self.marcos.has(Marco::ExitHeld) && self.exit.lock == Lock::Locked
+    }
+
+    /// O programa largou a trava: falta só vencê-la na mão.
+    pub fn release_exit(&mut self) {
+        if self.exit.lock == Lock::Locked {
+            self.exit.lock = Lock::Stuck
         }
     }
 

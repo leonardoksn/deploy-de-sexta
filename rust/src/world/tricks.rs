@@ -189,7 +189,7 @@ impl Office {
         let at_a_door = |p: Vec3| {
             self.doors.iter().any(|d| {
                 let local = turn_y(p.sub(d.spot.at), -radians(d.spot.yaw));
-                local.x.abs() < DOOR_WIDTH * 0.5 + 0.2 && local.z.abs() < 0.35
+                local.x.abs() < d.spot.width * 0.5 + 0.2 && local.z.abs() < 0.35
             })
         };
         // Beside a closed desk, E would always be for it; on a save printer too.

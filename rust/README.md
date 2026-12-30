@@ -98,9 +98,22 @@ A noite começa às 21:47, junto da porta da escada, que bateu e não abre por d
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Um dos três papéis, a ordem de serviço, está na Manutenção, no andar de cima: a chave da escada de serviço fica numa das salas de vidro, por sorteio. Com a energia, as luzes voltam, os leitores das portas de crachá, o da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis: o cartão está na Diretoria, e a escala, no Financeiro, no andar de cima; o e-mail do RH diz isso. Imprime a segunda via do crachá de quem joga, o **crachá 2**, que serve no leitor da saída e no data center antigo.
-4. **Saída**: encostar o crachá e forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
+4. **A porta que volta**: o leitor da saída aceita o crachá 2, e a trava volta sozinha. O celular diz de onde: a tarefa 0001, na máquina antiga do 2º andar.
+5. **Máquina velha** (data center antigo): o disco da primeira noite, o pendrive vazio e três momentos. Ver abaixo. Ligado o pendrive na entrada "Escritório", a saída se solta.
+6. **Saída**: forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
 O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força e o rack valem também agachado. O computador da TI é cenário.
+
+### A máquina velha
+
+`E` diante dela põe o que se tem, na ordem: o disco na gaveta, o pendrive na boca ao lado, e, com os três pedaços copiados, o pendrive na entrada "Escritório".
+
+- **Qual é o disco:** o do mês e do ano do calendário que está na foto da máquina, no Estoque de informática; o papel de instalação diz que a noite que interessa é a em que ela foi ligada. O disco errado volta com um tranco, e o monstro ouve. Quem já viu a gaveta vazia e passa 4 min sem o disco comenta que deve haver uma foto.
+- **Os três momentos:** com o disco e o pendrive no lugar, `A` e `D` levam aquela noite para trás e para frente, devagar (quase mudo: 2,5 m) ou depressa, com `Shift` (14 m), e `E` copia. Valem os três do papel, na ordem dele: a força (estalo, luzes todas de uma vez, símbolos que surgem do preto), o disco que pega giro (motor que firma, símbolos que param de tremer) e a chamada (zumbido, símbolos em colunas). Uma queda de luz e um reinício enganam. Copiar fora de hora faz barulho e chama o monstro; o terceiro pedaço também o chama.
+- **Nada se perde:** pedaço copiado fica, mesmo saindo da sala. A tela não conta nada: a cada pedaço, uma linha para de se embaralhar.
+- O mês do disco, a hora de cada momento e a gaveta do pendrive mudam por sorteio. `robot_every_draw_ends_the_act_in_240_seeds`, na suíte completa, joga 240 sorteios até o fim e confere que eles cobrem todos os casos.
+
+As regras estão em `src/world/machine.rs`; a tela, em `src/gfx/machine_screen.rs`; os números, em `MachineTuning`.
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
@@ -125,7 +138,7 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | do centro para o norte | a rede de volta |
 | corta-fogo do corredor principal | a barra, do lado do RH: atalho do sul para a escada |
 | do noroeste | a barra, do lado do norte: atalho de volta |
-| escada (saída) | energia, crachá 2 e os três trancos |
+| escada (saída) | o primeiro pendrive, ligado na máquina velha, e os três trancos |
 | escada de serviço, ao norte | a chave que fica numa das salas de vidro |
 | RH, auditório, escada interna e divisa de cima | crachá 1, o esquecido no balcão, com a energia de volta |
 | data center antigo, em cima | crachá 2, com a energia de volta |
@@ -155,6 +168,18 @@ O papel de instalação, na parede dos servidores, embaixo, diz qual é a noite 
 - Entre os andares só se vê de dentro da mesma escada. O que ele ouve do outro andar faz o caminho da escada, sempre abafado. Quem joga ouve o outro andar pela laje, de cima ou de baixo e abafado.
 - O que se arremessa nos degraus rola até o saguão de baixo. Quem cai num lance acaba deitado no saguão.
 - A planta de papel tem uma folha para o andar de cima, depois das alas. Só se desenha o andar de quem olha.
+
+### O mercado
+
+É o lugar do segundo ato, um piso só, de 114 por 73 metros: 45 salas, por enquanto vazias. Ninguém anda por lá, nada se pega, nada se salva e o fim do primeiro ato ainda não leva até ele. Para entrar, abra o programa com `mercado` ou com `DEPLOY_ATO=2`. A planta aprovada é `docs/mapa-aprovado-mercado.json`; as tabelas estão em `src/world/market.rs`, e quem o constrói é `src/world/market_build.rs`. As paredes não estão escritas em lugar nenhum: toda borda entre duas salas é uma.
+
+- **Porta comum e da sala do rack**: `E`, como no escritório.
+- **Vaivém**: abre com o corpo e fecha sozinha.
+- **De câmara fria**: `E`, e ela corre para o lado.
+- **Tiras de plástico**: passa-se por elas; tapam a vista.
+- **Portão de aço**: não abre. O do meio das docas está levantado só para se chegar à doca.
+
+Todas as outras estão destrancadas. O que cada uma vai pedir (chave, crachá, quadro de energia, pedido) já está registrado em `MARKET_WAYS`.
 
 ## O vilão por estágios
 

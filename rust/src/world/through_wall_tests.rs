@@ -61,7 +61,7 @@ fn things(o: &mut Office) -> Vec<(Target, Vec3)> {
     // Everything there is, seen from wherever it is listed.
     let mut things: Vec<(Target, Vec3)> = Vec::new();
     o.player.crouching = true;
-    for stand in (0..ZONES.len()).flat_map(|z| {
+    for stand in (Map::Office.zones()).flat_map(|z| {
         let a = ZONES[z].area;
         let columns = (a.width / 3.0).ceil() as usize;
         let rows = (a.depth / 3.0).ceil() as usize;

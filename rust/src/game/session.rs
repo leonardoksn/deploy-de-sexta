@@ -119,6 +119,8 @@ pub const SLIDER_WIDTH: f32 = 140.0;
 pub const VOLUME_STEP: f32 = 0.05;
 
 pub struct Session {
+    /// Onde uma partida nova começa.
+    pub first: Map,
     pub plan: Plan,
     pub office: Office,
     pub hud: Hud,
@@ -163,6 +165,7 @@ pub struct Session {
 impl Session {
     pub fn new(plan: &Plan, seed: usize) -> Session {
         Session {
+            first: plan.map,
             office: Office::new(plan, seed),
             plan: plan.clone(),
             seed,
@@ -192,7 +195,15 @@ impl Session {
         }
     }
 
+    /// Constrói o lugar de um salvamento, ou o do começo, quando não é o de agora.
+    fn move_to(&mut self, map: Map) {
+        if self.plan.map != map {
+            self.plan = Plan::of(map, self.plan.font.clone())
+        }
+    }
+
     pub fn show_title(&mut self) {
+        self.move_to(self.first);
         self.attempts = 0;
         self.play_time = 0.0;
         self.office = Office::new(&self.plan, self.seed);
@@ -204,6 +215,7 @@ impl Session {
         self.seed += 1;
         self.play_time = 0.0;
         self.is_saved_night = false;
+        self.move_to(self.first);
         self.office = Office::new(&self.plan, self.seed);
         if !self.with_villain {
             self.office.without_villain()
@@ -214,6 +226,8 @@ impl Session {
 
     /// The saved night again.
     pub fn load(&mut self) {
+        let Some(map) = self.saved.as_ref().map(|saved| saved.map) else { return };
+        self.move_to(map);
         let Some(saved) = &self.saved else { return };
         self.office = Office::restore(&self.plan, saved, self.with_villain);
         self.seed = saved.seed as usize;

@@ -98,9 +98,9 @@ impl Desk {
         self.keep(KeyCode::ControlLeft, c.crouch);
         self.keep(KeyCode::KeyF, false);
         self.keep(KeyCode::Enter, false);
-        for key in [KeyCode::KeyA, KeyCode::KeyD, KeyCode::KeyS] {
-            self.keep(key, false)
-        }
+        self.keep(KeyCode::KeyA, c.right < 0.0);
+        self.keep(KeyCode::KeyD, c.right > 0.0);
+        self.keep(KeyCode::KeyS, false);
         if let Some(slot) = c.slot_pressed {
             self.tap([KeyCode::Digit1, KeyCode::Digit2, KeyCode::Digit3, KeyCode::Digit4][slot], None)
         }
@@ -138,6 +138,11 @@ impl Desk {
             }
             let c = bot.run_errand(self.office(), errand, true, STEP);
             self.act(c)
+        }
+        if self.office().panel == Some(jogo::Panel::Discs) {
+            self.tap(KeyCode::Escape, None);
+            self.frame();
+            assert!(self.office().panel.is_none())
         }
         let o = self.office();
         assert!(
@@ -183,7 +188,14 @@ fn the_whole_night_is_played_with_the_keyboard() {
     ] {
         desk.do_it(errand, 160.0)
     }
-    for errand in [Errand::Reader, Errand::Force, Errand::Leave] {
+    // A trava volta: é a máquina velha que a segura. A gaveta de aço, esta já aberta; o disco, e os três momentos.
+    desk.do_it(Errand::Reader, 160.0);
+    desk.office().stashes[jogo::ST_FILES] = true;
+    desk.office().stashes[jogo::ST_SUPPLIES] = true;
+    for errand in [Errand::Take(jogo::Find::Drive), Errand::Disc, Errand::Machine] {
+        desk.do_it(errand, 240.0)
+    }
+    for errand in [Errand::Force, Errand::Leave] {
         desk.do_it(errand, 160.0)
     }
     desk.frame();

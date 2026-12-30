@@ -37,17 +37,20 @@ fn scenery_the_keypad_turns_off_the_projectors_the_screen_and_its_light() {
     assert!(!shows(&o, P_LENS) && !shows(&o, P_SWITCH_LAMP) && count_lights(&o) == before - 1);
 }
 
-/// Só duas telas do andar têm palavra: a do deploy, na TI, e a do servidor antigo.
+/// Só três telas têm o que se leia: a do sistema, na TI, a do servidor antigo e a da máquina velha, em cima.
 #[test]
-fn scenery_only_the_computer_and_the_old_server_can_be_read() {
+fn scenery_only_the_computer_the_old_server_and_the_machine_can_be_read() {
     let mut o = joined_office(3, false);
     o.powered = false;
     let places = |o: &Office| o.boards().iter().map(|b| b.how.at).collect::<Vec<_>>();
     let near = |at: Vec3, stand: Stand| flat_distance(at, stand.at) < 0.8;
-    assert!(matches!(places(&o)[..], [a, b] if near(a, TERMINAL) && near(b, OLD_SERVER)));
+    assert!(matches!(places(&o)[..], [a, b, c, d] if near(a, TERMINAL) && near(b, OLD_SERVER) && near(c, MACHINE) && near(d, MACHINE)));
     assert!(o.boards()[0].text.is_empty() && o.boards()[1].text.contains("resposta"));
     o.finish_job(Job::Power);
     assert!(o.boards()[0].text.contains("fora do ar"));
+    assert!(!o.boards()[2].text.is_empty() && o.boards()[3].text.is_empty());
+    o.mark(Marco::FirstDrive);
+    assert!(o.boards()[3].text.contains("FECHAR"));
 }
 
 #[test]

@@ -298,7 +298,7 @@ fn no_open_door_goes_through_anything() {
 fn there_is_ground_and_ceiling_everywhere() {
     let mut holes = Vec::new();
     // A escada tem o chão em degraus: quem confere é `stairs_tests.rs`.
-    for zone in ZONES.iter().filter(|zone| !is_in_well(v3(zone.area.x + 1.0, 0.0, zone.area.z + 1.0))) {
+    for zone in ZONES[Map::Office.zones()].iter().filter(|zone| !is_in_well(v3(zone.area.x + 1.0, 0.0, zone.area.z + 1.0))) {
         let a = &zone.area;
         for i in 0..(a.width * 2.0) as usize {
             for j in 0..(a.depth * 2.0) as usize {

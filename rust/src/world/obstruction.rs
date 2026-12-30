@@ -97,6 +97,7 @@ impl Office {
                 vec![p.at.add(off)]
             }
             Target::Gun => out(STASHES[ST_WATCH].stand, 0.0, 0.42),
+            Target::Machine => out(MACHINE, 0.0, MACHINE_SIZE.z * 0.5 + 0.1),
             Target::Discs => out(DISC_BANK, 0.0, DISC_BANK_SIZE.z * 0.5 + 0.12),
             Target::SaveSpot(i) => out(SAVE_SPOTS[i], 0.0, 0.82),
             Target::Reader => out(EXIT, 0.2, 0.29),

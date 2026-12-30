@@ -7,18 +7,18 @@ pub fn empty_plan() -> &'static Plan {
 }
 
 /// One thing of the approved plan; `y` there is `z` here.
-struct Drawn {
-    what: String,
-    kind: String,
-    name: String,
-    note: String,
-    area: Area,
-    vertical: bool,
-    mark: String,
+pub(crate) struct Drawn {
+    pub(crate) what: String,
+    pub(crate) kind: String,
+    pub(crate) name: String,
+    pub(crate) note: String,
+    pub(crate) area: Area,
+    pub(crate) vertical: bool,
+    pub(crate) mark: String,
     /// Só na planta de dois andares: vazio no que já era do andar de baixo.
-    floor: String,
+    pub(crate) floor: String,
     /// De que é a parede.
-    made: String,
+    pub(crate) made: String,
 }
 
 /// Enough of JSON for a list of flat objects.
@@ -26,7 +26,7 @@ fn approved() -> Vec<Drawn> {
     drawn_in(include_str!("../../docs/mapa-aprovado.json"))
 }
 
-fn drawn_in(file: &str) -> Vec<Drawn> {
+pub(crate) fn drawn_in(file: &str) -> Vec<Drawn> {
     let text = |object: &str, key: &str| {
         let Some((_, rest)) = object.split_once(&format!("\"{key}\":")) else {
             return String::new();
@@ -148,7 +148,7 @@ fn map_the_floor_above_and_the_stairs_are_where_they_were_drawn() {
     }
     let new = |d: &&Drawn| !d.floor.is_empty();
     let areas: Vec<&Drawn> = both.iter().filter(new).filter(|d| ["sala", "corredor", "aberto"].contains(&d.kind.as_str())).collect();
-    assert_eq!(areas.len(), ZONES.len() - GROUND_ZONES);
+    assert_eq!(areas.len(), OFFICE_ZONES - GROUND_ZONES);
     for d in areas {
         let is_it = |z: &Zone| z.area == d.area && z.name.trim_end_matches(" DE CIMA") == d.name.to_uppercase();
         let zone = ZONES[GROUND_ZONES..].iter().find(|z| is_it(z));
@@ -253,7 +253,7 @@ fn the_floor_every_patrol_point_and_every_hiding_place_can_be_reached_from_the_e
 #[test]
 fn the_floor_there_is_a_way_from_the_start_into_every_zone() {
     let grid = empty_plan().navigation();
-    for z in &ZONES {
+    for z in &ZONES[Map::Office.zones()] {
         let middle = v3(z.area.x + z.area.width * 0.5, 0.0, z.area.z + z.area.depth * 0.5);
         let mut cells = (0..grid.open.len()).filter(|c| grid.open[*c] && z.area.holds(grid.center(*c)));
         let inside = cells
@@ -323,7 +323,7 @@ fn map_no_sector_desk_or_equipment_is_named_on_the_scenery() {
     for text in written {
         // Line breaks are only how it fits on the wall.
         let text = text.to_uppercase().replace('\n', " ");
-        for name in ZONES.iter().map(|z| z.name).chain(labels) {
+        for name in ZONES[Map::Office.zones()].iter().map(|z| z.name).chain(labels) {
             assert!(!text.split(|c: char| !c.is_alphanumeric() && c != ' ').any(|part| part.trim() == name), "{name} em {text}");
         }
     }
@@ -396,7 +396,7 @@ fn map_the_work_areas_do_not_let_the_eye_run() {
 #[test]
 fn map_no_eye_gets_into_a_closed_room() {
     let p = empty_plan();
-    for z in ZONES.iter().filter(|z| z.is_room) {
+    for z in ZONES[Map::Office.zones()].iter().filter(|z| z.is_room) {
         let a = z.area;
         let middle = v3(a.x + a.width * 0.5, 1.58, a.z + a.depth * 0.5);
         // From just outside of each side, between the posts and clear of the doors.

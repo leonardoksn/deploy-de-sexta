@@ -81,6 +81,8 @@ pub struct DoorSpot {
     pub starts_open: bool,
     /// De metal e vidro, com a persiana fechada, como a parede em volta: esconde como as de madeira.
     pub has_blinds: bool,
+    pub width: f32,
+    pub leaves: Leaves,
 }
 
 #[derive(Clone, Copy)]
@@ -111,6 +113,7 @@ pub struct ItemSpot {
 
 #[derive(Clone)]
 pub struct Plan {
+    pub map: Map,
     pub font: Font,
     pub chunks: Vec<Chunk>,
     /// What is written on the walls, for the tests to read.
@@ -225,8 +228,17 @@ pub fn patrol_points() -> Vec<Vec3> {
 }
 
 impl Plan {
-    pub fn build(font: Font) -> Plan {
-        let mut p = Plan {
+    pub fn of(map: Map, font: Font) -> Plan {
+        match map {
+            Map::Office => Plan::build(font),
+            Map::Market => Plan::market(font),
+        }
+    }
+
+    /// Um lugar ainda sem nada.
+    pub(crate) fn empty(map: Map, font: Font) -> Plan {
+        Plan {
+            map,
             font,
             chunks: Vec::new(),
             #[cfg(test)]
@@ -250,7 +262,12 @@ impl Plan {
             loose: Vec::new(),
             hung: Vec::new(),
             papers: Vec::new(),
-        };
+        }
+    }
+
+    /// O escritório.
+    pub fn build(font: Font) -> Plan {
+        let mut p = Plan::empty(Map::Office, font);
         p.shell();
         p.raise_walls();
         p.furniture();
@@ -274,6 +291,9 @@ impl Plan {
     /// The navigation covers the whole floor, the elevator and the stairs behind the exit: a corner of
     /// them out of his reach would be a place to shoot him from.
     pub fn navigation(&self) -> NavGrid {
+        if self.map == Map::Market {
+            return self.market_navigation();
+        }
         let mut grid = NavGrid::bake(&self.solids, v3(-30.4, 0.0, -81.4), v3(80.4, 0.0, -7.1), 0);
         // Between the walls that do not touch each other there is only the outside of the building.
         for cell in 0..grid.open.len() {
@@ -311,7 +331,7 @@ impl Plan {
     }
 
     /// The shadows of the furniture on the floor and on the walls.
-    fn shade(&mut self) {
+    pub(crate) fn shade(&mut self) {
         let nearby = Nearby::new(&self.solids);
         for c in self.chunks.iter_mut().filter(|c| matches!(c.reach, Reach::Always | Reach::Slab)) {
             nearby.shade(&mut c.mesh)
@@ -418,7 +438,7 @@ impl Plan {
         }
     }
 
-    fn raise_walls(&mut self) {
+    pub(crate) fn raise_walls(&mut self) {
         let leaves = std::mem::take(&mut self.leaves);
         let shows = |p: Vec3| is_indoors(p) && !leaves.iter().any(|l| l.holds(p));
         for l in &leaves {

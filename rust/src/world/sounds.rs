@@ -148,6 +148,15 @@ pub const S_CLOTH_HIT: usize = 112;
 pub const S_DOOR_RAMMED: usize = 113;
 pub const S_DOOR_FALLS: usize = 114;
 
+/// A máquina velha: a força que entra, o disco que pega giro, a chamada, o reinício, o tranco com que ela recusa e o
+/// disco girando. Feitos por `rust/sounds/generate.py`.
+pub const S_MACHINE_POWER: usize = 115;
+pub const S_MACHINE_SPIN: usize = 116;
+pub const S_MACHINE_CALL: usize = 117;
+pub const S_MACHINE_RESTART: usize = 118;
+pub const S_MACHINE_THROW: usize = 119;
+pub const S_MACHINE_RUN: usize = 120;
+
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
 
@@ -164,7 +173,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 115] = [
+pub const SOUNDS: [SoundSpec; 121] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -282,6 +291,12 @@ pub const SOUNDS: [SoundSpec; 115] = [
     spec("cloth_hit", 5.0, 24.0),
     spec("door_rammed", 12.0, 50.0),
     spec("door_falls", 12.0, 60.0),
+    spec("machine_power", 7.0, 40.0),
+    spec("machine_spin", 7.0, 26.0),
+    spec("machine_call", 7.0, 50.0),
+    spec("machine_restart", 7.0, 22.0),
+    spec("machine_throw", 7.0, 40.0),
+    spec("machine_run", 7.0, 16.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -391,6 +406,12 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "drawer_shut",
             "cupboard_open",
             "cupboard_shut",
+            "machine_power",
+            "machine_spin",
+            "machine_call",
+            "machine_restart",
+            "machine_throw",
+            "machine_run",
             "network_back",
             "power_back",
             "racks_fall",

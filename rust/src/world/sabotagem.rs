@@ -128,7 +128,7 @@ impl Office {
     /// O que a noite pede agora.
     pub fn goal(&self) -> Goal {
         let done = |job| self.sabotage.is_done(job);
-        Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.mission.won)
+        Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.is_exit_held(), self.mission.won)
     }
 
     /// Por que um painel não acende, se não acende. O ponto é de tomada.
@@ -246,6 +246,7 @@ impl Office {
             Goal::Power => 1,
             Goal::Badge => 2,
             Goal::Exit | Goal::Done => 3,
+            Goal::Machine => 4,
         };
         line_of(OBJECTIVES, i).to_string()
     }
