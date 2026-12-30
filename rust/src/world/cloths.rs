@@ -227,11 +227,15 @@ impl Office {
         for (i, spot) in CLOTHS.iter().enumerate() {
             let state = self.cloths.all[i].state;
             let is_daemon = spot.kind == ClothKind::SmallDaemon;
-            if state == ClothState::Away && self.marcos.has(spot.comes) && if is_daemon { self.may_daemons_come() } else { self.is_unwatched(spot.at) } {
+            if state == ClothState::Away && self.marcos.has(spot.comes) && if is_daemon { self.may_daemon_come(i) } else { self.is_unwatched(spot.at) } {
                 let at = if is_daemon { self.daemon_comes_from(i) } else { spot.at };
                 let c = &mut self.cloths.all[i];
                 (c.at, c.yaw) = (at, radians(spot.yaw));
-                c.become_(spot.first)
+                c.become_(spot.first);
+                if is_daemon {
+                    self.crawl_out(i);
+                    self.sound(S_CLOTH_DRAG, self.cloths.all[i].at, 2.0)
+                }
             }
             let Some(wakes) = spot.wakes.filter(|marco| self.marcos.has(*marco)) else { continue };
             if state == ClothState::Lying {
@@ -283,6 +287,9 @@ impl Office {
     }
 
     fn rise(&mut self, i: usize) {
+        if CLOTHS[i].kind == ClothKind::SmallDaemon {
+            self.crawl_out(i)
+        }
         if self.cloths.all[i].time >= self.cloths.tuning(i).rise_seconds {
             self.wake_cloth(i);
             self.cloths.all[i].is_after = self.may_go_after() && self.cloth_sees(i)

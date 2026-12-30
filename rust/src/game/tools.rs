@@ -1122,7 +1122,7 @@ impl Shots<'_> {
             (0..7).for_each(|_| self.session().play(TICK, Controls::default()))
         }
         // O corte em que ele chega à quarta etapa, no lugar em que estiver.
-        self.pose(START_AT, START_AT.add(v3(3.0, 1.4, 0.0)), true);
+        self.pose(MACHINE.point(v3(0.3, 0.0, 1.6)), MACHINE.point(v3(0.0, 1.3, 0.0)), true);
         let o = self.office();
         o.summon(v3(7.5, 0.0, -40.0), 0.0);
         o.with_villain = true;
@@ -1139,6 +1139,15 @@ impl Shots<'_> {
             (0..24).for_each(|_| self.session().play(TICK, Controls::default()))
         }
         self.all_saved &= self.office().villain.body == SECOND_FORM;
+        // De volta à máquina: a fala, e depois os dois pequenos, um de cada lado.
+        for i in 0..10 {
+            clean(self, &format!("69-dois-{i}"));
+            (0..60).for_each(|_| {
+                let o = self.office();
+                (o.arms.stun_left, o.grace) = (20.0, 20.0);
+                self.session().play(TICK, Controls::default())
+            })
+        }
         let glass = v3(67.5, 1.6, -56.5);
         for (i, far) in [9.0, 5.0, 2.2].into_iter().enumerate() {
             self.pose(v3(67.9, 0.0, glass.z - far), glass, true);

@@ -7,6 +7,12 @@ use crate::prelude::*;
 /// A altura do olho dele: uma mesa já o tapa.
 const LOW_EYE: f32 = 0.75;
 
+/// Quanto o segundo espera desde que o primeiro começa a sair, e o mais que os dois esperam por silêncio.
+const ONE_BY_ONE: f32 = 1.8;
+const AT_THE_LATEST: f32 = 25.0;
+/// Meio corpo dentro da máquina, pelo lado dela.
+const BEHIND_IT: f32 = 0.55;
+
 impl Office {
     /// De onde ele sai: ao lado da máquina, à vista de quem está nela.
     pub(crate) fn daemon_comes_from(&self, i: usize) -> Vec3 {
@@ -14,9 +20,20 @@ impl Office {
         self.grid.nearest_point(MACHINE.point(v3(side, 0.0, 0.7)))
     }
 
-    /// Se há quem o traga: só depois de o corte acabar.
-    pub(crate) fn may_daemons_come(&self) -> bool {
-        self.reading == Reading::Over
+    /// Depois do corte e da fala, um; e o outro quando o primeiro já está de fora. Uma conversa comprida não os segura mais.
+    pub(crate) fn may_daemon_come(&self, i: usize) -> bool {
+        let is_quiet = self.speech.busy <= 0.0 || self.since(Marco::FirstDrive).is_some_and(|time| time > AT_THE_LATEST);
+        let first = CLOTHS.iter().position(|spot| spot.kind == ClothKind::SmallDaemon);
+        let is_turn = first == Some(i) || first.is_some_and(|k| self.cloths.all[k].state != ClothState::Away && self.cloths.all[k].time > ONE_BY_ONE);
+        self.reading == Reading::Over && is_quiet && is_turn
+    }
+
+    /// Enquanto se ergue, ele sai do lado da máquina, de trás dela, até o chão livre.
+    pub(crate) fn crawl_out(&mut self, i: usize) {
+        let part = (self.cloths.all[i].time / self.cloths.tuning(i).rise_seconds).clamp(0.0, 1.0);
+        let to = self.daemon_comes_from(i);
+        let from = MACHINE.point(v3(BEHIND_IT * if i.is_multiple_of(2) { -1.0 } else { 1.0 }, 0.0, 0.0));
+        self.cloths.all[i].at = from.lerp(to, part * part * (3.0 - 2.0 * part))
     }
 
     pub(crate) fn tick_daemon(&mut self, i: usize, delta: f32) {

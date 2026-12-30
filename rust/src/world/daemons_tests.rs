@@ -23,12 +23,19 @@ fn daemon_two_come_out_of_the_machine_only_when_the_cut_is_over() {
     }
     stay(&mut o, 0.5);
     assert!(TWO.iter().all(|i| o.cloths.all[*i].state == ClothState::Away));
-    o.reading = Reading::Over;
-    stay(&mut o, 0.1);
-    for i in TWO {
-        let c = &o.cloths.all[i];
-        assert!(c.state == ClothState::Rising && flat_distance(c.at, MACHINE.at) < 2.0, "{i}: {:?}", c.at)
-    }
+    // Depois da fala, um; e só então o outro. Os dois saem de junto da máquina, e acabam ao lado dela.
+    (o.reading, o.speech.busy) = (Reading::Over, 2.0);
+    stay(&mut o, 1.5);
+    assert!(TWO.iter().all(|i| o.cloths.all[*i].state == ClothState::Away), "vieram durante a fala");
+    stay(&mut o, 0.7);
+    let states = |o: &Office| TWO.map(|i| o.cloths.all[i].state);
+    assert_eq!(states(&o), [ClothState::Rising, ClothState::Away]);
+    let first = o.cloths.all[TWO[0]].at;
+    assert!(flat_distance(first, MACHINE.at) < 0.75, "{first:?}");
+    stay(&mut o, 1.9);
+    assert_eq!(states(&o), [ClothState::Rising; 2]);
+    let now = o.cloths.all[TWO[0]].at;
+    assert!(flat_distance(now, MACHINE.at) > 1.1 && flat_distance(now, MACHINE.at) < 2.0, "{now:?}")
 }
 
 #[test]
@@ -101,4 +108,27 @@ fn daemon_whose_sight_is_cut_before_the_lock_tells_nothing_and_starts_again() {
         o.player.at = me;
         o.cloths.all[6].at = v3(7.5, 0.0, -25.0)
     }
+}
+
+/// No corte, o guincho dele é o som mais alto, e nada o cala: dois pedidos do mesmo som deixam só o último.
+#[test]
+fn daemon_cut_has_his_screech_over_everything() {
+    let mut o = quiet_office(3);
+    (o.with_villain, o.villain.active, o.villain.at) = (true, true, v3(7.5, 0.0, -40.0));
+    o.reading = Reading::Doors(0.0);
+    while o.his_moment().is_none() {
+        o.cues.clear();
+        o.tick(STEP, Controls::default())
+    }
+    let sounds: Vec<(usize, Option<Vec3>, f32)> = o
+        .cues
+        .iter()
+        .filter_map(|cue| match cue {
+            Cue::Sound { id, at, db, .. } => Some((*id, *at, *db)),
+            _ => None,
+        })
+        .collect();
+    let screech: Vec<_> = sounds.iter().filter(|(id, ..)| *id == S_SCREECH_LOW).collect();
+    assert!(screech.len() == 1 && screech[0].1.is_none() && screech[0].2 >= 0.0, "{sounds:?}");
+    assert!(sounds.iter().filter(|(_, at, _)| at.is_none()).all(|(.., db)| *db <= screech[0].2))
 }
