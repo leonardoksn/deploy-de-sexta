@@ -34,11 +34,21 @@ pub const CLOTH_STATES: [ClothState; 6] =
 /// quem é de qual.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ClothKind {
-    /// Anda devagar e bate de perto.
-    Slow,
+    /// Anda devagar e bate de perto: a comum do escritório.
+    GlitchMan,
+    /// Do ato 2, só previstos: o que corre de quatro e dá o bote, e o grande, da câmara fria. Falta o comportamento dos dois.
+    Process,
+    GreatDaemon,
 }
 
-pub const CLOTH_KINDS: usize = 1;
+pub const CLOTH_KINDS: usize = 3;
+
+/// Com que se acerta uma delas.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Hit {
+    Crowbar,
+    Shot,
+}
 
 /// Onde e quando cada uma aparece: a tabela de "As criaturas menores", no roteiro do ato 1.
 #[derive(Clone, Copy)]
@@ -55,7 +65,7 @@ pub struct ClothSpot {
 }
 
 const fn spot(x: f32, z: f32, yaw: f32, comes: Marco, first: ClothState, wakes: Option<Marco>, moved: Option<Vec3>) -> ClothSpot {
-    ClothSpot { kind: ClothKind::Slow, at: Vec3 { x, y: 0.0, z }, yaw, comes, first, wakes, moved }
+    ClothSpot { kind: ClothKind::GlitchMan, at: Vec3 { x, y: 0.0, z }, yaw, comes, first, wakes, moved }
 }
 
 const fn there(x: f32, z: f32) -> Option<Vec3> {
@@ -126,13 +136,19 @@ impl Cloth {
     }
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Cloths {
     /// Os números de cada tipo.
     pub tunings: [ClothTuning; CLOTH_KINDS],
     pub all: [Cloth; CLOTHS.len()],
     /// De onde veio o último golpe, se foi de uma delas: é para longe dali que quem joga é empurrado.
     pub struck_from: Option<Vec3>,
+}
+
+impl Default for Cloths {
+    fn default() -> Cloths {
+        Cloths { tunings: cloth_tunings(), all: Default::default(), struck_from: None }
+    }
 }
 
 impl Cloths {
@@ -457,16 +473,17 @@ impl Office {
     }
 
     // --- O que se faz a elas
-    /// Um tiro derruba; o pé de cabra precisa de dois golpes.
-    pub fn hit_cloth(&mut self, i: usize, hits: usize) {
+    /// Quantos golpes ou tiros a derrubam é do tipo dela. Os dois se somam: três golpes ou dois tiros são seis partes, e cada
+    /// golpe tira duas, e cada tiro, três.
+    pub fn hit_cloth(&mut self, i: usize, with: Hit) {
         let t = self.cloths.tuning(i);
         if !self.cloths.all[i].is_up() {
             return;
         }
         let at = self.cloths.all[i].at;
         self.sound(S_CLOTH_HIT, at.add(v3(0.0, 1.1, 0.0)), 0.0);
-        self.cloths.all[i].hits += hits;
-        if self.cloths.all[i].hits >= t.hits {
+        self.cloths.all[i].hits += if with == Hit::Shot { t.hits } else { t.shots };
+        if self.cloths.all[i].hits >= t.hits * t.shots {
             self.cloths.all[i].become_(ClothState::Fallen);
             self.sound(S_CLOAK_FALLS, at.add(v3(0.0, 0.5, 0.0)), 0.0);
             return;
@@ -512,7 +529,8 @@ impl Office {
                 },
             };
             let in_uniform = CLOTHS[id].first == ClothState::Still;
-            Some(ClothFigure { id, at: c.at, yaw: c.yaw, act, part, in_uniform })
+            let is_lit = matches!(c.state, ClothState::Rising | ClothState::Awake);
+            Some(ClothFigure { id, kind: CLOTHS[id].kind, is_lit, at: c.at, yaw: c.yaw, act, part, in_uniform })
         };
         self.cloths.all.iter().enumerate().filter_map(shown).collect()
     }
@@ -539,6 +557,9 @@ pub enum ClothAct {
 #[derive(Clone, Copy, Debug)]
 pub struct ClothFigure {
     pub id: usize,
+    pub kind: ClothKind,
+    /// Acordada: é quando a tela dela fica acesa. Parada, fica apagada.
+    pub is_lit: bool,
     pub at: Vec3,
     pub yaw: f32,
     pub act: ClothAct,

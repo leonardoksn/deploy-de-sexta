@@ -221,7 +221,7 @@ impl Office {
         let (end, struck) = self.aim();
         match struck {
             Some(Struck::Him) => self.shoot_him(end),
-            Some(Struck::Cloth(i)) => self.hit_cloth(i, self.cloths.tuning(i).hits),
+            Some(Struck::Cloth(i)) => self.hit_cloth(i, Hit::Shot),
             None => {
                 let at = end.sub(self.player.gaze().scale(0.02));
                 self.arms.drop(Speck { stuff: Stuff::Hole, at, velocity: Vec3::ZERO, size: 0.03, rests: true })
@@ -343,7 +343,7 @@ impl Office {
         let Some((who, _)) = self.within_swing() else { return };
         match who {
             Struck::Him => self.shove_him(),
-            Struck::Cloth(i) => self.hit_cloth(i, 1),
+            Struck::Cloth(i) => self.hit_cloth(i, Hit::Crowbar),
         }
         self.make_noise(self.player.at, t.swing_noise)
     }

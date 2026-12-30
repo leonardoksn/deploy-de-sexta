@@ -308,9 +308,11 @@ Na tela nada conta tiros: a mochila diz só "pistola", "pistola vazia" ou "pisto
 
 ## As criaturas menores
 
+O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, dois golpes ou um tiro. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. O corpo de pano é provisório.
+
 Panos pretos com um braço e uma máscara. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas entre os manequins, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; as do data center antigo, no segundo pedaço da chave.
 
-- Andam a 1,5 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas. No máximo duas vão atrás de quem joga ao mesmo tempo.
+- Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas. No máximo duas vão atrás de quem joga ao mesmo tempo.
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. Quem cai por uma delas tem um fim próprio.
 - Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. No chão, antes de se levantar, não dá para acertá-la.
 

@@ -188,7 +188,7 @@ fn cloths_only_two_go_after_the_player_at_once() {
     o.tick_cloths(STEP);
     assert!(!o.cloths.all[0].is_after);
     // Uma cai, e o lugar dela vaga.
-    o.hit_cloth(4, 2);
+    o.hit_cloth(4, Hit::Shot);
     o.tick_cloths(STEP);
     assert!(o.cloths.all[0].is_after)
 }
@@ -258,10 +258,10 @@ fn cloths_every_part_of_the_body_is_sound_and_fits_what_the_shots_hit() {
     }
     let acts = [ClothAct::Stands, ClothAct::Drags, ClothAct::Raises, ClothAct::Strikes, ClothAct::Reels, ClothAct::Wakes];
     for act in acts {
-        let figure = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
+        let figure = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
         assert_eq!(cloth_parts(figure).len(), 3, "{act:?}")
     }
-    let down = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
+    let down = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
     assert_eq!(cloth_parts(down)[0].0, ClothPart::Heap)
 }
 
@@ -308,4 +308,22 @@ fn cloths_robots_go_around_them_and_beat_them_with_the_crowbar() {
         assert!(bare < 2.0, "sem nada na mão, dá para dar a volta: {bare}");
         assert!(lost < 2.0 && down >= 1.0, "com o pé de cabra: {lost}, {down}")
     }
+}
+
+/// Os tipos são dados: cada um cai com os golpes ou os tiros dele, e nenhum alcança quem corre.
+#[test]
+fn cloths_each_kind_falls_to_its_own_number_of_blows_or_shots() {
+    let falls_after = |kind: ClothKind, with: Hit| {
+        let mut o = facing(1.0);
+        o.cloths.tunings[CLOTHS[0].kind as usize] = cloth_tunings()[kind as usize];
+        (1..9).find(|_| {
+            o.hit_cloth(0, with);
+            state(&o, 0) == ClothState::Fallen
+        })
+    };
+    for (kind, blows, shots) in [(ClothKind::GlitchMan, 2, 1), (ClothKind::Process, 3, 2)] {
+        assert_eq!((falls_after(kind, Hit::Crowbar), falls_after(kind, Hit::Shot)), (Some(blows), Some(shots)), "{kind:?}")
+    }
+    let run = PlayerTuning::default().run_speed;
+    assert!(cloth_tunings().iter().all(|t| t.speed < run) && cloth_tunings()[0].speed < PlayerTuning::default().walk_speed)
 }

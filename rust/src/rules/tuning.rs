@@ -638,19 +638,28 @@ pub struct ClothTuning {
     pub rest: f32,
     /// Em quartos de vida.
     pub damage: u8,
-    /// Golpes do pé de cabra até cair; um tiro vale por todos. E o cambaleio do que não a derruba.
+    /// Golpes do pé de cabra, ou tiros, até cair. E o cambaleio do que não a derruba.
     pub hits: usize,
+    pub shots: usize,
     pub reel_seconds: f32,
     pub push: f32,
     /// Um som de pano a cada tantos metros.
     pub drag_every: f32,
 }
 
+/// Os números de cada tipo, na ordem de `ClothKind`. São propostas. Os do ato 2 só têm o que o roteiro já diz.
+pub fn cloth_tunings() -> [ClothTuning; 3] {
+    let glitch_man = ClothTuning::default();
+    let process = ClothTuning { speed: 4.2, hits: 3, shots: 2, ..glitch_man };
+    [glitch_man, process, ClothTuning { hits: 6, ..glitch_man }]
+}
+
+/// O Glitch Man.
 impl Default for ClothTuning {
     fn default() -> ClothTuning {
         ClothTuning {
             body: v3(0.55, 1.65, 0.5),
-            speed: 1.5,
+            speed: 1.6,
             drift: 0.7,
             turn: 4.0,
             sight: 0.5,
@@ -675,6 +684,7 @@ impl Default for ClothTuning {
             rest: 0.9,
             damage: 1,
             hits: 2,
+            shots: 1,
             reel_seconds: 0.9,
             push: 0.6,
             drag_every: 1.3,

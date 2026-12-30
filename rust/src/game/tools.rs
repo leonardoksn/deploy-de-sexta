@@ -960,7 +960,7 @@ impl Shots<'_> {
             self.office().cloths.all[i] = Cloth { at, yaw: turn, ..cloth };
             (0..(seconds / TICK) as usize).for_each(|_| self.session().play(TICK, Controls::default()));
             for _ in 0..blows {
-                self.office().hit_cloth(i, 1);
+                self.office().hit_cloth(i, Hit::Crowbar);
                 (0..12).for_each(|_| self.session().play(TICK, Controls::default()));
             }
             let there = self.office().cloths.all[i].at;
