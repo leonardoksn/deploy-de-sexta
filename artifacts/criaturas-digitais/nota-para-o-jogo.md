@@ -19,14 +19,15 @@ Os segundos são os do arquivo, medidos no GLB (30 quadros por segundo; o primei
 - `Strikes`: `golpeando`, de 0,13 s até o fim.
 - O Data Daemon pequeno não mudou: nele o aviso continua dentro de `golpeando`, com a garra chegando em 0,90 s. `LANDS` precisa ser um valor para cada corpo.
 
-**Alcance do golpe**, da origem dele até a ponta da garra: 1,7 m à frente ao chegar, a 1,1 a 1,5 m do chão (o peito do jogador), quase no eixo do corpo. Depois ela recua para 1,4 m e desce a 0,7 m. A malha não anda sozinha.
+**Alcance do golpe**, da origem dele até a ponta da garra: 1,8 m à frente ao chegar, a 1,0 a 1,5 m do chão (o peito do jogador), quase no eixo do corpo. Depois ela recua para 1,5 m e desce a 0,5 m. A malha não anda sozinha.
 
 **Tamanho:** 2,5 m de altura parado e com o braço erguido, 2,3 a 2,4 m andando. Em pé, tem 1,6 m de uma garra à outra. O vão das portas não foi conferido.
 
-**Tela:** três materiais.
+**Tela:** quatro materiais.
 
 - `corpo`: a pele.
-- `tela`: os vidros acesos, as fendas atrás do monitor e a faixa clara dos ombros, dos braços e da garra que bate. Tudo isso apaga junto.
+- `tela`: os vidros acesos, as fendas atrás do monitor e os pedaços de luz dos ombros e dos braços. Tudo isso apaga junto.
+- `borda`: o contorno do monitor, no verso e no alto, e os blocos escuros das costas. **Não apaga com a tela**: é por ele que se acha o corpo caído. O jogo já tira a névoa desse material. Para um Glitch Man desligado, em pé, passar por entulho, esconda `borda` também; o corpo por baixo é inteiro.
 - `tela_apagada`: os mesmos vidros, sem luz, um pouco atrás.
 
 Para apagar, ponha `Visibility::Hidden` nas malhas cujo `GltfMaterialName` é `tela`; para acender, `Visibility::Inherited`. O `tela_apagada` pode ficar sempre visível. Nada pisca: troque uma vez, sem alternar. `find_player`, em `personagens.rs`, já tira a névoa de `tela`. Nas fotos, `DEPLOY_SEM_PARTE=tela` apaga.
