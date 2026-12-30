@@ -73,10 +73,10 @@ impl Office {
         if !p.battery.is_on || p.spot.is_some() {
             return None;
         }
-        let (eye, his) = (self.eye(), self.villain.eye());
+        let (eye, his) = (self.eye(), seen_from(p.at, self.his_eye()));
         let found = glare(t, flat_distance(eye, his), self.exposure())?;
         let ahead = forward_of(p.yaw);
-        let chest = self.villain.at.add(v3(0.0, 1.3, 0.0));
+        let chest = seen_from(p.at, lifted(self.villain.at)).add(v3(0.0, 1.3, 0.0));
         if in_cone(eye, ahead, chest, HALF_BEAM * 2.0) && line_clear(&self.solids, eye, chest, BLOCKS_SIGHT) {
             return Some(found);
         }

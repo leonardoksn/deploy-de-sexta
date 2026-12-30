@@ -112,7 +112,7 @@ fn paper_opens_turns_and_closes_while_the_game_goes_on() {
         press(&mut o, z());
         seen.push(o.player.paper.wing)
     }
-    assert_eq!(seen, [Wing::Centre, Wing::North, Wing::Floor, Wing::South]);
+    assert_eq!(seen, [Wing::Centre, Wing::North, Wing::Upper, Wing::Floor, Wing::South]);
     press(&mut o, z());
     press(&mut o, x());
     assert!(o.player.paper.wing == Wing::South);

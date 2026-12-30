@@ -852,6 +852,10 @@ impl Office {
         for i in 0..self.lamps.len() {
             let near = self.lamps[i].interference;
             let at = self.lamps[i].spot.at;
+            // As do outro andar ninguém vê: ficam como estavam.
+            if is_upstairs(at) != is_upstairs(self.player.at) {
+                continue;
+            }
             if self.is_blacked_out(at) {
                 self.lamps[i].level = 0.0;
                 continue;

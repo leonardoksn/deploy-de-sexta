@@ -104,6 +104,18 @@ impl Shots<'_> {
             self.office().villain.brain.target = from;
             self.walk_and_save(name, goals, 24, true)
         }
+        // A de serviço, a mesma espelhada: quem sobe, quem desce e ele atrás.
+        let up = [v3(10.0, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(69.9, 0.0, -63.9), v3(67.6, 0.0, -63.4)];
+        let down = [v3(69.9, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(7.0, 0.0, -63.8)];
+        for (name, from, goals) in [("escada-servico-sobe", v3(7.0, 0.0, -63.8), &up[..]), ("escada-servico-desce", v3(67.6, 0.0, -63.4), &down[..])] {
+            self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
+            self.walk_and_save(name, goals, 40, false)
+        }
+        self.pose(v3(12.0, 0.0, -66.6), v3(12.0, 1.4, -69.0), true);
+        self.office().summon(v3(11.6, 0.0, -63.8), 0.0);
+        self.office().villain.brain.start_chase(Reason::Sight);
+        self.office().villain.brain.target = v3(12.0, 0.0, -66.6);
+        self.walk_and_save("escada-servico-ele-sobe", &up[2..], 24, true);
         // Olhando para baixo do alto do lance, com ele subindo.
         self.pose(v3(77.0, 0.0, -12.6), v3(77.0, -1.0, -8.5), true);
         self.office().summon(v3(77.2, 0.0, -9.0), 0.0);
@@ -1622,7 +1634,7 @@ impl Shots<'_> {
         self.office().puzzles.read_clue(Clue::Email);
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
-        for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte")] {
+        for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima")] {
             self.office().player.paper = PaperMap::held(wing);
             self.save(&format!("99-mapa-com-marca-{name}"));
         }
@@ -1971,10 +1983,10 @@ impl Shots<'_> {
     }
 
     /// Os gestos do corpo, e quem se esconde atrás e embaixo dos móveis. Depois de tudo, pelo mesmo motivo.
-    /// Cada sala fechada: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
+    /// Cada sala fechada, e os corredores do andar de cima: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
     fn rooms(&mut self) {
         let is_closed = |i: usize| ZONES[i].is_room;
-        for zone in (0..ZONES.len()).filter(|i| is_closed(*i)) {
+        for zone in (0..ZONES.len()).filter(|i| is_closed(*i) || *i >= GROUND_ZONES) {
             let a = ZONES[zone].area;
             let name = format!("sala-{zone:02}-{}", ZONES[zone].name.to_lowercase().replace(' ', "-"));
             let spot = |fx: f32, fz: f32| v3(a.x + a.width * fx, 0.0, a.z + a.depth * fz);

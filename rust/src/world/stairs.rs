@@ -1,8 +1,8 @@
-//! A escada interna e o andar de cima. As regras continuam num plano só: o andar de cima está `ACROSS` metros a
-//! leste do de baixo, e o bloco da escada existe nos dois, igual, um a cada altura. Quem passa do meio do patamar
-//! troca de cópia. A altura (`rise_at`) só serve para os olhos, os ouvidos e o desenho.
+//! As duas escadas entre os andares. As regras continuam num plano só: o andar de cima está `ACROSS` metros a leste
+//! do de baixo, e o bloco de cada escada existe nos dois, igual, um a cada altura. Quem passa do meio do patamar troca
+//! de cópia. A altura (`rise_at`) só serve para os olhos, os ouvidos e o desenho.
 //!
-//! Entre os andares só se vê e só se ouve pela escada. A exceção é de quem joga, que ouve os passos dele pelo teto.
+//! Entre os andares só se vê pela escada, e só por ela ele ouve. Quem joga ouve também o que passa pela laje, abafado.
 
 use crate::prelude::*;
 
@@ -13,8 +13,27 @@ pub const STOREY: f32 = HEIGHT;
 /// Entre o fim do andar de baixo e o começo do de cima.
 const BETWEEN: f32 = 27.0;
 
-/// O bloco da escada, no andar de baixo: o saguão ao norte, dois lances e o patamar ao sul.
-pub const WELL: Area = Area { x: 16.0, z: -14.8, width: 4.0, depth: 7.0 };
+/// Uma escada, pelo canto noroeste do bloco dela no andar de baixo.
+pub struct Well {
+    pub west: f32,
+    pub north: f32,
+    /// O saguão fica ao sul e o patamar ao norte: a planta da interna, espelhada.
+    pub is_flipped: bool,
+    /// Embaixo, a parede do patamar já é a de uma sala do andar.
+    has_neighbour: bool,
+}
+
+/// A interna, junto dos armários, e a de serviço, no fim do corredor principal.
+pub const WELLS: [Well; 2] = [
+    Well { west: 16.0, north: -14.8, is_flipped: false, has_neighbour: false },
+    Well { west: 9.0, north: -70.0, is_flipped: true, has_neighbour: true },
+];
+
+/// O bloco da interna, com o saguão ao norte, dois lances e o patamar ao sul. As contas todas são nele: de um ponto da
+/// outra escada, passa-se antes ao que lhe corresponde aqui.
+const WELL: Area = Area { x: 16.0, z: -14.8, width: 4.0, depth: 7.0 };
+/// O meio da porta, na parede oeste.
+const DOOR_Z: f32 = -14.0;
 const EAST: f32 = WELL.x + WELL.width;
 const SOUTH: f32 = WELL.z + WELL.depth;
 /// A parede entre os lances. A leste dela se sobe do andar de baixo; a oeste, se chega ao de cima.
@@ -40,27 +59,65 @@ fn home(at: Vec3) -> Vec3 {
     if is_upstairs(at) { Vec3 { x: at.x - ACROSS, ..at } } else { at }
 }
 
+impl Well {
+    pub fn area(&self) -> Area {
+        Area { x: self.west, z: self.north, ..WELL }
+    }
+
+    /// Um ponto do bloco da interna, no desta.
+    pub fn place(&self, p: Vec3) -> Vec3 {
+        v3(p.x + self.west - WELL.x, p.y, self.line(p.z))
+    }
+
+    /// O mesmo, só do norte ao sul.
+    fn line(&self, z: f32) -> f32 {
+        if self.is_flipped { self.north + (SOUTH - z) } else { z + (self.north - WELL.z) }
+    }
+
+    /// O meio do patamar, por onde passa tudo o que vai de um andar ao outro, na cópia do andar deste ponto.
+    fn turning(&self, at: Vec3) -> Vec3 {
+        let below = self.place(v3(SPINE, 0.0, (LANDING + SOUTH) * 0.5));
+        if is_upstairs(at) { below.add(v3(ACROSS, 0.0, 0.0)) } else { below }
+    }
+}
+
 /// Se a zona é uma das cópias de uma escada: tem os pisos, as paredes e as câmeras dela.
 pub fn is_stairwell(zone: usize) -> bool {
-    matches!(zone, Z_WELL | Z_WELL_ABOVE)
+    matches!(zone, Z_WELL | Z_SERVICE_WELL | Z_WELL_ABOVE | Z_SERVICE_WELL_ABOVE)
+}
+
+/// Em qual das escadas o ponto está, em qualquer dos andares.
+pub fn well_of(at: Vec3) -> Option<usize> {
+    let at = home(at);
+    WELLS.iter().position(|well| well.area().holds(at))
+}
+
+/// O ponto do bloco da interna que corresponde a este.
+fn local(at: Vec3) -> Option<Vec3> {
+    let well = &WELLS[well_of(at)?];
+    let z = if well.is_flipped { SOUTH - (at.z - well.north) } else { at.z - (well.north - WELL.z) };
+    Some(v3(home(at).x - (well.west - WELL.x), at.y, z))
 }
 
 pub fn is_in_well(at: Vec3) -> bool {
-    WELL.holds(home(at))
+    well_of(at).is_some()
+}
+
+/// Se os dois estão na mesma escada, em qualquer das cópias.
+fn share_a_well(a: Vec3, b: Vec3) -> bool {
+    well_of(a).is_some_and(|well| well_of(b) == Some(well))
 }
 
 /// Nos degraus, fora do saguão e do patamar.
 pub fn is_on_steps(at: Vec3) -> bool {
-    is_in_well(at) && at.z > HALL_END && at.z < LANDING
+    local(at).is_some_and(|at| at.z > HALL_END && at.z < LANDING)
 }
 
 /// Quanto o chão dali está acima do piso do andar em que o ponto está; em cima, na descida, é negativo.
 pub fn rise_at(at: Vec3) -> f32 {
-    if !is_in_well(at) || at.z <= HALL_END {
-        return 0.0;
-    }
-    let climbed = ((at.z - HALL_END) / (LANDING - HALL_END)).min(1.0) * LANDING_HEIGHT;
-    let height = if home(at).x > SPINE { climbed } else { STOREY - climbed };
+    let Some(p) = local(at).filter(|p| p.z > HALL_END) else { return 0.0 };
+    let climbed = ((p.z - HALL_END) / (LANDING - HALL_END)).min(1.0) * LANDING_HEIGHT;
+    let height = if p.x > SPINE { climbed } else { STOREY - climbed };
     height - if is_upstairs(at) { STOREY } else { 0.0 }
 }
 
@@ -77,14 +134,14 @@ pub fn stacked(viewer: Vec3, p: Vec3) -> Vec3 {
     }
 }
 
-/// O mesmo, mas só para dois que estão na escada: fora dela a laje separa os andares.
+/// O mesmo, mas só para dois que estão na mesma escada: fora dela a laje separa os andares.
 pub fn seen_from(viewer: Vec3, p: Vec3) -> Vec3 {
-    if is_in_well(viewer) && is_in_well(p) { stacked(viewer, p) } else { p }
+    if share_a_well(viewer, p) { stacked(viewer, p) } else { p }
 }
 
 /// Se há uma laje entre os dois, e não só ar da escada.
 pub fn is_apart(a: Vec3, b: Vec3) -> bool {
-    is_upstairs(a) != is_upstairs(b) && !(is_in_well(a) && is_in_well(b))
+    is_upstairs(a) != is_upstairs(b) && !share_a_well(a, b)
 }
 
 /// Para que ponto do próprio plano andar a fim de chegar a `to`, quando ele já é do outro lado do patamar.
@@ -92,15 +149,18 @@ pub fn beside(from: Vec3, to: Vec3) -> Vec3 {
     Vec3 { y: to.y, ..stacked(from, to) }
 }
 
+/// Quanto se anda em linha reta de um canto de um caminho ao próximo: o salto de uma cópia à outra não conta.
+pub fn leg(from: Vec3, to: Vec3) -> f32 {
+    flat_distance(from, beside(from, to))
+}
+
 /// Quem passou do meio do patamar continua do mesmo ponto, na outra cópia. Cada lance só se usa em uma delas.
 pub fn crossed(at: Vec3) -> Vec3 {
-    if !is_in_well(at) || at.z <= HALL_END {
-        return at;
-    }
-    let lag = if at.z < LANDING { 0.0 } else { LAG };
-    match (is_upstairs(at), home(at).x) {
-        (false, x) if x < SPINE - lag => v3(at.x + ACROSS, at.y, at.z),
-        (true, x) if x > SPINE + lag => v3(at.x - ACROSS, at.y, at.z),
+    let Some(p) = local(at).filter(|p| p.z > HALL_END) else { return at };
+    let lag = if p.z < LANDING { 0.0 } else { LAG };
+    match is_upstairs(at) {
+        false if p.x < SPINE - lag => v3(at.x + ACROSS, at.y, at.z),
+        true if p.x > SPINE + lag => v3(at.x - ACROSS, at.y, at.z),
         _ => at,
     }
 }
@@ -119,40 +179,34 @@ pub fn ceiling_at(at: Vec3) -> f32 {
 
 /// O que cai nos degraus ou no patamar rola até o saguão de baixo: nada fica no meio da escada.
 pub fn rolled(at: Vec3) -> Vec3 {
-    if is_in_well(at) && at.z > HALL_END { v3(EAST - 0.9, 0.0, HALL_END - 0.5) } else { at }
+    match (well_of(at), local(at)) {
+        (Some(well), Some(p)) if p.z > HALL_END => WELLS[well].place(v3(EAST - 0.9, 0.0, HALL_END - 0.5)),
+        _ => at,
+    }
 }
 
-/// O meio do patamar, por onde passa tudo o que vai de um andar ao outro, na cópia do andar deste ponto.
-fn turning(at: Vec3) -> Vec3 {
-    v3(SPINE + if is_upstairs(at) { ACROSS } else { 0.0 }, 0.0, (LANDING + SOUTH) * 0.5)
+/// Quem cai nos degraus ou no patamar acaba deitado no saguão do andar em que está.
+pub fn off_the_steps(at: Vec3) -> Vec3 {
+    match (well_of(at), local(at)) {
+        (Some(well), Some(p)) if p.z > HALL_END => {
+            let below = WELLS[well].place(v3(SPINE, 0.0, HALL_END - 0.6));
+            if is_upstairs(at) { below.add(v3(ACROSS, 0.0, 0.0)) } else { below }
+        }
+        _ => at,
+    }
 }
 
-/// Quanto há de um ponto a outro: em linha reta no mesmo andar e dentro da escada; de um andar a outro, por ela.
+/// Quanto há de um ponto a outro: em linha reta no mesmo andar e dentro da escada; de um andar a outro, pela mais curta.
 pub fn gap_between(a: Vec3, b: Vec3) -> f32 {
     if is_upstairs(a) == is_upstairs(b) {
         a.distance(b)
     } else if !is_apart(a, b) {
         lifted(a).distance(stacked(a, lifted(b)))
     } else {
-        flat_distance(a, turning(a)) + flat_distance(turning(b), b)
+        let by = |well: &Well| flat_distance(a, well.turning(a)) + flat_distance(well.turning(b), b);
+        WELLS.iter().map(by).fold(f32::MAX, f32::min)
     }
 }
-
-// --- O andar de cima, só o trecho do protótipo
-/// Onde ele fica parado ou passa, em cima: longe das portas da escada. Só depois que quem joga subiu.
-pub const ROUND_UPSTAIRS: [(f32, f32); 6] =
-    [(33.0, -14.5), (42.0, -14.5), (51.0, -14.5), (61.0, -14.5), (61.5, -10.0), (69.5, -10.5)];
-
-/// As paredes dele, como em `WALLS`.
-pub const WALLS_UPSTAIRS: [(bool, f32, f32, f32, Kind); 7] = [
-    (true, 30.0, -16.0, -13.0, Kind::Wall),
-    (true, 76.0, -16.0, -7.5, Kind::Wall),
-    (false, -16.0, 30.0, 76.0, Kind::Wall),
-    (false, -13.0, 30.0, 76.0, Kind::Wall),
-    (true, 58.0, -13.0, -7.5, Kind::Wall),
-    (true, 65.0, -13.0, -7.5, Kind::Wall),
-    (false, -7.5, 58.0, 76.0, Kind::Wall),
-];
 
 /// Uma passagem da malha de uma cópia do patamar para a outra: anda-se para `into` como para a célula do lado.
 #[derive(Clone, Copy)]
@@ -172,16 +226,18 @@ pub fn join_floors(grid: &mut NavGrid) {
         }
     }
     let half = CELL * 0.5;
-    let mut z = LANDING + half;
-    while z < SOUTH {
-        // Do último ponto de uma cópia ao primeiro da outra que já fica além da troca.
-        for (from, to) in [(SPINE - half, SPINE - half - CELL + ACROSS), (SPINE + half + ACROSS, SPINE + half + CELL)] {
-            let (cell, into) = (grid.cell_of(v3(from, 0.0, z)), grid.cell_of(v3(to, 0.0, z)));
-            if grid.open[cell] && grid.open[into] {
-                grid.links.push(Link { cell, into, at: grid.center(cell), lands: grid.center(into) })
+    for well in &WELLS {
+        let mut z = LANDING + half;
+        while z < SOUTH {
+            // Do último ponto de uma cópia ao primeiro da outra que já fica além da troca.
+            for (from, to) in [(SPINE - half, SPINE - half - CELL + ACROSS), (SPINE + half + ACROSS, SPINE + half + CELL)] {
+                let [cell, into] = [from, to].map(|x| grid.cell_of(well.place(v3(x, 0.0, z))));
+                if grid.open[cell] && grid.open[into] {
+                    grid.links.push(Link { cell, into, at: grid.center(cell), lands: grid.center(into) })
+                }
             }
+            z += CELL
         }
-        z += CELL
     }
 }
 
@@ -207,7 +263,7 @@ impl Office {
 
     /// Um ponto de quem joga, como os olhos dele o veriam.
     pub fn before_him(&self, p: Vec3) -> Vec3 {
-        if is_in_well(self.villain.at) && is_in_well(self.player.at) { stacked(self.villain.at, p) } else { p }
+        if share_a_well(self.villain.at, self.player.at) { stacked(self.villain.at, p) } else { p }
     }
 
     pub fn cross_player(&mut self) {
@@ -227,14 +283,6 @@ impl Office {
         him.stuck_origin = him.stuck_origin.add(step);
         him.strike.planted = him.strike.planted.map(|at| at.add(step))
     }
-
-    /// Ele só ronda o andar de cima depois que quem joga pisou lá: antes disso não há o que procurar.
-    pub fn open_the_round_upstairs(&mut self) {
-        let points = &mut self.villain.brain.planner.points;
-        if points.len() == PATROL.len() && self.visited[Z_WELL_ABOVE] {
-            points.extend(ROUND_UPSTAIRS.map(|(x, z)| v3(x, 0.0, z)))
-        }
-    }
 }
 
 const EMERGENCY: Look = Look { glow: v3(0.8, 0.95, 0.88), energy: 1.2, ..PAINT };
@@ -244,15 +292,21 @@ impl Plan {
     /// As duas cópias do bloco. Os sólidos têm a altura de verdade: do piso de cada andar, só o que está nele
     /// barra um corpo, e uma linha de vista passa por onde passaria no prédio.
     pub fn stairwells(&mut self) {
-        for shift in [Vec3::ZERO, v3(ACROSS, -STOREY, 0.0)] {
-            self.stairwell(shift)
+        for well in &WELLS {
+            for shift in [Vec3::ZERO, v3(ACROSS, -STOREY, 0.0)] {
+                self.stairwell(well, shift)
+            }
         }
     }
 
-    fn stairwell(&mut self, shift: Vec3) {
-        let area = |x: f32, z: f32, to_x: f32, to_z: f32| Area { x: x + shift.x, z, width: to_x - x, depth: to_z - z };
+    /// Tudo em pontos do bloco da interna, que `at`, `area` e `wall` levam ao lugar.
+    fn stairwell(&mut self, well: &Well, shift: Vec3) {
+        let at = |x: f32, y: f32, z: f32| well.place(v3(x, y, z)).add(shift);
+        let area = |x: f32, z: f32, to_x: f32, to_z: f32| {
+            let (a, b) = (at(x, 0.0, z), at(to_x, 0.0, to_z));
+            Area { x: a.x, z: a.z.min(b.z), width: to_x - x, depth: to_z - z }
+        };
         let (hall, landing) = (area(WELL.x, WELL.z, EAST, HALL_END), area(WELL.x, LANDING, EAST, SOUTH));
-        let at = |x: f32, y: f32, z: f32| v3(x, y, z).add(shift);
         self.slab(hall, shift.y, CONCRETE, L_STAIRS, false);
         self.slab(area(WELL.x, WELL.z, EAST, SOUTH), STOREY * 2.0 + shift.y, CEILING, L_STAIRS, true);
         // As lajes do saguão de cima e do patamar: em cima, embaixo e a testa.
@@ -281,18 +335,23 @@ impl Plan {
             }
         }
         let wall = |vertical: bool, line: f32, from: f32, to: f32, bottom: f32, top: f32| {
-            let (line, from, to) = if vertical { (line + shift.x, from, to) } else { (line, from + shift.x, to + shift.x) };
+            let (a, b) = if vertical { (at(line, 0.0, from), at(line, 0.0, to)) } else { (at(from, 0.0, line), at(to, 0.0, line)) };
+            let (line, from, to) = if vertical { (a.x, a.z.min(b.z), a.z.max(b.z)) } else { (a.z, a.x, b.x) };
             WallRun { vertical, line, from, to, bottom: bottom + shift.y, top: top + shift.y }
         };
         let out = WALL * 0.5;
         let mut runs = vec![
             wall(true, EAST + out, WELL.z, SOUTH, 0.0, STOREY * 2.0),
             wall(false, WELL.z - out, WELL.x, EAST, 0.0, STOREY * 2.0),
-            wall(false, SOUTH + out, WELL.x, EAST, 0.0, STOREY * 2.0),
             wall(true, SPINE, HALL_END, LANDING, 0.0, STOREY * 2.0),
             // Debaixo do lance de cima não há nada: é fechado.
             wall(false, HALL_END, WELL.x, SPINE, 0.0, STOREY - THICK),
         ];
+        // A do patamar, se embaixo já é a de uma sala, começa onde ela acaba.
+        runs.push(match well.has_neighbour && shift.y == 0.0 {
+            true => wall(false, SOUTH - out, WELL.x, EAST, STOREY, STOREY * 2.0),
+            false => wall(false, SOUTH + out, WELL.x, EAST, 0.0, STOREY * 2.0),
+        });
         // A parede da porta vem com as do andar, até o teto dele; aqui, o que falta dela na outra altura.
         let missing = if shift.y == 0.0 { (STOREY, STOREY * 2.0) } else { (0.0, STOREY) };
         runs.push(wall(true, WELL.x + out, WELL.z, SOUTH, missing.0, missing.1));
@@ -302,7 +361,7 @@ impl Plan {
         // A porta do outro andar, do lado de dentro: fechada, só para se ver.
         let door = if shift.y == 0.0 { STOREY } else { 0.0 };
         let size = v3(0.05, DOOR_HEIGHT, DOOR_WIDTH);
-        self.case(size, at(WELL.x + WALL + 0.025, door + DOOR_HEIGHT * 0.5, DOORS[D_WELL].1), FRAME, L_STAIRS);
+        self.case(size, at(WELL.x + WALL + 0.025, door + DOOR_HEIGHT * 0.5, DOOR_Z), FRAME, L_STAIRS);
         // O guarda-corpo do saguão de cima, sobre o lance por onde se subiu: barra o corpo, não a vista.
         let (from, to) = (SPINE + out, EAST);
         let middle = (from + to) * 0.5;
@@ -327,15 +386,6 @@ impl Plan {
         {
             self.emergency_lamp(at(SPINE, y, z), L_STAIRS);
             self.light(at(SPINE, y - 0.3, z - out), v3(0.8, 0.92, 0.86), energy, 6.0, L_STAIRS)
-        }
-    }
-
-    /// O mínimo para o trecho de cima não ser breu.
-    pub fn lights_upstairs(&mut self) {
-        for (x, z) in [(35.0, -14.5), (48.0, -14.5), (61.0, -14.5), (72.0, -14.5), (61.5, -10.2), (70.5, -10.2)] {
-            let layers = zone_of(v3(x, 0.0, z)).map_or(L_OPEN, layers_of);
-            self.emergency_lamp(v3(x, HEIGHT, z), layers);
-            self.light(v3(x, HEIGHT - 0.6, z), v3(0.78, 0.92, 0.9), 0.6, 5.5, layers)
         }
     }
 

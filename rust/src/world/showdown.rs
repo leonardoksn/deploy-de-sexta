@@ -350,7 +350,7 @@ impl Office {
         self.villain.active = false;
         self.villain.velocity = Vec3::ZERO;
         let reached = self.grid.reached(MANAGER_ENTRY);
-        let Rest { at: feet, yaw, badge, .. } = self.rest_for(self.villain.at, away, &reached);
+        let Rest { at: feet, yaw, badge, .. } = self.rest_for(off_the_steps(self.villain.at), away, &reached);
         self.showdown.badge = badge;
         self.showdown.feet = feet;
         self.villain.yaw = yaw;

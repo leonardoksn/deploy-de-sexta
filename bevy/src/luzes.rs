@@ -236,7 +236,7 @@ pub fn point_torch(
     // Na derrota, a luz fraca do celular cai sobre quem caiu: de roupa escura no chão escuro, ele sumia.
     let o = now.office();
     if behind && let Some(time) = o.downed {
-        let toward = (vec(o.villain.at) - vec(o.player.at)).with_y(0.0).normalize_or(Vec3::NEG_Z);
+        let toward = (vec(o.him()) - vec(o.player.at)).with_y(0.0).normalize_or(Vec3::NEG_Z);
         let body = vec(o.player.at) - toward * FALLEN_BACK;
         spill.0.intensity = FALLEN_LIGHT * ((time - 0.5) / 0.8).clamp(0.0, 1.0);
         spill.0.range = 4.0;

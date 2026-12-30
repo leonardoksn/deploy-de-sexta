@@ -38,7 +38,7 @@ Use fones de ouvido.
 | Q | bater a porta ao lado |
 | F | lanterna |
 | Tab | celular |
-| M | planta de papel do andar, depois de achá-la |
+| M | planta de papel dos dois andares, depois de achá-la |
 | B, 1 a 6 | mochila; pôr um item na mão |
 | X | recentrar a câmera |
 | F12 | gravar um print com o estado da partida |

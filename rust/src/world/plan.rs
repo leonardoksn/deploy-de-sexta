@@ -152,7 +152,7 @@ pub struct Area {
     pub depth: f32,
 }
 
-/// Where the Manager walks when nothing calls him.
+/// Where the Manager walks when nothing calls him, six metres at least from the doors of the stairs.
 pub const PATROL: [(f32, f32); 61] = [
     (7.5, -10.0),
     (7.5, -17.0),
@@ -163,7 +163,7 @@ pub const PATROL: [(f32, f32); 61] = [
     (7.5, -46.0),
     (7.5, -51.0),
     (7.5, -58.0),
-    (7.5, -65.0),
+    (7.5, -57.5),
     (-13.5, -10.0),
     (-13.5, -17.0),
     (-13.5, -24.0),
@@ -186,8 +186,8 @@ pub const PATROL: [(f32, f32); 61] = [
     (-20.0, -9.5),
     (-25.0, -15.5),
     (12.0, -20.0),
-    (12.0, -14.0),
-    (12.0, -10.5),
+    (10.0, -14.0),
+    (10.6, -10.5),
     (-5.0, -35.5),
     (0.4, -35.5),
     (-13.5, -45.0),
@@ -265,7 +265,7 @@ impl Plan {
         p.hang_doors();
         p.clear_loose();
         p.settle_papers();
-        p.lights_upstairs();
+        p.lamps_upstairs();
         p
     }
 

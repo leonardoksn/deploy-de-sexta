@@ -371,3 +371,23 @@ fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));
 }
+
+/// Uma partida de antes do andar de cima abre nele, e a divisa está como a corta-fogo de rede de baixo.
+#[test]
+fn snapshot_a_night_from_before_the_floor_above_keeps_the_divide_shut() {
+    for has_network in [false, true] {
+        let mut o = Office::new(empty_plan(), 30);
+        o.without_villain();
+        if has_network {
+            o.finish_job(Job::Network)
+        }
+        let mut s = o.snapshot();
+        for list in [&mut s.doors_open, &mut s.doors_locked, &mut s.doors_his, &mut s.doors_tried, &mut s.doors_crossed] {
+            list.truncate(APPROVED_DOORS)
+        }
+        s.visited.truncate(GROUND_ZONES);
+        let back = Office::restore(empty_plan(), &s, true);
+        assert_eq!(back.doors[D_DIVIDE].locked, !has_network);
+        assert!((APPROVED_DOORS..DOORS.len()).all(|i| i == D_DIVIDE || !back.doors[i].locked))
+    }
+}

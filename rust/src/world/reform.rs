@@ -132,6 +132,7 @@ impl Office {
         let gap = flat_distance(at, self.player.at);
         (t.nearest - slack..=t.farthest + slack).contains(&gap)
             && zone_of(at) != zone_of(self.player.at)
+            && !is_in_well(at)
             && self.is_out_of_sight(at)
             && {
                 let way = self.his_grid.path(at, self.player.at);
@@ -152,5 +153,5 @@ impl Office {
 
 /// O comprimento de um caminho dado como o `path` o devolve, do fim para o começo.
 fn way_from(from: Vec3, way: &[Vec3]) -> f32 {
-    way.iter().rev().fold((0.0, from), |(long, last), next| (long + flat_distance(last, *next), *next)).0
+    way.iter().rev().fold((0.0, from), |(long, last), next| (long + leg(last, *next), *next)).0
 }

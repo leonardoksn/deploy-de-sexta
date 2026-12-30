@@ -103,8 +103,9 @@ impl Office {
         }
         // It hits him: he knows where it came from.
         if self.villain.active && !f.has_landed {
-            let gap = closest_on_segment(self.villain.at.add(v3(0.0, f.at.y.min(1.9), 0.0)), f.at, to)
-                .distance(self.villain.at.add(v3(0.0, f.at.y.min(1.9), 0.0)));
+            let him = seen_from(f.at, lifted(self.villain.at));
+            let body = v3(him.x, f.at.y.clamp(him.y, him.y + 1.9), him.z);
+            let gap = closest_on_segment(body, f.at, to).distance(body);
             if gap < 0.35 {
                 self.flight = None;
                 self.land(Flight { at: self.villain.at.add(v3(0.0, 0.02, 0.0)), ..f });
@@ -305,7 +306,7 @@ impl Office {
 
     /// A shut door only holds him when it is between the two.
     fn is_between(&self, i: usize) -> bool {
-        self.doors[i].side_of(self.villain.at) != self.doors[i].side_of(self.player.at)
+        self.doors[i].side_of(stacked(self.player.at, self.villain.at)) != self.doors[i].side_of(self.player.at)
     }
 
     /// Worth telling on the screen: he is after the player, or near, and on the other side.

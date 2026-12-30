@@ -64,8 +64,8 @@ impl PlanView {
         Area { x: ax.min(bx), z: ay.min(by), width: (ax - bx).abs(), depth: (ay - by).abs() }
     }
 
-    fn is_floor(self) -> bool {
-        self.wing == Wing::Floor
+    fn is_whole(self) -> bool {
+        self.wing.is_whole()
     }
 }
 
@@ -141,8 +141,8 @@ impl PlanLayout {
         for job in JOBS {
             all.jobs[job.index()] = all.job_label(letters, job)
         }
-        if !view.is_floor() {
-            for zone in 0..GROUND_ZONES {
+        if wing != Wing::Floor {
+            for zone in 0..ZONES.len() {
                 all.name_zone(letters, zone)
             }
         }
@@ -253,16 +253,16 @@ const TITLE: f32 = 46.0;
 const COMPASS: Area = Area { x: 1080.0, z: 66.0, width: 90.0, depth: 50.0 };
 
 fn cross_arm(view: PlanView) -> f32 {
-    if view.is_floor() { 10.0 } else { 15.0 }
+    if view.is_whole() { 10.0 } else { 15.0 }
 }
 
 /// Meia seta de quem atravessou uma porta.
 fn arrow_arm(view: PlanView) -> f32 {
-    if view.is_floor() { 8.0 } else { 15.0 }
+    if view.is_whole() { 8.0 } else { 15.0 }
 }
 
 fn job_size(view: PlanView) -> f32 {
-    if view.is_floor() { 35.0 } else { 52.0 }
+    if view.is_whole() { 35.0 } else { 52.0 }
 }
 
 /// Como o jogador chama cada painel.
@@ -456,7 +456,7 @@ fn outline() -> (Vec<f32>, Leaf) {
 fn printed(letters: &Letters, layout: &PlanLayout) -> Leaf {
     let view = layout.view;
     let mut leaf = Leaf::new(PLAN_SHEET.0 as usize, PLAN_SHEET.1 as usize);
-    let (wall, glass) = if view.is_floor() { (3.6, 1.6) } else { (5.0, 2.4) };
+    let (wall, glass) = if view.is_whole() { (3.6, 1.6) } else { (5.0, 2.4) };
     for (i, (from, to, is_glass)) in layout.walls.iter().enumerate() {
         let (width, color) = if *is_glass { (glass, GREY) } else { (wall, BLACK) };
         leaf.stroke(&mut dice_of(5, i), &[*from, *to], width, color, 0.45)
@@ -514,7 +514,7 @@ impl PlanView {
 fn shade_zone(leaf: &mut Leaf, view: PlanView, zone: usize) {
     let mut dice = dice_of(90, zone);
     let a = view.area(ZONES[zone].area);
-    let gap = if view.is_floor() { 13.0 } else { 19.0 };
+    let gap = if view.is_whole() { 13.0 } else { 19.0 };
     let mut off = gap * 0.5;
     while off < a.width + a.depth {
         // De baixo à esquerda para cima à direita, cortada nas beiradas da sala.
@@ -533,7 +533,7 @@ fn strike_zone(leaf: &mut Leaf, view: PlanView, zone: usize) {
     let a = view.area(ZONES[zone].area);
     let inset = (a.width.min(a.depth) * 0.1).min(10.0);
     let (left, right, top, foot) = (a.x + inset, a.x + a.width - inset, a.z + inset, a.z + a.depth - inset);
-    let width = if view.is_floor() { 2.6 } else { 3.6 };
+    let width = if view.is_whole() { 2.6 } else { 3.6 };
     let slack = (right - left).min(foot - top) * 0.12;
     leaf.stroke(&mut dice, &[(left, top + slack), (right - slack, foot)], width, PENCIL_HARD, 1.4);
     leaf.stroke(&mut dice, &[(left + slack, top), (right, foot - slack)], width, PENCIL_HARD, 1.4)
@@ -557,7 +557,7 @@ fn pencilled(layout: &PlanLayout, notes: &[Note]) -> Leaf {
     let holds = |zone: usize| {
         let (x, z) = middle(ZONES[zone].area);
         // O corredor que atravessa as alas é sombreado só no andar inteiro.
-        view.wing.holds(v3(x, 0.0, z)) && (view.is_floor() || zone != Z_MAIN_CORRIDOR)
+        view.wing.holds(v3(x, 0.0, z)) && (view.wing.is_whole() || zone != Z_MAIN_CORRIDOR)
     };
     for note in notes {
         match *note {
@@ -655,7 +655,7 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 if done {
                     // No canto do laço, para o nome continuar à vista.
                     let (x, y) = (ring.x + ring.width * 0.9, ring.z + ring.depth * 0.18);
-                    let k = if view.is_floor() { 0.75 } else { 1.0 };
+                    let k = if view.is_whole() { 0.75 } else { 1.0 };
                     let points = [(x - 24.0 * k, y - 4.0 * k), (x - 4.0 * k, y + 20.0 * k), (x + 44.0 * k, y - 40.0 * k)];
                     leaf.stroke(&mut dice, &points, 7.0, GREEN, 1.4)
                 }
@@ -665,7 +665,7 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 let Some((x, y)) = here(region.center) else { continue };
                 let mut dice = dice_of(50, clue as usize);
                 let a = view.area(region.area);
-                let size = if view.is_floor() { 34.0 } else { 40.0 };
+                let size = if view.is_whole() { 34.0 } else { 40.0 };
                 let (rx, ry) = ((a.width * 0.43).max(15.0), (a.depth * 0.43).max(15.0));
                 // Já dentro do laço de um painel, basta a interrogação.
                 let is_ringed = notes.iter().any(|note| match note {
@@ -686,7 +686,7 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
             Note::Gun => {
                 let Some((x, y)) = here(GUN_CASE.at) else { continue };
                 let mut dice = dice_of(71, 0);
-                let size = if view.is_floor() { 30.0 } else { 44.0 };
+                let size = if view.is_whole() { 30.0 } else { 44.0 };
                 let wide = (letters.width_of(Face::Hand, "arma!", size) + 6.0, size * 0.8);
                 if let Some(place) = room.nearest((x, y), wide, |a| !room.crosses_wall(a)) {
                     room.taken.push(place);
@@ -703,7 +703,7 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 };
                 let (x, z) = middle(ZONES[home].area);
                 let Some(spot) = here(v3(x, 0.0, z)) else { continue };
-                let size = if view.is_floor() { 38.0 } else { 46.0 };
+                let size = if view.is_whole() { 38.0 } else { 46.0 };
                 let tall = (letters.width_of(Face::Hand, text, size) + 6.0, size * 0.8);
                 // Dentro da sala, ou fora do andar com um risco até ela: em outra sala o nome enganaria.
                 let zone_at = |a: Area| zone_of(view.to_floor(middle(a)));

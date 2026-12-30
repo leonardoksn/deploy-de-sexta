@@ -61,6 +61,11 @@ fn gain_of(db: f32) -> f32 {
     10.0_f32.powf(db / 20.0)
 }
 
+/// Quanto a laje tira do que soa no outro andar, em decibéis. Os passos dele já têm a conta de uma parede.
+const THROUGH_THE_SLAB: f32 = -9.0;
+/// E quanto tira do agudo, no mínimo, de 0 a 1.
+const SLAB_DULLS: f32 = 0.85;
+
 impl SoundSpec {
     /// How loud a source at a distance is, from 0 to 1.41.
     pub fn loudness(&self, distance: f32) -> f32 {
@@ -212,14 +217,18 @@ impl Audio {
             // Behind a wall, or from inside the server room, one hears him late.
             gain *= gain_of(o.villain_volume_db());
         }
-        let place = match source.from {
+        let (place, is_slabbed) = match source.from {
             Origin::Head => {
                 return Reaching { left: gain, right: gain, ..Default::default() };
             }
-            // Os passos dele atravessam a laje; o resto, só dentro da escada.
-            Origin::Point(at) if villains || !is_apart(o.player.at, at) => stacked(o.player.at, lifted(at)),
-            Origin::Point(_) => return Reaching::default(),
+            // Do outro andar tudo chega abafado, de cima ou de baixo.
+            Origin::Point(at) => {
+                (stacked(o.player.at, lifted(at)), is_apart(o.player.at, at))
+            }
         };
+        if is_slabbed && !villains {
+            gain *= gain_of(THROUGH_THE_SLAB)
+        }
         let to = place.sub(ear.at);
         let loudness = SOUNDS[id].loudness(to.length());
         gain *= loudness;
@@ -228,8 +237,8 @@ impl Audio {
         Reaching {
             left: gain * share(-pan),
             right: gain * share(pan),
-            dull: dullness(loudness),
-            walled: villains && o.villain.is_occluded,
+            dull: dullness(loudness).max(if is_slabbed { SLAB_DULLS } else { 0.0 }),
+            walled: is_slabbed || villains && o.villain.is_occluded,
         }
     }
 

@@ -22,7 +22,7 @@ pub const PANEL: Stand = Stand { at: Vec3 { x: 22.5, y: 0.0, z: -47.39 }, yaw: 0
 
 pub const PHONES: [Stand; 7] = [
     Stand { at: Vec3 { x: 8.89, y: 0.0, z: -11.5 }, yaw: -90.0 },
-    Stand { at: Vec3 { x: 8.89, y: 0.0, z: -64.0 }, yaw: -90.0 },
+    Stand { at: Vec3 { x: 8.89, y: 0.0, z: -61.5 }, yaw: -90.0 },
     Stand { at: Vec3 { x: -29.99, y: 0.0, z: -12.0 }, yaw: 90.0 },
     Stand { at: Vec3 { x: -10.2, y: 0.0, z: -40.61 }, yaw: 180.0 },
     Stand { at: Vec3 { x: -29.99, y: 0.0, z: -78.0 }, yaw: 90.0 },

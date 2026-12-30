@@ -38,8 +38,8 @@ const fn zone(
 /// on the paper plan and in the objectives. None of them is written anywhere on the floor.
 /// The ones inside another come before it: the servers and the elevator before the reception, the stage
 /// before the auditorium.
-/// O andar de cima vem depois de `GROUND_ZONES`, deslocado como diz `stairs.rs`.
-pub const ZONES: [Zone; 31] = [
+/// As escadas e o andar de cima vêm depois de `GROUND_ZONES`, ele deslocado como diz `stairs.rs`.
+pub const ZONES: [Zone; 53] = [
     // Ato 1, o bloco sul.
     zone("MESAS DO INÍCIO", (-12.0, -30.5, 18.0, 10.0), CARPET, L_OPEN, WALL_WHITE, false),
     zone("MESAS DO SUL", (-12.0, -20.5, 18.0, 13.0), CARPET, L_OPEN, WALL_WHITE, false),
@@ -69,15 +69,39 @@ pub const ZONES: [Zone; 31] = [
     zone("SALA 4", (-3.0, -68.5, 9.0, 9.0), CARPET, L_OPEN, WALL_WHITE, true),
     zone("SALA 5", (-30.0, -68.5, 14.0, 12.0), CARPET, L_OPEN, WALL_WHITE, true),
     zone("CORREDOR NOROESTE", (-16.0, -68.5, 4.0, 12.0), PLANKS, L_OPEN, WALL_WHITE, false),
-    // A escada interna, embaixo e em cima, e o trecho do andar de cima.
+    // As escadas: a interna e a de serviço, embaixo e em cima.
     zone("ESCADA INTERNA", (16.0, -14.8, 4.0, 7.0), CONCRETE, L_STAIRS, CONCRETE, true),
+    zone("ESCADA DE SERVIÇO", (9.0, -70.0, 4.0, 7.0), CONCRETE, L_STAIRS, CONCRETE, true),
     zone("ESCADA INTERNA DE CIMA", (76.0, -14.8, 4.0, 7.0), CONCRETE, L_STAIRS, CONCRETE, true),
+    zone("ESCADA DE SERVIÇO DE CIMA", (69.0, -70.0, 4.0, 7.0), CONCRETE, L_STAIRS, CONCRETE, true),
+    // O andar de cima, a parte da diretoria.
     zone("CORREDOR DA DIRETORIA", (30.0, -16.0, 46.0, 3.0), PARQUET, L_OPEN, WALL_WHITE, false),
-    zone("COPIADORA", (58.0, -13.0, 7.0, 5.5), TILES, L_OPEN, WALL_OFFICE, true),
-    zone("MÓVEIS PARADOS", (65.0, -13.0, 11.0, 5.5), CARPET, L_OPEN, WALL_OFFICE, true),
+    zone("COPIADORA", (58.0, -13.0, 7.0, 5.5), TILES, L_BATHROOM, WALL_OFFICE, true),
+    zone("MÓVEIS PARADOS", (65.0, -13.0, 11.0, 5.5), CARPET, L_STORAGE, WALL_OFFICE, true),
+    zone("FINANCEIRO", (30.0, -13.0, 16.0, 5.5), CARPET, L_IT, WALL_OFFICE, true),
+    zone("CONSELHO", (46.0, -13.0, 12.0, 5.5), DARK_PARQUET, L_LEGAL, PANELLING, true),
+    zone("DIRETORIA", (30.0, -30.5, 12.0, 14.5), DARK_PARQUET, L_LEGAL, PANELLING, true),
+    zone("MOSTRUÁRIO", (42.0, -30.5, 18.0, 14.5), PARQUET, L_AUDITORIUM, WALL_MEETING, true),
+    zone("CORREDOR CURTO", (60.0, -30.5, 3.0, 14.5), PARQUET, L_OPEN, WALL_WHITE, false),
+    zone("TREINAMENTO", (63.0, -30.5, 13.0, 14.5), CARPET, L_HR, WALL_MEETING, true),
+    zone("GALERIA", (45.0, -43.0, 24.0, 3.0), PLANKS, L_OPEN, WALL_WHITE, false),
+    zone("AMBULATÓRIO", (45.0, -40.0, 8.0, 9.5), TILES, L_BATHROOM, TILE_WALL, true),
+    zone("ESTOQUE DE INFORMÁTICA", (53.0, -40.0, 7.0, 9.5), CONCRETE, L_STORAGE, WALL_OFFICE, true),
+    zone("ESPERA", (60.0, -40.0, 9.0, 9.5), CARPET, L_OPEN, WALL_WHITE, false),
+    zone("DATA CENTER ANTIGO", (45.0, -56.5, 15.0, 13.5), TILES, L_AUDITORIUM, CONCRETE, true),
+    zone("SALA DE FITAS", (60.0, -56.5, 6.0, 13.5), TILES, L_HR, CONCRETE, true),
+    zone("PASSAGEM", (66.0, -56.5, 3.0, 13.5), PLANKS, L_OPEN, WALL_WHITE, false),
+    // E a dos fundos, para lá da divisa.
+    zone("ARQUIVO MORTO", (30.0, -81.0, 24.0, 11.0), CONCRETE, L_STORAGE, WALL_OFFICE, true),
+    zone("VIGILÂNCIA", (54.0, -81.0, 12.0, 11.0), CARPET, L_IT, WALL_OFFICE, true),
+    zone("CORREDOR DO FUNDO", (30.0, -70.0, 36.0, 3.0), PLANKS, L_OPEN, WALL_WHITE, false),
+    zone("CORREDOR DE SERVIÇO", (66.0, -81.0, 3.0, 24.5), PLANKS, L_OPEN, WALL_WHITE, false),
+    zone("CASA DE MÁQUINAS", (30.0, -67.0, 13.0, 10.5), CONCRETE, L_BATHROOM, CONCRETE, true),
+    zone("ALMOXARIFADO", (43.0, -67.0, 13.0, 10.5), CONCRETE, L_STORAGE, WALL_OFFICE, true),
+    zone("MANUTENÇÃO", (56.0, -67.0, 10.0, 10.5), CONCRETE, L_LEGAL, CONCRETE, true),
 ];
 
-/// Quantas de `ZONES` são do andar de baixo, o da planta aprovada e da planta de papel.
+/// Quantas de `ZONES` são do andar de baixo, sem as escadas internas.
 pub const GROUND_ZONES: usize = 26;
 
 // The places of `ZONES` that the code calls by name.
@@ -121,10 +145,32 @@ pub const Z_ROOM_5: usize = 24;
 pub const Z_NORTH_WEST_CORRIDOR: usize = 25;
 
 pub const Z_WELL: usize = 26;
-pub const Z_WELL_ABOVE: usize = 27;
-pub const Z_UPPER_CORRIDOR: usize = 28;
-pub const Z_COPY_ROOM: usize = 29;
-pub const Z_IDLE_FURNITURE: usize = 30;
+pub const Z_SERVICE_WELL: usize = 27;
+pub const Z_WELL_ABOVE: usize = 28;
+pub const Z_SERVICE_WELL_ABOVE: usize = 29;
+pub const Z_BOARD_CORRIDOR: usize = 30;
+pub const Z_COPY_ROOM: usize = 31;
+pub const Z_IDLE_FURNITURE: usize = 32;
+pub const Z_FINANCE: usize = 33;
+pub const Z_COUNCIL: usize = 34;
+pub const Z_BOARD: usize = 35;
+pub const Z_SHOWROOM: usize = 36;
+pub const Z_SHORT_CORRIDOR: usize = 37;
+pub const Z_TRAINING: usize = 38;
+pub const Z_GALLERY: usize = 39;
+pub const Z_INFIRMARY: usize = 40;
+pub const Z_IT_STOCK: usize = 41;
+pub const Z_WAITING: usize = 42;
+pub const Z_OLD_DATA_CENTER: usize = 43;
+pub const Z_TAPES: usize = 44;
+pub const Z_PASSAGE: usize = 45;
+pub const Z_DEAD_FILES: usize = 46;
+pub const Z_WATCH_ROOM: usize = 47;
+pub const Z_BACK_CORRIDOR: usize = 48;
+pub const Z_SERVICE_CORRIDOR: usize = 49;
+pub const Z_ENGINE_ROOM: usize = 50;
+pub const Z_SUPPLIES: usize = 51;
+pub const Z_MAINTENANCE: usize = 52;
 
 /// Of `ZONES`: the glass rooms, with their number by the door.
 pub const GLASS_ROOMS: std::ops::Range<usize> = Z_ROOM_1..Z_ROOM_5 + 1;
@@ -276,15 +322,18 @@ pub const D_ROOM_3: usize = 9;
 pub const D_ROOM_4: usize = 10;
 pub const D_ROOM_5: usize = 11;
 pub const D_PANTRY: usize = 12;
-/// As da escada interna, embaixo e em cima, e as três do trecho de cima.
+/// As das escadas, embaixo e em cima, e a divisa do andar de cima.
 pub const D_WELL: usize = 23;
 pub const D_WELL_ABOVE: usize = 24;
-/// Quantas de `DOORS` são da planta aprovada.
+pub const D_SERVICE: usize = 25;
+pub const D_SERVICE_ABOVE: usize = 26;
+pub const D_DIVIDE: usize = 27;
+/// Quantas de `DOORS` são do andar de baixo, sem as escadas internas.
 pub const APPROVED_DOORS: usize = 23;
 
 /// Where it is, whether its wall runs along Z, the side to which it opens and whether it starts open.
 /// The doors of the stairs and of the elevator have rules of their own.
-pub const DOORS: [(f32, f32, bool, f32, bool); 28] = [
+pub const DOORS: [(f32, f32, bool, f32, bool); 58] = [
     (-15.0, -10.0, true, -1.0, false),
     (9.0, -29.0, true, 1.0, false),
     (9.0, -20.5, true, 1.0, false),
@@ -313,13 +362,44 @@ pub const DOORS: [(f32, f32, bool, f32, bool); 28] = [
     (-17.0, -17.0, false, 1.0, false),
     // From the main corridor to the kitchen.
     (7.5, -68.5, false, 1.0, false),
-    // Da escada interna, sem tranca no protótipo, e as do trecho do andar de cima: três que fecham uma volta.
+    // As das escadas, para dentro delas embaixo; em cima, para o corredor: a folha taparia a câmera do segundo lance.
     (16.0, -14.0, true, 1.0, false),
-    // Para o corredor: aberta para dentro, a folha taparia a câmera do segundo lance.
     (76.0, -14.0, true, -1.0, false),
+    (9.0, -63.8, true, 1.0, false),
+    (69.0, -63.8, true, -1.0, false),
+    // A divisa do andar de cima, corta-fogo e de rede, como a de baixo.
+    (67.5, -56.5, false, 1.0, false),
+    // As outras do andar de cima, para dentro das salas.
     (61.5, -13.0, false, 1.0, false),
     (74.0, -13.0, false, 1.0, false),
     (65.0, -9.0, true, 1.0, false),
+    (32.0, -13.0, false, 1.0, false),
+    (46.0, -9.0, true, -1.0, false),
+    (56.0, -13.0, false, 1.0, false),
+    (32.0, -16.0, false, -1.0, false),
+    (42.0, -29.0, true, -1.0, false),
+    (44.0, -16.0, false, -1.0, false),
+    (60.0, -20.0, true, -1.0, false),
+    (63.0, -29.0, true, 1.0, false),
+    (74.0, -16.0, false, -1.0, false),
+    (49.0, -30.5, false, 1.0, false),
+    (61.5, -30.5, false, 1.0, false),
+    (47.0, -40.0, false, 1.0, false),
+    (53.0, -32.0, true, 1.0, false),
+    (58.0, -40.0, false, 1.0, false),
+    (60.0, -32.0, true, -1.0, false),
+    (63.0, -43.0, false, -1.0, false),
+    (66.0, -54.0, true, -1.0, false),
+    (52.5, -43.0, false, -1.0, false),
+    (32.0, -70.0, false, -1.0, false),
+    (51.0, -70.0, false, -1.0, false),
+    (60.0, -70.0, false, -1.0, false),
+    (32.0, -67.0, false, 1.0, false),
+    (50.0, -67.0, false, 1.0, false),
+    (61.0, -67.0, false, 1.0, false),
+    (43.0, -58.5, true, 1.0, false),
+    (56.0, -58.5, true, 1.0, false),
+    (66.0, -58.5, true, -1.0, false),
 ];
 
 /// Of `DOORS`, the first of the fire doors; they go up to the ones of the work rooms.
@@ -411,6 +491,11 @@ pub const WALLS: [(bool, f32, f32, f32, Kind); 64] = [
     (false, -7.5, -30.0, 16.0, Kind::Wall),
 ];
 
+/// As dos dois andares.
+pub fn all_walls() -> impl Iterator<Item = (bool, f32, f32, f32, Kind)> {
+    WALLS.into_iter().chain(WALLS_UPSTAIRS)
+}
+
 /// The line cut where the zones beside it change.
 pub(crate) fn cuts(vertical: bool, line: f32, from: f32, to: f32) -> Vec<f32> {
     let mut all = vec![from, to];
@@ -460,14 +545,14 @@ impl Plan {
                 self.floor(piece, z.ground, z.layers)
             }
         }
-        for (vertical, line, from, to, kind) in WALLS.into_iter().chain(WALLS_UPSTAIRS) {
+        for (vertical, line, from, to, kind) in all_walls() {
             self.raise(vertical, line, from, to, kind)
         }
         self.stairwells();
         for (at, yaw, half, layers) in [(EXIT_AT, EXIT.yaw, 60, L_STAIRS), (ELEVATOR_AT, ELEVATOR.yaw, 70, L_CABIN)] {
             self.thing("batente de aço", half, placed_yaw(at, yaw), layers | L_OPEN, Mesh::steel_frame)
         }
-        for &(x, z, vertical, _, _) in &DOORS[FIRE_DOORS..ROOM_DOORS.start] {
+        for &(x, z, vertical, _, _) in DOORS[FIRE_DOORS..ROOM_DOORS.start].iter().chain([&DOORS[D_DIVIDE]]) {
             self.fire_frame(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 })
         }
         for (x, z, vertical, to, starts_open) in DOORS {

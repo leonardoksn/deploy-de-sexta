@@ -24,6 +24,7 @@ mod collision_tests;
 mod cupboards;
 #[cfg(test)]
 mod cupboards_tests;
+mod upstairs;
 mod villain;
 mod encaixe;
 #[cfg(test)]
@@ -220,6 +221,7 @@ pub use rollback::*;
 pub use sabotagem::*;
 pub use scenery::*;
 pub use stairs::*;
+pub use upstairs::*;
 pub use script::*;
 pub use showdown::*;
 pub use shard::*;

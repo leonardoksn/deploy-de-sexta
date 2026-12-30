@@ -26,7 +26,7 @@ pub fn bolt_of(door: usize) -> Bolt {
         D_STORAGE => Bolt::Key(Key::Storage),
         D_PANTRY => Bolt::Key(Key::Pantry),
         D_ROOM_1 => Bolt::Key(Key::Offices),
-        D_FIRE_NORTH => Bolt::Electronic,
+        D_FIRE_NORTH | D_DIVIDE => Bolt::Electronic,
         _ if BARS.iter().any(|bar| bar.0 == door) => Bolt::Bar,
         _ => Bolt::Free,
     }
@@ -37,6 +37,8 @@ const LOCKED_BY_HIM: usize = 7;
 
 /// De `PLAYER_FINDS_IT_LOCKED`: o que ele diz de cada porta que começa trancada.
 pub fn locked_line(door: usize) -> Option<usize> {
+    // As duas de rede dizem o mesmo.
+    let door = if door == D_DIVIDE { D_FIRE_NORTH } else { door };
     [D_STORAGE, D_PANTRY, D_ROOM_1, D_FIRE_SOUTH, D_FIRE_NORTH, D_RECEPTION, D_FIRE_WEST].iter().position(|d| *d == door)
 }
 
@@ -215,11 +217,12 @@ impl Office {
         }
     }
 
-    /// O caminho dele: o andar, menos o que está atrás de chave ou de barra.
+    /// O caminho dele: o andar, menos o que está atrás de chave ou de barra. A divisa do andar de cima também o segura,
+    /// senão ele daria a volta por lá às barras do de baixo.
     pub fn refresh_his_way(&mut self) {
         let mut grid = self.grid.clone();
         for (i, door) in self.doors.iter().enumerate() {
-            if door.locked && matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar) {
+            if door.locked && (i == D_DIVIDE || matches!(bolt_of(i), Bolt::Key(_) | Bolt::Bar)) {
                 close_doorway(&mut grid, &door.spot)
             }
         }
@@ -417,8 +420,8 @@ pub enum LockPart {
     Shred,
 }
 
-/// Os leitores de crachá, objetos sem luz: só a corta-fogo eletrônica tem, um de cada lado.
-pub const READER_DOORS: [usize; 1] = [D_FIRE_NORTH];
+/// Os leitores de crachá, objetos sem luz: só as corta-fogo eletrônicas têm, um de cada lado.
+pub const READER_DOORS: [usize; 2] = [D_FIRE_NORTH, D_DIVIDE];
 /// O lugar do leitor ao longo da parede, no modelo dele. As costas já vêm na face da parede.
 pub const READER_X: f32 = 0.9;
 

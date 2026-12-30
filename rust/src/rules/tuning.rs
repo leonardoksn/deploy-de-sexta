@@ -583,6 +583,8 @@ pub struct StrikeTuning {
     pub stall_seconds: f32,
     /// Entre dois golpes de longe, seja qual for o próximo.
     pub between_seconds: f32,
+    /// Quem fica isto parado num lance da escada leva o golpe ali mesmo.
+    pub stairs_seconds: f32,
     pub charge: ChargeTuning,
     pub sweep: SweepTuning,
     pub shard: ShardTuning,
@@ -709,6 +711,7 @@ impl Default for StrikeTuning {
             stall_every: 3.5,
             stall_seconds: 0.4,
             between_seconds: 3.0,
+            stairs_seconds: 3.0,
             charge: ChargeTuning {
                 least: 4.0,
                 most: 7.0,

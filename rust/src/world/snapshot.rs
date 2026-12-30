@@ -117,8 +117,9 @@ impl Office {
         (p.battery.charge, p.battery.is_on) = (s.battery_charge.clamp(0.0, p.tuning.battery_seconds), s.battery_on);
         o.life.quarters = s.life.clamp(1, o.life.tuning.full);
         for (i, door) in o.doors.iter_mut().enumerate() {
-            // Um arquivo de antes das trancas abre as que são novas.
-            door.locked = s.doors_locked.get(i).copied().unwrap_or(false);
+            // Um arquivo de antes das trancas abre as que são novas; a divisa segue a corta-fogo de rede de baixo.
+            let is_shut = i == D_DIVIDE && s.doors_locked.get(D_FIRE_NORTH) == Some(&true);
+            door.locked = s.doors_locked.get(i).copied().unwrap_or(is_shut);
             door.his_lock = s.doors_his.get(i).copied().unwrap_or(false);
             door.tried = s.doors_tried.get(i).copied().unwrap_or(false);
             door.crossed = s.doors_crossed.get(i).copied().unwrap_or(false);

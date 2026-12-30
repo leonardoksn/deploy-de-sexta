@@ -144,14 +144,17 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 
 O depósito e a despensa pedem chave, e o pé de cabra, que fica no depósito, força os armários emperrados. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
-### A escada interna e o andar de cima (protótipo)
+### O andar de cima e as duas escadas
 
-No canto dos armários, ao lado do banheiro, uma porta sem tranca dá para uma escada de dois lances, e por ela se chega a um trecho do andar de cima: o corredor da diretoria e duas salas vazias. Ainda não há o que fazer lá. As regras estão em `src/world/stairs.rs`:
+São dois andares. A escada interna sai do canto dos armários, ao lado do banheiro; a de serviço, do fim do corredor principal, ao norte. Em cima há 17 salas, cinco corredores e a espera, por enquanto vazios: não há o que achar nem o que fazer lá. A planta aprovada é `docs/mapa-aprovado-dois-andares.json`, e um teste compara o andar com ela. As salas e as portas estão nas tabelas de `src/world/floor.rs`; as paredes, as lâmpadas e a ronda, em `src/world/upstairs.rs`; as escadas, em `src/world/stairs.rs`.
 
-- O andar de cima fica no mesmo plano do de baixo, 60 m a leste, e o bloco da escada existe nos dois, igual. Quem passa do meio do patamar troca de cópia. O andar sai da posição: não há campo novo no salvamento.
-- Ele sobe e desce pela escada atrás de quem joga. Só ronda lá em cima depois que alguém subiu, nunca para a menos de 6 m da porta de cima e não ergue a garra nos degraus.
-- Entre os andares só se vê de dentro da escada. O que ele ouve do outro andar faz o caminho da escada, sempre abafado. Quem joga ouve os passos dele pelo teto; o resto do outro andar, não.
-- O que se arremessa nos degraus rola até o saguão de baixo.
+- O andar de cima fica no mesmo plano do de baixo, 60 m a leste, e o bloco de cada escada existe nos dois, igual. Quem passa do meio do patamar troca de cópia. O andar sai da posição: não há campo novo no salvamento.
+- As portas de cima não têm tranca, menos a divisa, a corta-fogo entre os fundos e a diretoria: abre com a rede, como a do andar de baixo. Sem ela, quem subisse por uma escada e descesse pela outra passaria por fora da corta-fogo de baixo. Até lá, ela também segura o monstro.
+- Ele sobe e desce pela escada mais perto atrás de quem joga, e se refaz no andar em que quem joga está. Só ronda lá em cima depois que alguém subiu, e nunca para a menos de 6 m da porta de uma escada.
+- Num lance ele só segue atrás. Mas quem fica 3 s no mesmo pedaço de um lance (`stairs_seconds`) leva a garra ali mesmo; ir e vir um metro não zera a conta. Na escada ele não arremessa a tira.
+- Entre os andares só se vê de dentro da mesma escada. O que ele ouve do outro andar faz o caminho da escada, sempre abafado. Quem joga ouve o outro andar pela laje, de cima ou de baixo e abafado.
+- O que se arremessa nos degraus rola até o saguão de baixo. Quem cai num lance acaba deitado no saguão.
+- A planta de papel tem uma folha para o andar de cima, depois das alas. Só se desenha o andar de quem olha.
 
 ## O vilão por estágios
 

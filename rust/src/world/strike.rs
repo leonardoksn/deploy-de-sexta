@@ -6,6 +6,8 @@ use crate::prelude::*;
 
 /// Mais perto do que isto não há lado: a garra desce em cima.
 const TOUCHING: f32 = 0.5;
+/// Sair disto, num lance, é ir para algum lugar.
+const LINGERS_WITHIN: f32 = 1.0;
 /// Com que pressa ele se vira para quem joga enquanto ergue a garra.
 const TRACKING: f32 = 14.0;
 /// Quem cai vira o rosto para ele, com esta pressa, e olha para cima.
@@ -64,6 +66,9 @@ pub struct Strike {
     pub shard_rest: f32,
     /// Há quanto tempo quem joga não corre.
     pub slow_for: f32,
+    /// Onde, num lance da escada, quem joga se demora, e há quanto tempo.
+    pub lingers_at: Vec3,
+    pub lingered: f32,
     /// Há quanto tempo ele está curvado sobre quem caiu.
     pub bent_for: f32,
     /// Há quanto tempo esta parte começou.
@@ -217,6 +222,7 @@ impl Office {
             *rest = (*rest - delta).max(0.0)
         }
         self.tick_slowness(delta);
+        self.tick_lingering(delta);
         let strike = &mut self.villain.strike;
         let Some(blow) = strike.blow else { return false };
         strike.time += delta;
@@ -418,6 +424,7 @@ impl Office {
             && self.grace <= 0.0
             && brain.mood == Mood::Chase
             && !brain.is_standing()
+            && self.may_strike_here()
             && self.player.spot.is_none()
     }
 
@@ -495,8 +502,7 @@ impl Office {
         if brain.found_in_hiding {
             return self.player.spot.is_some();
         }
-        // Nos degraus ele não ergue a garra: segue atrás até o saguão ou o patamar.
-        if is_on_steps(self.villain.at) {
+        if !self.may_strike_here() {
             return false;
         }
         // Encara antes de tudo.
@@ -512,6 +518,23 @@ impl Office {
         let soon = prey.add(v3(p.velocity.x, 0.0, p.velocity.z).scale(strike.tuning.foresight_seconds));
         let gap = flat_distance(self.villain.at, prey).min(flat_distance(self.villain.at, soon));
         gap <= strike.tuning.start_distance && self.is_way_clear() && self.can_step_in()
+    }
+
+    /// Nos degraus ele só segue atrás, até o saguão ou o patamar. Quem se demora num lance perde essa trégua.
+    fn may_strike_here(&self) -> bool {
+        let strike = &self.villain.strike;
+        !is_on_steps(self.villain.at) || strike.lingered >= strike.tuning.stairs_seconds
+    }
+
+    /// Conta há quanto tempo quem joga não sai do mesmo pedaço de um lance: ir e vir dois degraus não zera.
+    pub fn tick_lingering(&mut self, delta: f32) {
+        let at = self.player.at;
+        let strike = &mut self.villain.strike;
+        if is_on_steps(at) && leg(strike.lingers_at, at) < LINGERS_WITHIN {
+            strike.lingered += delta
+        } else {
+            (strike.lingers_at, strike.lingered) = (at, 0.0)
+        }
     }
 
     /// Nem parede, nem vidro, nem porta fechada entre os dois. Por cima de um móvel a garra passa,
@@ -725,7 +748,8 @@ impl Office {
     /// Sem pressa: quem caiu não vai a lugar nenhum.
     fn walk_to_the_fallen(&mut self, delta: f32) {
         let way = self.his_grid.path(self.villain.at, self.player.at);
-        let next = way.iter().rev().find(|p| flat_distance(self.villain.at, **p) > 0.15).copied().unwrap_or(self.player.at);
+        let here = |p: &Vec3| beside(self.villain.at, *p);
+        let next = way.iter().rev().map(here).find(|p| flat_distance(self.villain.at, *p) > 0.15).unwrap_or(self.prey());
         let to = next.sub(self.villain.at);
         let to = v3(to.x, 0.0, to.z).normalize_or_zero();
         self.villain.velocity = to.scale(FALLEN_PACE);

@@ -51,6 +51,10 @@ pub struct Robot {
     pub rolls_back: bool,
     /// No rollback, não sabe quais são as três: vai de lugar em lugar e reconhece pelo que vê no chão.
     pub reads_signs: bool,
+    /// Com a rede de volta, anda por todas as salas de cima antes de seguir com a noite.
+    pub tours: bool,
+    /// Por quantos pontos de `ROUND_UPSTAIRS` já passou.
+    pub toured: usize,
     /// As máquinas que já viu de perto.
     pub looked: [bool; MACHINES],
     /// Em que segundo da noite religou a primeira coisa.
@@ -84,6 +88,8 @@ impl Default for Robot {
             searched: Vec::new(),
             rolls_back: false,
             reads_signs: false,
+            tours: false,
+            toured: 0,
             looked: [false; MACHINES],
             first_job: None,
             mistakes: 0,
@@ -107,7 +113,7 @@ const HURRIED_TURN: f32 = 7.0;
 /// Os controles de quem viu ou ouviu o aviso e sai da frente, sem esperar o corpo virar: para onde der mais distância dele, ou, do que vem em linha
 /// reta, para o lado.
 pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
-    step_aside(o, delay, o.player.at.sub(o.villain.at).normalize_or_zero())
+    step_aside(o, delay, o.player.at.sub(o.him()).normalize_or_zero())
 }
 
 /// O mesmo, de quem já aprendeu a investida: enquanto ela corre, a linha é a dela, e não a que vai até ele, que o
@@ -130,7 +136,7 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
         (0..6).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY))
     };
     let ways = (0..16).map(|i| turn_y(Vec3::Z, i as f32 * TAU / 16.0));
-    let him = o.villain.at;
+    let him = o.him();
     let line = him.add(heading.scale(20.0));
     let is_straight = matches!(strike.kind, BlowKind::Charge | BlowKind::Shard);
     let far = |way: &Vec3| {
@@ -259,10 +265,22 @@ impl Robot {
             return;
         }
         match o.goal() {
+            Goal::Power if self.tours && self.toured < ROUND_UPSTAIRS.len() => self.tour(o),
             Goal::Network | Goal::Power | Goal::Badge => self.restore(o),
             Goal::Exit if self.rolls_back && !o.rollback_confirmed => self.roll_back(o),
             Goal::Exit => self.leave(o),
             Goal::Done => {}
+        }
+    }
+
+    /// Sobe por uma escada e desce pela outra: a ronda começa na diretoria e acaba nos fundos.
+    fn tour(&mut self, o: &mut Office) {
+        let (x, z) = ROUND_UPSTAIRS[self.toured];
+        let began = o.elapsed;
+        if self.travel(o, v3(x, 0.0, z), 0.6) {
+            self.toured += 1
+        } else if o.elapsed == began {
+            self.step(o)
         }
     }
 
@@ -584,7 +602,7 @@ impl Robot {
             }
             self.steer(o, target);
             self.step(o);
-            stalled = if flat_distance(last, o.player.at) < 0.005 { stalled + 1 } else { 0 };
+            stalled = if leg(last, o.player.at) < 0.005 { stalled + 1 } else { 0 };
             last = o.player.at;
             if stalled > 120 {
                 self.release();
@@ -602,14 +620,15 @@ impl Robot {
 
     pub fn steer(&mut self, o: &Office, target: Vec3) {
         // Levado para o outro lado de uma porta, refaz o caminho.
-        if self.clock.is_some() && flat_distance(self.walked_to, o.player.at) > 0.8 {
+        if self.clock.is_some() && leg(self.walked_to, o.player.at) > 0.8 {
             self.set_course(o, target)
         }
         self.walked_to = o.player.at;
-        while self.cursor < self.way.len() && flat_distance(o.player.at, self.way[self.cursor]) < 0.25 {
+        while self.cursor < self.way.len() && leg(o.player.at, self.way[self.cursor]) < 0.25 {
             self.cursor += 1;
         }
         let next = if self.cursor < self.way.len() { self.way[self.cursor] } else { target };
+        let next = beside(o.player.at, next);
         self.look(o, v3(next.x, o.eye().y, next.z));
         self.keys.ahead = 1.0;
         // A closed door ahead: opens it, one press at a time.
@@ -656,14 +675,14 @@ pub fn gets_to(way: &[Vec3], goal: Vec3) -> bool {
 pub fn length_of(way: &[Vec3]) -> f32 {
     let mut length: f32 = 0.0;
     for i in 1..way.len() {
-        length += way[i - 1].distance(way[i]);
+        length += leg(way[i - 1], way[i]);
     }
     length
 }
 
 // --- Hearing him
 pub fn gap_to_him(o: &Office) -> f32 {
-    o.villain.at.distance(o.player.at)
+    o.gap_to_him()
 }
 
 impl Robot {
@@ -677,7 +696,7 @@ impl Robot {
 }
 
 pub fn is_coming(o: &Office) -> bool {
-    o.villain.velocity.dot(o.player.at.sub(o.villain.at).normalize_or_zero()) > 0.3
+    o.villain.velocity.dot(o.player.at.sub(o.him()).normalize_or_zero()) > 0.3
 }
 
 impl Robot {
@@ -870,10 +889,12 @@ pub fn way_out(o: &Office, may_hide: impl Fn(usize) -> bool) -> Option<(Vec<Vec3
         let mut in_sight = 0.0;
         let mut risk: f32 = 0.0;
         for i in 1..way.len() {
-            let leg = way[i - 1].distance(way[i]);
+            // O salto de uma cópia da escada à outra não é caminho.
+            let next = beside(way[i - 1], way[i]);
+            let leg = way[i - 1].distance(next);
             let parts = leg.ceil();
             for k in 1..=(parts as usize) {
-                let at = way[i - 1].lerp(way[i], k as f32 / parts);
+                let at = way[i - 1].lerp(next, k as f32 / parts);
                 let run = walked + leg * k as f32 / parts;
                 risk = risk.max(run + 1.5 - flat_distance(him, at));
                 if line_clear(&o.solids, him.add(v3(0.0, 1.9, 0.0)), at.add(v3(0.0, 1.5, 0.0)), BLOCKS_SIGHT) {
@@ -927,7 +948,8 @@ pub fn segment_gap(p: Vec3, a: Vec3, b: Vec3) -> f32 {
 pub fn way_gap(o: &Office, way: &[Vec3], from: usize) -> f32 {
     let mut gap: f32 = 100000.0;
     for i in (if from > 1 { from } else { 1 })..way.len() {
-        gap = gap.min(segment_gap(o.villain.at, if i > from { way[i - 1] } else { o.player.at }, way[i]));
+        let start = if i > from { way[i - 1] } else { o.player.at };
+        gap = gap.min(segment_gap(o.villain.at, start, beside(start, way[i])));
     }
     gap
 }
@@ -1108,12 +1130,13 @@ impl Gunslinger {
             let mut walked = 0.0;
             let mut risk: f32 = 0.0;
             for i in 1..way.len() {
+                let next = beside(way[i - 1], way[i]);
                 for k in 1..=4 {
-                    let at = way[i - 1].lerp(way[i], k as f32 / 4.0);
-                    let run = walked + way[i - 1].distance(way[i]) * k as f32 / 4.0;
+                    let at = way[i - 1].lerp(next, k as f32 / 4.0);
+                    let run = walked + way[i - 1].distance(next) * k as f32 / 4.0;
                     risk = risk.max(run * 0.8 + 1.6 - flat_distance(him, at));
                 }
-                walked += way[i - 1].distance(way[i]);
+                walked += way[i - 1].distance(next);
             }
             let score = bonus - risk.max(0.0) * 6.0 - walked * 0.4 + flat_distance(goal, him).min(14.0);
             if way.len() > 1 && score > best {
@@ -1127,13 +1150,13 @@ impl Gunslinger {
     pub fn controls(&mut self, o: &Office) -> Controls {
         let turned = |look: Controls| Controls { turn: look.turn.clamp(-7.0 * STEP_SECONDS, 7.0 * STEP_SECONDS), ..look };
         let gap = gap_to_him(o);
-        let sees = line_clear(&o.solids, o.eye(), o.villain.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY);
+        let chest = seen_from(o.player.at, lifted(o.villain.at)).add(v3(0.0, 1.2, 0.0));
+        let sees = line_clear(&o.solids, o.eye(), chest, BLOCKS_BODY);
         let near = if self.kind == Fighter::Stands { 0.0 } else { 4.5 };
         if o.showdown.rounds > 0 && sees && gap < 16.0 && (gap > near || o.showdown.stun_left > 0.25 && gap > 3.0) {
             self.way.clear();
             self.settle -= STEP_SECONDS;
-            let to = o.villain.at.add(v3(0.0, 1.2, 0.0)).sub(o.eye());
-            let look = Bot::look_at(o, o.eye().add(to));
+            let look = Bot::look_at(o, chest);
             let aimed = Controls { turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
             let steady = aimed.turn.abs() < 0.05;
             if self.settle <= 0.0 && steady && o.showdown.cooldown <= 0.0 {
@@ -1149,7 +1172,7 @@ impl Gunslinger {
         }
         // It takes a moment to turn around and aim again.
         self.settle = if self.kind == Fighter::Clumsy { 0.6 } else { 0.35 };
-        while self.way.last().is_some_and(|p| flat_distance(o.player.at, *p) < 0.3) {
+        while self.way.last().is_some_and(|p| leg(o.player.at, *p) < 0.3) {
             self.way.pop();
         }
         self.rethink -= STEP_SECONDS;
@@ -1157,12 +1180,13 @@ impl Gunslinger {
             self.rethink = 1.2;
             self.choose(o)
         }
-        while self.way.len() > 1 && flat_distance(o.player.at, self.way[self.way.len() - 1]) < 0.3 {
+        while self.way.len() > 1 && leg(o.player.at, self.way[self.way.len() - 1]) < 0.3 {
             self.way.pop();
         }
         let Some(next) = self.way.last() else {
             return Controls::default();
         };
+        let next = beside(o.player.at, *next);
         let look = Bot::look_at(o, v3(next.x, o.eye().y, next.z));
         self.door_rest -= STEP_SECONDS;
         if let Some(Target::Door(i)) = o.target()

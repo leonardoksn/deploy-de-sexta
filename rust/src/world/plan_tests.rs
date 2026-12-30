@@ -15,11 +15,18 @@ struct Drawn {
     area: Area,
     vertical: bool,
     mark: String,
+    /// Só na planta de dois andares: vazio no que já era do andar de baixo.
+    floor: String,
+    /// De que é a parede.
+    made: String,
 }
 
 /// Enough of JSON for a list of flat objects.
 fn approved() -> Vec<Drawn> {
-    let file = include_str!("../../docs/mapa-aprovado.json");
+    drawn_in(include_str!("../../docs/mapa-aprovado.json"))
+}
+
+fn drawn_in(file: &str) -> Vec<Drawn> {
     let text = |object: &str, key: &str| {
         let Some((_, rest)) = object.split_once(&format!("\"{key}\":")) else {
             return String::new();
@@ -40,6 +47,8 @@ fn approved() -> Vec<Drawn> {
             area: Area { x: number(o, "x"), z: number(o, "y"), width: number(o, "w"), depth: number(o, "h") },
             vertical: text(o, "v") == "true",
             mark: text(o, "mark"),
+            floor: text(o, "andar"),
+            made: text(o, "tipo"),
         })
         .collect()
 }
@@ -124,6 +133,66 @@ fn map_the_desks_the_doors_and_the_marks_are_where_they_were_drawn() {
             d.area.z
         );
     }
+}
+
+/// A planta de dois andares: as escadas e o andar de cima, em `ACROSS` metros a leste. O que é de móvel fica para depois.
+#[test]
+fn map_the_floor_above_and_the_stairs_are_where_they_were_drawn() {
+    let both = drawn_in(include_str!("../../docs/mapa-aprovado-dois-andares.json"));
+    let p = empty_plan();
+    // O andar de baixo é o mesmo nas duas plantas.
+    let below = approved();
+    let same = |a: &Drawn, b: &Drawn| a.what == b.what && a.kind == b.kind && a.area == b.area && a.vertical == b.vertical;
+    for d in both.iter().filter(|d| d.floor.is_empty() && (d.kind == "sala" || d.what == "porta")) {
+        assert!(below.iter().any(|b| same(b, d)), "{} em {}, {}", d.name, d.area.x, d.area.z)
+    }
+    let new = |d: &&Drawn| !d.floor.is_empty();
+    let areas: Vec<&Drawn> = both.iter().filter(new).filter(|d| ["sala", "corredor", "aberto"].contains(&d.kind.as_str())).collect();
+    assert_eq!(areas.len(), ZONES.len() - GROUND_ZONES);
+    for d in areas {
+        let is_it = |z: &Zone| z.area == d.area && z.name.trim_end_matches(" DE CIMA") == d.name.to_uppercase();
+        let zone = ZONES[GROUND_ZONES..].iter().find(|z| is_it(z));
+        let zone = zone.unwrap_or_else(|| panic!("{} em {}, {}", d.name, d.area.x, d.area.z));
+        assert_eq!(zone.is_room, d.kind == "sala", "{}", d.name)
+    }
+    let doors: Vec<&Drawn> = both.iter().filter(new).filter(|d| d.what == "porta").collect();
+    assert_eq!(doors.len(), DOORS.len() - APPROVED_DOORS);
+    for d in doors {
+        let is_there = |s: &DoorSpot| s.at == v3(d.area.x, 0.0, d.area.z) && (s.yaw == 90.0) == d.vertical;
+        assert!(p.doors[APPROVED_DOORS..].iter().any(is_there), "porta em {}, {}", d.area.x, d.area.z)
+    }
+    let walls: Vec<&Drawn> = both.iter().filter(new).filter(|d| d.kind == "parede").collect();
+    assert!(walls.len() > 40, "{}", walls.len());
+    let mut kinds = 0;
+    for d in walls {
+        let a = d.area;
+        let long = a.width >= a.depth;
+        let (line, from, to) = if long { (a.z + a.depth * 0.5, a.x, a.x + a.width) } else { (a.x + a.width * 0.5, a.z, a.z + a.depth) };
+        // As das escadas são de `stairs.rs`: aqui só se confere que há parede.
+        let known = WALLS_UPSTAIRS.iter().find(|w| w.0 != long && (w.1 - line).abs() < 0.16 && (w.2 - from).abs() < 0.2 && (w.3 - to).abs() < 0.2);
+        if let Some((.., kind)) = known {
+            let wanted = match d.made.as_str() {
+                "Window" => Kind::Window,
+                "Fire" => Kind::Fire,
+                "Blind" => Kind::Blind,
+                _ => Kind::Wall,
+            };
+            assert!(*kind == wanted, "{} em {}, {}", d.made, a.x, a.z);
+            kinds += 1
+        }
+        let is_shut = |along: f32| {
+            let (one, other) = if long {
+                (v3(along, 2.6, line - 0.4), v3(along, 2.6, line + 0.4))
+            } else {
+                (v3(line - 0.4, 2.6, along), v3(line + 0.4, 2.6, along))
+            };
+            !line_clear(&p.solids, one, other, ON_WORLD)
+        };
+        // Acima das portas a parede é inteira.
+        let count = ((to - from) / 0.5) as usize;
+        assert!((1..count).all(|i| is_shut(from + 0.5 * i as f32)), "falha na parede em {}, {}", a.x, a.z)
+    }
+    assert_eq!(kinds, WALLS_UPSTAIRS.len())
 }
 
 /// As paredes de vidro têm a persiana fechada: seguram o corpo e a vista, como as outras.

@@ -49,7 +49,7 @@ fn blinds_he_does_not_catch_through_them_and_walks_around_by_the_door() {
 fn shut_doors_hide_with_blinds_or_of_wood() {
     let o = quiet_office(3);
     let blinds: Vec<usize> = (0..o.doors.len()).filter(|i| o.doors[*i].spot.has_blinds).collect();
-    assert!(blinds == [0, 2, 6, 7], "{blinds:?}");
+    assert!(blinds[..4] == [0, 2, 6, 7] && blinds[4..].iter().all(|i| *i > D_DIVIDE), "{blinds:?}");
     for i in 0..o.doors.len() {
         let mut o = quiet_office(3);
         o.set_door(i, false);

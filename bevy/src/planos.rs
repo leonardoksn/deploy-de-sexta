@@ -428,12 +428,15 @@ fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec3) -> f32 {
 /// cai junto da troca de cópia do bloco (`stairs.rs`), e a esconde.
 fn stair_views(zone: usize) -> Vec<(jogo::Area, Still)> {
     let well = jogo::ZONES[zone].area;
+    let is_flipped = jogo::WELLS.iter().any(|w| w.is_flipped && w.area().z == well.z);
+    // Os números são os da escada interna; a de serviço é a mesma, espelhada do norte ao sul.
+    let line = |z: f32| if is_flipped { well.z + well.depth - z } else { well.z + z };
     let view = |(x, z, to_x, to_z): (f32, f32, f32, f32), (eye_x, height, eye_z): (f32, f32, f32)| {
-        let area = jogo::Area { x: well.x + x, z: well.z + z, width: to_x - x, depth: to_z - z };
-        let eye = jogo::v3(well.x + eye_x, height, well.z + eye_z);
+        let area = jogo::Area { x: well.x + x, z: line(z).min(line(to_z)), width: to_x - x, depth: to_z - z };
+        let eye = jogo::v3(well.x + eye_x, height, line(eye_z));
         (area, Still { eye, look: None, reach: 8.0, keep: None, door: None, half: HALF_FRAME })
     };
-    if zone == jogo::Z_WELL {
+    if !jogo::is_upstairs(jogo::v3(well.x, 0.0, well.z)) {
         vec![
             // O saguão, o primeiro lance visto do patamar e o patamar visto do canto dele.
             view((0.0, 0.0, 2.28, 1.5), (3.7, 2.9, 0.35)),

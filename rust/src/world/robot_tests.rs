@@ -41,7 +41,8 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
         }
         o.begin();
         let (rolls_back, reads_signs) = (how.rolls_back, how.reads_signs);
-        let mut r = Robot { careless, lost, rolls_back, reads_signs, seed, order: order_for(seed), ..Default::default() };
+        let tours = how.tours;
+        let mut r = Robot { careless, lost, rolls_back, reads_signs, tours, seed, order: order_for(seed), ..Default::default() };
         r.play(&mut o, seconds);
         let ending = if has_won(&o) {
             "venceu".to_string()
@@ -60,6 +61,7 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
         }
         assert!(o.arrived || careless || !with_villain);
         assert!(!has_won(&o) || (o.ending() == Ending::Silenced) == rolls_back, "noite {seed}: o final é o de quem fez o rollback");
+        assert!(!tours || !has_won(&o) || r.toured == ROUND_UPSTAIRS.len(), "noite {seed}: saiu sem subir");
         assert_eq!(r.mistakes, 0, "quem leu não erra o painel: noite {seed}");
     }
     let who = if careless { "descuidado" } else { "cauteloso" };
@@ -124,6 +126,13 @@ fn a_lost_player_finds_every_paper_of_a_night() {
     assert_eq!(t.wins, 1, "{}", t.times);
 }
 
+/// Todas as salas de cima, uma escada para subir e outra para descer, e a noite ainda se vence.
+#[test]
+fn a_player_who_walks_the_whole_floor_above_still_ends_the_night() {
+    let t = play_as(2, 2, Robot { tours: true, ..Default::default() }, false, 1800.0);
+    assert_eq!(t.wins, 1, "{}", t.times);
+}
+
 #[test]
 fn a_player_who_does_the_rollback_ends_the_night_the_other_way() {
     let t = play_as(2, 2, Robot { rolls_back: true, ..Default::default() }, false, 1800.0);
@@ -185,11 +194,12 @@ fn medida_do_ritmo_da_noite() {
         ("faz o rollback pelos sinais", false, false, true),
         ("perdido, com ele", false, true, true),
         ("perdido, sem ele", false, true, false),
+        ("passeia em cima", false, false, true),
         ("correndo com luz", true, false, true),
     ] {
         let parts: Vec<Tally> = std::thread::scope(|all| {
             let rolls_back = name.contains("rollback");
-            let how = move || Robot { careless, lost, rolls_back, reads_signs: name.contains("sinais"), ..Default::default() };
+            let how = move || Robot { careless, lost, rolls_back, reads_signs: name.contains("sinais"), tours: name.contains("passeia"), ..Default::default() };
             let parts: Vec<_> =
                 (0..12).map(|i| all.spawn(move || play_as(1 + i * 4, 4 + i * 4, how(), with_villain, 1800.0))).collect();
             parts.into_iter().map(|part| part.join().unwrap()).collect()

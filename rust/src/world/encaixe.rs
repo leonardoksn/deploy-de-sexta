@@ -26,7 +26,7 @@ pub fn wall_behind(at: Vec3, out: Vec3) -> Option<Behind> {
     let side = if faces_x { out.x.signum() } else { out.z.signum() };
     let (across, along) = if faces_x { (at.x, at.z) } else { (at.z, at.x) };
     let mut best: Option<Behind> = None;
-    for (vertical, line, from, to, kind) in WALLS {
+    for (vertical, line, from, to, kind) in all_walls() {
         let gap_to_line = (across - line) * side;
         if vertical != faces_x || along < from || along > to || gap_to_line.abs() > REACH + WALL {
             continue;

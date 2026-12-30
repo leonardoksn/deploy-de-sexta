@@ -74,7 +74,10 @@ impl Office {
         // Contra quem roda um móvel ela é o que passa por cima dele: de mais perto, e mesmo correndo.
         let circles = self.is_circling() && !self.his_grid.is_straight(self.villain.at, self.player.at);
         let least = if circles { t.over_furniture } else { t.least };
-        strike.shard_rest <= 0.0
+        // Na escada, só a garra: a tira bateria nos degraus.
+        !is_in_well(self.villain.at)
+            && !is_in_well(self.player.at)
+            && strike.shard_rest <= 0.0
             && self.shard.is_none_or(|shard| !shard.is_flying())
             && self.villain.sees_player
             && (circles || strike.slow_for >= t.steady_seconds)

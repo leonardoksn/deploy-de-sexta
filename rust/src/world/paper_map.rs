@@ -41,7 +41,7 @@ pub const SEARCHED_ROOMS: [usize; 15] = [
     Z_ROOM_5,
 ];
 
-/// Uma página da planta: o andar, e um pedaço para cada ato da noite.
+/// Uma página da planta: o andar, um pedaço dele para cada ato da noite, e a folha do andar de cima.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum Wing {
     /// O andar inteiro.
@@ -50,10 +50,12 @@ pub enum Wing {
     North,
     Centre,
     South,
+    /// O andar de cima, inteiro, na outra folha.
+    Upper,
 }
 
 /// Na ordem em que `Z` passa.
-pub const WINGS: [Wing; 4] = [Wing::Floor, Wing::South, Wing::Centre, Wing::North];
+pub const WINGS: [Wing; 5] = [Wing::Floor, Wing::South, Wing::Centre, Wing::North, Wing::Upper];
 
 impl Wing {
     /// O que o jogador escreveu no alto da página.
@@ -63,6 +65,7 @@ impl Wing {
             Wing::North => "ala norte",
             Wing::Centre => "ala do centro",
             Wing::South => "ala sul",
+            Wing::Upper => "andar de cima",
         }
     }
 
@@ -71,12 +74,14 @@ impl Wing {
         const FLOOR: [Area; 1] = [Area { x: -30.0, z: -81.0, width: 54.0, depth: 73.5 }];
         const NORTH: [Area; 1] = [Area { x: -30.0, z: -81.0, width: 46.0, depth: 33.5 }];
         const CENTRE: [Area; 1] = [Area { x: -19.0, z: -47.5, width: 43.0, depth: 17.0 }];
-        const SOUTH: [Area; 1] = [Area { x: -30.0, z: -30.5, width: 46.0, depth: 23.0 }];
+        const SOUTH: [Area; 1] = [Area { x: -30.0, z: -30.5, width: 50.0, depth: 23.0 }];
+        const UPPER: [Area; 1] = [Area { x: 30.0, z: -81.0, width: 50.0, depth: 73.5 }];
         match self {
             Wing::Floor => &FLOOR,
             Wing::North => &NORTH,
             Wing::Centre => &CENTRE,
             Wing::South => &SOUTH,
+            Wing::Upper => &UPPER,
         }
     }
 
@@ -101,6 +106,11 @@ impl Wing {
     /// A ala de um ponto do andar.
     pub fn of(at: Vec3) -> Wing {
         WINGS[1..].iter().copied().find(|wing| wing.holds(at)).unwrap_or(Wing::Centre)
+    }
+
+    /// Se é um andar inteiro: tudo nela é menor.
+    pub fn is_whole(self) -> bool {
+        matches!(self, Wing::Floor | Wing::Upper)
     }
 
     pub fn next(self) -> Wing {
@@ -163,7 +173,7 @@ pub enum Note {
 /// O impresso: todas as paredes do andar, com um vão em cada porta. Não muda durante a noite.
 pub fn printed_walls() -> Vec<MapWall> {
     let mut all = Vec::new();
-    for (vertical, line, from, to, kind) in WALLS {
+    for (vertical, line, from, to, kind) in all_walls() {
         let at = |along: f32| if vertical { v3(line, 0.0, along) } else { v3(along, 0.0, line) };
         let is_glass = matches!(kind, Kind::Blind | Kind::Frosted | Kind::Partition);
         let mut cursor = from;
@@ -173,6 +183,13 @@ pub fn printed_walls() -> Vec<MapWall> {
                 all.push(MapWall { from: at(cursor), to: at(start), is_glass })
             }
             cursor = cursor.max(end);
+        }
+    }
+    for area in ZONES.iter().enumerate().filter(|(zone, _)| is_stairwell(*zone)).map(|(_, zone)| zone.area) {
+        let (west, east, north, south) = (area.x, area.x + area.width, area.z, area.z + area.depth);
+        // A parede da porta já veio com as do andar.
+        for (from, to) in [((east, north), (east, south)), ((west, north), (east, north)), ((west, south), (east, south))] {
+            all.push(MapWall { from: v3(from.0, 0.0, from.1), to: v3(to.0, 0.0, to.1), is_glass: false })
         }
     }
     all
@@ -196,6 +213,24 @@ pub fn map_labels(zone: usize) -> Vec<String> {
             vec![format!("SALA {n}"), n.to_string()]
         }
         Z_PANTRY => all(&["DESPENSA", "DESP."]),
+        _ if is_stairwell(zone) => all(&["ESCADA", "ESC."]),
+        Z_BOARD_CORRIDOR | Z_SHORT_CORRIDOR | Z_GALLERY | Z_PASSAGE | Z_BACK_CORRIDOR | Z_SERVICE_CORRIDOR => Vec::new(),
+        Z_COPY_ROOM => all(&["COPIADORA", "CÓPIAS"]),
+        Z_IDLE_FURNITURE => all(&["MÓVEIS\nPARADOS", "MÓVEIS", "MÓV."]),
+        Z_IT_STOCK => all(&["ESTOQUE DE\nINFORMÁTICA", "ESTOQUE", "EST."]),
+        Z_OLD_DATA_CENTER => all(&["DATA CENTER\nANTIGO", "DATA\nCENTER"]),
+        Z_TAPES => all(&["SALA DE FITAS", "FITAS"]),
+        Z_DEAD_FILES => all(&["ARQUIVO MORTO", "ARQUIVO\nMORTO"]),
+        Z_ENGINE_ROOM => all(&["CASA DE\nMÁQUINAS", "MÁQUINAS", "CASA\nMÁQ."]),
+        Z_SUPPLIES => all(&["ALMOXARIFADO", "ALMOX."]),
+        Z_INFIRMARY => all(&["AMBULATÓRIO", "AMBUL.", "AMB."]),
+        Z_BOARD => all(&["DIRETORIA", "DIRET."]),
+        Z_SHOWROOM => all(&["MOSTRUÁRIO", "MOSTR."]),
+        Z_TRAINING => all(&["TREINAMENTO", "TREIN."]),
+        Z_FINANCE => all(&["FINANCEIRO", "FINANÇ."]),
+        Z_COUNCIL => all(&["CONSELHO", "CONS."]),
+        Z_WATCH_ROOM => all(&["VIGILÂNCIA", "VIGIL.", "VIG."]),
+        Z_MAINTENANCE => all(&["MANUTENÇÃO", "MANUT.", "MAN."]),
         _ => vec![ZONES[zone].name.to_string()],
     }
 }
@@ -211,7 +246,7 @@ impl Office {
     pub fn plan_notes(&self) -> Vec<Note> {
         let flagged = |flags: &[bool]| flags.iter().enumerate().filter(|(_, on)| **on).map(|(i, _)| i).collect::<Vec<_>>();
         // O corredor principal atravessa as três alas: sombreado inteiro, diria que ele já foi até o fim.
-        let been = flagged(&self.visited).into_iter().filter(|zone| *zone != Z_MAIN_CORRIDOR && *zone < GROUND_ZONES);
+        let been = flagged(&self.visited).into_iter().filter(|zone| *zone != Z_MAIN_CORRIDOR);
         let mut all: Vec<Note> = been.map(Note::Been).collect();
         // O palco é parte do auditório: em branco, pareceria um lugar por ver.
         if self.visited[Z_AUDITORIUM] && !self.visited[Z_STAGE] {
