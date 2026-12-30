@@ -170,7 +170,7 @@ impl Office {
                     // Sem leitor, o crachá vai na maçaneta.
                     Act::Card if self.map == Map::Office && READER_DOORS.contains(&i) => {
                         let reader = reader_places(&door.spot)[usize::from(side < 0.0)];
-                        before(reader, v3(READER_X, 0.0, 0.15), LEFT_HAND, 0.55)
+                        before(reader, v3(READER_X, 0.0, READER_FRONT), LEFT_HAND, 0.55)
                     }
                     Act::Bar => before(face, v3(0.0, 0.0, 0.1), 0.0, 0.55),
                     // A maçaneta: do outro lado, no outro canto.
@@ -179,7 +179,7 @@ impl Office {
             }
             Target::Breaker(i) => before(SECTORS[i].breaker.on_wall().place(), v3(0.0, 0.0, 0.2), LEFT_HAND, 0.5),
             Target::Reader if act == Act::Tug => before(EXIT.place(), v3(HANDLE_X, 0.0, 0.06), LEFT_HAND, 0.58),
-            Target::Reader => before(EXIT.place(), v3(0.9, 0.0, 0.15), LEFT_HAND, 0.55),
+            Target::Reader => before(EXIT.place(), v3(READER_X, 0.0, READER_FRONT), LEFT_HAND, 0.55),
             Target::Stash(i) if act == Act::Pry && STASHES[i].is_drawer => before(STASHES[i].stand.place(), v3(0.2, 0.0, 0.33), -0.2, 0.7),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),

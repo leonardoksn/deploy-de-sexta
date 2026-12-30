@@ -147,6 +147,8 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | RH, auditório, escada interna e divisa de cima | crachá 1, o esquecido no balcão, com a energia de volta |
 | data center antigo, em cima | crachá 2, com a energia de volta |
 
+Toda porta que tem leitor é de chapa de aço, e o leitor é a caixa clara na parede, dos dois lados dela: o visor fica apagado sem energia e aceso, parado, com ela; a etiqueta tem um traço por nível de crachá. Nenhuma outra porta fala em leitor.
+
 O depósito e a despensa pedem chave. A do depósito está numa gaveta do jurídico; o pé de cabra, que fica lá dentro, força o que está emperrado: o armário dos servidores, o da Vigilância e as duas gavetas de aço de cima. A porta de crachá diz por que não abriu: leitor apagado, falta de crachá ou crachá de nível baixo. Por dentro, sala de crachá sempre deixa sair. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
 ### O andar de cima e as duas escadas

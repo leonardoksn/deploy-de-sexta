@@ -652,6 +652,28 @@ impl Shots<'_> {
         self.save("t-chave-da-despensa")
     }
 
+    /// Cada porta com leitor de crachá, dos dois lados, sem energia e com ela.
+    fn badge_doors(&mut self) {
+        let names = ["rede", "divisa", "rh", "auditorio", "escada-interna", "data-center"];
+        for (power, state) in [(false, "sem-energia"), (true, "com-energia")] {
+            self.session().start_attempt();
+            for (name, i) in names.into_iter().zip(READER_DOORS) {
+                for (side, face) in [(1.0, "a"), (-1.0, "b")] {
+                    let spot = self.office().doors[i].spot;
+                    let at = |x: f32, z: f32| placed_yaw(spot.at, spot.yaw).transform_point3(v3(x, 0.0, z * side));
+                    self.pose(at(-0.35, 1.1), at(0.7, 0.0).add(v3(0.0, 1.25, 0.0)), true);
+                    if power && !self.office().has_power() {
+                        self.office().finish_job(Job::Power)
+                    }
+                    self.wait(40);
+                    self.session().hud = Hud::default();
+                    self.office().cues.clear();
+                    self.save(&format!("cracha-{name}-{face}-{state}"))
+                }
+            }
+        }
+    }
+
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.
     fn glass_doors(&mut self) {
         self.session().start_attempt();
@@ -2322,7 +2344,12 @@ impl Shots<'_> {
         let nothing: Setup = |_| {};
         let o = self.office();
         let (pantry, west) = (-o.doors[D_PANTRY].inside, o.doors[D_FIRE_WEST].inside);
-        let places: [(&str, Target, Vec3, Setup); 11] = [
+        let places: [(&str, Target, Vec3, Setup); 12] = [
+            ("cracha-escada-interna", Target::Door(D_WELL), door(o, D_WELL, -1.0), |o| {
+                o.finish_job(Job::Power);
+                o.pockets.take(Find::FirstBadge);
+                (o.doors[D_WELL].locked, o.doors[D_WELL].tried) = (true, true)
+            }),
             ("cracha", Target::Door(D_FIRE_SOUTH), door(o, D_FIRE_SOUTH, 1.0), |o| {
                 o.pockets.take(Find::Card);
                 (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true)
@@ -2918,6 +2945,7 @@ impl Game {
         shots.rooms();
         shots.saving();
         shots.locks();
+        shots.badge_doors();
         shots.finishing();
         shots.sweep();
         shots.shimmer();

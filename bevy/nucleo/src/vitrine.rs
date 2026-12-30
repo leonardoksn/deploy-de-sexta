@@ -12,6 +12,9 @@ pub enum Shape {
     BlindDoor,
     /// As do mercado: `market_doors.rs`.
     ServiceLeaf,
+    /// A das portas com leitor de crachá, e o visor dele aceso.
+    SteelLeaf,
+    ReaderLight,
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -140,6 +143,8 @@ impl Shape {
             Door,
             BlindDoor,
             ServiceLeaf,
+            SteelLeaf,
+            ReaderLight,
             SwingLeaf,
             SlidingLeaf,
             GlassLeaf,
@@ -190,6 +195,8 @@ impl Shape {
             Shape::Door => m.door_leaf(here),
             Shape::BlindDoor => m.blind_door_leaf(here),
             Shape::ServiceLeaf => m.service_leaf(here),
+            Shape::SteelLeaf => m.steel_leaf(here),
+            Shape::ReaderLight => m.reader_light(),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
@@ -367,6 +374,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Sheet => Shape::Paper,
             LockPart::Lever => Shape::BreakerLever,
             LockPart::Handle => Shape::DoorHandle,
+            LockPart::ReaderLight => Shape::ReaderLight,
             LockPart::AidLid => Shape::AidLid,
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,
@@ -385,8 +393,9 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
 
 fn openings(o: &Office, all: &mut Vec<Shown>) {
     let leaf = |at, yaw, angle| hinged(at, yaw, DOOR_WIDTH * -0.5, 0.0, angle);
-    for d in &o.doors {
+    for (i, d) in o.doors.iter().enumerate() {
         let shape = match d.spot.leaves {
+            Leaves::Hinged if o.map == Map::Office && READER_DOORS.contains(&i) => Shape::SteelLeaf,
             Leaves::Hinged if d.spot.has_blinds => Shape::BlindDoor,
             Leaves::Hinged => Shape::Door,
             Leaves::Service => Shape::ServiceLeaf,
