@@ -6,7 +6,7 @@ Quatro criaturas da imagem do dono, mais uma versão pequena do Data Daemon, ped
 
 | Criatura | Arquivo em `bevy/modelos` | Triângulos | Ossos | Altura |
 | --- | --- | --- | --- | --- |
-| Glitch Man | `glitch.glb` | 1.120 | 26 | 2,5 m |
+| Glitch Man | `glitch.glb` | 1.148 | 28 | 2,5 m |
 | Corrupted Process | `processo.glb` | 1.444 | 24 | 1,8 m com os cabos |
 | Window Spirit | `janelas.glb` | 766 | 15 | 2,3 m |
 | Data Daemon | `daemon.glb` | 1.488 | 25 | 2,4 m |
@@ -43,6 +43,7 @@ Tiradas dentro do jogo, em `artifacts/criaturas-digitais/fotos/` (os PNG inteiro
 - `escala-e-escuro.jpg`: as quatro ao lado do jogador e a 8 m sem lanterna, com a tela acesa e apagada.
 - `daemon-pequeno.jpg`: o pequeno, nas mesmas situações, e ao lado do grande.
 - `daemon-pequeno-antes-depois.jpg`: à esquerda, a versão de pontinhos; à direita, a sólida.
+- `glitch-antes-depois.jpg`: o aviso, o golpe e as costas do Glitch Man, antes (à esquerda) e depois do filme.
 - `daemon-pequeno-aponta.jpg`: a pose de apontar, a 8 m e a 3 m sem lanterna, de frente e de lado.
 - `daemon-grande-teste.jpg`: o grande de hoje e o de teste, e o Window Spirit de costas e de lado.
 
@@ -51,7 +52,7 @@ As folhas ao lado da imagem do dono estão em `folhas/`, só nesta máquina, por
 ## Onde não ficou fiel à imagem
 
 - **Todas:** os cacos de cor da pele são mais borrados e menos nítidos que os da imagem.
-- **Glitch Man:** de lado, é menos curvado.
+- **Glitch Man:** de lado, é menos curvado. A faixa clara dos ombros e dos braços não existe na imagem: entrou depois do filme, para ele se ler de costas.
 - **Corrupted Process:** as patas são mais lisas e retas, sem os nós. A baba é mais vermelha e mais cheia, e as garras são mais finas.
 - **Window Spirit:** o cone tem menos camadas, e as janelas são mais limpas. A imagem não mostra os lados; inventei.
 - **Data Daemon:** o tronco é mais liso, parece uma árvore, e o monte de tiras no chão é menor. Por trás, a cabeça aparece inteira; na imagem, ela quase some entre os galhos.
@@ -61,7 +62,9 @@ Nomes, tempos, alcance do golpe e como acender a tela estão em `nota-para-o-jog
 
 ## Medido
 
-A suíte completa e a rápida ainda estão rodando; os números entram aqui quando acabarem.
+- **Suíte rápida:** 738 testes passaram e nenhum falhou (90 do Bevy e 648 das regras). O clippy passou.
+- **Testes lentos do Bevy:** passaram. Interrompi `medida_de_como_acabam_as_noites_do_robo`, uma medição sem verificação, porque a máquina estava muito carregada.
+- **Testes lentos das regras (31):** ainda rodando. Até aqui, um falhou: `escape_running_out_of_sight_works_without_any_hiding_place`. O relato do ato 2 já registra a falha desse teste (53,4%, e ele pede 55%), e este branch não muda regra nenhuma.
 
 ## O que mudou em arquivos de outros
 
@@ -75,8 +78,9 @@ A suíte completa e a rápida ainda estão rodando; os números entram aqui quan
 
 - **A vida do parado não aparece no jogo.** A animação existe, mas o jogo congela `parado` no primeiro quadro. Só se vê nas fotos de pose.
 - **A 8 m sem lanterna, o pequeno ainda aparece em pontos.** Ele tem uns 18 pixels de altura ali. Veem-se o anel e o contorno do corpo, mas a pele cheia só aparece mais perto, ou com a lanterna.
+- **O rumo da seta não se distingue a 8 m.** Em `apontando` ela brilha e cresce, e chama a atenção de longe, mas ali tem uns 10 pixels. A 3 m, no escuro, já se vê a forma; de perto, o rumo é claro.
 - **Só vi fotos, não vi movimento.** A 8 m, a borda do pequeno tem um ou dois pixels. Andando, ela pode cintilar, e isso contaria como piscar. É preciso ver em movimento antes de usá-lo.
-- **Pontas atravessam o chão ao cair:** até 63 cm no Data Daemon, 32 cm no Glitch Man, 26 cm no Window Spirit e 28 cm no pequeno, em quadros de passagem.
+- **Pontas atravessam o chão ao cair:** até 63 cm no Data Daemon, 17 cm no Glitch Man (também na pose final), 26 cm no Window Spirit e 28 cm no pequeno, em quadros de passagem.
 - **O limite de 1.500 triângulos não é cobrado por teste.** Medi à parte.
 - Sem som e sem colisão. Não medi o custo em quadros por segundo, nem o da luz do pequeno.
 

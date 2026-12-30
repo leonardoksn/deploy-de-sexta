@@ -8,31 +8,32 @@ Os segundos são os do arquivo, medidos no GLB (30 quadros por segundo; o primei
 | --- | --- | --- |
 | `parado` | 4,03 s, repete | Respira e balança. Hoje o jogo congela `parado` no primeiro quadro. |
 | `andando` | 1,63 s, repete | Dois passos, 2 m por volta. |
-| `golpeando` | 2,10 s, uma vez | Ergue o braço direito até 0,43 s e segura até 0,77 s. Desce, e a garra chega embaixo em 0,90 s. Fica no chão até 1,50 s e volta. |
+| `erguendo` | 0,93 s, uma vez | O aviso. A garra sobe e fica aberta na frente do monitor aceso (de 0,33 a 0,70 s), e os monitores dos lados viram para quem está à frente. A última pose é a de segurar. |
+| `golpeando` | 1,30 s, uma vez | Começa na última pose de `erguendo`. A garra chega em **0,13 s**, fica à frente até 0,70 s e volta. |
 | `ferido` | 0,97 s, uma vez | Tranco para trás entre 0,13 s e 0,27 s. |
-| `caindo` | 1,83 s, uma vez | Cai de bruços e fica na última pose. |
+| `caindo` | 1,83 s, uma vez | Cai no lugar, dobrado sobre os joelhos, com as garras para trás. Fica na última pose. |
 
-**Não há `erguendo`.** O jogo usa `erguendo` durante o aviso e `golpeando` só na descida, com o segundo 0 logo antes do acerto. Se a animação pedida não existe no arquivo, o jogo mostra `parado`. Aqui as duas estão em `golpeando`: use de 0,03 a 0,77 s como aviso, e comece a descida em 0,77 s.
+**Mudou depois do primeiro filme.** O aviso saiu de `golpeando`: a garra chega em 0,13 s, e não mais em 0,90 s. No `clip_of_act` de `leonardoksn/ato1-combate`, para o Glitch Man:
 
-**Alcance do golpe**, da origem dele até a ponta da garra:
+- `Raises`: `erguendo`, no segundo `(aviso - 0,13) * part`, até a última pose. Nos últimos 0,13 s do aviso, `golpeando` de 0 a 0,13 s.
+- `Strikes`: `golpeando`, de 0,13 s até o fim.
+- O Data Daemon pequeno não mudou: nele o aviso continua dentro de `golpeando`, com a garra chegando em 0,90 s. `LANDS` precisa ser um valor para cada corpo.
 
-- No meio da descida (0,83 s): 1,5 m à frente, a 2,1 a 2,4 m do chão, acima da cabeça do jogador.
-- Embaixo (0,90 s): 1,2 m à frente, de 0,2 a 0,6 m do chão, quase no eixo do corpo.
-- Um alcance de regra de 1,2 a 1,5 m combina com o que se vê. A malha não anda sozinha: o avanço, se houver, é da regra.
+**Alcance do golpe**, da origem dele até a ponta da garra: 1,7 m à frente ao chegar, a 1,1 a 1,5 m do chão (o peito do jogador), quase no eixo do corpo. Depois ela recua para 1,4 m e desce a 0,7 m. A malha não anda sozinha.
 
-**Tamanho:** 2,5 m de altura parado, 2,3 a 2,4 m andando, e até 3,3 m com o braço erguido. Em pé, tem 1,6 m de uma garra à outra. O vão das portas não foi conferido.
+**Tamanho:** 2,5 m de altura parado e com o braço erguido, 2,3 a 2,4 m andando. Em pé, tem 1,6 m de uma garra à outra. O vão das portas não foi conferido.
 
 **Tela:** três materiais.
 
 - `corpo`: a pele.
-- `tela`: os vidros acesos.
+- `tela`: os vidros acesos, as fendas atrás do monitor e a faixa clara dos ombros, dos braços e da garra que bate. Tudo isso apaga junto.
 - `tela_apagada`: os mesmos vidros, sem luz, um pouco atrás.
 
 Para apagar, ponha `Visibility::Hidden` nas malhas cujo `GltfMaterialName` é `tela`; para acender, `Visibility::Inherited`. O `tela_apagada` pode ficar sempre visível. Nada pisca: troque uma vez, sem alternar. `find_player`, em `personagens.rs`, já tira a névoa de `tela`. Nas fotos, `DEPLOY_SEM_PARTE=tela` apaga.
 
-**Ossos úteis:** `cabeca` (vira o monitor), `mao_d` e `ponta_d` (a garra do golpe), `solto_0` a `solto_4` (blocos soltos).
+**Ossos úteis:** `cabeca` (vira o monitor), `lado_d` e `lado_e` (os monitores dos lados), `mao_d` e `ponta_d` (a garra do golpe), `solto_0` a `solto_4` (blocos soltos).
 
-**Limite conhecido:** ao cair, pontas entram até 32 cm no chão em quadros de passagem.
+**Limite conhecido:** ao cair, partes baixas ficam até 17 cm dentro do chão, também na pose final.
 
 ## Data Daemon pequeno: `bevy/modelos/daemon_pequeno.glb`
 
