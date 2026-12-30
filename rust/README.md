@@ -58,7 +58,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
 | Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
-| M | abrir e guardar a planta de papel do andar, depois de achá-la caída na recepção, diante de onde a noite começa; `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
+| M | abrir e guardar a planta de papel do andar, depois de achá-la caída na recepção, diante de onde a noite começa; `V` passa para a mesma parte do outro andar, `Z` troca de ala, `X` volta para a ala em que você está e Esc guarda. O jogo continua: anda-se devagar e sem correr |
 | B | abrir e fechar a mochila (o inventário); o jogo continua. Setas ou mouse escolhem, E ou Enter examina, Espaço põe na mão, R larga |
 | Setas, V, Z e X, examinando um item | girar em degraus de 5 graus (ou arrastando o mouse de qualquer ponto da tela), virar ao contrário, aproximar e afastar (ou a roda do mouse); E ou Esc guarda. Nada disso aparece escrito: na tela só há o item, a legenda dele no pé e um `Esc` pequeno no canto, que também se clica |
 | 1 a 6 | pôr na mão o que está naquele espaço, ou guardar (5 e 6 só com a bolsa) |
@@ -111,9 +111,10 @@ O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado,
 
 `E` diante dela põe o que se tem, na ordem: o disco na gaveta, o pendrive na boca ao lado, e, com os três pedaços copiados, o pendrive na entrada "Escritório".
 
-- **Qual é o disco:** o do mês e do ano do calendário que está na foto da máquina, no Estoque de informática; o papel de instalação diz que a noite que interessa é a em que ela foi ligada. O disco errado volta com um tranco, e o monstro ouve. Quem já viu a gaveta vazia e passa 4 min sem o disco comenta que deve haver uma foto.
-- **Os três momentos:** com o disco e o pendrive no lugar, `A` e `D` levam aquela noite para trás e para frente, devagar (quase mudo: 2,5 m) ou depressa, com `Shift` (14 m), e `E` copia. Valem os três do papel, na ordem dele: a força (estalo, luzes todas de uma vez, símbolos que surgem do preto), o disco que pega giro (motor que firma, símbolos que param de tremer) e a chamada (zumbido, símbolos em colunas). Uma queda de luz e um reinício enganam. Copiar fora de hora faz barulho e chama o monstro; o terceiro pedaço também o chama.
-- **Nada se perde:** pedaço copiado fica, mesmo saindo da sala. A tela não conta nada: a cada pedaço, uma linha para de se embaralhar.
+- **Qual é o disco:** o do mês e do ano do calendário que está na foto da máquina, no Estoque de informática; o papel de instalação diz que a noite que interessa é a em que ela foi ligada. Quem já viu a foto a tem à vista também com as gavetas abertas. O disco errado volta com um tranco, e o monstro ouve. **O caminho até a foto:** quem lê o papel de instalação diz que deve haver uma no Estoque de informática, em cima, e a sala ganha na planta o círculo de quem procura. O mesmo vale para quem abre as gavetas de discos sem tê-la visto e para quem viu a gaveta vazia da máquina e passou 4 min sem o disco.
+- **Os três momentos:** com o disco e o pendrive no lugar, `A` e `D` levam aquela noite para trás e para frente, devagar (quase mudo: 2,5 m) ou depressa, com `Shift` (14 m), e `E` copia. Valem os três do papel, na ordem dele: a força (estalo, luzes todas de uma vez, símbolos soltos que surgem do preto), o disco que pega giro (motor que firma, símbolos que param no lugar e enchem a tela) e a chamada (zumbido, símbolos em barras). Cada um se distingue só pela imagem: a placa de luzes desenha um bloco, um anel ou colunas, e o disco, à vista na janela redonda, está parado, girando ou em anéis firmes. Uma queda de luz e um reinício enganam. Copiar fora de hora faz barulho e chama o monstro; o terceiro pedaço também o chama.
+- **O que se procura:** quem já leu o papel de instalação tem os três momentos presos debaixo da tela, como estão nele. Quem não leu diz que deve haver um papel nos servidores. Embaixo, as teclas dizem o que fazem.
+- **Nada se perde:** pedaço copiado fica, mesmo saindo da sala. A cada pedaço, a máquina dá um tranco, um terço da tela fica claro e não se mexe mais, e quem joga diz que faltam os outros. Fora de hora, ela treme e o resto da tela e as luzes se apagam e voltam em 1,6 s; o que já foi copiado continua lá, e quem joga diz se ali não havia nada, se é um momento que vem depois ou se já o copiou.
 - O mês do disco, a hora de cada momento e a gaveta do pendrive mudam por sorteio. `robot_every_draw_ends_the_act_in_240_seeds`, na suíte completa, joga 240 sorteios até o fim e confere que eles cobrem todos os casos.
 
 As regras estão em `src/world/machine.rs`; a tela, em `src/gfx/machine_screen.rs`; os números, em `MachineTuning`.
@@ -145,6 +146,8 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | escada de serviço, ao norte | a chave que fica numa das salas de vidro |
 | RH, auditório, escada interna e divisa de cima | crachá 1, o esquecido no balcão, com a energia de volta |
 | data center antigo, em cima | crachá 2, com a energia de volta |
+
+Toda porta que tem leitor é de chapa de aço, e o leitor é a caixa clara na parede, dos dois lados dela: o visor fica apagado sem energia e aceso, parado, com ela; a etiqueta tem um traço por nível de crachá. Nenhuma outra porta fala em leitor.
 
 O depósito e a despensa pedem chave. A do depósito está numa gaveta do jurídico; o pé de cabra, que fica lá dentro, força o que está emperrado: o armário dos servidores, o da Vigilância e as duas gavetas de aço de cima. A porta de crachá diz por que não abriu: leitor apagado, falta de crachá ou crachá de nível baixo. Por dentro, sala de crachá sempre deixa sair. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 

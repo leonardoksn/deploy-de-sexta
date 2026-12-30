@@ -134,7 +134,7 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_UNDERSTANDS, &[0, 1, 2]),
     (PLAYER_LACKS, &[0]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
-    (PLAYER_AT_THE_MACHINE, &[0, 1, 2, 3]),
+    (PLAYER_AT_THE_MACHINE, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
     (FROM_THE_SYSTEM, &[0]),
     (FROM_THE_DOORMAN, &[0]),
     (FROM_THE_TASK, &[0, 1]),

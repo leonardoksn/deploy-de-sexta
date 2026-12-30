@@ -595,6 +595,7 @@ impl Session {
             plan_pressed: controls.plan_pressed || self.pending.plan_pressed,
             wing_pressed: controls.wing_pressed || self.pending.wing_pressed,
             here_pressed: controls.here_pressed || self.pending.here_pressed,
+            floor_pressed: controls.floor_pressed || self.pending.floor_pressed,
             turn: controls.turn + self.pending.turn,
             tilt: controls.tilt + self.pending.tilt,
             ..controls
@@ -623,6 +624,7 @@ impl Session {
                 plan_pressed: false,
                 wing_pressed: false,
                 here_pressed: false,
+                floor_pressed: false,
                 turn: 0.0,
                 tilt: 0.0,
                 ..c

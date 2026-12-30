@@ -234,7 +234,7 @@ impl Office {
                 _ if d.his_lock => "[E] Destrancar com o crachá".to_string(),
                 Bolt::Electronic => "Trancada: fechadura sem rede".to_string(),
                 Bolt::Bar => "Barrada pelo outro lado".to_string(),
-                Bolt::Badge(_) if !self.has_power() => "Trancada: leitor sem energia".to_string(),
+                Bolt::Badge(_) if !self.has_power() => "Trancada: o leitor ao lado está sem energia".to_string(),
                 Bolt::Badge(_) if self.can_unlock(i) => "[E] Encostar o crachá".to_string(),
                 Bolt::Badge(_) => "O leitor não aceita".to_string(),
                 _ if self.pockets.opens(bolt) => "[E] Destrancar porta".to_string(),
@@ -506,6 +506,8 @@ pub enum LockPart {
     Market(MarketPart),
     /// A maçaneta de uma porta, dos dois lados.
     Handle,
+    /// O visor de um leitor de crachá, aceso.
+    ReaderLight,
     /// A tampa de uma caixa de primeiros socorros.
     AidLid,
     /// A bolsa de ombro da despensa.
@@ -515,16 +517,29 @@ pub enum LockPart {
     Shred,
 }
 
-/// Os leitores de crachá, objetos sem luz: um de cada lado da porta de rede e das de crachá.
+/// Os leitores de crachá: um de cada lado da porta de rede e das de crachá. A folha delas é de aço.
 pub const READER_DOORS: [usize; 6] = [D_FIRE_NORTH, D_DIVIDE, D_HR, D_AUDITORIUM, D_WELL, D_OLD_DATA_CENTER];
 /// O lugar do leitor ao longo da parede, no modelo dele. As costas já vêm na face da parede.
 pub const READER_X: f32 = 0.9;
+/// O meio da caixa, do chão, e o visor acima dele.
+pub const READER_Y: f32 = 1.3;
+pub const READER_WINDOW: f32 = 0.105;
+/// Quanto a frente dela sai do meio da parede: o bastante para se ver de perfil, do fundo de um corredor.
+pub const READER_FRONT: f32 = 0.19;
+pub(crate) const READER_SHELL: Look = stuff(T_PLASTIC, v3(1.0, 0.98, 0.9), 1.4);
 
-/// O lugar do leitor de uma porta, para cada face dela, sempre do lado do trinco.
+/// Os traços na etiqueta do leitor de uma porta.
+pub fn reader_level(door: usize) -> usize {
+    if bolt_of(door) == Bolt::Badge(Level::Two) { 2 } else { 1 }
+}
+
+/// O lugar do leitor de uma porta, para cada face dela, do lado do trinco. Só na da escada interna, vista dos armários,
+/// ele fica do outro lado: o último armário o taparia.
 pub fn reader_places(door: &DoorSpot) -> [Transform; 2] {
     // A parede da porta da escada só tem dois metros: ali o leitor chega para junto do batente.
-    let nearer = if door.at == v3(DOORS[D_WELL].0, 0.0, DOORS[D_WELL].1) { 0.13 } else { 0.0 };
-    [(0.0, -nearer), (180.0, nearer - 2.0 * READER_X)]
+    let nearer = if door.at == v3(DOORS[D_WELL].0, 0.0, DOORS[D_WELL].1) { 0.1 } else { 0.0 };
+    let behind = if nearer > 0.0 { -nearer } else { -2.0 * READER_X };
+    [(0.0, -nearer), (180.0, behind)]
         .map(|(face, x)| placed_yaw(door.at, door.yaw + face).mul(placed_yaw(v3(x, 0.0, 0.0), 0.0)))
 }
 
@@ -583,7 +598,14 @@ impl Office {
         if let Some(at) = self.find_at(Find::Plan) {
             all.push((LockPart::Plan, placed_yaw(at, PLAN_TURN), 2.2))
         }
-        for (i, door) in self.doors.iter().enumerate().filter(|(_, door)| !door.spot.has_blinds && door.spot.leaves == Leaves::Hinged) {
+        if self.has_power() {
+            let exit = EXIT.place();
+            let places = READER_DOORS.iter().flat_map(|door| reader_places(&self.doors[*door].spot)).chain([exit]);
+            let window = v3(READER_X, READER_Y + READER_WINDOW, READER_FRONT + 0.004);
+            all.extend(places.map(|place| (LockPart::ReaderLight, place.mul(placed_yaw(window, 0.0)), 1.0)))
+        }
+        let has_handle = |i: usize, spot: &DoorSpot| !spot.has_blinds || READER_DOORS.contains(&i);
+        for (i, door) in self.doors.iter().enumerate().filter(|(i, door)| has_handle(*i, &door.spot)) {
             let axis = v3(DOOR_WIDTH * 0.5 + HANDLE_X, DOOR_HEIGHT * 0.5 - 0.01, 0.0);
             all.push((LockPart::Handle, door.leaf().mul(placed(axis, v3(0.0, 0.0, self.handle_turn(i)))), 1.0))
         }

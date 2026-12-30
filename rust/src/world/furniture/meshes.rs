@@ -400,14 +400,26 @@ impl Mesh {
         self.box_of(HERE, v3(0.16, 0.02, 0.1), v3(0.2, 0.965, 0.14), stuff(T_KEYS, WHITE, 5.0))
     }
 
+    /// O leitor de crachá: a caixa clara numa chapa de aço, com o visor, o desenho do crachá, a fenda e a etiqueta. Vêm à
+    /// parte os traços dela, um por nível, e a luz do visor, que só acende com a energia: `LockPart::ReaderLight`.
     pub fn badge_reader(&mut self, _: u64) {
-        self.soft(HERE, v3(0.16, 0.24, 0.05), v3(0.9, 1.2, 0.125), 0.015, PLASTIC_DARK);
-        self.box_of(HERE, v3(0.1, 0.012, 0.01), v3(0.9, 1.17, 0.152), HOLE);
-        let face = at_point(HERE, 0.9, 1.2, 0.15);
-        self.border(face, (0.13, 0.21), 0.005, IRON);
-        self.border(at_point(face, 0.0, -0.03, 0.0), (0.11, 0.024), 0.004, METAL);
-        self.corner_screws(face, (0.16, 0.24), 0.012, 0.005);
-        self.wire(HERE, &[(0.9, 1.32, 0.11), (0.9, 1.9, 0.11), (0.9, HEIGHT, 0.11)], 0.013, 4, IRON)
+        self.box_of(HERE, v3(0.19, 0.4, 0.012), v3(READER_X, READER_Y, 0.106), METAL);
+        self.soft(HERE, v3(0.155, 0.33, 0.08), v3(READER_X, READER_Y, READER_FRONT - 0.04), 0.012, READER_SHELL);
+        let face = at_point(HERE, READER_X, READER_Y, READER_FRONT);
+        self.corner_screws(at_point(HERE, READER_X, READER_Y, 0.112), (0.19, 0.4), 0.01, 0.006);
+        self.box_of(face, v3(0.12, 0.05, 0.006), v3(0.0, READER_WINDOW, 0.0), HOLE);
+        self.border(at_point(face, 0.0, READER_WINDOW, 0.0), (0.124, 0.054), 0.005, IRON);
+        self.panel(at_point(face, 0.0, 0.015, 0.0015), 0.062, 0.088, Look { energy: 0.0, ..BADGE });
+        self.box_of(face, v3(0.12, 0.016, 0.008), v3(0.0, -0.06, 0.0), HOLE);
+        self.border(at_point(face, 0.0, -0.06, 0.0), (0.126, 0.022), 0.005, IRON);
+        self.box_of(face, v3(0.09, 0.036, 0.002), v3(0.0, -0.115, 0.0), SHEET);
+        let top = READER_Y + 0.2;
+        self.wire(HERE, &[(READER_X, top, 0.11), (READER_X, 1.9, 0.11), (READER_X, HEIGHT, 0.11)], 0.013, 4, IRON)
+    }
+
+    /// O visor aceso, na origem: branco morno, que não se lê como porta aberta nem trancada.
+    pub fn reader_light(&mut self) {
+        self.box_of(HERE, v3(0.11, 0.042, 0.004), Vec3::ZERO, WARM_BULB)
     }
 
     /// Beside the doors of the elevator: a steel plate, the call button lit by a tired bulb and the dead one under it.

@@ -40,7 +40,7 @@ pub fn year_area(row: usize) -> Area {
 
 /// A lombada de um disco, na gaveta aberta.
 pub fn disc_area(column: usize) -> Area {
-    Area { x: 105.0 + 17.0 * column as f32, z: 62.0, width: 16.0, depth: 92.0 }
+    Area { x: 105.0 + 17.0 * column as f32, z: 54.0, width: 16.0, depth: 60.0 }
 }
 
 pub fn disc_part_at((x, y): (f32, f32)) -> Option<DiscPart> {
@@ -74,7 +74,8 @@ impl Office {
         self.panel = Some(Panel::Discs);
         (self.discs.pointer, self.discs.out) = (None, 0.0);
         self.drop_act();
-        self.sound(S_DRAWER_OPEN, DISC_BANK.point(v3(0.0, 0.8, 0.3)), -4.0)
+        self.sound(S_DRAWER_OPEN, DISC_BANK.point(v3(0.0, 0.8, 0.3)), -4.0);
+        self.miss_the_photo()
     }
 
     /// O toque que falta para levar este disco, para quem joga sozinho.

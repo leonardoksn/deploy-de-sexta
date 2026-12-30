@@ -575,7 +575,8 @@ impl Plan {
             let place = placed_yaw(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 });
             let layers = [0.6, -0.6].map(|off| zone_of(place.transform_point3(v3(0.0, 0.0, off))).map_or(L_OPEN, layers_of));
             let has_blinds = self.blind_doors.contains(&self.doors.len());
-            self.thing("batente", u64::from(has_blinds), place, layers[0] | layers[1], Mesh::door_frame);
+            let is_metal = has_blinds || READER_DOORS.contains(&self.doors.len());
+            self.thing("batente", u64::from(is_metal), place, layers[0] | layers[1], Mesh::door_frame);
             self.doors.push(DoorSpot {
                 at: v3(x, 0.0, z),
                 yaw: if vertical { 90.0 } else { 0.0 },

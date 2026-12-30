@@ -572,6 +572,17 @@ impl<'a> Easel<'a> {
         }
     }
 
+    /// A metade de cima da foto da máquina, que é onde está o calendário: os pontos e a largura.
+    pub(super) fn top_of_the_photo(letters: &Letters, first_night: u8) -> (Vec<[u8; 4]>, usize) {
+        let mut e = Easel::on(letters, (CANVAS.0 as usize, CANVAS.1 as usize), 86);
+        let (month, year) = disc_date(first_night);
+        e.first_day(&capital(MONTHS[month]), &year.to_string());
+        let (left, top, width, height) = (14, 15, 900, 460);
+        let all = super::exam_screen::bytes(&e.leaf);
+        let rows = all.chunks(e.leaf.width).skip(top).take(height);
+        (rows.flat_map(|row| row[left..left + width].to_vec()).collect(), width)
+    }
+
     /// A máquina velha no primeiro dia: ligada, sozinha na sala, com o calendário na parede.
     fn first_day(&mut self, month: &str, year: &str) {
         self.slab((464.0, 360.0), (900.0, 690.0), 4.0, 0.0, tint(0xd9d3bd, 1.0));

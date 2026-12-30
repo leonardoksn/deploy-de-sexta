@@ -101,14 +101,25 @@ impl Plan {
         self.chunks[chunk].mesh.box_of(placed_yaw(center, stand.yaw), v3(width + 0.3, HEIGHT, PIER), Vec3::ZERO, look)
     }
 
-    /// O leitor de crachá das corta-fogo eletrônicas, dos dois lados da porta.
+    /// O leitor de crachá das portas que o têm, dos dois lados.
     pub fn readers(&mut self) {
         for door in READER_DOORS {
             for place in reader_places(&self.doors[door]) {
                 let front = place.transform_point3(v3(READER_X, 0.0, 0.6));
                 let layers = zone_of(front).map_or(L_OPEN, layers_of);
-                self.thing("leitor", 0, place, layers | L_OPEN, Mesh::badge_reader)
+                self.reader(place, reader_level(door), layers | L_OPEN)
             }
+        }
+    }
+
+    /// Um leitor, com um traço na etiqueta por nível que ele pede.
+    pub fn reader(&mut self, place: Transform, level: usize, layers: u32) {
+        self.thing("leitor", 0, place, layers, Mesh::badge_reader);
+        let i = self.chunk(layers, place.transform_point3(v3(READER_X, READER_Y, READER_FRONT)), Reach::Always);
+        for mark in 0..level {
+            let x = READER_X + (mark as f32 - (level - 1) as f32 * 0.5) * 0.026;
+            let at = v3(x, READER_Y - 0.115, READER_FRONT + 0.001);
+            self.chunks[i].mesh.box_of(place, v3(0.011, 0.026, 0.003), at, PLASTIC_DARK)
         }
     }
 }

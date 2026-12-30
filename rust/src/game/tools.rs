@@ -403,6 +403,9 @@ impl Shots<'_> {
             for press in presses {
                 self.office().press_discs(press)
             }
+            if i == 1 {
+                self.office().puzzles.read_clue(Clue::Photo);
+            }
             self.wait(30);
             self.session().hud = Hud::default();
             self.save(&format!("caminho-discos-{i}"))
@@ -514,8 +517,14 @@ impl Shots<'_> {
                 self.save("maquina-perto-lida")
             }
         }
+        // O painel, antes de o pendrive ser lido.
+        (self.office().marcos, self.office().machine) = Default::default();
         let s = self.office().puzzles.solutions;
         self.office().open_machine();
+        let told = |i: usize| Cue::Line { who: Speaker::Player, text: line_of(PLAYER_AT_THE_MACHINE, i).to_string(), seconds: 5.0, subtitle: true };
+        self.wait(20);
+        self.session().hud.take(&told(9), 5.0);
+        self.save("maquina-painel-0-sem-o-papel");
         let mut shot = |name: &str, change: &dyn Fn(&mut Office)| {
             change(self.office());
             self.wait(12);
@@ -523,6 +532,9 @@ impl Shots<'_> {
             self.save(&format!("maquina-painel-{name}"))
         };
         shot("0-vazia", &|_| {});
+        shot("0-com-o-papel", &|o| {
+            o.puzzles.read_clue(Clue::Install);
+        });
         shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
         let at = |time: f32| {
             move |o: &mut Office| {
@@ -536,12 +548,24 @@ impl Shots<'_> {
         shot("6-colunas", &at(s.beat_at(Beat::Call) + 1.3));
         shot("7-queda", &at(s.beat_at(Beat::Outage) + 1.6));
         shot("8-reinicio", &at(s.beat_at(Beat::Restart) + 1.8));
-        shot("9-um-pedaco", &|o| (o.machine.pieces, o.machine.at) = (1, 2.0));
+        shot("9-um-pedaco", &|o| (o.machine.pieces, o.machine.at) = (1, s.beat_at(Beat::Power) + 2.5));
+        shot("9-um-pedaco-na-hora", &|o| o.machine.writing = 1.4);
+        shot("9-um-pedaco-erro", &|o| (o.machine.writing, o.machine.refused, o.panel_alarm) = (0.0, 1.0, ALARM_SECONDS));
+        shot("9-dois-pedacos", &|o| (o.machine.pieces, o.machine.refused, o.machine.at) = (2, 0.0, s.beat_at(Beat::Call) + 1.3));
+        shot("9-tres-pedacos", &|o| o.machine.pieces = 3);
         shot("a-palavras", &|o| {
             (o.machine.pieces, o.machine.plug) = (3, Plug::Office);
             o.machine.decoded = 2.4;
             o.mark(Marco::FirstDrive)
         });
+        // A resposta a um pedaço, como quem joga a vê.
+        let o = self.office();
+        (o.marcos, o.machine) = Default::default();
+        (o.machine.disc, o.machine.plug, o.machine.pieces, o.machine.at) = (Some(s.first_night), Plug::Slot, 1, s.beat_at(Beat::Power) + 2.0);
+        self.wait(12);
+        self.session().hud.take(&told(4), 5.0);
+        self.save("maquina-painel-b-fala");
+        self.session().hud = Hud::default();
         self.office().close_panel()
     }
 
@@ -627,6 +651,28 @@ impl Shots<'_> {
         self.wait(10);
         self.session().hud = Hud::default();
         self.save("t-chave-da-despensa")
+    }
+
+    /// Cada porta com leitor de crachá, dos dois lados, sem energia e com ela.
+    fn badge_doors(&mut self) {
+        let names = ["rede", "divisa", "rh", "auditorio", "escada-interna", "data-center"];
+        for (power, state) in [(false, "sem-energia"), (true, "com-energia")] {
+            self.session().start_attempt();
+            for (name, i) in names.into_iter().zip(READER_DOORS) {
+                for (side, face) in [(1.0, "a"), (-1.0, "b")] {
+                    let spot = self.office().doors[i].spot;
+                    let at = |x: f32, z: f32| placed_yaw(spot.at, spot.yaw).transform_point3(v3(x, 0.0, z * side));
+                    self.pose(at(-0.35, 1.1), at(0.7, 0.0).add(v3(0.0, 1.25, 0.0)), true);
+                    if power && !self.office().has_power() {
+                        self.office().finish_job(Job::Power)
+                    }
+                    self.wait(40);
+                    self.session().hud = Hud::default();
+                    self.office().cues.clear();
+                    self.save(&format!("cracha-{name}-{face}-{state}"))
+                }
+            }
+        }
     }
 
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.
@@ -1990,9 +2036,10 @@ impl Shots<'_> {
             self.office().close_panel();
         }
         self.office().puzzles.read_clue(Clue::Email);
+        self.office().puzzles.wanted[Clue::Photo as usize] = true;
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
-        for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima")] {
+        for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima"), (Wing::UpperCentre, "de-cima-centro")] {
             self.office().player.paper = PaperMap::held(wing);
             self.save(&format!("99-mapa-com-marca-{name}"));
         }
@@ -2435,7 +2482,12 @@ impl Shots<'_> {
         let nothing: Setup = |_| {};
         let o = self.office();
         let (pantry, west) = (-o.doors[D_PANTRY].inside, o.doors[D_FIRE_WEST].inside);
-        let places: [(&str, Target, Vec3, Setup); 11] = [
+        let places: [(&str, Target, Vec3, Setup); 12] = [
+            ("cracha-escada-interna", Target::Door(D_WELL), door(o, D_WELL, -1.0), |o| {
+                o.finish_job(Job::Power);
+                o.pockets.take(Find::FirstBadge);
+                (o.doors[D_WELL].locked, o.doors[D_WELL].tried) = (true, true)
+            }),
             ("cracha", Target::Door(D_FIRE_SOUTH), door(o, D_FIRE_SOUTH, 1.0), |o| {
                 o.pockets.take(Find::Card);
                 (o.doors[D_FIRE_SOUTH].his_lock, o.doors[D_FIRE_SOUTH].tried) = (true, true)
@@ -3033,6 +3085,7 @@ impl Game {
         shots.rooms();
         shots.saving();
         shots.locks();
+        shots.badge_doors();
         shots.finishing();
         shots.sweep();
         shots.shimmer();

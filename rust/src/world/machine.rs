@@ -13,7 +13,7 @@ pub const MACHINE_SIZE: Vec3 = v3(1.1, 1.75, 0.72);
 pub enum Beat {
     /// Deram força: o estalo, todas as luzes de uma vez, e os símbolos surgem do preto.
     Power,
-    /// O disco pegou giro: o motor sobe até firmar, e os símbolos param de tremer.
+    /// O disco pegou giro: o motor sobe até firmar, e os símbolos soltos param nas linhas.
     Spin,
     /// Ela chamou: o zumbido, e os símbolos se alinham em colunas.
     Call,
@@ -68,6 +68,8 @@ pub struct Machine {
     pub thrown: f32,
     /// A luz do pendrive, enquanto grava.
     pub writing: f32,
+    /// De 1 a 0: copiou-se fora de hora, e o que ainda não foi copiado se apaga e volta aos poucos.
+    pub refused: f32,
     /// Há quanto tempo ele já viu a gaveta vazia e ainda não achou o disco.
     pub puzzled: f32,
     pub seen: bool,
@@ -95,6 +97,15 @@ impl Machine {
             seen: disc == 1,
             decoded: if is_read { READ_LINES } else { 0.0 },
             ..Machine::default()
+        }
+    }
+
+    /// Quantas linhas da tela já não se mexem: um bloco por pedaço, enquanto o pendrive está na boca; fora dela, só o
+    /// primeiro terço do programa, que é o que a chave abre.
+    pub fn kept_rows(&self) -> usize {
+        match self.plug {
+            Plug::Slot => usize::from(self.pieces) * 4,
+            _ => usize::from(self.has_written()) * 4,
         }
     }
 
@@ -171,7 +182,39 @@ impl Office {
         self.machine.seen = true;
         self.machine.speed = 0.0;
         self.drop_act();
-        self.sting(S_FLASHLIGHT, -12.0)
+        self.sting(S_FLASHLIGHT, -12.0);
+        if self.machine.is_playing() {
+            self.miss_the_paper()
+        }
+    }
+
+    /// Quem chegou aqui sem ler o papel de instalação lembra onde ele deve estar.
+    fn miss_the_paper(&mut self) {
+        if !self.puzzles.has_read(Clue::Install) {
+            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 9)
+        }
+    }
+
+    /// Quem sabe da máquina e não viu a foto diz onde ela deve estar, e a marca na planta.
+    pub(crate) fn miss_the_photo(&mut self) {
+        let knows = self.machine.seen || self.puzzles.has_read(Clue::Install);
+        if knows && !self.puzzles.has_read(Clue::Photo) {
+            self.puzzles.wanted[Clue::Photo as usize] = true;
+            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 2)
+        }
+    }
+
+    /// O que as teclas fazem agora, para a beirada da tela.
+    pub fn machine_keys(&self) -> &'static str {
+        let m = &self.machine;
+        match m.plug {
+            _ if self.marcos.has(Marco::FirstDrive) => "",
+            _ if m.is_playing() => "[A] volta  [D] avança  [Shift] depressa  [E] copia",
+            _ if m.has_written() => "[E] passa o pendrive para Escritório",
+            _ if m.disc.is_none() && self.discs.carried.is_some() => "[E] põe o disco",
+            Plug::Away if m.disc.is_some() && self.pockets.has(Find::Drive) => "[E] põe o pendrive",
+            _ => "[E] examina",
+        }
     }
 
     /// `E` diante dela: o que falta primeiro.
@@ -184,6 +227,7 @@ impl Office {
         if m.disc.is_none() {
             let Some(disc) = self.discs.carried.take() else {
                 self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 0);
+                self.miss_the_paper();
                 return;
             };
             self.machine.disc = Some(disc);
@@ -196,7 +240,8 @@ impl Office {
                 return;
             }
             self.machine.plug = Plug::Slot;
-            self.sound(S_PANEL_PLUG, mouth, 0.0)
+            self.sound(S_PANEL_PLUG, mouth, 0.0);
+            self.miss_the_paper()
         } else if !m.has_written() {
             self.copy_piece()
         } else if !self.marcos.has(Marco::FirstDrive) {
@@ -213,20 +258,31 @@ impl Office {
         let mouth = Office::machine_mouth();
         if self.puzzles.solutions.beat_near(self.machine.at) != Some(wanted) {
             self.panel_alarm = ALARM_SECONDS;
+            self.machine.refused = 1.0;
             self.sound(S_MACHINE_THROW, mouth, 0.0);
             self.call_him_to(MACHINE.at);
+            let line = match self.puzzles.solutions.beat_near(self.machine.at).map(|beat| beat as u8) {
+                Some(beat) if beat < self.machine.pieces => 8,
+                Some(beat) if beat < PIECES => 7,
+                _ => 6,
+            };
+            self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[line]);
             return;
         }
         self.machine.pieces += 1;
         self.machine.writing = self.tuning.machine.write_seconds;
-        self.sound(S_PANEL_RIGHT, mouth, -4.0);
+        self.sound(S_MACHINE_COPY, mouth, 0.0);
         match wanted {
             Beat::Power => {
                 self.mark(Marco::FirstPiece);
+                self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[4]);
                 // Longe, alguma coisa se mexe.
                 self.sound(S_CLOAK_FALLS, v3(57.5, 0.4, -45.0), -4.0)
             }
-            Beat::Spin => self.mark(Marco::SecondPiece),
+            Beat::Spin => {
+                self.mark(Marco::SecondPiece);
+                self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[5])
+            }
             _ => {
                 self.mark(Marco::ThirdPiece);
                 // Desta vez ela chama de verdade.
@@ -250,6 +306,16 @@ impl Office {
         self.panel_alarm = ALARM_SECONDS;
         self.sound(S_MACHINE_THROW, mouth, 4.0);
         self.call_him_to(MACHINE.at)
+    }
+
+    /// A noite como se vê agora: a que está na mão, apagada enquanto ela recusa.
+    pub fn machine_night(&self) -> Night {
+        let m = &self.machine;
+        if !m.is_playing() {
+            return IDLE;
+        }
+        let (n, left) = (self.puzzles.solutions.night_at(m.at), 1.0 - m.refused);
+        Night { glow: n.glow * left, shown: n.shown * left, ..n }
     }
 
     /// Com o painel aberto: a noite anda enquanto se segura.
@@ -291,6 +357,7 @@ impl Office {
         let t = self.tuning.machine;
         self.machine.thrown = (self.machine.thrown - delta * 1.6).max(0.0);
         self.machine.writing = (self.machine.writing - delta).max(0.0);
+        self.machine.refused = (self.machine.refused - delta / t.refuse_seconds).max(0.0);
         if self.panel != Some(Panel::Machine) {
             self.machine.speed = 0.0
         }
@@ -304,7 +371,7 @@ impl Office {
             let before = self.machine.puzzled;
             self.machine.puzzled += delta;
             if before < t.hint_seconds && self.machine.puzzled >= t.hint_seconds {
-                self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 2)
+                self.miss_the_photo()
             }
         }
         if self.marcos.has(Marco::FirstDrive) {
@@ -351,9 +418,17 @@ impl Office {
 
 // --- O que a tela mostra
 
+/// Os três momentos, como estão no papel de instalação: quem já o leu o prende debaixo da tela.
+pub const MOMENTS: [&str; 3] = ["quando deram força", "quando o disco pegou giro", "quando ela chamou"];
+
 /// Linhas e colunas da tela, em três blocos.
 pub const ROWS: usize = 12;
-pub const COLUMNS: usize = 38;
+pub const COLUMNS: usize = 28;
+/// Uma barra da tela alinhada, e o vão preto depois dela.
+pub const BAR: usize = 4;
+pub const BAR_STEP: usize = 7;
+/// As luzes da frente, num quadrado.
+pub const LAMPS: usize = 7;
 const SYMBOLS: &[u8] = b"0123456789ABCDEF#%&*+=<>/";
 /// O que o primeiro terço diz.
 pub const FIRST_THIRD: [&str; 4] = ["TAREFA 0001", "FECHAR AS SAIDAS", "CHAMAR ATE ALGUEM RESPONDER", "ELE AINDA ESTA CHEGANDO"];
@@ -370,30 +445,51 @@ fn symbol_of(luck: usize) -> char {
     char::from(SYMBOLS[luck % SYMBOLS.len()])
 }
 
-/// Uma casa da tela: o que está escrito nela, e se já é palavra.
+/// Uma casa da tela: o que está escrito nela, se já é palavra, e quanto saiu do lugar.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Cell {
     pub letter: char,
     pub is_word: bool,
-    pub shake: f32,
+    /// De um pedaço já copiado.
+    pub is_kept: bool,
+    pub off: (f32, f32),
 }
+
+/// A força de uma luz da frente. O desenho delas diz em que parte da noite se está, mesmo de longe: todas acesas, só um
+/// anel, com o disco firme, e colunas, quando ela chama.
+pub fn lamp_level(n: &Night, row: usize, column: usize) -> f32 {
+    let middle = (LAMPS / 2) as f32;
+    let far = (row as f32 - middle).hypot(column as f32 - middle);
+    let ring = f32::from((2.2..3.7).contains(&far));
+    let bars = f32::from(column.is_multiple_of(2));
+    let mixed = 1.0 + (ring - 1.0) * (1.0 - n.trembling);
+    let lit = mixed + (bars - mixed) * n.aligned;
+    let come = (n.lamps * (LAMPS * LAMPS) as f32 - (row * LAMPS + column) as f32).clamp(0.0, 1.0);
+    lit * come * n.glow
+}
+
+/// Parada, ela mostra o que faz desde aquela noite: chama.
+pub const IDLE: Night = Night { lamps: 1.0, glow: 1.0, shown: 1.0, trembling: 0.0, aligned: 1.0, spin: 0.0 };
+
+/// Quanto dos símbolos há na tela enquanto estão soltos.
+const LOOSE: f32 = 0.5;
 
 /// O que a tela mostra agora numa casa; `None` é preto.
 pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
     let m = &o.machine;
     let own = chance(row, column, 7);
-    let cell = |letter: char| Some(Cell { letter, is_word: false, shake: 0.0 });
+    let cell = |letter: char| Some(Cell { letter, is_word: false, is_kept: false, off: (0.0, 0.0) });
     if row < 4 && m.decoded > row as f32 {
         // Da esquerda para a direita, uma casa atrás da outra.
         let reached = (m.decoded - row as f32) * COLUMNS as f32;
         if (column as f32) < reached {
             let letter = FIRST_THIRD[row].chars().nth(column).filter(|c| *c != ' ')?;
-            return Some(Cell { letter, is_word: true, shake: 0.0 });
+            return Some(Cell { letter, is_word: true, is_kept: false, off: (0.0, 0.0) });
         }
     }
-    // As linhas dos pedaços já copiados ficam paradas, aconteça o que acontecer com o resto.
-    if row < m.pieces as usize {
-        return cell(symbol_of(own));
+    // O que já foi copiado fica parado e claro, aconteça o que acontecer com o resto.
+    if row < m.kept_rows() {
+        return Some(Cell { letter: symbol_of(own), is_word: false, is_kept: true, off: (0.0, 0.0) });
     }
     let turn = (o.elapsed * 7.0) as usize;
     if !m.is_playing() {
@@ -401,25 +497,27 @@ pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
         let wait = 5 + own % 23;
         return cell(symbol_of(chance(row, column, (turn + own % wait) / wait)));
     }
-    let n = o.puzzles.solutions.night_at(m.at);
-    if (own % 997) as f32 / 997.0 >= n.shown {
+    let n = o.machine_night();
+    if (own % 997) as f32 / 997.0 >= n.shown * (LOOSE + (1.0 - LOOSE) * (1.0 - n.trembling)) {
         return None;
     }
     if (chance(column, row, 3) % 991) as f32 / 991.0 < n.aligned {
-        // Em colunas: a mesma coisa de cima a baixo, uma sim, uma não.
-        return if column.is_multiple_of(2) { cell(symbol_of(chance(column, 1, 1))) } else { None };
+        // Em colunas: barras com a mesma coisa de cima a baixo, e preto entre elas.
+        return if column % BAR_STEP < BAR { cell(symbol_of(chance(column, 1, 1))) } else { None };
     }
     if n.trembling <= 0.0 {
         return cell(symbol_of(own));
     }
-    let moves = (chance(row, column, turn) % 100) as f32 / 100.0 < 0.35 * n.trembling;
-    let shake = ((chance(row, column, turn + 1) % 3) as f32 - 1.0) * n.trembling;
-    Some(Cell { letter: symbol_of(if moves { chance(row, column, turn) } else { own }), is_word: false, shake: shake.round() })
+    // Soltos: cada um vagueia longe da casa dele, sem linha nem coluna.
+    let (a, b) = ((chance(row, column, 11) % 628) as f32 * 0.01, (chance(row, column, 12) % 628) as f32 * 0.01);
+    let wander = |from: f32, pace: f32| (from + o.elapsed * pace).sin() * n.trembling;
+    let off = (15.0 * wander(a, 1.9) + 4.0 * wander(b, 7.0), 11.0 * wander(b, 2.3) + 3.0 * wander(a, 8.0));
+    Some(Cell { letter: symbol_of(own), is_word: false, is_kept: false, off })
 }
 
 /// O que se vê dela da sala: menos linhas, com letras maiores. Os símbolos, e o que já virou palavra.
 pub fn far_rows(is_read: bool) -> (String, String) {
-    const FAR: (usize, usize) = (6, 17);
+    const FAR: (usize, usize) = (7, 17);
     let row = |r: usize| (0..FAR.1).map(|c| symbol_of(chance(r, c, 7))).collect::<String>();
     let words = if is_read { &FIRST_THIRD[..2] } else { &[] };
     let ciphered: Vec<String> = (0..FAR.0).map(|r| if r < words.len() { " ".to_string() } else { row(r) }).collect();
@@ -437,11 +535,14 @@ impl Mesh {
         let size = MACHINE_SIZE;
         self.soft(HERE, size, v3(0.0, size.y * 0.5, 0.0), 0.02, CREAM);
         let front = at_point(HERE, 0.0, 0.0, size.z * 0.5);
-        self.box_of(front, v3(0.86, 0.6, 0.02), v3(0.0, 1.32, 0.006), SEAM);
-        self.box_of(front, v3(0.76, 0.5, 0.012), v3(0.0, 1.32, 0.014), Look { tint: v3(0.035, 0.042, 0.035), ..SCREEN_BLANK });
-        // As luzes, apagadas, numa fileira.
-        for i in 0..9 {
-            self.box_of(front, v3(0.02, 0.012, 0.01), v3(-0.36 + 0.03 * i as f32, 0.97, 0.006), SEAM)
+        self.box_of(front, v3(0.68, 0.6, 0.02), v3(-0.13, 1.32, 0.006), SEAM);
+        self.box_of(front, v3(0.6, 0.5, 0.012), v3(-0.13, 1.32, 0.014), Look { tint: v3(0.035, 0.042, 0.035), ..SCREEN_BLANK });
+        // À direita, a janela do disco e, embaixo, o quadrado das luzes, apagadas.
+        self.box_of(front, v3(0.24, 0.24, 0.012), v3(0.38, 1.49, 0.004), SEAM);
+        self.box_of(front, v3(0.19, 0.19, 0.012), v3(0.38, 1.49, 0.008), HOLE);
+        for i in 0..LAMPS * LAMPS {
+            let (x, y) = ((i % LAMPS) as f32, (i / LAMPS) as f32);
+            self.box_of(front, v3(0.022, 0.022, 0.01), v3(0.287 + 0.031 * x, 1.31 - 0.031 * y, 0.006), SEAM)
         }
         // A gaveta do disco, e a boca em que se grava.
         self.box_of(front, v3(0.3, 0.15, 0.03), v3(-0.24, 0.84, 0.01), Look { tint: grey(0.3), ..METAL });

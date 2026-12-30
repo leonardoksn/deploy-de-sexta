@@ -115,7 +115,7 @@ impl Plan {
         self.thing("painel do elevador", 0, ELEVATOR.place(), L_OPEN, Mesh::elevator_panel);
         // Nem verde nem vermelha: ao lado de uma porta, seria lida como aberta ou trancada.
         self.light(ELEVATOR.point(v3(1.1, 1.35, 0.5)), v3(1.0, 0.7, 0.46), 0.8, 5.0, L_OPEN);
-        self.thing("leitor", 0, EXIT.place(), L_OPEN, Mesh::badge_reader);
+        self.reader(EXIT.place(), 2, L_OPEN);
         self.light(EXIT.point(v3(0.0, 2.2, -1.7)), v3(0.6, 1.0, 0.75), 1.4, 5.0, L_STAIRS)
     }
 

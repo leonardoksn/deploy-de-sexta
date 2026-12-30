@@ -91,6 +91,8 @@ impl Office {
                 Clue::Badge => self.pockets.take(Find::FirstBadge),
                 // O que está ao lado dela vai junto, sem pensar.
                 Clue::Planner => self.pockets.take(Find::Adapter),
+                // A noite que ele cita está na foto: a sala dela ganha a marca de quem procura.
+                Clue::Install => self.puzzles.wanted[Clue::Photo as usize] = true,
                 _ => {}
             }
             // O papel que fala de um painel também o põe no mapa.

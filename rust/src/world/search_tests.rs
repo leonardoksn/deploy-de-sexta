@@ -205,3 +205,25 @@ fn search_the_head_turns_to_an_unread_paper_from_six_metres() {
     assert!(matches!(o.interest(None), Some((Interest::Thing(Target::Clue(Clue::Email)), _))), "{:?}", o.interest(None));
     const { assert!(INTEREST_PAPER >= 6.0 && INTEREST_PAPER <= SPECIAL_REACH) }
 }
+
+/// O caminho até a foto não depende de sorte: o papel de instalação, ou as gavetas para quem já viu a máquina, dizem a sala
+/// e a põem na planta. Vista a foto, a marca sai.
+#[test]
+fn search_the_photo_of_the_machine_is_marked_by_the_paper_or_by_the_drawers() {
+    let is_marked = |o: &Office| o.plan_notes().contains(&Note::Wanted(Clue::Photo));
+    let mut o = quiet_office(3);
+    o.open_discs();
+    assert!(!is_marked(&o), "quem nada sabe da máquina não procura a foto");
+    o.read_clue(Clue::Install);
+    assert!(is_marked(&o));
+    o.read_clue(Clue::Photo);
+    assert!(!is_marked(&o));
+    let mut o = quiet_office(3);
+    o.open_machine();
+    o.close_panel();
+    o.open_discs();
+    assert!(is_marked(&o));
+    for line in [line_of(PLAYER_AT_THE_MACHINE, 2), line_of(PLAYER_READS, Clue::Install as usize)] {
+        assert!(line.to_uppercase().contains(ZONES[Z_IT_STOCK].name) && line.contains("em cima"), "{line}")
+    }
+}

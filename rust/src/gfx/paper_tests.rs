@@ -79,6 +79,22 @@ fn paper_every_numbered_room_has_its_number_on_a_wing() {
     }
 }
 
+/// O nome de cada sala do andar de cima se lê por inteiro na página do pedaço dela, antes mesmo de se ir lá.
+#[test]
+fn paper_every_room_upstairs_has_its_whole_name_on_its_page() {
+    let letters = letters();
+    let pages = [Wing::UpperSouth, Wing::UpperCentre, Wing::UpperNorth].map(|wing| PlanLayout::of(&letters, wing));
+    let mut short = Vec::new();
+    for zone in (GROUND_ZONES..OFFICE_ZONES).filter(|zone| ZONES[*zone].area.x >= 30.0 && !map_labels(*zone).is_empty()) {
+        let name = pages.iter().flat_map(|page| &page.names).find(|name| name.zone == zone).map(|name| &name.text);
+        let whole = |text: &str| text.replace('\n', " ").trim_end_matches('.').to_string();
+        if name.is_none_or(|text| whole(text) != whole(&map_labels(zone)[0])) {
+            short.push((ZONES[zone].name, name.cloned()))
+        }
+    }
+    assert!(short.is_empty(), "{short:?}");
+}
+
 #[test]
 fn paper_every_job_is_on_the_whole_floor_and_on_one_wing() {
     let letters = letters();

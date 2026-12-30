@@ -251,9 +251,9 @@ impl Office {
         };
         let machine = |text: String, color: Vec3| Board {
             how: Lettering {
-                at: MACHINE.point(v3(-0.34, 1.54, MACHINE_SIZE.z * 0.5 + 0.024)),
+                at: MACHINE.point(v3(-0.4, 1.54, MACHINE_SIZE.z * 0.5 + 0.024)),
                 yaw: MACHINE.yaw,
-                pixel: 0.0066,
+                pixel: 0.0053,
                 color,
                 centered: false,
                 limit: 0.0,

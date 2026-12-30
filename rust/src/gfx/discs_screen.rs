@@ -1,5 +1,6 @@
 //! As gavetas de discos em close: à esquerda, a frente de cada ano; à direita, a do ano escolhido, aberta, com um disco
-//! por mês. O arquivo se pinta uma vez, por trás; o resto são pedaços dele.
+//! por mês. O arquivo se pinta uma vez, por trás; o resto são pedaços dele. Quem já viu a foto da máquina a tem ali,
+//! enfiada na beirada da gaveta.
 
 use super::close_up::cut;
 use super::coarse::figure;
@@ -16,17 +17,25 @@ use crate::prelude::*;
 const FINE: f32 = 3.0;
 const BLOCK: (usize, usize) = (320, 240);
 /// O vão da gaveta aberta, e a borda dela, que fica na frente dos discos.
-const WELL: Area = Area { x: 98.0, z: 44.0, width: 214.0, depth: 118.0 };
-const LIP: Area = Area { x: 98.0, z: 148.0, width: 214.0, depth: 34.0 };
+const WELL: Area = Area { x: 98.0, z: 42.0, width: 214.0, depth: 74.0 };
+const LIP: Area = Area { x: 98.0, z: 108.0, width: 214.0, depth: 22.0 };
+/// A foto da máquina no primeiro dia, embaixo da gaveta aberta.
+const PHOTO: Area = Area { x: 135.0, z: 134.0, width: 141.0, depth: 72.0 };
 /// Quanto o disco escolhido se levanta.
 const LIFT: f32 = 9.0;
 
 type Pixels = Vec<[u8; 4]>;
 
+/// Uma foto que se pinta antes de alguém pedir, e a altura dela.
+type EarlyPhoto = Early<Option<(Pixels, usize)>>;
+
 #[derive(Default)]
 pub struct DiscArt {
     painted: Option<Early<Option<(Pixels, Pixels)>>>,
     shown: Option<(Texture, Texture, Texture)>,
+    /// A foto, que muda com o mês sorteado.
+    photo: Option<(u8, EarlyPhoto)>,
+    shown_photo: Option<Texture>,
 }
 
 /// O arquivo com a gaveta vazia e, à parte, as sessenta lombadas: um ano em cada fileira.
@@ -57,8 +66,8 @@ fn paint(letters: &Letters) -> (Pixels, Pixels) {
     slab(&mut e, WELL, 2.0, 0x0b0c0b);
     slab(&mut e, LIP, 3.0, 0x7a807a);
     slab(&mut e, Area { depth: 1.5, ..LIP }, 0.0, 0xa9afa7);
-    slab(&mut e, Area { x: 180.0, z: LIP.z + 20.0, width: 50.0, depth: 5.0 }, 6.0, 0x1b1d1c);
-    slab(&mut e, Area { x: 180.0, z: LIP.z + 19.0, width: 50.0, depth: 3.0 }, 5.0, 0xa4aaa3);
+    slab(&mut e, Area { x: 180.0, z: LIP.z + 12.0, width: 50.0, depth: 5.0 }, 6.0, 0x1b1d1c);
+    slab(&mut e, Area { x: 180.0, z: LIP.z + 11.0, width: 50.0, depth: 3.0 }, 5.0, 0xa4aaa3);
     e.age(1.3);
     let bank = bytes(&e.leaf);
 
@@ -94,6 +103,25 @@ impl DiscArt {
             make_behind([art.clone()]);
             self.painted = Some(art)
         }
+        let date = o.puzzles.solutions.first_night;
+        if o.puzzles.has_read(Clue::Photo) && self.photo.as_ref().is_none_or(|(of, _)| *of != date) {
+            let photo = Early::new(move || with_letters(|letters| Easel::top_of_the_photo(letters, date)));
+            make_behind([photo.clone()]);
+            rl::release(Owner::Panel(5));
+            (self.photo, self.shown_photo) = (Some((date, photo)), None)
+        }
+    }
+
+    /// A foto, para quem já a viu.
+    fn photo(&mut self, o: &Office) -> Option<Texture> {
+        if !o.puzzles.has_read(Clue::Photo) {
+            return None;
+        }
+        if self.shown_photo.is_none() {
+            let (pixels, width) = self.photo.as_ref()?.1.get().as_ref()?;
+            self.shown_photo = Some(rl::owned_by(Owner::Panel(5), || figure(pixels, *width)))
+        }
+        self.shown_photo
     }
 
     fn textures(&mut self) -> Option<(Texture, Texture, Texture)> {
@@ -118,6 +146,7 @@ impl Interface {
         }
         self.cover(ink(0.0, 0.0, 0.0, 0.72));
         let Some((bank, spines, hand)) = self.disc_art.borrow_mut().textures() else { return };
+        let photo = self.disc_art.borrow_mut().photo(o);
         // Sem a lanterna sobra a luz que houver.
         let light = if o.player.battery.is_on { 1.0 } else { 0.62 };
         let lit = |by: f32| ink(light * by, light * by, light * by, 1.0);
@@ -154,12 +183,17 @@ impl Interface {
                 }
             }
             rl::draw_texture(bank, cut(LIP, FINE), to(LIP), lit(1.0));
+            if let Some(photo) = photo {
+                self.fill(PHOTO.x + 2.0, PHOTO.z + 2.0, PHOTO.width, PHOTO.depth, ink(0.0, 0.0, 0.0, 0.5));
+                let whole = Rect { x: 0.0, y: 0.0, width: photo.width as f32, height: photo.height as f32 };
+                rl::draw_texture(photo, whole, to(PHOTO), lit(1.0))
+            }
             let chosen = discs.chosen();
             let said = if discs.carried == Some(chosen) { "O lugar do que eu levo".to_string() } else { capital(&disc_label(chosen)) };
-            self.text(&said, WELL.x + WELL.width * 0.5, 22.0, 0.0, Anchor::Middle, 1.0, ink(0.86, 0.84, 0.74, 1.0));
+            self.text(&said, WELL.x + WELL.width * 0.5, 13.0, 0.0, Anchor::Middle, 1.0, ink(0.86, 0.84, 0.74, 1.0));
             if let Some(carried) = discs.carried {
                 let text = format!("Na mão: {}", disc_label(carried));
-                self.text(&text, WELL.x + WELL.width * 0.5, 188.0, 0.0, Anchor::Middle, 1.0, GREY);
+                self.text(&text, WELL.x + WELL.width * 0.5, 26.0, 0.0, Anchor::Middle, 1.0, GREY);
             }
             self.text("Mouse, ou setas e [Enter]", 146.0, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);
             self.text("[Esc] sai", LEAVE.x + LEAVE.width * 0.5, LEAVE.z + 1.0, 0.0, Anchor::Middle, 1.0, GREY);

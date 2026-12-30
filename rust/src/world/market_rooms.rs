@@ -743,8 +743,19 @@ impl Mesh {
         }
     }
 
-    /// De serviço: chapa pintada, com a grelha embaixo, a chapa de chutar e a alavanca. Dobradiça na origem.
+    /// De serviço: a de chapa, com a alavanca. Dobradiça na origem.
     pub fn service_leaf(&mut self, at: Transform) {
+        self.steel_leaf(at);
+        let middle = at_point(at, DOOR_WIDTH * 0.5, (DOOR_HEIGHT - 0.02) * 0.5, 0.0);
+        for side in [-1.0_f32, 1.0] {
+            self.box_of(middle, v3(0.16, 0.026, 0.026), v3(HANDLE_X - 0.05, -0.02, side * 0.06), METAL);
+            self.box_of(middle, v3(0.026, 0.026, 0.05), v3(HANDLE_X, -0.02, side * 0.045), METAL)
+        }
+    }
+
+    /// De chapa pintada, com a grelha embaixo e a chapa de chutar, sem a alavanca: a das portas com leitor de crachá, em
+    /// que ela gira à parte.
+    pub fn steel_leaf(&mut self, at: Transform) {
         let (w, h) = (DOOR_WIDTH - 0.03, DOOR_HEIGHT - 0.02);
         let middle = at_point(at, DOOR_WIDTH * 0.5, h * 0.5, 0.0);
         self.box_of(middle, v3(w, h, 0.045), NONE, stuff(T_METAL, v3(0.52, 0.6, 0.62), 0.6));
@@ -754,8 +765,6 @@ impl Mesh {
                 self.box_of(middle, v3(0.5, 0.025, 0.012), v3(0.0, 0.42 - h * 0.5 + 0.055 * i as f32, side * 0.026), IRON)
             }
             self.box_of(middle, v3(0.07, 0.26, 0.012), v3(HANDLE_X, -0.06, side * 0.027), IRON);
-            self.box_of(middle, v3(0.16, 0.026, 0.026), v3(HANDLE_X - 0.05, -0.02, side * 0.06), METAL);
-            self.box_of(middle, v3(0.026, 0.026, 0.05), v3(HANDLE_X, -0.02, side * 0.045), METAL);
             self.box_of(middle, v3(0.022, 0.034, 0.006), v3(HANDLE_X, -0.13, side * 0.035), BRASS)
         }
     }

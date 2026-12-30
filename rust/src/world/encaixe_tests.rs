@@ -150,7 +150,42 @@ fn every_flat_panel_has_something_behind_it() {
     assert!(loose.is_empty(), "soltos no ar: {loose:#?}");
 }
 
-/// Os leitores das corta-fogo eletrônicas encostam na parede, livres do batente.
+/// Quem lê "leitor" numa porta vê o leitor dela: toda porta de crachá tem um de cada lado, que acende com a energia, e
+/// nenhuma outra fala em leitor.
+#[test]
+fn every_badge_door_shows_its_reader_and_no_other_door_talks_of_one() {
+    let mut o = quiet_office(1);
+    o.powered = false;
+    let lights = |o: &Office| -> Vec<Vec3> {
+        o.lock_parts().iter().filter(|(part, ..)| *part == LockPart::ReaderLight).map(|(_, at, _)| at.translation).collect()
+    };
+    let drawn = |plan: &Plan, at: Vec3| {
+        plan.pieces.iter().any(|p| plan.models[p.model].name == "leitor" && p.at.transform_point3(v3(READER_X, 0.0, 0.1)).distance(at) < 0.01)
+    };
+    let plan = empty_plan();
+    for power in [false, true] {
+        if power {
+            o.finish_job(Job::Power)
+        }
+        assert_eq!(o.has_power(), power);
+        let lit = lights(&o);
+        for i in 0..o.doors.len() {
+            let spot = o.doors[i].spot;
+            let places = reader_places(&spot).map(|place| place.transform_point3(v3(READER_X, 0.0, 0.1)));
+            let has_readers = places.iter().all(|at| drawn(plan, *at));
+            assert!(has_readers || !matches!(bolt_of(i), Bolt::Badge(_)), "a porta {i} não tem leitor");
+            let is_lit = places.iter().all(|at| lit.iter().any(|light| flat_distance(*light, *at) < 0.1));
+            assert_eq!(is_lit, power && has_readers, "a luz do leitor da porta {i}");
+            o.doors[i].locked = true;
+            o.doors[i].tried = true;
+            let said = o.locked_line(i).map_or("", |line| line_of(PLAYER_FINDS_IT_LOCKED, line));
+            let words = format!("{} {said}", o.door_prompt(i)).to_lowercase();
+            assert!(has_readers || !words.contains("leitor") && !words.contains("crachá"), "a porta {i} diz {words}")
+        }
+    }
+}
+
+/// Os leitores encostam na parede, livres do batente.
 #[test]
 fn the_reader_of_each_electronic_door_is_fixed_to_the_wall() {
     let plan = empty_plan();

@@ -82,15 +82,19 @@ fn machine_only_the_next_moment_of_the_paper_is_copied() {
         touch(&mut o);
         assert_eq!(o.machine.pieces, 0, "{at}");
         assert!(o.panel_alarm > 0.0 && o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_MACHINE_THROW, .. })));
-        stay(&mut o, 1.0);
-        assert!(o.panel == Some(Panel::Machine))
+        assert!(o.machine.refused > 0.9 && o.machine_night().glow < 0.1, "o erro se vê");
+        stay(&mut o, 4.0);
+        assert!(o.panel == Some(Panel::Machine) && o.machine.refused == 0.0)
     }
+    assert!(subtitles(&o).contains("vem depois"), "o terceiro momento antes do primeiro: {}", subtitles(&o));
     let marks = [Marco::FirstPiece, Marco::SecondPiece, Marco::ThirdPiece];
     for (i, mark) in marks.into_iter().enumerate() {
         assert!(!o.marcos.has(mark));
         o.machine.at = s.beat_at(BEATS[i]) + 1.0;
         touch(&mut o);
         assert!(o.marcos.has(mark) && usize::from(o.machine.pieces) == i + 1);
+        assert!(o.machine.kept_rows() == 4 * (i + 1));
+        assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_MACHINE_COPY, .. })));
         // Sai da sala no meio: o pedaço fica.
         o.close_panel();
         stay(&mut o, 2.0);
@@ -102,6 +106,35 @@ fn machine_only_the_next_moment_of_the_paper_is_copied() {
     assert_eq!(o.exit.lock, Lock::Stuck);
     stay(&mut o, 14.0);
     assert!(o.machine.plug == Plug::Away && o.panel.is_none() && o.pocket_items().contains(&Kept::Pocket(Find::Drive)));
+}
+
+/// Quem chega sem ter lido o papel sabe onde ele está; quem leu não ouve nada.
+#[test]
+fn machine_who_did_not_read_the_paper_is_sent_to_it() {
+    for has_read in [false, true] {
+        let mut o = quiet_office(9);
+        if has_read {
+            o.puzzles.read_clue(Clue::Install);
+        }
+        o.open_machine();
+        touch(&mut o);
+        stay(&mut o, 5.0);
+        assert!(subtitles(&o).contains("disco"));
+        assert_eq!(subtitles(&o).contains("servidores"), !has_read);
+    }
+    let (_, paper) = clue_text(Clue::Install, &quiet_office(9).puzzles.solutions);
+    assert!(MOMENTS.iter().all(|moment| paper.join(" ").contains(moment)), "a tira é um pedaço do papel");
+}
+
+/// Com o painel aberto só há uma linha para a fala.
+#[test]
+fn machine_every_answer_fits_in_the_line_under_the_keys() {
+    let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
+    for line in [0, 1, 4, 5, 6, 7, 8, 9] {
+        let said = format!("{}: {}", Speaker::Player.name(), line_of(PLAYER_AT_THE_MACHINE, line));
+        let wide = font.layout(&said, 0.0, false).width;
+        assert!(wide < 296.0, "{said}: {wide}")
+    }
 }
 
 /// Depressa anda mais e se ouve mais longe.

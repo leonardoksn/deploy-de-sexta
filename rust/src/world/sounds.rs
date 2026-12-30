@@ -156,11 +156,12 @@ pub const S_MACHINE_CALL: usize = 117;
 pub const S_MACHINE_RESTART: usize = 118;
 pub const S_MACHINE_THROW: usize = 119;
 pub const S_MACHINE_RUN: usize = 120;
+pub const S_MACHINE_COPY: usize = 121;
 /// Só da segunda forma do monstro: os três cascos, no lugar dos passos, e o guincho mais grave.
-pub const S_HOOF: usize = 121;
-pub const S_SCREECH_LOW: usize = 124;
+pub const S_HOOF: usize = 122;
+pub const S_SCREECH_LOW: usize = 125;
 /// A tela de um Glitch Man que clareia: o aviso do golpe dele.
-pub const S_SCREEN_RISES: usize = 125;
+pub const S_SCREEN_RISES: usize = 126;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -178,7 +179,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 126] = [
+pub const SOUNDS: [SoundSpec; 127] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -302,6 +303,7 @@ pub const SOUNDS: [SoundSpec; 126] = [
     spec("machine_restart", 7.0, 22.0),
     spec("machine_throw", 7.0, 40.0),
     spec("machine_run", 7.0, 16.0),
+    spec("machine_copy", 7.0, 22.0),
     spec("hoof_1", 7.0, 32.0),
     spec("hoof_2", 7.0, 32.0),
     spec("hoof_3", 7.0, 32.0),
@@ -422,6 +424,7 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "machine_restart",
             "machine_throw",
             "machine_run",
+            "machine_copy",
             "network_back",
             "power_back",
             "racks_fall",

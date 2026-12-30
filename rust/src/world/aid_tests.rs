@@ -12,6 +12,7 @@ const NOTHING: Controls = Controls {
     plan_pressed: false,
     wing_pressed: false,
     here_pressed: false,
+    floor_pressed: false,
     aim: false,
     use_pressed: false,
     use_held: false,

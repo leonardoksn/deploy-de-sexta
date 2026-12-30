@@ -54,6 +54,7 @@ pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>) -
         plan_pressed: keys.just_pressed(KeyM),
         wing_pressed: keys.just_pressed(KeyZ),
         here_pressed: keys.just_pressed(KeyX),
+        floor_pressed: keys.just_pressed(KeyV),
         // O corpo vira para onde se anda: `terceira::steer`.
         turn: 0.0,
         tilt: 0.0,

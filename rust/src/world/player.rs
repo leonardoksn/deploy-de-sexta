@@ -41,6 +41,8 @@ pub struct Controls {
     /// Com ela aberta: a página seguinte, e a da ala em que se está.
     pub wing_pressed: bool,
     pub here_pressed: bool,
+    /// Na planta: a folha do outro andar.
+    pub floor_pressed: bool,
     /// Up (-1) or down (1), with a panel open.
     pub lift: i32,
     pub turn: f32,
@@ -70,6 +72,7 @@ impl Default for Controls {
             plan_pressed: false,
             wing_pressed: false,
             here_pressed: false,
+            floor_pressed: false,
             lift: 0,
             turn: 0.0,
             tilt: 0.0,

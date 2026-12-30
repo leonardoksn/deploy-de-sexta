@@ -129,7 +129,7 @@ Todos gerados pelos scripts do repositório.
 | `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
 | `racks_fall` | A fenda do monstro que apaga no final | é o avesso do `network_back` |
 | `machine_power`, `machine_spin`, `machine_call`, `machine_restart` | A primeira noite na máquina velha: a força que entra, o disco que pega giro, a chamada e o reinício | cada um tem de se reconhecer sozinho. **Ninguém ouviu** |
-| `machine_throw`, `machine_run` | O tranco com que ela recusa, e o disco girando (loop) | a gaveta de discos é só deste jogo. **Ninguém ouviu** |
+| `machine_throw`, `machine_copy`, `machine_run` | O tranco com que ela recusa, o pedaço que se grava e trava, e o disco girando (loop) | a gaveta de discos é só deste jogo. **Ninguém ouviu** |
 | `cloak_falls` | O manto vazio cai no chão, na cena em que ele se desfaz (sem uso por ora) | nenhum pano pesado no material |
 | `gauze` | Curativo: o papel que se rasga em dois puxões, a fita que descola, a gaze em três voltas que se aperta e um sopro curto de dor | refeito a pedido. **Ninguém ouviu** |
 | `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |

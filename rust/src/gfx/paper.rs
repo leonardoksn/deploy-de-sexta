@@ -965,7 +965,13 @@ pub fn sheet_place(frame: Frame) -> Area {
     }
 }
 
-pub const PLAN_KEYS: &str = "[Z] outra ala   [X] onde estou   [M] guarda";
+/// As teclas da folha, no pé da tela. A do outro andar diz para onde vai.
+pub fn plan_keys(wing: Wing) -> &'static str {
+    match wing.is_upstairs() {
+        false => "[V] andar de cima   [Z] outra ala   [X] onde estou   [M] guarda",
+        true => "[V] andar de baixo   [Z] outra ala   [X] onde estou   [M] guarda",
+    }
+}
 
 fn whole(texture: Texture) -> Rect {
     Rect { x: 0.0, y: 0.0, width: texture.width as f32, height: texture.height as f32 }
@@ -1009,7 +1015,7 @@ impl Interface {
         }
         if paper.raise >= 1.0 {
             let y = self.frame.height - 13.0;
-            self.text(PLAN_KEYS, (self.frame.width * 0.5).floor(), y, 0.0, Anchor::Middle, 1.0, ink(0.7, 0.68, 0.6, 1.0));
+            self.text(plan_keys(paper.wing), (self.frame.width * 0.5).floor(), y, 0.0, Anchor::Middle, 1.0, ink(0.7, 0.68, 0.6, 1.0));
         }
     }
 
