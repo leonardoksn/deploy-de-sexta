@@ -22,6 +22,7 @@ mod camera;
 mod contas;
 mod entrada;
 mod estoque;
+mod etapas;
 mod facho;
 mod fisica;
 mod fotos;
@@ -309,6 +310,9 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     app.configure_sets(Update, (Turn::Read, Turn::Play, Turn::Show).chain())
         .add_systems(Startup, (luzes::raise, interface::raise, spawn_floor).after(camera::raise))
         .add_systems(PreUpdate, (receive_stock, personagens::receive_files))
+        .init_resource::<etapas::BodyStage>()
+        .add_systems(Update, etapas::follow_the_match.after(Turn::Play).before(Turn::Show))
+        .add_systems(Update, etapas::show_the_stage.after(Turn::Show))
         .add_systems(Update, (personagens::keep_the_skin, personagens::light_the_slit).in_set(Turn::Show))
         .add_systems(
             Update,
