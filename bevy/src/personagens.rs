@@ -47,7 +47,7 @@ const EDGED: &str = "borda";
 const GLARE: &str = "clarao";
 /// No aviso do golpe, quanto a tela clareia, em vezes, e a luz que joga no corpo. Acende uma vez e fica até o fim do golpe.
 const SCREEN_GAIN: f32 = 4.0;
-const FLOOD: f32 = 900.0;
+const FLOOD: f32 = 260.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
@@ -1125,8 +1125,8 @@ fn find_player(
     }
     if actor.role == Role::Glitch {
         // Diante dele e por cima: mostra o braço erguido, que sozinho some no escuro.
-        let light = PointLight { color: Color::srgb(0.78, 0.9, 1.0), intensity: FLOOD, range: 4.0, ..default() };
-        let at = Transform::from_xyz(0.0, 2.5, -0.8);
+        let light = PointLight { color: Color::srgb(0.78, 0.9, 1.0), intensity: FLOOD, range: 1.7, ..default() };
+        let at = Transform::from_xyz(0.0, 1.75, -0.65);
         actor.flood = Some(commands.spawn((light, at, Visibility::Hidden, ChildOf(parent.parent()))).id())
     }
     (actor.flesh, actor.slit, actor.screens) = (flesh, slit, screens);
@@ -1610,5 +1610,19 @@ mod tests {
     fn his_skin_darkens_only_up_close_and_never_goes_black() {
         assert!(paleness(PALE_FROM) == 1.0 && paleness(12.0) == 1.0);
         assert!(paleness(2.0) < 0.5 && paleness(0.0) >= PALE_LEAST && paleness(1.0) <= paleness(2.0))
+    }
+
+    /// A garra chega no instante em que a regra acerta, em cada corpo, e o aviso emenda no golpe sem salto.
+    #[test]
+    fn criaturas_a_garra_chega_quando_a_regra_acerta() {
+        use jogo::ClothAct::{Raises, Strikes};
+        let seconds = |clip: &str| if clip == "erguendo" { 0.93 } else { 1.3 };
+        for (role, lands) in [(Role::Glitch, 0.13), (Role::Daemon, 0.9)] {
+            let (clip, second) = clip_of_act(role, Raises, 0.9999, seconds);
+            assert!(clip == "golpeando" && (second.unwrap() - lands).abs() < 0.01);
+            assert_eq!(clip_of_act(role, Strikes, 0.0, seconds), ("golpeando", Some(lands)))
+        }
+        assert_eq!(clip_of_act(Role::Glitch, Raises, 0.0, seconds), ("erguendo", Some(0.0)));
+        assert!(clip_of_act(Role::Glitch, Raises, 0.8, seconds).0 == "erguendo")
     }
 }
