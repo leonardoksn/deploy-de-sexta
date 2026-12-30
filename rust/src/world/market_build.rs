@@ -227,7 +227,7 @@ impl Plan {
                     let at = v3(a.x + a.width * part(column, columns), HEIGHT, a.z + a.depth * part(row, rows));
                     let is_dead = columns * rows > 3 && (column + row * 2) % 4 == 1;
                     let condition = if is_dead { Condition::Dead } else { Condition::Steady };
-                    self.lamp(at, condition, if zone.is_room { 0.75 } else { 0.55 }, L_OPEN, true)
+                    self.lamp(at, condition, if zone.is_room { 1.0 } else { 0.8 }, L_OPEN, true)
                 }
             }
         }

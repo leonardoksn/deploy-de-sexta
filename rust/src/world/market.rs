@@ -41,7 +41,7 @@ type Finishing = (Look, Look, bool);
 const COLD_WALL: Look = walls(T_METAL, v3(0.95, 1.05, 1.1));
 const DAMP: Look = stuff(T_CONCRETE, v3(0.72, 0.76, 0.78), 0.5);
 const CORRIDOR: Finishing = (TILES, WALL_WHITE, false);
-const STAFF: Finishing = (TILES, WALL_OFFICE, true);
+const STAFF: Finishing = (TILES, WALL_MEETING, true);
 const COLD: Finishing = (DAMP, COLD_WALL, true);
 const PREP: Finishing = (TILES, TILE_WALL, true);
 const STOCK: Finishing = (CONCRETE, CONCRETE, true);
@@ -108,8 +108,11 @@ pub const Z_SECOND_CHANGING_ROOM: usize = OFFICE_ZONES + 3;
 pub const Z_OFFICE_STAIRS: usize = OFFICE_ZONES + 6;
 pub const Z_TIME_CLOCK: usize = OFFICE_ZONES + 7;
 pub const Z_RACK_ROOM: usize = OFFICE_ZONES + 14;
+pub const Z_FROZEN: usize = OFFICE_ZONES + 17;
+pub const Z_CHILLED: usize = OFFICE_ZONES + 19;
 pub const Z_SALES_FLOOR: usize = OFFICE_ZONES + 28;
 pub const Z_MARKET_GALLERY: usize = OFFICE_ZONES + 29;
+pub const Z_STOCK_ROOM: usize = OFFICE_ZONES + 37;
 
 /// O que há numa passagem.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

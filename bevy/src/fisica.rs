@@ -47,6 +47,8 @@ struct Walker(usize);
 
 #[derive(Resource, Default)]
 struct Stage {
+    /// O lugar de que são os sólidos.
+    map: jogo::Map,
     /// Na ordem de `Office::solids`.
     solids: Vec<(Entity, Solid)>,
     /// A hora do jogo a que a física chegou.
@@ -85,10 +87,12 @@ fn raise(
     mut stage: ResMut<Stage>,
     floor: Single<Entity, With<Floor>>,
 ) {
-    if !stage.solids.is_empty() {
+    let o = now.office();
+    if !stage.solids.is_empty() && stage.map == o.map {
         return;
     }
-    let o = now.office();
+    // Os corpos do lugar anterior saíram com o andar dele.
+    *stage = Stage { map: o.map, ..Stage::default() };
     let fixed = CollisionLayers::new(Part::Fixed, Part::Loose);
     commands.spawn((RigidBody::Static, Collider::half_space(Vec3::Y), fixed, ChildOf(*floor)));
     let solids = o.solids.iter().map(|solid| {
@@ -133,6 +137,10 @@ fn stops(solid: &Solid) -> bool {
 
 /// Os lugares são sempre os mesmos: no corredor e entre as mesas, fora do caminho das portas.
 fn scattered(o: &jogo::Office) -> Vec<(Litter, Vec3)> {
+    // No mercado ainda não há o que chutar.
+    if o.map == jogo::Map::Market {
+        return Vec::new();
+    }
     let mut rng = jogo::Rng::seeded(4711);
     let mut all: Vec<(Litter, Vec3)> = Vec::new();
     for (litter, count) in [(Litter::Ball, 26), (Litter::Can, 14), (Litter::Carton, 9)] {

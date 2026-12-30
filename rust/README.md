@@ -141,6 +141,18 @@ São dois andares. A escada interna sai do canto dos armários, ao lado do banhe
 - O que se arremessa nos degraus rola até o saguão de baixo. Quem cai num lance acaba deitado no saguão.
 - A planta de papel tem uma folha para o andar de cima, depois das alas. Só se desenha o andar de quem olha.
 
+### O mercado
+
+É o lugar do segundo ato, um piso só, de 114 por 73 metros: 45 salas, por enquanto vazias. Ninguém anda por lá, nada se pega, nada se salva e o fim do primeiro ato ainda não leva até ele. Para entrar, abra o programa com `mercado` ou com `DEPLOY_ATO=2`. A planta aprovada é `docs/mapa-aprovado-mercado.json`; as tabelas estão em `src/world/market.rs`, e quem o constrói é `src/world/market_build.rs`. As paredes não estão escritas em lugar nenhum: toda borda entre duas salas é uma.
+
+- **Porta comum e da sala do rack**: `E`, como no escritório.
+- **Vaivém**: abre com o corpo e fecha sozinha.
+- **De câmara fria**: `E`, e ela corre para o lado.
+- **Tiras de plástico**: passa-se por elas; tapam a vista.
+- **Portão de aço**: não abre. O do meio das docas está levantado só para se chegar à doca.
+
+Todas as outras estão destrancadas. O que cada uma vai pedir (chave, crachá, quadro de energia, pedido) já está registrado em `MARKET_WAYS`.
+
 ## O vilão por estágios
 
 Ele muda com a rede e com a energia de volta (o crachá não conta), e nenhum costume some. Nada anuncia um estágio: percebe-se pelo que ele faz.

@@ -149,6 +149,11 @@ impl Studio {
         self.apps.main.world().resource::<crate::interface::Preparing>().0.load(Ordering::Relaxed)
     }
 
+    /// O outro lugar ainda está sendo montado.
+    fn is_making(&self) -> bool {
+        self.apps.main.world().contains_resource::<crate::estoque::Making>()
+    }
+
     fn meshes(&mut self) -> usize {
         let world = self.world();
         world.query::<(&Mesh3d, &ViewVisibility)>().iter(world).filter(|(_, seen)| seen.get()).count()
@@ -202,7 +207,7 @@ impl Palco for Studio {
             }
             // Um material novo ainda pode estar sendo preparado.
             let mut more = 0;
-            while studio.still && studio.preparing() > 0 && more < 400 {
+            while studio.still && (studio.preparing() > 0 || studio.is_making()) && more < 400 {
                 std::thread::sleep(std::time::Duration::from_millis(5));
                 studio.frame();
                 more += 1

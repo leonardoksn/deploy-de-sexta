@@ -37,8 +37,11 @@ fn market_every_room_of_the_approved_plan_is_a_zone_and_there_is_no_other() {
         (Z_OFFICE_STAIRS, "ESCADA DO ESCRITÓRIO"),
         (Z_TIME_CLOCK, "PONTO E ARMÁRIOS"),
         (Z_RACK_ROOM, "SALA DO RACK"),
+        (Z_FROZEN, "CÂMARA DE CONGELADOS"),
+        (Z_CHILLED, "CÂMARA DE RESFRIADOS"),
         (Z_SALES_FLOOR, "ÁREA DE VENDA"),
         (Z_MARKET_GALLERY, "GALERIA"),
+        (Z_STOCK_ROOM, "DEPÓSITO"),
     ] {
         assert_eq!(ZONES[i].name, name)
     }
@@ -233,4 +236,17 @@ fn market_the_office_and_the_market_never_share_ground() {
     }
     assert!(MARKET_ZONES.iter().all(|z| z.area.x >= 0.0 && z.area.z >= 0.0));
     assert!(!is_upstairs(v3(80.0, 0.0, 30.0)))
+}
+
+/// Um salvamento do outro lugar leva até lá, e uma partida nova volta para onde o programa começou.
+#[test]
+fn market_loading_moves_to_the_place_of_the_save_and_a_new_night_goes_back() {
+    let mut s = Session::new(empty_plan(), 5);
+    s.saved = Some(market().snapshot());
+    s.load();
+    assert_eq!((s.plan.map, s.office.map, s.screen), (Map::Market, Map::Market, Screen::Playing));
+    assert_eq!(s.office.doors.len(), market_plan().doors.len());
+    s.start_attempt();
+    assert_eq!((s.plan.map, s.office.map), (Map::Office, Map::Office));
+    assert_eq!(s.office.player.at, START_AT)
 }

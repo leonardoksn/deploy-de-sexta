@@ -18,8 +18,9 @@ pub struct Camera {
 impl Camera {
     pub fn of(s: &Session) -> Camera {
         if s.screen == Screen::Title {
-            let eye = v3(4.6, 1.5, -8.9);
-            return Camera { eye, yaw: radians(60.0), pitch: 0.0, torch: 0.0, torch_reach: 13.0, torch_angle: 27.0 };
+            let eye = if s.office.map == Map::Market { v3(12.0, 1.7, 41.0) } else { v3(4.6, 1.5, -8.9) };
+            let yaw = if s.office.map == Map::Market { PI } else { radians(60.0) };
+            return Camera { eye, yaw, pitch: 0.0, torch: 0.0, torch_reach: 13.0, torch_angle: 27.0 };
         }
         let o = &s.office;
         let p = &o.player;

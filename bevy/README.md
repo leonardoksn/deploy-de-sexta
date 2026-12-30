@@ -83,6 +83,7 @@ estava.
 
 ## Para experimentar
 
+- `DEPLOY_ATO=2`: começa no mercado, o lugar do segundo ato, em qualquer modo menos `robo` e `planta`. `mercado` como primeira palavra faz o mesmo para jogar. `janela mercado 60` e `medir mercado 60` passeiam por todas as salas dele.
 - `DEPLOY_PRINTS=pasta`: nas fotos, aperta `F12` antes de cada uma e grava ali.
 - `DEPLOY_GRAFICOS=leve|baixa|media|alta`: a qualidade nas fotos e medições. `troca` passa por todas.
 - `DEPLOY_TELA=1920x1080`: o tamanho das imagens sem janela.
