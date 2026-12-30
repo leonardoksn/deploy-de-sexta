@@ -79,7 +79,7 @@ for spot, size, bone in (((.205, -.09, .855), .040, 'galho_d'), ((-.185, -.08, .
 
 olho.ring(body, EYE, LOOK, SMALL, light='claro', inner='claro', back='pele')
 body.tube([(EYE + m @ V((0, -.06, .0)), .075, 'cabeca'), (EYE + m @ V((0, -.11, -.03)), .06, 'cabeca'), (V((.01, -.01, .47)), .045, 'pescoco')], 5, 'pele', rough=.1)
-olho.lens(body, EYE, LOOK, SMALL)
+olho.lens(body, EYE, LOOK, SMALL, arrow=1.3, behind=True)
 
 sheet = hide(71)
 glow = seen(sheet, 72)
@@ -95,7 +95,10 @@ print('TRIANGULOS', body.triangles())
 
 # ---------------------------------------------------------------- poses
 
-rig = Rig(mesh, BONES)
+# O osso da seta está deitado na lente: um giro em volta do Y dele a leva para qualquer lado do olho, sem sair do plano.
+rig = Rig(mesh, BONES, looks={'cursor': LOOK})
+# Em repouso a ponta está 24 graus para a direita dele. Com este giro, aponta para baixo na lente: para quem está à frente.
+DOWN = -204
 rig.lamp('clarao', EYE + m @ V((0, .13, -.05)), 'cabeca', (.25, .55, 1.0), float(os.environ.get('CLARAO', '.03')), 1.6)
 
 
@@ -125,13 +128,19 @@ def glide(phase):
 rig.make('andando', [(i * 3, glide(i / 20)) for i in range(21)])
 
 # O ataque: encolhe-se no chão, com as garras abertas; a seta vira para a frente; então ele se estica inteiro e agarra.
-coiled = {'baixo@': (0, -.03, -.03), 'baixo': (-16, 0, 0), 'meio@': (0, 0, -.03), 'meio': (-14, 0, 0), 'peito': (-8, 0, 0), 'cabeca': (30, 0, 0), 'cursor': (0, -100, 0), 'braco_d': (-40, -34, 0), 'antebraco_d': (-44, 0, 0),
+coiled = {'baixo@': (0, -.03, -.03), 'baixo': (-16, 0, 0), 'meio@': (0, 0, -.03), 'meio': (-14, 0, 0), 'peito': (-8, 0, 0), 'cabeca': (30, 0, 0), 'cursor': (0, -150, 0), 'braco_d': (-40, -34, 0), 'antebraco_d': (-44, 0, 0),
           'braco_e': (-40, 34, 0), 'antebraco_e': (-44, 0, 0), 'dedo_d': (-24, 0, 0), 'dedo_e': (-24, 0, 0), **sway(1, 16)}
-held = {**coiled, 'baixo@': (0, -.04, -.035), 'cursor': (0, -128, 0), 'meio': (-18, 0, 0), **sway(1.6, 18)}
-shut = {'raiz@': (0, .12, 0), 'baixo@': (0, .06, .05), 'baixo': (30, 0, 0), 'meio@': (0, .0, .04), 'meio': (20, 0, 0), 'peito@': (0, 0, .03), 'peito': (12, 0, 0), 'cabeca': (-46, 0, 0), 'cursor': (0, -128, 0), 'braco_d': (-66, 6, 24), 'antebraco_d': (-6, 0, 12),
+held = {**coiled, 'baixo@': (0, -.04, -.035), 'cursor': (0, DOWN, 0), 'meio': (-18, 0, 0), **sway(1.6, 18)}
+shut = {'raiz@': (0, .12, 0), 'baixo@': (0, .06, .05), 'baixo': (30, 0, 0), 'meio@': (0, .0, .04), 'meio': (20, 0, 0), 'peito@': (0, 0, .03), 'peito': (12, 0, 0), 'cabeca': (-46, 0, 0), 'cursor': (0, DOWN, 0), 'braco_d': (-66, 6, 24), 'antebraco_d': (-6, 0, 12),
         'braco_e': (-66, -6, -24), 'antebraco_e': (-6, 0, -12), 'dedo_d': (34, 0, 0), 'dedo_e': (34, 0, 0), 'polegar_d': (-20, 0, 0), 'polegar_e': (-20, 0, 0), **sway(3, 20)}
 spent = {**shut, 'baixo': (34, 0, 0), 'baixo@': (0, .05, .02), 'braco_d': (-50, 4, 18), 'braco_e': (-50, -4, -18), **sway(3.6, 8)}
 rig.make('golpeando', [(0, idle[0]), (12, coiled), (21, held), (25, shut), (33, spent), (40, spent), (60, idle[0])])
+
+# Aponta: ergue o rosto, a seta sai do anel, cresce e trava para baixo e para a frente, em quem joga; a garra vai junto.
+search = {**idle[0], 'cabeca': (-6, 8, 0), 'cursor': (0, 40, 0), **sway(1, 8)}
+locked = {'baixo': (8, 0, 0), 'meio': (6, 0, 0), 'peito': (4, 0, -8), 'cabeca': (-46, 0, 6), 'cursor': (0, DOWN, 0), 'cursor@': (0, .085, 0), 'cursor*': 1.9, 'braco_d': (-34, -4, 14), 'antebraco_d': (-24, 0, 0), 'mao_d': (6, 0, 0),
+          'dedo_d': (-22, 0, 0), 'polegar_d': (20, 0, 0), 'braco_e': (14, 8, 0), **sway(2, 10)}
+rig.make('apontando', [(0, idle[0]), (8, search), (15, locked), (45, {**locked, 'cabeca': (-44, 2, 6), **sway(3, 10)}), (75, locked)])
 
 hit = {'baixo': (-16, 10, 0), 'meio': (-20, 14, 0), 'peito': (-14, 10, 16), 'cabeca': (-20, 34, 22), 'cursor': (0, 40, 0), 'braco_d': (-44, -24, 0), 'braco_e': (-50, 26, 0), **sway(2, 24)}
 bowed = {'baixo': (10, 0, 0), 'meio': (16, -4, 0), 'peito': (12, 0, 0), 'cabeca': (8, -18, 0), **sway(3, 10)}

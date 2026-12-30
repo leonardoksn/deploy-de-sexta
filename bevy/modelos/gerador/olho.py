@@ -35,8 +35,9 @@ def ring(body, eye, look, size=1.0, light='claro', inner='meio', back='escuro'):
     body.face(wheel[-1], back)
 
 
-def lens(body, eye, look, size=1.0):
-    """A lente e a seta, acesas e apagadas. A seta gira em volta do meio do olho: é do osso `cursor`."""
+def lens(body, eye, look, size=1.0, arrow=1.0, behind=False):
+    """A lente e a seta, acesas e apagadas. A seta gira em volta do meio do olho: é do osso `cursor`. `arrow` é o tamanho
+    dela diante do de sempre; com `behind`, ela tem verso, para quando sai do anel."""
     m = look.to_matrix()
     angles = [math.tau * (k + .5) / SIDES for k in range(SIDES)]
     for push, stuff in ((.006, 'tela'), (.0, 'tela_apagada')):
@@ -44,9 +45,10 @@ def lens(body, eye, look, size=1.0):
         # de frente, +X está à esquerda
         spots = [(20 - math.cos(a) * 19.5, 20 - math.sin(a) * 19.5) for a in angles]
         body.face(ids[::-1], stuff=stuff, spots=spots[::-1])
-    high = .205 * size
+    high = .205 * size * arrow
+    x0, y0, x1, y1 = ARROW
     for push, stuff in ((.030, 'tela'), (.024, 'tela_apagada')):
-        body.plate(eye + m @ V((-.012 * size, push, -.012 * size)), high * .8, high, 'cursor', look, ARROW, back=None, stuff=stuff)
+        body.plate(eye + m @ V((-.012 * size, push, -.012 * size)), high * .8, high, 'cursor', look, ARROW, back='escuro' if behind else None, stuff=stuff, back_stuff=stuff, back_region=(x1, y0, x0, y1))
 
 
 def stuffs():
