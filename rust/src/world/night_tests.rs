@@ -160,7 +160,7 @@ fn night_he_never_waits_for_a_door_that_does_not_open_to_him() {
             let spot = o.doors[door].spot;
             let him = spot.at.add(turn_y(v3(0.0, 0.0, side * 0.6), radians(spot.yaw)));
             o.summon(him, yaw_of(spot.at.sub(him)));
-            assert!(!o.is_door_in_the_way(spot.at.sub(him).normalize_or_zero()), "{door}, lado {side}");
+            assert!(!o.is_door_in_the_way(spot.at.sub(him).normalize_or_zero(), STEP), "{door}, lado {side}");
             assert!(o.villain.door.is_none());
         }
     }

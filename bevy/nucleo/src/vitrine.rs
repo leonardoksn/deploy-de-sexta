@@ -17,6 +17,9 @@ pub enum Shape {
     Thing(usize),
     Gun,
     GunShutter,
+    /// O visor da divisa de cima, preso à folha, e a linha acesa atrás dele.
+    Visor,
+    VisorSlit,
     AmmoBox,
     BloodDrop,
     BulletHole,
@@ -136,6 +139,8 @@ impl Shape {
             Badge,
             Gun,
             GunShutter,
+            Visor,
+            VisorSlit,
             AmmoBox,
             BloodDrop,
             BulletHole,
@@ -180,6 +185,8 @@ impl Shape {
             Shape::Thing(i) => m.thing_of(THINGS[i]),
             Shape::Gun => m.pistol(here),
             Shape::GunShutter => m.gun_shutter(here),
+            Shape::Visor => m.visor(),
+            Shape::VisorSlit => m.visor_slit(),
             Shape::AmmoBox => m.ammo_box(here),
             Shape::BloodDrop => m.blood_drop(here),
             Shape::BulletHole => m.bullet_hole(here),
@@ -363,6 +370,11 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
     let leaf = |at, yaw, angle| hinged(at, yaw, DOOR_WIDTH * -0.5, 0.0, angle);
     for d in &o.doors {
         all.push(one(if d.spot.has_blinds { Shape::BlindDoor } else { Shape::Door }, d.leaf()))
+    }
+    let divide = o.doors[D_DIVIDE].leaf();
+    all.push(one(Shape::Visor, divide));
+    if o.visor_glow() > 0.0 {
+        all.push(Shown { glow: o.visor_glow(), ..one(Shape::VisorSlit, divide) })
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // O elevador não abre: as folhas ficam no lugar.

@@ -79,6 +79,12 @@ pub struct Door {
     pub latch_left: f32,
     /// Degrees per second of the leaf.
     pub speed: f32,
+    /// Há quanto tempo ele a arromba, e para que lado ela cede.
+    pub breaking: f32,
+    pub gives_to: f32,
+    /// Arrombada: o lado para o qual caiu, e há quanto tempo. Com zero, está no lugar.
+    pub fallen: f32,
+    pub fall_time: f32,
 }
 
 /// What is left for later.
@@ -217,6 +223,8 @@ pub struct Office {
     pub marcos: Marcos,
     /// As criaturas menores.
     pub cloths: Cloths,
+    /// As vezes em que o monstro vem por causa de um passo.
+    pub visits: Visits,
     /// The zones the player has been in, for the map.
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
@@ -294,6 +302,10 @@ impl Office {
                 is_slammed: false,
                 latch_left: 0.0,
                 speed: 213.0,
+                breaking: 0.0,
+                gives_to: 0.0,
+                fallen: 0.0,
+                fall_time: 0.0,
             });
             solids.push(leaf)
         }
@@ -382,6 +394,7 @@ impl Office {
             mission: Mission::default(),
             marcos: Marcos::default(),
             cloths: Cloths::default(),
+            visits: Visits::default(),
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
             discovered: [false; JOBS.len()],
@@ -479,6 +492,8 @@ impl Office {
         }
         self.tick_shard(delta);
         if self.running {
+            self.tick_growth();
+            self.tick_visits(delta);
             self.tick_reform(delta);
             self.tick_villain(delta)
         }
@@ -584,7 +599,7 @@ impl Door {
 
     /// Where the leaf is, from its hinges.
     pub fn leaf(&self) -> Transform {
-        hinged(self.spot.at, self.spot.yaw, DOOR_WIDTH * -0.5, 0.0, self.angle)
+        self.beaten_leaf().unwrap_or_else(|| hinged(self.spot.at, self.spot.yaw, DOOR_WIDTH * -0.5, 0.0, self.angle))
     }
 
     pub fn has_in_doorway(&self, p: Vec3) -> bool {
@@ -609,6 +624,9 @@ impl Office {
     }
 
     pub fn swing_door(&mut self, i: usize, open: bool) {
+        if self.doors[i].is_down() {
+            return;
+        }
         self.doors[i].is_open = open;
         self.doors[i].speed = 96.0 / 0.45;
         let at = self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0));
@@ -637,7 +655,7 @@ impl Office {
 
     /// The villain needs no key.
     pub fn open_by_itself(&mut self, i: usize) {
-        if self.doors[i].is_held() || self.is_shut_to_him(i) {
+        if self.doors[i].is_down() || self.doors[i].is_held() || self.is_shut_to_him(i) {
             return;
         }
         // O crachá mestre passa, e tranca de novo depois se for o caso.
@@ -657,7 +675,7 @@ impl Office {
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
     pub fn hold_door(&mut self, i: usize, seconds: f32) -> bool {
-        if !self.is_doorway_clear(i) {
+        if self.doors[i].is_down() || !self.is_doorway_clear(i) {
             return false;
         }
         self.doors[i].held_left = seconds;
@@ -673,6 +691,14 @@ impl Office {
 
     pub fn tick_doors(&mut self, delta: f32) {
         for i in 0..self.doors.len() {
+            if self.doors[i].is_down() {
+                self.doors[i].fall_time += delta;
+                continue;
+            }
+            // Ele largou a porta no meio.
+            if self.villain.door != Some(i) || self.villain.brain.mood != Mood::Chase {
+                self.doors[i].breaking = 0.0
+            }
             let wanted: f32 = if self.doors[i].is_open { self.doors[i].spot.open_degrees } else { 0.0 };
             self.doors[i].angle = move_toward(self.doors[i].angle, wanted, delta * self.doors[i].speed);
             self.doors[i].held_left = (self.doors[i].held_left - delta).max(0.0);

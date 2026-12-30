@@ -46,6 +46,8 @@ impl Office {
             spare: self.arms.spare,
             marcos: self.marcos.saved(),
             cloths: self.cloths.saved(),
+            visits: self.visits.done,
+            doors_fallen: self.doors.iter().map(|d| d.fallen).collect(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
             papers_wanted: self.puzzles.wanted.to_vec(),
@@ -107,6 +109,7 @@ impl Office {
         o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
         o.cloths = Cloths::restored(&s.cloths);
+        o.visits.done = s.visits;
         o.elapsed = s.elapsed;
         let p = &mut o.player;
         (p.at, p.yaw, p.pitch) = (v3(s.player[0], 0.0, s.player[1]), s.player[2], s.player[3]);
@@ -135,6 +138,9 @@ impl Office {
             shut.out = if shut.is_open { 1.0 } else { 0.0 }
         }
         flags(&mut o.pockets.finds, &s.finds);
+        for (i, side) in s.doors_fallen.iter().enumerate().take(o.doors.len()).filter(|(_, side)| **side != 0.0) {
+            o.bring_down(i, *side)
+        }
         o.refresh_his_way();
         for (pickup, taken) in o.pickups.iter_mut().zip(&s.pickups_taken) {
             pickup.taken = *taken

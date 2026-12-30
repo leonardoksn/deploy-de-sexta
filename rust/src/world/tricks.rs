@@ -296,7 +296,7 @@ impl Office {
         let mut nearest = self.tuning.slam_reach;
         for (i, d) in self.doors.iter().enumerate() {
             let gap = flat_distance(d.spot.at, self.player.at);
-            if d.is_open && gap < nearest && self.is_unobstructed(Target::Door(i)) {
+            if d.is_open && !d.is_down() && gap < nearest && self.is_unobstructed(Target::Door(i)) {
                 nearest = gap;
                 best = Some(i);
             }

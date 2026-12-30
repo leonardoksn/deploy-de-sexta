@@ -796,6 +796,46 @@ impl Shots<'_> {
         }
     }
 
+    /// A porta que ele arromba na última etapa, a linha no visor da divisa e a recepção que se apaga.
+    fn growth(&mut self) {
+        let clean = |b: &mut Self, name: &str| {
+            b.session().hud = Hud::default();
+            b.save(name)
+        };
+        let door = v3(7.5, 0.0, -30.5);
+        self.pose(v3(8.3, 0.0, -34.6), door.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.unlock_door(D_FIRE_SOUTH);
+        [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.summon(door.add(v3(0.0, 0.0, 1.4)), 0.0);
+        o.villain.brain.start_chase(Reason::Sight);
+        o.grace = 30.0;
+        for i in 0..12 {
+            clean(self, &format!("66-porta-{i:02}"));
+            (0..12).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        self.all_saved &= self.office().doors[D_FIRE_SOUTH].is_down();
+        self.office().without_villain();
+        let glass = v3(67.5, 1.6, -56.5);
+        for (i, far) in [9.0, 5.0, 2.2].into_iter().enumerate() {
+            self.pose(v3(67.9, 0.0, glass.z - far), glass, true);
+            let o = self.office();
+            (o.with_villain, o.arrival_time) = (true, f32::MAX);
+            o.mark(Marco::ServiceOrder);
+            clean(self, &format!("67-visor-{i}"))
+        }
+        self.pose(v3(-7.4, 0.0, -34.4), v3(7.5, 1.6, -34.2), false);
+        self.office().without_villain();
+        self.office().finish_job(Job::Power);
+        self.wait(20);
+        self.office().mark(Marco::ExitHeld);
+        for i in 0..4 {
+            self.look(v3(7.5, 1.6, -34.2));
+            clean(self, &format!("68-recepcao-{i}"));
+            (0..120).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+    }
+
     /// As criaturas menores: onde aparecem, como andam, como batem e como caem, jogadas de verdade.
     fn cloths(&mut self) {
         let head = v3(0.0, 1.2, 0.0);
@@ -2644,6 +2684,7 @@ impl Game {
         shots.warnings();
         shots.arms();
         shots.cloths();
+        shots.growth();
         shots.night();
         shots.night_with_him();
         shots.endings();

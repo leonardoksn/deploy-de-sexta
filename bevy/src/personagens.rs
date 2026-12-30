@@ -47,6 +47,15 @@ pub enum Role {
     Player,
     /// As criaturas menores.
     Cloth,
+    /// O monstro da segunda etapa em diante, se ela tiver arquivo próprio.
+    Grown(usize),
+}
+
+impl Role {
+    /// Se é o monstro, em qualquer etapa.
+    fn is_him(self) -> bool {
+        matches!(self, Role::Manager | Role::Grown(_))
+    }
 }
 
 /// O arquivo de cada um. Os nomes que aparecem no jogo mudam com o `nomes.cfg`; estes não.
@@ -55,6 +64,9 @@ pub fn file_of(role: Role) -> &'static str {
         Role::Manager => "vilao.glb",
         Role::Player => "jogador.glb",
         Role::Cloth => "criatura.glb",
+        Role::Grown(2) => "vilao-2.glb",
+        Role::Grown(3) => "vilao-3.glb",
+        Role::Grown(_) => "vilao-4.glb",
     }
 }
 
@@ -248,6 +260,13 @@ impl Cast {
         self.ready.contains_key(&role)
     }
 
+    /// O corpo do monstro nesta etapa: o arquivo dela, ou o da etapa mais alta antes dela que tiver um. Basta pôr
+    /// `vilao-2.glb`, `vilao-3.glb` ou `vilao-4.glb` em `modelos`, com as animações dos mesmos nomes; a que faltar é a
+    /// parada. A regra só troca de etapa aqui com ele fora da vista (`Villain::body`).
+    fn body_of(&self, stage: usize) -> Role {
+        (2..=stage).rev().map(Role::Grown).find(|role| self.has(*role)).unwrap_or(Role::Manager)
+    }
+
     pub fn is_waiting(&self) -> bool {
         !self.waiting.is_empty()
     }
@@ -255,7 +274,7 @@ impl Cast {
 
 /// Pede só os arquivos que existem: os outros são o caso comum, e não um erro.
 pub fn ask_for_files(folder: &Path, server: &AssetServer) -> Cast {
-    let all = [Role::Manager, Role::Player, Role::Cloth].into_iter();
+    let all = [Role::Manager, Role::Player, Role::Cloth, Role::Grown(2), Role::Grown(3), Role::Grown(4)].into_iter();
     // Nas fotos, `DEPLOY_MODELO=criatura.glb` põe outro corpo no lugar do monstro.
     let asked = std::env::var("DEPLOY_MODELO").ok();
     let file = |role| asked.clone().filter(|_| role == Role::Manager).unwrap_or_else(|| file_of(role).to_string());
@@ -511,12 +530,14 @@ pub fn direct(
     if let Some(rig) = cast.ready.get(&Role::Cloth) {
         cues.extend(cloth_cues(now.office(), rig))
     }
+    let body = cast.body_of(now.office().villain.body);
+    cues.iter_mut().filter(|cue| cue.role == Role::Manager).for_each(|cue| cue.role = body);
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
     // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça.
     let asked = if chase.instant { std::env::var("DEPLOY_POSE").ok() } else { None };
     if let Some((name, second)) = asked.as_deref().and_then(|text| text.split_once(':'))
-        && let Some(cue) = cues.iter_mut().find(|cue| cue.role == Role::Manager)
-        && cast.ready[&Role::Manager].clips.contains_key(name)
+        && let Some(cue) = cues.iter_mut().find(|cue| cue.role == body)
+        && cast.ready[&body].clips.contains_key(name)
     {
         // Uma só por programa: só as fotos passam por aqui.
         static ASKED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -726,7 +747,7 @@ pub fn direct(
             };
             animation.pause().seek_to(second);
             // O golpe da criatura menor não sai do lugar.
-            actor.advance = if actor.role == Role::Manager { advance_of(name, second) } else { 0.0 };
+            actor.advance = if actor.role.is_him() { advance_of(name, second) } else { 0.0 };
         }
         // Uma cede lugar à outra em poucas poses, e os passos das duas seguem o mesmo chão.
         if let Some((old, blend)) = actor.leaving.take()
@@ -953,7 +974,7 @@ fn find_player(
     }
     let Ok(parent) = parents.get(ready.entity) else { return };
     let Ok(mut actor) = actors.get_mut(parent.parent()) else { return };
-    if actor.role == Role::Manager
+    if actor.role.is_him()
         && let Some(head) =
             children.iter_descendants(ready.entity).find(|e| named.get(*e).is_ok_and(|(n, _)| n.as_str() == "head"))
     {

@@ -740,7 +740,28 @@ def cloth_hit() -> list[float]:
     return out
 
 
-CLOTHS = (cloth_drag, cloth_rise, cloth_arm, cloth_hit)
+def door_rammed() -> list[float]:
+    """Um corpo contra uma porta fechada: a madeira cede e as ferragens batem."""
+    rng, out = random.Random(224), [0.0] * int(RATE * 0.7)
+    thud(out, rng, 0.0, 1.6, (52, 94), 14, 1.0)
+    thud(out, rng, 0.02, 0.8, (130, 210), 30, 0.5)
+    crack(out, rng, 0.05, 0.7)
+    crack(out, rng, 0.17, 0.4)
+    return out
+
+
+def door_falls() -> list[float]:
+    """As dobradiças arrancadas, a folha que tomba e o chão."""
+    rng, out = random.Random(225), [0.0] * int(RATE * 1.6)
+    for k, at in enumerate((0.0, 0.05, 0.13, 0.22)):
+        crack(out, rng, at, 0.8 - 0.1 * k)
+    thud(out, rng, 0.0, 1.2, (60, 110), 16, 0.8)
+    thud(out, rng, 0.45, 2.2, (41, 76), 8, 1.0)
+    thud(out, rng, 0.62, 0.7, (90, 150), 20, 0.5)
+    return out
+
+
+CLOTHS = (cloth_drag, cloth_rise, cloth_arm, cloth_hit, door_rammed, door_falls)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)

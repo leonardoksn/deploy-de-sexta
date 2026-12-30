@@ -100,7 +100,7 @@ impl Office {
             Target::Loose(i) => self.loose.get(i).map(|l| l.at.add(v3(0.0, 0.06, 0.0))),
             Target::Find(find) => self.find_at(find),
             Target::Aid(i) => (!self.aid.taken[i]).then(|| AID_BOXES[i].on_wall().point(v3(0.0, 0.0, 0.14))),
-            Target::Gun => self.is_gun_offered().then(|| WEAPON_AT),
+            Target::Gun => self.is_gun_offered().then_some(WEAPON_AT),
             Target::Clue(clue) => self.is_clue_out(clue).then(|| self.clue_place(clue).at),
             _ => None,
         }

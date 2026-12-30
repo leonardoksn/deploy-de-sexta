@@ -86,6 +86,8 @@ pub struct Checkpoint {
     memory: Memory,
     marcos: Marcos,
     cloths: Vec<SavedCloth>,
+    visits: [bool; VISITS],
+    fallen: Vec<f32>,
     pockets: Pockets,
     /// A arma de fogo, os tiros nela, os cartuchos no bolso e as caixas já levadas: elas não voltam cheias.
     gun: (bool, usize, usize),
@@ -186,6 +188,8 @@ impl Office {
             memory: self.memory.clone(),
             marcos: self.marcos,
             cloths: self.cloths.saved(),
+            visits: self.visits.done,
+            fallen: self.doors.iter().map(|d| d.fallen).collect(),
             pockets: self.pockets,
             gun: (self.arms.has_gun, self.arms.rounds, self.arms.spare),
             boxes: self.pickups.iter().map(|p| p.taken && p.spot.item == Item::Rounds).collect(),
@@ -202,6 +206,10 @@ impl Office {
         o.memory = point.memory.clone();
         o.marcos = Marcos::restored(&point.marcos.saved());
         o.cloths = Cloths::restored(&point.cloths);
+        o.visits.done = point.visits;
+        for (i, side) in point.fallen.iter().enumerate().filter(|(_, side)| **side != 0.0) {
+            o.bring_down(i, *side)
+        }
         let (at, yaw, battery, elapsed) = (point.at, point.yaw, point.battery, point.elapsed);
         o.puzzles = point.puzzles;
         o.pockets = point.pockets;

@@ -81,6 +81,9 @@ pub struct Strike {
     pub planted: Option<Vec3>,
     /// Até poder erguer a garra de novo.
     pub rest_left: f32,
+    /// Errou e já arma o seguinte, em vez de ficar preso; e quantos já emendou.
+    pub links: bool,
+    pub linked: usize,
     /// O corpo falha: trava de tempos em tempos e some de dentro do manto. Nada na partida o liga por ora.
     pub is_failing: bool,
     /// Falhando: até o próximo tranco e o que falta deste.
@@ -114,6 +117,7 @@ impl Strike {
             Some(Blow::Rush) => f32::MAX,
             Some(Blow::Landed) if self.kind == BlowKind::Sweep => t.sweep.landed_seconds,
             Some(Blow::Landed) => t.landed_seconds,
+            Some(Blow::Missed) if self.links => t.swing_seconds,
             Some(Blow::Missed) if self.kind == BlowKind::Sweep => t.sweep.missed_seconds,
             Some(Blow::Missed) => t.missed_seconds,
             Some(Blow::Dazed) => t.charge.dazed_seconds,
@@ -260,6 +264,7 @@ impl Office {
             match blow {
                 Blow::Warning => self.swing(),
                 Blow::Rush | Blow::Landed | Blow::Dazed | Blow::Thrown => self.villain.strike.blow = None,
+                Blow::Missed if self.villain.strike.links => self.link(),
                 Blow::Missed => {
                     self.villain.strike.blow = None;
                     self.sound(S_CLAW_BACK, self.villain.at.add(v3(0.0, 0.3, 0.0)), 0.0)
@@ -565,6 +570,7 @@ impl Office {
         strike.begin(Blow::Warning);
         strike.kind = kind;
         strike.is_thrust = false;
+        (strike.links, strike.linked) = (false, 0);
         (strike.planted, strike.aimed) = (None, None);
         strike.run = 0.0;
         // Um golpe de longe nunca vem logo atrás do outro.
@@ -622,6 +628,7 @@ impl Office {
                 return;
             }
         };
+        self.villain.strike.links = !hits && self.may_link();
         if !hits {
             self.villain.strike.begin(Blow::Missed);
             self.sound(sound, point, 4.0);
@@ -629,6 +636,25 @@ impl Office {
         }
         self.sound(sound, point, 0.0);
         self.connect(damage)
+    }
+
+    /// Se ele emenda outro golpe neste que errou: só com quem joga ainda perto, à vista e fora de esconderijo.
+    fn may_link(&self) -> bool {
+        let (strike, t) = (&self.villain.strike, self.villain.strike.tuning);
+        strike.linked < t.chained
+            && self.grace <= 0.0
+            && self.player.spot.is_none()
+            && self.villain.brain.mood == Mood::Chase
+            && flat_distance(self.villain.at, self.prey()) <= t.chain_distance
+            && self.is_way_clear()
+    }
+
+    /// O seguinte vem com o aviso inteiro.
+    fn link(&mut self) {
+        let linked = self.villain.strike.linked + 1;
+        let is_beside = self.off_his_front() > radians(self.villain.strike.tuning.sweep.beside);
+        self.warn(if is_beside { BlowKind::Sweep } else { BlowKind::Claw });
+        self.villain.strike.linked = linked
     }
 
     /// O corpo dele chegou em quem joga.

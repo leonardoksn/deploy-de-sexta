@@ -144,6 +144,9 @@ pub const S_CLOTH_DRAG: usize = 109;
 pub const S_CLOTH_RISE: usize = 110;
 pub const S_CLOTH_ARM: usize = 111;
 pub const S_CLOTH_HIT: usize = 112;
+/// Ele arromba uma porta: cada pancada, e a folha que cai.
+pub const S_DOOR_RAMMED: usize = 113;
+pub const S_DOOR_FALLS: usize = 114;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -161,7 +164,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 113] = [
+pub const SOUNDS: [SoundSpec; 115] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -277,6 +280,8 @@ pub const SOUNDS: [SoundSpec; 113] = [
     spec("cloth_rise", 4.0, 20.0),
     spec("cloth_arm", 4.0, 18.0),
     spec("cloth_hit", 5.0, 24.0),
+    spec("door_rammed", 12.0, 50.0),
+    spec("door_falls", 12.0, 60.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -414,6 +419,8 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "cloth_rise",
             "cloth_arm",
             "cloth_hit",
+            "door_rammed",
+            "door_falls",
         ]
     }
 }

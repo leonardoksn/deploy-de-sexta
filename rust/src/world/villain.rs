@@ -80,6 +80,10 @@ pub struct Sight {
 }
 
 pub struct Villain {
+    /// A etapa cujos números já valem, e a do corpo que se mostra: ele só troca de corpo fora da vista. É daqui que quem
+    /// desenha escolhe as partes e as animações.
+    pub grown: usize,
+    pub body: usize,
     pub tuning: ManagerTuning,
     pub brain: ManagerBrain,
     pub active: bool,
@@ -129,6 +133,8 @@ impl Villain {
         );
         brain.entrances = entrances;
         Villain {
+            grown: 1,
+            body: 1,
             brain,
             tuning: ManagerTuning::default(),
             active: false,
@@ -459,7 +465,7 @@ impl Office {
             direction = v3(gap.x, 0.0, gap.z).normalize_or_zero();
         }
         let wants_to_move = direction != Vec3::ZERO;
-        if wants_to_move && self.is_door_in_the_way(direction) {
+        if wants_to_move && self.is_door_in_the_way(direction, delta) {
             direction = Vec3::ZERO;
         }
         let brain = &self.villain.brain;
@@ -480,14 +486,15 @@ impl Office {
     }
 
     /// Opens the door ahead and waits for it to get out of the way.
-    pub fn is_door_in_the_way(&mut self, direction: Vec3) -> bool {
+    pub fn is_door_in_the_way(&mut self, direction: Vec3, delta: f32) -> bool {
         if let Some(i) = self.villain.door {
             // Pela que não abre para ele não se espera: o caminho dele não passa por ali.
             let clear = self.is_shut_to_him(i)
+                || self.doors[i].is_down()
                 || self.doors[i].is_open && self.doors[i].angle == self.doors[i].spot.open_degrees;
             if !clear {
                 // Somebody may have closed it meanwhile.
-                if !self.doors[i].is_open {
+                if !self.break_door(i, delta) && !self.doors[i].is_open {
                     self.open_by_itself(i);
                     self.pound(i)
                 }
@@ -500,7 +507,9 @@ impl Office {
         for i in 0..self.doors.len() {
             let leaf = self.solids[self.doors[i].solid];
             if leaf.layer != 0 && !self.is_shut_to_him(i) && leaf.hit(from, to).is_some() {
-                self.open_by_itself(i);
+                if !self.break_door(i, delta) {
+                    self.open_by_itself(i)
+                }
                 self.villain.door = Some(i);
                 return true;
             }

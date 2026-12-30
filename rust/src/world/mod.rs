@@ -28,6 +28,9 @@ mod closed_tests;
 mod collision;
 #[cfg(test)]
 mod collision_tests;
+mod crescer;
+#[cfg(test)]
+mod crescer_tests;
 mod cupboards;
 mod discs;
 #[cfg(test)]
@@ -169,6 +172,9 @@ mod speech_tests;
 mod tricks;
 #[cfg(test)]
 mod tricks_tests;
+mod visitas;
+#[cfg(test)]
+mod visitas_tests;
 mod voices;
 mod walls;
 mod undoing;
@@ -238,6 +244,7 @@ pub use sounds::*;
 pub use speech::*;
 pub use strike::*;
 pub use tricks::*;
+pub use visitas::*;
 pub use voices::*;
 pub use walls::*;
 pub use undoing::*;

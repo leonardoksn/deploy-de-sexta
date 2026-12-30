@@ -10,6 +10,8 @@ pub struct Reforming {
     pub yaw: f32,
     /// Há quanto tempo o som começou.
     pub time: f32,
+    /// Vem buscar quem joga, em vez de rondar.
+    pub heads: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -62,12 +64,20 @@ impl Office {
             self.villain.active = false;
             self.villain.velocity = Vec3::ZERO;
             self.chore = None;
-            self.announce_reforming(at, yaw)
+            self.announce_reforming(at, yaw, false)
         }
     }
 
-    fn announce_reforming(&mut self, at: Vec3, yaw: f32) {
-        self.reform.now = Some(Reforming { at, yaw, time: 0.0 });
+    /// Refaz-se neste lugar, com o aviso de sempre, e vai aonde quem joga estiver.
+    pub(crate) fn come_to_player(&mut self, at: Vec3) {
+        self.villain.active = false;
+        self.villain.velocity = Vec3::ZERO;
+        self.chore = None;
+        self.announce_reforming(at, yaw_of(self.player.at.sub(at)), true)
+    }
+
+    fn announce_reforming(&mut self, at: Vec3, yaw: f32, heads: bool) {
+        self.reform.now = Some(Reforming { at, yaw, time: 0.0, heads });
         self.sound(S_REFORM, at.add(v3(0.0, 1.0, 0.0)), 5.0)
     }
 
@@ -81,14 +91,14 @@ impl Office {
         if now.time < self.villain.tuning.reform.warning_seconds || self.reform.look_left > 0.0 {
             return;
         }
-        if self.serves_to_reform(now.at) {
+        if self.serves_to_reform(now.at) || now.heads && self.is_out_of_sight(now.at) {
             self.appear_again(now);
             return;
         }
         // Quem joga andou, e já o veria ali: recomeça em outro lugar, com o aviso inteiro.
         self.reform.look_left = LOOKS_EVERY;
         if let Some((at, yaw)) = self.reforming_place() {
-            self.announce_reforming(at, yaw)
+            self.announce_reforming(at, yaw, now.heads)
         }
     }
 
@@ -103,6 +113,10 @@ impl Office {
         v.sight = Sight::default();
         self.villain.region_center = self.his_region();
         self.villain.replan();
+        if now.heads {
+            let at = self.his_grid.nearest_point(self.player.at);
+            self.villain.brain.go_check(at)
+        }
         if let Some(noise) = self.pending_noise.take() {
             self.make_noise(noise, self.tuning.loud_noise_radius)
         }

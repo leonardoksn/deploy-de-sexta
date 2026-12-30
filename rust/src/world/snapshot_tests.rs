@@ -33,6 +33,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         mission,
         marcos,
         cloths,
+        visits,
         visited,
         searched,
         discovered,
@@ -123,7 +124,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Da porta da escada ficam o crachá aceito e os trancos dados; o que está em curso se perde.
     let Exit { lock, tugs, solid: _, pull: _, creak_left: _, angle: _ } = exit;
     saved!(all, lock, tugs);
-    let doors: Vec<(bool, bool, bool, bool, bool)> = doors
+    let doors: Vec<(bool, bool, bool, bool, bool, f32)> = doors
         .iter()
         .map(|door| {
             let Door {
@@ -142,8 +143,12 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
                 is_slammed: _,
                 latch_left: _,
                 speed: _,
+                breaking: _,
+                gives_to: _,
+                fallen,
+                fall_time: _,
             } = door;
-            (*is_open, *locked, *his_lock, *tried, *crossed)
+            (*is_open, *locked, *his_lock, *tried, *crossed, *fallen)
         })
         .collect();
     saved!(all, doors);
@@ -230,7 +235,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, has_gun, rounds, spare);
     let moments = marcos.saved();
     let creatures = cloths.saved();
-    saved!(all, moments, creatures);
+    // Há quanto tempo se olha para o visor recomeça.
+    let came = visits.done;
+    saved!(all, moments, creatures, came);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
     let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
@@ -257,6 +264,8 @@ fn busy_night() -> Office {
     o.doors[D_STORAGE].locked = true;
     o.doors[D_FIRE_SOUTH].his_lock = true;
     o.doors[D_LEGAL].tried = true;
+    o.bring_down(D_ROOM_1, -1.0);
+    o.visits.done = [true, false, false];
     o.doors[D_HR].crossed = true;
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
