@@ -132,7 +132,10 @@ mod reform_tests;
 mod robot;
 #[cfg(test)]
 mod robot_tests;
+mod machine_parts;
 mod rollback;
+#[cfg(test)]
+mod rollback_tests;
 mod sabotagem;
 #[cfg(test)]
 mod sabotagem_tests;
@@ -209,6 +212,7 @@ pub use reaching::*;
 pub use reform::*;
 pub use robot::*;
 pub use search::*;
+pub use machine_parts::*;
 pub use rollback::*;
 pub use sabotagem::*;
 pub use scenery::*;

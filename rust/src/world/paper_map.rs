@@ -227,7 +227,7 @@ impl Office {
             }
         }
         let next = self.sabotage.next();
-        let known = JOBS_ON_THE_FLOOR.into_iter().filter(|job| self.discovered[job.index()] || self.sabotage.is_done(*job));
+        let known = JOBS_IN_ORDER.into_iter().filter(|job| self.discovered[job.index()] || self.sabotage.is_done(*job));
         all.extend(known.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
         let is_open = |clue: &Clue| clue.job().is_some_and(|job| !self.sabotage.is_done(job));
         all.extend(self.marks().into_iter().map(|(clue, _)| clue).filter(is_open).map(Note::Wanted));
@@ -269,7 +269,7 @@ impl Office {
 
     /// Os painéis que se veem de perto. No escuro, só com a lanterna: o que não se enxerga não se descobre.
     fn discover_panels(&mut self) {
-        for job in JOBS_ON_THE_FLOOR {
+        for job in JOBS_IN_ORDER {
             if self.discovered[job.index()] || flat_distance(self.player.at, job.stand().at) > DISCOVERED_FROM {
                 continue;
             }
@@ -291,7 +291,7 @@ impl Office {
             || FINDS.into_iter().filter_map(|find| self.find_at(find)).any(here)
             || self.cupboards.iter().zip(&self.shuts).any(|(c, shut)| !shut.was_opened && c.keeps_something() && here(c.before(0.5)))
             || CLUES.into_iter().any(|clue| !self.puzzles.has_read(clue) && here(self.clue_place(clue).front))
-            || JOBS_ON_THE_FLOOR.into_iter().any(|job| !self.sabotage.is_done(job) && here(job.stand().point(v3(0.0, 0.0, 0.6))))
+            || JOBS_IN_ORDER.into_iter().any(|job| !self.sabotage.is_done(job) && here(job.stand().point(v3(0.0, 0.0, 0.6))))
     }
 
     pub fn open_plan(&mut self) {

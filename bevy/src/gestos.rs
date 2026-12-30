@@ -55,7 +55,8 @@ fn clip_of(act: jogo::Act) -> usize {
         Pry => 8,
         // Até haver gesto próprio: o de forçar com as duas mãos, e o de quem mexe na impressora.
         Tug => 4,
-        Type => 10,
+        Unplug => 8,
+        Plug => 7,
         Print => 10,
     }
 }
@@ -72,7 +73,7 @@ fn prop_of(act: jogo::Act, done: f32) -> Option<usize> {
         Key => (3, 0.08, 0.74),
         Fuse => (4, 0.08, 1.1),
         Pry => (5, 0.0, 1.1),
-        Bar | Lever | Drawer | Print | Tug | Type => return None,
+        Bar | Lever | Drawer | Print | Tug | Unplug | Plug => return None,
     };
     (from..=to).contains(&done).then_some(prop)
 }

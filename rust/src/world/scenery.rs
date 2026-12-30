@@ -145,10 +145,9 @@ impl Office {
             all.put(P_TREE_STRINGS + string, placed_yaw(TREE_AT, 0.0));
         }
         let leds = P_RACK_STRINGS + usize::from(!is_first_string(self.elapsed, self.rack_swap()));
-        for rack in RACKS {
-            let at = v3(rack.0, 0.0, rack.1);
-            if all.open(at.add(Vec3::Y), 1.2, 21.0) {
-                all.put(leds, placed_yaw(at, rack.2));
+        for stand in (0..MACHINES).filter(|i| !self.rollback.pulled[*i]).map(machine_stand) {
+            if all.open(stand.at.add(Vec3::Y), 1.2, 21.0) {
+                all.put(leds, stand.place());
             }
         }
         for (i, b) in self.balloons.iter().enumerate() {
@@ -210,14 +209,9 @@ impl Office {
         let tree: f32 = if is_first_string(self.elapsed, TREE_SWAP) { 1.3 } else { 1.066 };
         all.push(glow_at(TREE_AT.add(v3(-0.9, 1.5, 0.5)), v3(1.0, 0.62, 0.28), tree * 0.4, 6.5, L_OPEN));
         let racks: f32 = if is_first_string(self.elapsed, self.rack_swap()) { 0.8 } else { 0.656 };
-        for rack in RACKS {
-            all.push(glow_at(
-                placed_yaw(v3(rack.0, 0.0, rack.1), rack.2).transform_point3(v3(0.0, 1.2, 0.8)),
-                v3(0.35, 0.75, 1.0),
-                racks,
-                3.5,
-                L_SERVERS,
-            ))
+        for stand in (0..MACHINES).filter(|i| !self.rollback.pulled[*i]).map(machine_stand) {
+            let at = stand.point(v3(0.0, 0.95, 0.85));
+            all.push(glow_at(at, v3(0.35, 0.75, 1.0), racks, 3.5, zone_of(at).map_or(L_OPEN, layers_of)))
         }
         // A tela do servidor velho nunca apaga.
         all.push(glow_at(OLD_SERVER.point(v3(0.0, 1.4, 0.75)), v3(0.5, 1.0, 0.62), 0.9, 2.8, L_SERVERS));
@@ -238,7 +232,7 @@ impl Office {
     pub fn board_state(&self) -> [usize; 3] {
         [
             usize::from(self.sabotage.is_done(Job::Network)),
-            usize::from(self.has_power()) * 4 + usize::from(self.sabotage.is_done(Job::Version)) + usize::from(self.is_prepared()) + usize::from(self.rollback_confirmed),
+            usize::from(self.has_power()) * 2 + usize::from(self.rollback_confirmed),
             // A tela velha: parada, ou uma linha por segundo.
             if self.rollback_confirmed { 1 + self.elapsed as usize } else { 0 },
         ]
@@ -259,7 +253,7 @@ impl Office {
                     layers: 2,
                 },
                 text: match self.has_power() {
-                    true => format!("{}\nROLLBACK\n{}", names().deploy_system, self.rollback_status()),
+                    true => format!("{}\n{}", names().deploy_system, if self.rollback_confirmed { "no ar" } else { "fora do ar\ndesde 21:47" }),
                     false => String::new(),
                 },
             },
@@ -276,16 +270,5 @@ impl Office {
                 text: self.old_screen().join("\n"),
             },
         ]
-    }
-
-    pub fn rollback_status(&self) -> String {
-        match () {
-            () if !self.sabotage.is_done(Job::Network) => "sem rede",
-            () if self.rollback_confirmed => "concluído",
-            () if self.is_prepared() => "confirmar no\nserv. antigo",
-            () if self.is_preparing() => "preparando",
-            () => "versão?",
-        }
-        .to_string()
     }
 }

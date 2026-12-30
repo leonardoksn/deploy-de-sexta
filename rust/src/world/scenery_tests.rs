@@ -37,7 +37,7 @@ fn scenery_the_keypad_turns_off_the_projectors_the_screen_and_its_light() {
     assert!(!shows(&o, P_LENS) && !shows(&o, P_SWITCH_LAMP) && count_lights(&o) == before - 1);
 }
 
-/// Só duas telas do andar têm palavra: o computador do rollback e o servidor antigo.
+/// Só duas telas do andar têm palavra: a do deploy, na TI, e a do servidor antigo.
 #[test]
 fn scenery_only_the_computer_and_the_old_server_can_be_read() {
     let mut o = joined_office(3, false);
@@ -47,7 +47,9 @@ fn scenery_only_the_computer_and_the_old_server_can_be_read() {
     assert!(matches!(places(&o)[..], [a, b] if near(a, TERMINAL) && near(b, OLD_SERVER)));
     assert!(o.boards()[0].text.is_empty() && o.boards()[1].text.contains("resposta"));
     o.finish_job(Job::Power);
-    assert!(o.boards()[0].text.contains("ROLLBACK"));
+    assert!(o.boards()[0].text.contains("fora do ar"));
+    o.confirm_rollback();
+    assert!(o.boards()[0].text.ends_with("\nno ar"));
 }
 
 #[test]

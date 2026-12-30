@@ -13,7 +13,12 @@ pub struct PatrolPlanner {
     pub recent: Vec<usize>,
     /// Rooms he never goes into: no point of the round, of a search or of an inspection falls there.
     pub off_limits: Vec<Area>,
+    /// Lugares por onde passa mais vezes, sem ficar neles. Vazio: a ronda de sempre.
+    pub drawn_to: Vec<Vec3>,
 }
+
+/// Quantas das vezes o próximo ponto é o de um desses lugares.
+const DRAWN: f32 = 0.35;
 
 impl PatrolPlanner {
     pub fn new(tuning: ManagerTuning, director: DirectorTuning, points: Vec<Vec3>, seed: usize) -> PatrolPlanner {
@@ -25,12 +30,16 @@ impl PatrolPlanner {
             guarded: Vec::new(),
             recent: Vec::new(),
             off_limits: Vec::new(),
+            drawn_to: Vec::new(),
         }
     }
 
     /// `area` is the middle of the player's area, never their position; `from` is where the
     /// Manager is, when it matters.
     pub fn next_point(&mut self, area: Vec3, pull: Pull, from: Option<Vec3>) -> Vec3 {
+        if let Some(at) = self.drawn_point(pull) {
+            return at;
+        }
         let mut options: Vec<usize> = Vec::new();
         for i in 0..self.points.len() {
             if !self.recent.contains(&i) && (self.guarded.is_empty() || self.guarded.contains(&i)) && self.may_go(self.points[i]) {
@@ -60,13 +69,33 @@ impl PatrolPlanner {
                 chosen = rival;
             }
         }
+        self.remember(chosen);
+        self.points[chosen]
+    }
+
+    /// Só sorteia com algum lugar que o puxe: sem nenhum, a ronda é a mesma de antes.
+    fn drawn_point(&mut self, pull: Pull) -> Option<Vec3> {
+        if self.drawn_to.is_empty() || !self.guarded.is_empty() || pull == Pull::Away || self.rng.unit_f32() >= DRAWN {
+            return None;
+        }
+        let to = self.drawn_to[self.rng.below(self.drawn_to.len())];
+        let gap = |i: &usize| self.points[*i].distance(to);
+        let near = (0..self.points.len()).filter(|i| self.may_go(self.points[*i])).min_by(|a, b| gap(a).total_cmp(&gap(b)))?;
+        // Acabou de passar ali.
+        if self.recent.contains(&near) {
+            return None;
+        }
+        self.remember(near);
+        Some(self.points[near])
+    }
+
+    fn remember(&mut self, chosen: usize) {
         self.recent.push(chosen);
         let memory = self.tuning.patrol_memory.min(self.points.len() - 1);
         if self.recent.len() > memory {
             let extra = self.recent.len() - memory;
             self.recent = self.recent[extra..self.recent.len()].to_vec();
         }
-        self.points[chosen]
     }
 
     fn may_go(&self, at: Vec3) -> bool {

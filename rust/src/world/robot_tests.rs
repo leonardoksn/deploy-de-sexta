@@ -22,7 +22,7 @@ impl Default for Tally {
 
 /// Quantos serviços voltaram.
 fn done(o: &Office) -> usize {
-    JOBS_ON_THE_FLOOR.iter().filter(|job| o.sabotage.is_done(**job)).count()
+    JOBS_IN_ORDER.iter().filter(|job| o.sabotage.is_done(**job)).count()
 }
 
 pub fn play_seeds(first: usize, last: usize, careless: bool, seconds: f32) -> Tally {
@@ -40,8 +40,8 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
             o.without_villain()
         }
         o.begin();
-        let rolls_back = how.rolls_back;
-        let mut r = Robot { careless, lost, rolls_back, seed, order: order_for(seed), ..Default::default() };
+        let (rolls_back, reads_signs) = (how.rolls_back, how.reads_signs);
+        let mut r = Robot { careless, lost, rolls_back, reads_signs, seed, order: order_for(seed), ..Default::default() };
         r.play(&mut o, seconds);
         let ending = if has_won(&o) {
             "venceu".to_string()
@@ -182,13 +182,14 @@ fn medida_do_ritmo_da_noite() {
     for (name, careless, lost, with_villain) in [
         ("sabe, com ele", false, false, true),
         ("faz o rollback", false, false, true),
+        ("faz o rollback pelos sinais", false, false, true),
         ("perdido, com ele", false, true, true),
         ("perdido, sem ele", false, true, false),
         ("correndo com luz", true, false, true),
     ] {
         let parts: Vec<Tally> = std::thread::scope(|all| {
             let rolls_back = name.contains("rollback");
-            let how = move || Robot { careless, lost, rolls_back, ..Default::default() };
+            let how = move || Robot { careless, lost, rolls_back, reads_signs: name.contains("sinais"), ..Default::default() };
             let parts: Vec<_> =
                 (0..12).map(|i| all.spawn(move || play_as(1 + i * 4, 4 + i * 4, how(), with_villain, 1800.0))).collect();
             parts.into_iter().map(|part| part.join().unwrap()).collect()
@@ -285,8 +286,11 @@ fn medida_da_corrida_entre_objetivos() {
         ("rede", Job::Network.stand().at),
         ("quadro geral", Job::Power.stand().at),
         ("ponto", Job::Mail.stand().at),
-        ("computador", Job::Version.stand().at),
-        ("servidor velho", OLD_SERVER.at),
+        ("máquinas", machine_stand(0).at),
+        ("a da TI", machine_stand(SERVER_MACHINES).at),
+        ("a da Sala 5", machine_stand(SERVER_MACHINES + 1).at),
+        ("a da copa", machine_stand(SERVER_MACHINES + 2).at),
+        ("a do auditório", machine_stand(SERVER_MACHINES + 3).at),
         ("saída", EXIT.point(v3(0.0, 0.0, 0.7))),
     ];
     let seconds = |from: Vec3, to: Vec3| {

@@ -17,8 +17,6 @@ pub enum Part {
     /// A ponta de um cabo solto.
     Plug(usize),
     Port(usize),
-    /// Uma linha da lista de versões.
-    Row(usize),
     /// O "Esc" escrito embaixo.
     Leave,
 }
@@ -90,10 +88,6 @@ pub fn panel_parts(job: Job) -> Vec<(Part, Area)> {
     match job {
         Job::Mail => keys().chain((0..CODE).map(|i| (Part::Column(i), column_area(i)))).collect(),
         Job::Screen => keys().collect(),
-        Job::Version => {
-            let rows = (0..VERSIONS).map(|i| (Part::Row(i), row_area(i)));
-            rows.chain([(Part::Enter, CONFIRM)]).collect()
-        }
         Job::Power => (0..LEVERS).map(|i| (Part::Lever(i), area(lever_x(i) - 14.0, 46.0, 28.0, 112.0))).collect(),
         Job::Network => {
             let ports = (0..CABLES).map(|i| (Part::Port(i), area(port_x(i) - 19.0, 24.0, 38.0, 62.0)));
@@ -147,7 +141,6 @@ impl Puzzles {
             Job::Mail => Some(Part::Column(self.cursor % CODE)),
             Job::Screen => key_part(job, self.cursor % KEYPAD.len()),
             Job::Power => Some(Part::Lever(self.cursor % LEVERS)),
-            Job::Version => Some(Part::Row(self.version)),
             Job::Network if self.holding.is_some() => Some(Part::Port(self.cursor % CABLES)),
             Job::Network => {
                 let cable = self.cursor % CABLES;
@@ -182,11 +175,6 @@ impl Puzzles {
                 self.cursor = key;
                 self.press(job, Press::Use)
             }
-            (Job::Version, Part::Row(row)) => {
-                self.version = row.min(VERSIONS - 1);
-                Outcome::Nothing
-            }
-            (Job::Version, Part::Enter) => self.press(job, Press::Use),
             (Job::Power, Part::Lever(lever)) => {
                 self.cursor = lever;
                 self.press(job, Press::Use)
@@ -305,7 +293,7 @@ impl Office {
     }
 
     fn press_part(&mut self, job: Job, part: Part) {
-        if matches!((job, part), (Job::Power | Job::Network | Job::Version, Part::Digit(_) | Part::Erase)) {
+        if matches!((job, part), (Job::Power | Job::Network, Part::Digit(_) | Part::Erase)) {
             return;
         }
         // Quem mexe no objeto já dispensou a lista do que falta.
@@ -325,7 +313,7 @@ impl Office {
             Outcome::Nothing => self.sting(S_FLASHLIGHT, -22.0),
             Outcome::Step => {
                 let sound = match job {
-                    Job::Mail | Job::Screen | Job::Version => S_PANEL_KEY,
+                    Job::Mail | Job::Screen => S_PANEL_KEY,
                     Job::Power => S_PANEL_LEVER,
                     Job::Network if self.puzzles.holding.is_some() => S_PANEL_UNPLUG,
                     Job::Network => S_PANEL_PLUG,

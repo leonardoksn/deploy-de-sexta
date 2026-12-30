@@ -166,7 +166,8 @@ fn objective_shown_at_the_start_and_at_each_change_never_for_what_does_not_chang
     // Nem um papel nem o rollback, que não é pedido.
     s.office.read_clue(Clue::Receipt);
     s.office.close_panel();
-    s.office.finish_job(Job::Version);
+    let wrong = (0..MACHINES).find(|i| !s.office.rollback.is_right(*i)).unwrap();
+    s.office.turn_machine(wrong);
     run_for(&mut s, 0.1);
     assert!(s.hud.objective_left <= 0.0);
     for (i, job) in [Job::Network, Job::Power].into_iter().enumerate() {

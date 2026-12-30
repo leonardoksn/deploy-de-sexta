@@ -252,7 +252,7 @@ fn phone_panel_has_its_clue_beside_it_once_read() {
     o.close_panel();
     assert!(o.clue_card(Job::Network).is_none());
     read_everything(&mut o);
-    for job in JOBS_ON_THE_FLOOR {
+    for job in JOBS_IN_ORDER {
         assert!(o.clue_card(job).is_some_and(|e| e.job == Some(job) && !e.text.is_empty()), "{job:?}");
     }
 }

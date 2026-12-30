@@ -1,4 +1,4 @@
-//! Os puzzles do que se religa e o do rollback: as soluções sorteadas, o que cada toque faz no painel e os objetos já
+//! Os puzzles do que se religa: as soluções sorteadas, o que cada toque faz no painel e os objetos já
 //! lidos. Só regras: nada de andar, barulho nem desenho.
 //!
 //! Tudo o que um salvamento precisa está em `Puzzles` e são números e sim-ou-não; as soluções saem de
@@ -15,8 +15,6 @@ pub const ROOMS_FOR_PIECES: usize = 3;
 pub const KEYPAD: [Option<u8>; 12] =
     [Some(1), Some(2), Some(3), Some(4), Some(5), Some(6), Some(7), Some(8), Some(9), Some(ERASE), Some(0), None];
 pub const ERASE: u8 = 10;
-/// Os deploys do dia, do mais novo ao mais velho.
-pub const VERSIONS: usize = 6;
 /// A hora em que a tarefa mudou de ritmo, em minutos: 17:12.
 pub const RHYTHM_CHANGED: u16 = 17 * 60 + 12;
 
@@ -58,10 +56,6 @@ pub struct Solutions {
     pub rooms: [u8; 2],
     /// E a chave da despensa.
     pub pantry: u8,
-    /// O número da versão mais nova; cada uma antes dela tem um a menos.
-    pub build: u16,
-    /// A hora de cada deploy, em minutos, na ordem da lista.
-    pub deploys: [u16; VERSIONS],
 }
 
 fn two_digits(n: usize) -> [u8; 2] {
@@ -84,20 +78,6 @@ impl Solutions {
         let pantry = rng.below(ROOMS_FOR_PIECES) as u8;
         rng.shuffle(&mut services);
         rng.shuffle(&mut lever_rooms);
-        let build = 2140 + rng.below(700) as u16;
-        // De um a três depois da mudança de ritmo; o que a causou, minutos antes dela; o resto, ao longo do dia.
-        let after = 1 + rng.below(3);
-        let mut late = RHYTHM_CHANGED + 20 + rng.below(20) as u16;
-        let mut early = RHYTHM_CHANGED - 4 - rng.below(9) as u16;
-        let mut deploys = [0; VERSIONS];
-        for deploy in deploys[..after].iter_mut().rev() {
-            *deploy = late;
-            late += 22 + rng.below(40) as u16
-        }
-        for deploy in &mut deploys[after..] {
-            *deploy = early;
-            early -= 35 + rng.below(70) as u16
-        }
         Solutions {
             terminal: [d, e, m, n],
             keypad: [h, i, j, k],
@@ -107,18 +87,7 @@ impl Solutions {
             lever_rooms,
             rooms: [rooms[0], rooms[1]],
             pantry,
-            build,
-            deploys,
         }
-    }
-
-    /// A linha da versão que serve: a que estava no ar antes do último deploy que veio antes da mudança.
-    pub fn safe_version(&self) -> usize {
-        self.deploys.iter().position(|at| *at <= RHYTHM_CHANGED).map_or(VERSIONS - 1, |moved| moved + 1)
-    }
-
-    pub fn version_name(&self, row: usize) -> String {
-        format!("r{}", usize::from(self.build) - row)
     }
 
     pub fn birthday(&self) -> (usize, usize) {
@@ -163,10 +132,10 @@ pub enum Clue {
     Minutes,
     /// A sala de cada alavanca.
     Legend,
-    /// Rollback: a hora em que o ritmo da tarefa mudou.
-    History,
-    /// A hora de cada versão do dia.
-    Versions,
+    /// Rollback: três máquinas novas, e o que acontece se pararem.
+    Setup,
+    /// As três, no dia em que chegaram.
+    Delivery,
 }
 
 pub const CLUES: [Clue; 12] = [
@@ -180,8 +149,8 @@ pub const CLUES: [Clue; 12] = [
     Clue::WorkOrder,
     Clue::Minutes,
     Clue::Legend,
-    Clue::History,
-    Clue::Versions,
+    Clue::Setup,
+    Clue::Delivery,
 ];
 
 impl Clue {
@@ -191,8 +160,8 @@ impl Clue {
             Clue::Email | Clue::Card | Clue::Roster => Some(Job::Mail),
             Clue::Tag | Clue::Planner | Clue::Badge => Some(Job::Network),
             Clue::WorkOrder | Clue::Minutes | Clue::Legend => Some(Job::Power),
-            Clue::History | Clue::Versions => Some(Job::Version),
-            Clue::Receipt => None,
+            // Não abrem painel nenhum.
+            Clue::Receipt | Clue::Setup | Clue::Delivery => None,
         }
     }
 
@@ -209,7 +178,8 @@ impl Clue {
             Clue::Badge | Clue::Tag => &[Clue::Planner],
             Clue::Planner => &[Clue::Tag],
             Clue::WorkOrder => &[Clue::Minutes, Clue::Legend],
-            Clue::Versions => &[Clue::History],
+            Clue::Setup => &[Clue::Delivery],
+            Clue::Delivery => &[Clue::Setup],
             _ => &[],
         }
     }
@@ -221,7 +191,6 @@ impl Clue {
             Job::Network => Some(Clue::Badge),
             Job::Power => Some(Clue::WorkOrder),
             Job::Screen => None,
-            Job::Version => Some(Clue::Versions),
         }
     }
 }
@@ -259,8 +228,6 @@ pub struct Puzzles {
     pub cables: [Option<u8>; CABLES],
     /// Quantas alavancas estão em cima; são as primeiras da ordem.
     pub flipped: usize,
-    /// A linha escolhida na lista de versões.
-    pub version: usize,
     /// Onde a mão está no painel aberto, e o cabo que ela segura. Não se salvam.
     pub cursor: usize,
     pub holding: Option<usize>,
@@ -281,7 +248,6 @@ impl Puzzles {
             typed_len: 0,
             cables: [None; CABLES],
             flipped: 0,
-            version: 0,
             cursor: 0,
             holding: None,
         }
@@ -336,7 +302,6 @@ impl Puzzles {
             Job::Screen => self.press_keypad(press),
             Job::Network => self.press_cables(press),
             Job::Power => self.press_levers(press),
-            Job::Version => self.press_versions(press),
         }
     }
 
@@ -436,17 +401,6 @@ impl Puzzles {
         Outcome::Nothing
     }
 
-    /// A lista não dá a volta: cima é mais nova, baixo é mais velha.
-    fn press_versions(&mut self, press: Press) -> Outcome {
-        match press {
-            Press::Up | Press::Left => self.version = self.version.saturating_sub(1),
-            Press::Down | Press::Right => self.version = (self.version + 1).min(VERSIONS - 1),
-            Press::Use if self.version == self.solutions.safe_version() => return Outcome::Solved,
-            Press::Use => return Outcome::Wrong,
-        }
-        Outcome::Nothing
-    }
-
     /// O toque que daria agora quem tem esta resposta na cabeça. Os robôs passam a do que leram.
     pub fn next_press(&self, job: Job, answer: &Solutions) -> Option<Press> {
         // Para a direita até chegar: todos os painéis dão a volta.
@@ -473,11 +427,6 @@ impl Puzzles {
                     let cable = (0..CABLES).find(|i| self.cables[*i] != Some(answer.cables[*i]))?;
                     go(cable, Press::Use)
                 }
-            },
-            Job::Version => match self.version.cmp(&answer.safe_version()) {
-                std::cmp::Ordering::Less => Press::Down,
-                std::cmp::Ordering::Equal => Press::Use,
-                std::cmp::Ordering::Greater => Press::Up,
             },
             Job::Power => go(*answer.breakers.get(self.flipped)? as usize, Press::Use),
         })

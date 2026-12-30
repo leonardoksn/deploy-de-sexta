@@ -63,10 +63,10 @@ pub fn clue_place(clue: Clue, rooms: [u8; 2]) -> CluePlace {
         Clue::Minutes => on_long_table(rooms[1], 6.0),
         // No vidro ao lado do quadro geral.
         Clue::Legend => on_wall(-29.88, 1.5, -73.2, 90.0, (-28.9, -73.2)),
-        // Colado na sala dos servidores, atrás de quem confirma.
-        Clue::History => on_wall(-4.2, 1.45, -43.12, 180.0, (-4.2, -44.1)),
+        // Colado na sala dos servidores, atrás de quem olha a máquina velha.
+        Clue::Setup => on_wall(-4.2, 1.45, -43.12, 180.0, (-4.2, -43.9)),
         // Na mesma parede da TI, ao lado da mesa de quem joga.
-        Clue::Versions => on_wall(-29.88, 1.45, -26.6, 90.0, (-28.9, -26.6)),
+        Clue::Delivery => on_wall(-29.88, 1.45, -26.6, 90.0, (-28.9, -26.6)),
     }
 }
 
@@ -83,8 +83,8 @@ pub fn clue_size(clue: Clue) -> (f32, f32) {
         Clue::WorkOrder => (0.21, 0.29),
         Clue::Minutes => (0.5, 0.35),
         Clue::Legend => (0.27, 0.2),
-        Clue::History => (0.3, 0.21),
-        Clue::Versions => (0.2, 0.28),
+        Clue::Setup => (0.22, 0.31),
+        Clue::Delivery => (0.3, 0.22),
     }
 }
 
@@ -101,8 +101,8 @@ pub fn clue_verb(clue: Clue) -> &'static str {
         Clue::WorkOrder => "Ler a ordem de serviço",
         Clue::Minutes => "Ler o quadro branco",
         Clue::Legend => "Ler o cartão dos disjuntores",
-        Clue::History => "Ler o registro impresso",
-        Clue::Versions => "Ler a lista de versões",
+        Clue::Setup => "Ler o papel de instalação",
+        Clue::Delivery => "Ver a foto",
     }
 }
 
@@ -184,23 +184,21 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             let of = |(lever, room): (usize, &u8)| format!("{}: {}", lever + 1, BOOKED[*room as usize]);
             ("Cartão dos disjuntores", s.lever_rooms.iter().enumerate().map(of).collect())
         }
-        // Inventado aqui: não é língua, nem oração, nem de religião nenhuma. As barras são de quem marcou o fôlego.
-        Clue::History => (
-            "Registro da tarefa 0001",
+        Clue::Setup => (
+            "Papel de instalação",
             lines(&[
-                "Uma chamada por segundo.",
-                "347 milhões em onze anos. Respostas: 0.",
-                "Hoje, a partir de 17:12: 347 milhões a cada quinze minutos.",
-                "21:47: resposta",
+                "Serviço antigo: tarefa 0001",
+                "A partir de hoje, 17:12, roda em TRÊS máquinas novas.",
+                "Uma fica aqui. As outras duas foram para onde havia tomada.",
+                "Se as três pararem, a velha assume sozinha.",
+                "Para parar: porta de baixo, cabo preto, puxar até sair.",
+                "Elas estão puxando mais do que deviam. Dá para ouvir do corredor.",
             ]),
         ),
-        Clue::Versions => {
-            let mut all = lines(&["Deploys de hoje"]);
-            let row = |i: usize| format!("{} {:02}:{:02}", s.version_name(i), s.deploys[i] / 60, s.deploys[i] % 60);
-            all.extend((0..VERSIONS).map(row));
-            all.push("Um destes levou a tarefa 0001 para as máquinas novas.".into());
-            ("Lista de versões", all)
-        }
+        Clue::Delivery => (
+            "Foto da entrega",
+            lines(&["Chegaram as três.", "Passou alguém aqui de noite. O chão em volta delas amanhece limpo."]),
+        ),
     }
 }
 
@@ -217,8 +215,6 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
         Clue::WorkOrder => "Ordem das reservas".into(),
         Clue::Minutes => s.bookings().map(|room| BOOKED[room].replace("Sala ", "").replace("Auditório", "Aud")).join(" "),
         Clue::Legend => middle(0, LEVERS),
-        Clue::History => "O ritmo mudou às 17:12".into(),
-        Clue::Versions => middle(1, VERSIONS),
         _ => String::new(),
     }
 }
@@ -448,28 +444,29 @@ impl Mesh {
                     hand.patch((x + 0.5, 0.5 - y), (0.2, 0.12), if x * y > 0.0 { -45.0 } else { 45.0 }, ink_of(0.9, 0.84, 0.6))
                 }
             }
-            Clue::History => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.88, 0.9, 0.86));
-                // Papel contínuo: as listras e os furos.
-                for i in 0..5 {
-                    hand.patch((0.5, 0.15 + 0.2 * i as f32), (0.88, 0.09), 0.0, ink_of(0.72, 0.8, 0.74))
-                }
-                for i in 0..9 {
-                    for x in [0.03, 0.97] {
-                        hand.patch((x, 0.07 + 0.107 * i as f32), (0.022, 0.034), 0.0, HOLE)
-                    }
-                }
-                hand.lines((0.1, 0.15), 0.8, 0.1, &[0.6, 0.6, 0.6, 0.6, 1.0, 1.0, 1.0, 1.0], TYPED)
+            Clue::Setup => {
+                hand.patch(whole.0, whole.1, 0.0, ink_of(0.92, 0.91, 0.85));
+                hand.patch((0.5, 0.09), (0.86, 0.09), 0.0, ink_of(0.16, 0.17, 0.2));
+                hand.lines((0.1, 0.24), 0.8, 0.065, &[1.0, 0.8, 0.9, 0.6], TYPED);
+                hand.patch((0.5, 0.6), (0.84, 0.13), 0.0, TYPED);
+                hand.patch((0.5, 0.6), (0.81, 0.11), 0.0, ink_of(0.93, 0.92, 0.86));
+                hand.lines((0.14, 0.6), 0.7, 0.065, &[0.95], TYPED);
+                hand.scrawl((0.1, 0.78), 0.8, 0.075, 7, BLUE_PEN)
             }
-            Clue::Versions => {
-                hand.patch(whole.0, whole.1, 0.0, ink_of(0.9, 0.9, 0.86));
-                hand.lines((0.12, 0.1), 0.6, 0.06, &[0.8], TYPED);
-                for i in 0..VERSIONS {
-                    let y = 0.24 + 0.09 * i as f32;
-                    hand.lines((0.12, y), 0.3, 0.08, &[0.9], TYPED);
-                    hand.lines((0.58, y), 0.24, 0.08, &[0.9], TYPED)
+            Clue::Delivery => {
+                // Foto revelada, com a margem branca: três armários iguais num carrinho.
+                hand.patch(whole.0, whole.1, 0.0, ink_of(0.95, 0.94, 0.88));
+                hand.patch((0.5, 0.42), (0.9, 0.7), 0.0, ink_of(0.36, 0.38, 0.4));
+                hand.patch((0.5, 0.7), (0.9, 0.14), 0.0, ink_of(0.5, 0.46, 0.4));
+                for x in [0.28, 0.5, 0.72] {
+                    hand.patch((x, 0.4), (0.17, 0.46), 0.0, ink_of(0.1, 0.1, 0.12));
+                    hand.lines((x - 0.06, 0.24), 0.12, 0.06, &[1.0, 1.0, 1.0], ink_of(0.4, 0.6, 0.7))
                 }
-                hand.scrawl((0.12, 0.84), 0.74, 0.08, 4, BLUE_PEN)
+                hand.patch((0.5, 0.66), (0.72, 0.035), 0.0, ink_of(0.7, 0.55, 0.2));
+                for x in [0.2, 0.8] {
+                    hand.patch((x, 0.7), (0.04, 0.05), 0.0, ink_of(0.06, 0.06, 0.06))
+                }
+                hand.scrawl((0.1, 0.88), 0.6, 0.06, 3, BLUE_PEN)
             }
         }
     }

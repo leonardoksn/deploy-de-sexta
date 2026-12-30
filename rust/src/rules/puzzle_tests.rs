@@ -138,7 +138,7 @@ fn puzzle_a_clue_is_known_only_after_it_was_read() {
 /// De objeto em objeto, só pelo que cada um cita, chega-se a tudo o que cada painel pede.
 #[test]
 fn puzzle_the_first_object_of_each_panel_leads_to_all_the_others() {
-    for job in JOBS_ON_THE_FLOOR {
+    for job in JOBS_IN_ORDER {
         let mut p = Puzzles::new(1);
         p.want(job);
         let mut steps = 0;

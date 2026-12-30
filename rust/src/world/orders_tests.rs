@@ -40,11 +40,11 @@ pub fn floor_alone(plan: &Plan) -> Office {
 #[ignore = "lento: ./test.sh --tudo"]
 fn orders_whatever_comes_first_the_night_ends_at_the_stairs() {
     let plan = empty_plan();
-    for order in orders_of(JOBS_ON_THE_FLOOR.len()) {
+    for order in orders_of(JOBS_IN_ORDER.len()) {
         let mut o = floor_alone(plan);
         for i in &order {
             assert!(o.goal() != Goal::Exit);
-            o.finish_job(JOBS_ON_THE_FLOOR[*i])
+            o.finish_job(JOBS_IN_ORDER[*i])
         }
         leave_now(&mut o);
         assert!(has_won(&o));

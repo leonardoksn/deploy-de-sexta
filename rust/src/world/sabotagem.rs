@@ -1,4 +1,4 @@
-//! O que se religa no andar: a rede, a energia, o crachá e, para quem quiser, a versão do rollback. O que já foi
+//! O que se religa no andar: a rede, a energia e o crachá. O que já foi
 //! feito, o que cada um traz de volta e o ponto de controle. Como se faz cada um está em `puzzles.rs`. Só regras,
 //! sem desenho.
 
@@ -15,23 +15,18 @@ pub enum Job {
     Mail,
     /// Os três botões do painel do telão. Fora desta fase: volta na fase 4, com a câmera.
     Screen,
-    /// O computador da TI: a versão para onde voltar. Opcional.
-    Version,
 }
 
 /// O que falta para um painel acender.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Lack {
     Power,
-    Badge,
 }
 
-pub const JOBS: [Job; 5] = [Job::Power, Job::Network, Job::Mail, Job::Screen, Job::Version];
+pub const JOBS: [Job; 4] = [Job::Power, Job::Network, Job::Mail, Job::Screen];
 /// O que a saída exige, na ordem em que o andar se abre: a rede solta a porta do norte, lá está o quadro geral, e
 /// com energia o ponto imprime o crachá.
 pub const JOBS_IN_ORDER: [Job; 3] = [Job::Network, Job::Power, Job::Mail];
-/// O que dá para fazer nesta fase.
-pub const JOBS_ON_THE_FLOOR: [Job; 4] = [Job::Network, Job::Power, Job::Mail, Job::Version];
 /// De um serviço de volta até o que ele diz.
 const REMARK_AFTER: f32 = 2.5;
 
@@ -41,8 +36,6 @@ pub const POWER_BOARD: Stand = Stand { at: Vec3 { x: -29.99, y: 0.0, z: -75.0 },
 pub const NETWORK_RACK: Stand = Stand { at: Vec3 { x: -11.89, y: 0.0, z: -45.1 }, yaw: 90.0 };
 /// O relógio de ponto, na parede leste do RH.
 pub const MAIL_DESK: Stand = Stand { at: Vec3 { x: 15.89, y: 0.0, z: -19.6 }, yaw: -90.0 };
-/// O computador do rollback, na mesa de quem joga, na TI.
-pub const COMPUTER: Stand = TERMINAL;
 
 impl Job {
     pub fn index(self) -> usize {
@@ -55,8 +48,6 @@ impl Job {
             Job::Network => NETWORK_RACK,
             Job::Mail => MAIL_DESK,
             Job::Screen => PANEL,
-            // O tampo da mesa não encosta na parede.
-            Job::Version => return COMPUTER,
         };
         drawn.on_wall()
     }
@@ -68,7 +59,6 @@ impl Job {
             Job::Network => "abrir o painel de rede",
             Job::Mail => "usar o terminal do ponto",
             Job::Screen => "usar o teclado do telão",
-            Job::Version => "usar o computador",
         }
     }
 
@@ -79,7 +69,6 @@ impl Job {
             Job::Network => "rede (servidores)",
             Job::Mail => "ponto (RH)",
             Job::Screen => "telão (auditório)",
-            Job::Version => "versão anterior (computador, na TI)",
         }
     }
 }
@@ -137,12 +126,10 @@ impl Office {
         Goal::of(done(Job::Network), done(Job::Power), self.pockets.has(Find::Card), self.mission.won)
     }
 
-    /// Por que um painel não acende, se não acende. O ponto e o computador são de tomada; o computador ainda pede o
-    /// crachá de quem o usa.
+    /// Por que um painel não acende, se não acende. O ponto é de tomada.
     pub fn lacks(&self, job: Job) -> Option<Lack> {
         match job {
-            Job::Mail | Job::Version if !self.sabotage.is_done(Job::Power) => Some(Lack::Power),
-            Job::Version if !self.pockets.has(Find::Card) => Some(Lack::Badge),
+            Job::Mail if !self.sabotage.is_done(Job::Power) => Some(Lack::Power),
             _ => None,
         }
     }
@@ -170,10 +157,9 @@ impl Office {
                 self.after(REMARK_AFTER, Later::Say(Speaker::Player, PLAYER_UNDERSTANDS, 2))
             }
             Job::Mail => self.sound(S_PRINT_DONE, at, 4.0),
-            Job::Version => self.sound(S_PANEL_RIGHT, at, 2.0),
             Job::Screen => self.sound(S_MEETING_OFF, at, 6.0),
         }
-        // A rede e a energia se ouvem de longe; o papel que sai do ponto e o computador, não.
+        // A rede e a energia se ouvem de longe; o papel que sai do ponto, não.
         if matches!(job, Job::Network | Job::Power) {
             self.loud_noise(job.stand().at)
         }
@@ -218,6 +204,7 @@ impl Office {
         o.refresh_his_way();
         o.rollback = point.rollback;
         o.rollback_confirmed = point.rollback_confirmed;
+        o.lean_his_round();
         o.latch_again(point.latch);
         o.sabotage = Sabotage { done: point.done, checkpoint: Some(point) };
         (o.player.at, o.player.yaw, o.player.battery) = (at, yaw, battery);

@@ -126,7 +126,6 @@ impl Office {
             Job::Network => ("4 CABOS, 4 PORTAS", "Nada marcado aqui. Quem cuida disso é o suporte."),
             Job::Power => ("6 ALAVANCAS", "Tem uma ordem certa. O eletricista esteve no andar hoje."),
             Job::Screen => ("PEDE 4 NÚMEROS", "Senha de telão sempre está colada por perto."),
-            Job::Version => ("QUAL VERSÃO?", "A que estava no ar antes de a tarefa mudar. Aqui não aparecem as horas."),
         };
         (title.to_string(), vec![text])
     }

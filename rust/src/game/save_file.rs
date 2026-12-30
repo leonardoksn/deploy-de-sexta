@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 const FILE: &str = "save.cfg";
 /// On the title, in place of "Continuar".
-pub const OLD_SAVE: &str = "A partida salva é de antes da reforma do andar e não serve mais. Comece uma nova.";
+pub const OLD_SAVE: &str = "A partida salva é de uma versão anterior do jogo e não serve mais. Comece uma nova.";
 
 /// Beside the options of the same build of the game.
 pub fn save_path(settings: &Path) -> PathBuf {

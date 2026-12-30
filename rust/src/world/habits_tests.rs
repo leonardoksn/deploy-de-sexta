@@ -257,10 +257,10 @@ fn habits_a_checkpoint_gives_back_the_memories_of_that_moment() {
 #[test]
 fn habits_what_is_optional_and_the_badge_teach_him_nothing() {
     let mut o = staged(0, AISLE, 0.0);
-    for job in [Job::Mail, Job::Version] {
-        o.finish_job(job);
-        assert_eq!(o.stage(), 0, "{job:?}");
-    }
+    o.finish_job(Job::Mail);
+    assert_eq!(o.stage(), 0);
+    o.confirm_rollback();
+    assert_eq!(o.stage(), 0);
     o.finish_job(Job::Network);
     assert_eq!(o.stage(), 1);
 }

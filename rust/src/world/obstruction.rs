@@ -15,8 +15,6 @@ const FRONT_HALF: f32 = 0.62;
 pub fn standing_place(target: Target) -> Option<(Stand, f32)> {
     match target {
         Target::Task(job @ (Job::Mail | Job::Screen)) => Some((job.stand(), 0.2)),
-        Target::Task(Job::Version) | Target::Step(Stretch::Prepare) => Some((COMPUTER, 0.4)),
-        Target::Step(Stretch::Confirm) => Some((OLD_SERVER, 0.42)),
         _ => None,
     }
 }
@@ -47,14 +45,17 @@ impl Office {
         if standing_place(target).is_some() && (self.player.crouching || !self.is_facing_the_keys(target)) {
             return false;
         }
+        self.use_points(target).into_iter().any(|point| self.is_hand_free(at, point, own_door))
+    }
+
+    /// Whether nothing tall stands between who is `at` and the point.
+    pub(crate) fn is_hand_free(&self, at: Vec3, point: Vec3, own_door: Option<usize>) -> bool {
         let level = |p: Vec3| v3(p.x, HEIGHT_OF_THE_LINE, p.z);
-        self.use_points(target).into_iter().any(|point| {
-            let (from, to) = (level(at), level(point));
-            self.solids.iter().enumerate().all(|(n, s)| {
-                // What holds the point is the shelf or the case the thing itself is in.
-                let is_own = own_door == Some(n) || s.contains(point);
-                is_own || s.layer & BLOCKS_BODY == 0 || s.hit(from, to).is_none()
-            })
+        let (from, to) = (level(at), level(point));
+        self.solids.iter().enumerate().all(|(n, s)| {
+            // What holds the point is the shelf or the case the thing itself is in.
+            let is_own = own_door == Some(n) || s.contains(point);
+            is_own || s.layer & BLOCKS_BODY == 0 || s.hit(from, to).is_none()
         })
     }
 
@@ -64,15 +65,6 @@ impl Office {
             let local = turn_y(self.player.at.sub(stand.at), -radians(stand.yaw));
             local.z > front && local.x.abs() < FRONT_HALF
         })
-    }
-
-    /// Se é só ficar em pé para alcançar um aparelho.
-    pub fn must_stand_for(&self) -> Option<Target> {
-        if !self.player.crouching {
-            return None;
-        }
-        let near = |(target, b): &(Target, Solid)| self.is_facing_the_keys(*target) && self.near(b.lo, b.hi, crate::world::assist::NEAR).is_some();
-        self.fixtures_to_use().into_iter().find(near).map(|(target, _)| target)
     }
 
     /// Where the hand goes to use a thing: in front of it, clear of its own box and of the wall it is on.
@@ -96,7 +88,7 @@ impl Office {
             }
             Target::Item(i) => vec![self.pickups[i].spot.at],
             Target::Loose(i) => vec![self.loose[i].at],
-            Target::Task(job) => out(job.stand(), 0.0, if matches!(job, Job::Mail | Job::Version) { 0.36 } else { 0.27 }),
+            Target::Task(job) => out(job.stand(), 0.0, if job == Job::Mail { 0.36 } else { 0.27 }),
             Target::Aid(i) => out(AID_BOXES[i], 0.0, 0.25),
             // A sheet on a table is taken from any side; one on a wall, from the side it faces.
             Target::Clue(clue) => {
@@ -108,8 +100,7 @@ impl Office {
             Target::SaveSpot(i) => out(SAVE_SPOTS[i], 0.0, 0.82),
             Target::Reader => out(EXIT, 0.2, 0.29),
             Target::Breaker(i) => out(SECTORS[i].breaker, 0.0, 0.25),
-            Target::Step(Stretch::Prepare) => out(COMPUTER, 0.0, 0.36),
-            Target::Step(Stretch::Confirm) => out(OLD_SERVER, 0.0, 0.42),
+            Target::Machine(i) => out(machine_stand(i), 0.0, 0.5),
             Target::Stash(i) => out(STASHES[i].stand, 0.0, 0.42),
             Target::Cupboard(i) => vec![self.cupboards[i].before(0.2)],
             Target::Find(find) => self.find_at(find).into_iter().collect(),

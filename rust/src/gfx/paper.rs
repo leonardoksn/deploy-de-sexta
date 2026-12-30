@@ -272,7 +272,6 @@ pub fn job_text(job: Job) -> &'static str {
         Job::Network => "rede!",
         Job::Mail => "ponto!",
         Job::Screen => "telão!",
-        Job::Version => "rollback?",
     }
 }
 

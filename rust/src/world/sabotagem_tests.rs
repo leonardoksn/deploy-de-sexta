@@ -10,7 +10,7 @@ fn lit_lamps(o: &Office) -> usize {
 
 #[test]
 fn sabotagem_the_floor_starts_dark_and_only_the_power_brings_the_lamps_back() {
-    for job in JOBS_ON_THE_FLOOR {
+    for job in JOBS_IN_ORDER {
         let mut o = quiet_office(3);
         (o.powered, o.sees_in_the_dark) = (false, false);
         stay(&mut o, 1.0);
@@ -28,7 +28,7 @@ fn sabotagem_the_floor_starts_dark_and_only_the_power_brings_the_lamps_back() {
 #[test]
 fn sabotagem_none_of_them_changes_how_he_moves_or_hears() {
     let calm = quiet_office(3).villain.tuning;
-    for job in JOBS_ON_THE_FLOOR {
+    for job in JOBS_IN_ORDER {
         let mut o = quiet_office(3);
         o.finish_job(job);
         let now = o.villain.tuning;
@@ -37,24 +37,21 @@ fn sabotagem_none_of_them_changes_how_he_moves_or_hears() {
     }
 }
 
-/// O ponto e o computador são de tomada: sem energia nem abrem, e ele diz por quê.
+/// O ponto é de tomada: sem energia nem abre, e ele diz por quê.
 #[test]
 fn sabotagem_a_panel_without_power_does_not_open() {
-    for job in [Job::Mail, Job::Version] {
-        let mut o = quiet_office(3);
-        let front = Errand::Task(job).stand(&o);
-        put(&mut o, front);
-        assert_eq!(o.lacks(job), Some(Lack::Power));
-        o.open_panel(job);
-        assert!(o.panel.is_none(), "{job:?}");
-        stay(&mut o, 4.0);
-        assert!(subtitles(&o).contains(line_of(PLAYER_LACKS, 0)), "{job:?}: {}", subtitles(&o));
-        o.finish_job(Job::Power);
-        assert_eq!(o.lacks(job), (job == Job::Version).then_some(Lack::Badge));
-        o.pockets.take(Find::Card);
-        o.open_panel(job);
-        assert_eq!(o.panel, Some(Panel::Job(job)));
-    }
+    let mut o = quiet_office(3);
+    let front = Errand::Task(Job::Mail).stand(&o);
+    put(&mut o, front);
+    assert_eq!(o.lacks(Job::Mail), Some(Lack::Power));
+    o.open_panel(Job::Mail);
+    assert!(o.panel.is_none());
+    stay(&mut o, 4.0);
+    assert!(subtitles(&o).contains(line_of(PLAYER_LACKS, 0)), "{}", subtitles(&o));
+    o.finish_job(Job::Power);
+    assert_eq!(o.lacks(Job::Mail), None);
+    o.open_panel(Job::Mail);
+    assert_eq!(o.panel, Some(Panel::Job(Job::Mail)));
 }
 
 #[test]
@@ -66,7 +63,7 @@ fn sabotagem_the_gun_is_never_offered_in_this_phase() {
 
 #[test]
 fn sabotagem_the_network_and_the_power_are_heard_from_far_and_the_rest_is_not() {
-    for (job, heard) in [(Job::Network, true), (Job::Power, true), (Job::Mail, false), (Job::Version, false)] {
+    for (job, heard) in [(Job::Network, true), (Job::Power, true), (Job::Mail, false)] {
         let mut o = new_office(6);
         // A uns vinte metros do painel, com paredes no meio.
         o.summon(o.grid.nearest_point(job.stand().at.add(v3(18.0, 0.0, 6.0))), 0.0);
@@ -124,26 +121,15 @@ fn sabotagem_without_any_done_a_capture_starts_the_match_over() {
 
 /// Os aparelhos de tela e teclado que a noite usa, cada um pronto para responder.
 fn machines() -> Vec<(Office, Target)> {
-    let ready = |version: bool, prepared: bool| {
+    let ready = || {
         let mut o = quiet_office(3);
         o.finish_job(Job::Power);
         o.pockets.take(Find::Card);
-        if version {
-            o.finish_job(Job::Version)
-        }
-        if prepared {
-            o.rollback.prepared = o.tuning.prepare_seconds
-        }
         // Só o aparelho: nada em volta disputa o `E`.
         (o.pickups, o.loose) = (Vec::new(), Vec::new());
         o
     };
-    vec![
-        (ready(false, false), Target::Task(Job::Version)),
-        (ready(true, false), Target::Step(Stretch::Prepare)),
-        (ready(true, true), Target::Step(Stretch::Confirm)),
-        (ready(false, false), Target::Task(Job::Mail)),
-    ]
+    vec![(ready(), Target::Task(Job::Mail))]
 }
 
 /// Agachado ao lado da mesa ele abria o computador. Só em pé e de frente, onde alguém se sentaria.
@@ -168,31 +154,21 @@ fn sabotagem_a_machine_with_a_keyboard_is_only_used_standing_and_from_its_front(
     }
 }
 
-/// O lugar exato em que o dono estava, na foto das 19:10: agachado, à esquerda da mesa.
+/// Agachado diante dele nada se abre e nada se escreve; e quem se abaixa com ele aberto sai dele.
 #[test]
-fn sabotagem_the_computer_does_not_answer_from_beside_the_desk() {
-    for crouching in [true, false] {
-        let (mut o, target) = machines().remove(0);
-        put(&mut o, v3(-28.23, 0.0, -25.49));
-        (o.player.yaw, o.player.crouching) = (radians(-76.4), crouching);
-        assert_ne!(o.near_target(), Some(target), "agachado: {crouching}");
-        o.use_target(false);
-        assert!(o.panel.is_none())
-    }
-}
-
-/// Quem está de frente e agachado lê o que falta; e quem se abaixa com o painel aberto sai dele.
-#[test]
-fn sabotagem_ducking_at_the_computer_leaves_it() {
+fn sabotagem_ducking_at_the_clock_leaves_it_and_no_notice_says_so() {
     let (mut o, target) = machines().remove(0);
-    put(&mut o, COMPUTER.point(v3(0.0, 0.0, 1.0)));
-    o.player.yaw = o.yaw_to(COMPUTER.at);
+    let stand = Job::Mail.stand();
+    put(&mut o, stand.point(v3(0.0, 0.0, 1.0)));
+    o.player.yaw = o.yaw_to(stand.at);
     assert_eq!(o.near_target(), Some(target));
     o.player.crouching = true;
-    assert_eq!(o.shown_prompt(), "Fique em pé para usar");
+    assert_eq!(o.shown_prompt(), "");
+    o.use_target(false);
+    assert!(o.panel.is_none());
     o.player.crouching = false;
     o.use_target(false);
-    assert_eq!(o.panel, Some(Panel::Job(Job::Version)));
+    assert_eq!(o.panel, Some(Panel::Job(Job::Mail)));
     o.tick(STEP_SECONDS, Controls { crouch: true, ..Controls::default() });
     assert!(o.panel.is_none())
 }

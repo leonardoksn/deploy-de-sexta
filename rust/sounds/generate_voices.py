@@ -73,7 +73,6 @@ PLAYER = {
     ],
     "lacks": [
         "No power. It won't even turn on.",
-        "It wants my badge.",
     ],
     "exit": [
         "The reader is dead. Without power, nobody leaves this floor.",
@@ -81,9 +80,10 @@ PLAYER = {
         "It took it. It's the latch that's stuck.",
     ],
     "rollback": [
-        "If I turn this off, the door to the stairs never opens again.",
-        "Done. Now I confirm it on the old machine.",
         "One per second. Just like before.",
+        "It's on battery. Until the power is back, pulling the cable does nothing.",
+        "That's not all. There's still more.",
+        "The door to the stairs depends on this one.",
     ],
 }
 

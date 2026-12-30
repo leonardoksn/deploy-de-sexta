@@ -170,6 +170,13 @@ impl Plan {
             self.thing("servidor", 0, placed_yaw(at, yaw), L_SERVERS, Mesh::rack);
             self.solid(at.add(v3(0.0, 1.0, 0.0)), v3(0.75, 2.0, 0.7))
         }
+        // As máquinas novas que não couberam aqui.
+        for (x, z, yaw) in ELSEWHERE {
+            let stand = Stand { at: v3(x, 0.0, z), yaw };
+            let layers = zone_of(stand.point(v3(0.0, 0.0, 0.6))).map_or(L_OPEN, layers_of);
+            self.thing("servidor", 0, stand.place(), layers, Mesh::rack);
+            self.solid(stand.at.add(v3(0.0, 1.0, 0.0)), v3(0.7, 2.0, 0.7))
+        }
         // O servidor velho: mais baixo que os racks, sem luzinhas, com a única tela da sala.
         let at = OLD_SERVER.at;
         self.case(v3(0.72, 1.86, 0.68), at.add(v3(0.0, 0.93, 0.0)), Look { tint: v3(0.62, 0.58, 0.48), ..METAL }, L_SERVERS);
@@ -205,9 +212,6 @@ impl Plan {
             self.lit_screen((1.3, 0.72), v3(x, y, -30.062), 0.0, dots, L_IT)
         }
         self.light(v3(-22.5, 1.6, -29.1), v3(0.5, 0.75, 0.9), 0.8, 3.6, L_IT);
-        let rack = v3(-29.5, 0.0, -20.5);
-        self.thing("servidor", 0, placed_yaw(rack, 90.0), L_IT, Mesh::rack);
-        self.solid(rack.add(v3(0.0, 1.0, 0.0)), v3(0.7, 2.0, 0.7));
         // Old machines waiting for somebody.
         self.bulk(v3(1.8, 0.76, 0.7), v3(-19.5, 0.0, -17.7), Bulk::Table, L_IT);
         for x in [-20.1_f32, -19.6, -19.0] {
@@ -500,11 +504,12 @@ impl Plan {
                 area.z + rng.range_f32(0.3, area.depth - 0.3),
             );
             let turn = rng.range_f32(0.0, 360.0);
-            let Some(zone) = zone_of(at) else { continue };
+            let shade = rng.range_f32(0.5, 0.9);
+            let Some(zone) = zone_of(at).filter(|_| !is_by_a_machine(at)) else { continue };
             let layers = layers_of(zone);
             let i = self.chunk(layers, at, Reach::Always);
             let place = placed(at, v3(-90.0, turn, 0.0));
-            self.chunks[i].mesh.panel(place, 0.21, 0.297, Look { tint: grey(rng.range_f32(0.5, 0.9)), ..SHEET })
+            self.chunks[i].mesh.panel(place, 0.21, 0.297, Look { tint: grey(shade), ..SHEET })
         }
         // Plates of the ceiling that came down.
         let fallen: [(f32, f32); 12] = [

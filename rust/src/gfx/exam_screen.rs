@@ -299,28 +299,24 @@ fn paper_icon(e: &mut Easel, clue: Clue) {
                 e.fill(x + 17.0, y + 6.0, 22.0, 5.0, dark)
             }
         }
-        Clue::History => {
-            sheet(e, m, (118.0, 86.0), 0.0, 0xd6d9ce);
+        Clue::Setup => {
+            sheet(e, m, (80.0, 106.0), 0.0, 0xe2dfd0);
+            e.fill(30.0, 18.0, 70.0, 11.0, tint(0x23262c, 1.0));
+            rows(e, (32.0, 40.0), 64.0, 3, dark);
+            e.frame(31.0, 74.0, 68.0, 16.0, 2.0, dark);
+            rows(e, (36.0, 80.0), 56.0, 1, dark);
+            e.stroke(&[(32.0, 102.0), (56.0, 99.0), (74.0, 103.0), (94.0, 100.0)], 5.0, pen, 1.0)
+        }
+        Clue::Delivery => {
+            sheet(e, m, (112.0, 84.0), 0.0, 0xf0eee2);
+            e.slab((64.0, 58.0), (100.0, 58.0), 1.0, 0.0, tint(0x555a5e, 1.0));
             for i in 0..3 {
-                e.fill(18.0, 28.0 + 26.0 * i as f32, 96.0, 13.0, tint(0xa9bfb0, 1.0))
-            }
-            for i in 0..6 {
-                for x in [11.0, 119.0] {
-                    e.fill(x, 28.0 + 14.0 * i as f32, 4.0, 5.0, dark)
+                e.fill(28.0 + 26.0 * i as f32, 38.0, 19.0, 38.0, tint(0x15161a, 1.0));
+                for k in 0..3 {
+                    e.fill(31.0 + 26.0 * i as f32, 43.0 + 7.0 * k as f32, 13.0, 3.0, tint(0x6fa0b8, 1.0))
                 }
             }
-            rows(e, (22.0, 32.0), 80.0, 3, grey);
-            e.fill(22.0, 68.0, 88.0, 24.0, dark)
-        }
-        Clue::Versions => {
-            sheet(e, m, (78.0, 106.0), 0.0, 0xd8d8cc);
-            e.fill(34.0, 22.0, 46.0, 6.0, dark);
-            for i in 0..5 {
-                let y = 38.0 + 11.0 * i as f32;
-                e.fill(34.0, y, 22.0, 5.0, grey);
-                e.fill(74.0, y, 20.0, 5.0, grey)
-            }
-            e.stroke(&[(34.0, 100.0), (56.0, 97.0), (76.0, 102.0), (94.0, 98.0)], 5.0, pen, 1.0)
+            e.fill(22.0, 77.0, 86.0, 4.0, tint(0xb08a30, 1.0))
         }
     }
 }

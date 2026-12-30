@@ -37,10 +37,10 @@ pub const S_VIBRATE: usize = 23;
 pub const S_SPOTTED: usize = 24;
 pub const S_CAUGHT: usize = 25;
 pub const S_HELD: usize = 26;
-/// As mãos no teclado, enquanto o rollback se prepara e se confirma.
-pub const S_TYPING: usize = 27;
-/// Confirmado: os dois bipes e a ventoinha que para.
-pub const S_ROLLBACK_DONE: usize = 28;
+/// O cabo grosso de uma máquina que range e cede, enquanto se puxa.
+pub const S_CABLE_WORK: usize = 27;
+/// Longe, sozinha: a máquina velha que recomeça.
+pub const S_OLD_SERVER: usize = 28;
 pub const S_SWITCH: usize = 29;
 pub const S_MEETING_OFF: usize = 30;
 /// Three murmurs, from the shortest to the longest.
@@ -131,8 +131,12 @@ pub const S_CLOAK_FALLS: usize = 90;
 pub const GROWLS: [usize; 5] = [91, 104, 105, 106, 107];
 pub const BROKEN_GROWLS: [usize; 4] = [108, 109, 110, 111];
 pub const S_SCREECH: usize = 92;
-/// O bipe do PC que aceita a preparação do rollback.
-pub const S_ROLLBACK_READY: usize = 93;
+/// O zumbido do andar, em três camadas: uma por máquina que mantém o monstro de pé.
+pub const FLOOR_HUMS: [usize; PILLARS] = [112, 113, 114];
+/// O de uma delas, forçado, que se ouve de perto.
+pub const S_STRAINED: usize = 115;
+/// O cabo que sai de vez, e a máquina que para.
+pub const S_CABLE_OUT: usize = 93;
 
 /// Os outros golpes do monstro, o aviso e o golpe de cada um; e ele se refazendo em outro lugar. Feitos por `rust/sounds/generate.py`.
 pub const S_CHARGE_UP: usize = 94;
@@ -163,7 +167,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 112] = [
+pub const SOUNDS: [SoundSpec; 116] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -191,8 +195,8 @@ pub const SOUNDS: [SoundSpec; 112] = [
     spec("sting_spotted", 0.0, 0.0),
     spec("sting_caught", 0.0, 0.0),
     spec("door_held", 7.0, 32.0),
-    spec("rollback_work", 3.5, 12.0),
-    spec("rollback_confirmed", 12.0, 50.0),
+    spec("cable_work", 4.5, 20.0),
+    spec("old_server", 0.0, 0.0),
     spec("switch_off", 5.0, 24.0),
     spec("meeting_off", 12.0, 55.0),
     spec("phone_call", 3.0, 12.0),
@@ -259,7 +263,7 @@ pub const SOUNDS: [SoundSpec; 112] = [
     spec("cloak_falls", 5.0, 22.0),
     spec("glitch_1", 5.0, 28.0),
     spec("screech", 11.0, 48.0),
-    spec("rollback_ready", 5.0, 22.0),
+    spec("cable_out", 8.0, 44.0),
     spec("charge_up", 9.0, 40.0),
     spec("charge", 9.0, 42.0),
     spec("charge_wall", 10.0, 45.0),
@@ -278,6 +282,10 @@ pub const SOUNDS: [SoundSpec; 112] = [
     spec("glitch_7", 5.0, 28.0),
     spec("glitch_8", 5.0, 28.0),
     spec("glitch_9", 5.0, 28.0),
+    spec("floor_hum_1", 0.0, 0.0),
+    spec("floor_hum_2", 0.0, 0.0),
+    spec("floor_hum_3", 0.0, 0.0),
+    spec("strained", 4.0, 13.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -401,9 +409,13 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "glitch_8",
             "glitch_9",
             "screech",
-            "rollback_work",
-            "rollback_ready",
-            "rollback_confirmed",
+            "cable_work",
+            "cable_out",
+            "old_server",
+            "floor_hum_1",
+            "floor_hum_2",
+            "floor_hum_3",
+            "strained",
             "charge_up",
             "charge",
             "charge_wall",

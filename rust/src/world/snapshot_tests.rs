@@ -123,8 +123,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Da porta da escada ficam o crachá aceito e os trancos dados; o que está em curso se perde.
     let Exit { lock, tugs, solid: _, pull: _, creak_left: _, angle: _ } = exit;
     saved!(all, lock, tugs);
-    let Rollback { prepared, confirming, since } = rollback;
-    saved!(all, prepared, confirming, since, rollback_confirmed);
+    // Quais são as três, e a do leitor, vêm da semente: guardadas aqui para ver que voltam iguais.
+    let Rollback { right, reader, pulled, since } = rollback;
+    saved!(all, right, reader, pulled, since, rollback_confirmed);
     let doors: Vec<(bool, bool, bool, bool, bool)> = doors
         .iter()
         .map(|door| {
@@ -226,8 +227,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, case_open);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
-    let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, version, solutions: _, cursor: _, holding: _ } = puzzles;
-    saved!(all, read, wanted, terminal, typed, typed_len, cables, flipped, version);
+    let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
+    saved!(all, read, wanted, terminal, typed, typed_len, cables, flipped);
     all
 }
 
@@ -277,12 +278,11 @@ fn busy_night() -> Office {
     (o.puzzles.typed, o.puzzles.typed_len) = ([7, 7, 0, 0], 2);
     o.puzzles.cables = [Some(2), None, None, None];
     o.puzzles.flipped = 3;
-    for job in [Job::Power, Job::Mail, Job::Version] {
+    for job in [Job::Power, Job::Mail] {
         o.finish_job(job);
     }
-    o.puzzles.version = 4;
     o.mission.case_open = true;
-    o.rollback = Rollback { prepared: 20.0, confirming: 10.0, since: 350.0 };
+    (o.rollback.pulled, o.rollback.since) = (std::array::from_fn(|i| i % 3 == 0 || o.rollback.is_right(i)), 350.0);
     o.rollback_confirmed = true;
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
@@ -366,7 +366,7 @@ fn snapshot_after_the_gun_there_is_no_saving() {
 #[test]
 fn snapshot_a_night_of_the_old_floor_is_refused_and_known_as_such() {
     let text = busy_night().snapshot().format();
-    let old = text.replacen("version=5", "version=4", 1);
+    let old = text.replacen("version=6", "version=5", 1);
     assert!(Snapshot::parse(&text).is_some() && !is_of_another_floor(&text));
     assert!(Snapshot::parse(&old).is_none() && is_of_another_floor(&old));
     assert!(!is_of_another_floor("lixo") && !is_of_another_floor(""));

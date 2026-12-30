@@ -408,7 +408,7 @@ impl Mesh {
         self.border(at_point(HERE, 0.0, 1.0, 0.352), (0.64, 1.86), 0.012, IRON);
         // Cables somebody pulled out.
         if self.detail != ROUGH {
-            for (x, top, bottom) in [(-0.2, 1.66, 0.7), (-0.12, 1.34, 0.3), (0.04, 1.5, 0.86)] {
+            for (x, top, bottom) in [(-0.2, 1.66, 1.1), (-0.12, 1.34, 1.03), (0.04, 1.5, 1.16)] {
                 let middle = (top + bottom) * 0.5;
                 let points = [(x, top, 0.36), (x + 0.03, top - 0.06, 0.43), (x + 0.06, middle, 0.42), (x + 0.02, bottom, 0.44)];
                 self.wire(HERE, &points, 0.009, 4, stuff(T_PLASTIC, v3(0.4, 0.55, 0.85), 1.0))

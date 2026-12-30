@@ -189,7 +189,7 @@ fn paper_a_job_is_ringed_only_after_it_is_discovered() {
     let rings = |o: &Office| -> Vec<Job> {
         o.plan_notes().into_iter().filter_map(|note| if let Note::Job { job, .. } = note { Some(job) } else { None }).collect()
     };
-    for job in JOBS_ON_THE_FLOOR {
+    for job in JOBS_IN_ORDER {
         // Visto.
         let mut o = with_plan();
         stay(&mut o, 0.2);
@@ -220,7 +220,7 @@ fn paper_of_the_known_jobs_the_next_one_stands_out() {
         notes.filter_map(|note| if let Note::Job { job, done, next } = note { Some((job, done, next)) } else { None }).collect()
     };
     o.discovered = [true; JOBS.len()];
-    assert_eq!(jobs(&o).len(), JOBS_ON_THE_FLOOR.len());
+    assert_eq!(jobs(&o).len(), JOBS_IN_ORDER.len());
     for job in JOBS_IN_ORDER {
         let next: Vec<Job> = jobs(&o).into_iter().filter(|(.., next)| *next).map(|(job, ..)| job).collect();
         assert_eq!(next, [job]);

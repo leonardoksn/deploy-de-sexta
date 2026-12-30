@@ -57,17 +57,17 @@ fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
     assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Email) && exam.from_floor && !exam.shows_back()));
     o.tick(STEP, USE);
     assert!(o.panel.is_none() && o.exam().is_none());
-    o.read_clue(Clue::Versions);
+    o.read_clue(Clue::Setup);
     o.tick(STEP, USE);
-    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::Versions)]);
+    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::Setup)]);
     // Quantas vezes quiser: da mochila desce-se até os papéis, e `E` abre o escolhido.
     for _ in 0..3 {
         o.tick(STEP, OPEN);
         o.tick(STEP, Controls { lift: 1, ..NOTHING });
         o.tick(STEP, Controls { step: 1, ..NOTHING });
-        assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Versions)));
+        assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Setup)));
         o.tick(STEP, USE);
-        assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Versions) && !exam.from_floor));
+        assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Setup) && !exam.from_floor));
         // Largar o item volta ao inventário, e não ao andar.
         o.tick(STEP, USE);
         assert!(o.exam().is_none() && o.pack.is_open);
@@ -443,7 +443,7 @@ fn exam_turning_flipping_and_zooming_make_no_sound() {
         }
     };
     // Uma coisa da mochila e um papel sem nada atrás: nenhum som, por mais que se mexa.
-    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::Versions)] {
+    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::Setup)] {
         let mut o = examining(item);
         o.cues.clear();
         fiddle(&mut o);

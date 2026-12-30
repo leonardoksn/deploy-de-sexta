@@ -45,6 +45,16 @@ pub enum Shape {
     FallenPlan,
     /// A bolsa de ombro, na despensa.
     ShoulderBag,
+    /// Das máquinas do rollback, como em `LockPart`.
+    MachineDoor,
+    PowerCable,
+    FallenCable,
+    SweptLane,
+    SweptFloor,
+    StrewnLane,
+    StrewnFloor,
+    Gouges,
+    Shred,
     /// O lampejo de um papel e o das outras coisas que se pegam.
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
@@ -149,6 +159,15 @@ impl Shape {
             AidLid,
             FallenPlan,
             ShoulderBag,
+            MachineDoor,
+            PowerCable,
+            FallenCable,
+            SweptLane,
+            SweptFloor,
+            StrewnLane,
+            StrewnFloor,
+            Gouges,
+            Shred,
         ];
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
@@ -190,6 +209,15 @@ impl Shape {
             Shape::BreakerLever => m.breaker_lever(),
             Shape::DoorHandle => m.door_handle(),
             Shape::AidLid => m.aid_lid(),
+            Shape::MachineDoor => m.machine_door(),
+            Shape::PowerCable => m.power_cable(),
+            Shape::FallenCable => m.fallen_cable(),
+            Shape::SweptLane => m.swept_floor(true),
+            Shape::SweptFloor => m.swept_floor(false),
+            Shape::StrewnLane => m.strewn_floor(true),
+            Shape::StrewnFloor => m.strewn_floor(false),
+            Shape::Gouges => m.gouges(),
+            Shape::Shred => m.cloak_shred(),
             Shape::Litter(litter) => litter.build(&mut m),
             Shape::Prop(_) => return None,
         }
@@ -326,6 +354,15 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Handle => Shape::DoorHandle,
             LockPart::AidLid => Shape::AidLid,
             LockPart::Bag => Shape::ShoulderBag,
+            LockPart::MachineDoor => Shape::MachineDoor,
+            LockPart::PowerCable => Shape::PowerCable,
+            LockPart::FallenCable => Shape::FallenCable,
+            LockPart::SweptLane => Shape::SweptLane,
+            LockPart::SweptFloor => Shape::SweptFloor,
+            LockPart::StrewnLane => Shape::StrewnLane,
+            LockPart::StrewnFloor => Shape::StrewnFloor,
+            LockPart::Gouges => Shape::Gouges,
+            LockPart::Shred => Shape::Shred,
         };
         all.push(Shown { glow, ..one(shape, at) })
     }

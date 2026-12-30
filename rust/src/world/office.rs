@@ -116,8 +116,8 @@ pub enum Target {
     Item(usize),
     /// A porta da escada, com o leitor dela.
     Reader,
-    /// O computador e o servidor velho, nas esperas do rollback.
-    Step(Stretch),
+    /// Uma das máquinas do rollback, por `machine_stand`.
+    Machine(usize),
     /// Um papel com pista.
     Clue(Clue),
     /// O painel de uma sabotagem.
@@ -207,7 +207,7 @@ pub struct Office {
     pub rollback: Rollback,
     /// O monstro que se desfaz diante da porta, no fim de quem fez o rollback.
     pub undoing: Option<Undoing>,
-    /// O rollback opcional foi confirmado. O que isso faz ao monstro é com as regras dele.
+    /// As três máquinas do rollback opcional pararam. O que isso faz ao monstro é com as regras dele.
     pub rollback_confirmed: bool,
     pub player: Player,
     pub villain: Villain,
@@ -361,7 +361,7 @@ impl Office {
             showdown: Showdown::default(),
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
-            rollback: Rollback::default(),
+            rollback: Rollback::draw(seed),
             undoing: None,
             rollback_confirmed: false,
             // A porta ficou para trás; diante dele, a recepção e a planta no chão.

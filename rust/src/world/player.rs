@@ -376,10 +376,7 @@ impl Office {
             return "[E] Sair (agachado, sem barulho)".to_string();
         }
         let Some(target) = self.target() else {
-            return match self.must_stand_for() {
-                Some(_) => "Fique em pé para usar".to_string(),
-                None => String::new(),
-            };
+            return String::new();
         };
         match target {
             Target::SaveSpot(_) if self.can_save() => "[E] Salvar a partida".to_string(),
@@ -402,7 +399,8 @@ impl Office {
                 format!("[E] {what}")
             }
             Target::Reader => self.exit_prompt(),
-            Target::Step(step) => self.step_prompt(step),
+            Target::Machine(i) if self.machine_act(i) == Some(Act::Plug) => "[E] Ligar o cabo de novo".to_string(),
+            Target::Machine(_) => "[E] Mexer na máquina".to_string(),
             Target::Task(job) => format!("[E] {}", capital(job.verb())),
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Aid(_) => self.aid_prompt(),
@@ -444,7 +442,7 @@ impl Office {
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => !self.is_pack_full(),
             Some(Target::Loose(i)) => !self.is_pack_full() || self.loose[i].thing == Thing::Key,
-            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
+            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Machine(_)) => true,
             _ => false,
         }
     }
@@ -469,7 +467,7 @@ impl Office {
     /// The boxes of the rescue that answer right now.
     pub fn fixtures_to_use(&self) -> Vec<(Target, Solid)> {
         let mut boxes: Vec<(Target, Solid)> = Vec::new();
-        for job in JOBS_ON_THE_FLOOR {
+        for job in JOBS_IN_ORDER {
             let stand = job.stand();
             if self.player.at.distance(stand.at) < 5.0 && !self.sabotage.is_done(job) {
                 let size = if job == Job::Mail { v3(1.2, 0.6, 0.7) } else { v3(0.9, 0.8, 0.3) };
@@ -478,15 +476,13 @@ impl Office {
                     Job::Screen => v3(0.0, 1.45, 0.1),
                     _ => v3(0.0, 1.4, 0.1),
                 };
-                let whole = if job == Job::Version { computer_box() } else { stand.case(size, center) };
-                boxes.push((Target::Task(job), whole))
+                boxes.push((Target::Task(job), stand.case(size, center)))
             }
         }
-        if self.is_preparing() {
-            boxes.push((Target::Step(Stretch::Prepare), Office::step_box(Stretch::Prepare)))
-        }
-        if self.player.at.distance(OLD_SERVER.at) < 5.0 {
-            boxes.push((Target::Step(Stretch::Confirm), Office::step_box(Stretch::Confirm)))
+        for i in 0..MACHINES {
+            if flat_distance(self.player.at, machine_stand(i).at) < 5.0 && self.is_machine_for_use(i) {
+                boxes.push((Target::Machine(i), machine_box(i)))
+            }
         }
         for clue in CLUES {
             if self.is_clue_out(clue) && flat_distance(self.player.at, self.clue_place(clue).at) < INTEREST_PAPER + 1.0 {
@@ -536,7 +532,6 @@ impl Office {
         match target {
             Target::Door(i) => self.hold_lock(i, delta),
             Target::Reader => self.hold_exit(delta),
-            Target::Step(step) => self.hold_step(step, delta),
             _ => {}
         }
     }
@@ -559,7 +554,7 @@ impl Office {
             Target::Loose(i) => self.pick_up(i),
             Target::Breaker(i) => self.use_breaker(i),
             Target::Reader if self.exit.lock == Lock::Locked => self.use_reader(),
-            Target::Step(Stretch::Confirm) if !self.step_at_hand(Stretch::Confirm) => self.touch_old_server(),
+            Target::Machine(i) => self.touch_machine(i),
             Target::Gun => self.take_gun(),
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),
@@ -569,7 +564,7 @@ impl Office {
             Target::Find(find) => self.take_find(find),
             Target::Aid(i) => self.take_aid(i),
             // The work itself is in `hold_target`.
-            Target::Reader | Target::Step(_) => {}
+            Target::Reader => {}
         }
     }
 

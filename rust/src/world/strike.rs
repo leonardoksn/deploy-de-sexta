@@ -78,7 +78,14 @@ pub struct Strike {
     pub rest_left: f32,
     /// Depois do rollback: até o próximo tranco e o que falta deste.
     pub stall_clock: f32,
+    /// Falhas que ele deve, uma por cabo certo arrancado, e o que falta da que está à vista.
+    pub falters: u8,
+    pub falter_left: f32,
 }
+
+/// Quanto o manto fica de pé e vazio a cada uma, e de que distância quem joga a vê.
+const FALTER_SECONDS: f32 = 0.9;
+const FALTER_SEEN: f32 = 9.0;
 
 /// Quanto antes de cada tranco a fenda começa a falhar.
 const SLIT_FAILS: f32 = 0.5;
@@ -110,11 +117,14 @@ impl Strike {
 
     /// Travado pela falha, neste instante do ciclo dela.
     pub fn is_stalled(&self) -> bool {
-        self.stall_clock >= self.tuning.stall_every - self.tuning.stall_seconds
+        self.falter_left > 0.0 || self.stall_clock >= self.tuning.stall_every - self.tuning.stall_seconds
     }
 
     /// Nos instantes antes de travar, a fenda falha; travado, ela apaga e o corpo some de dentro do manto.
     pub fn has_slit(&self) -> bool {
+        if self.falter_left > 0.0 {
+            return false;
+        }
         let left = self.tuning.stall_every - self.tuning.stall_seconds - self.stall_clock;
         left > SLIT_FAILS || left > 0.0 && blinks(self.stall_clock)
     }
@@ -161,8 +171,9 @@ impl Office {
     /// O tranco de depois do rollback: enquanto dura, nada nele anda, nem o tempo do golpe. True se ele está travado.
     pub fn tick_stall(&mut self, delta: f32) -> bool {
         if !self.rollback_confirmed {
-            return false;
+            return self.tick_falter(delta);
         }
+        self.villain.strike.falter_left = 0.0;
         let was = self.villain.strike.is_stalled();
         let strike = &mut self.villain.strike;
         strike.stall_clock += delta;
@@ -174,6 +185,29 @@ impl Office {
             self.sound(S_CRACKLE, self.villain.at.add(v3(0.0, 1.8, 0.0)), 0.0)
         }
         is_stalled
+    }
+
+    /// Perdida uma das máquinas, na primeira vez em que quem joga o tem à vista o corpo some no meio de um passo, e o
+    /// manto fica um instante de pé, vazio.
+    fn tick_falter(&mut self, delta: f32) -> bool {
+        let strike = &mut self.villain.strike;
+        if strike.falter_left > 0.0 {
+            strike.falter_left = (strike.falter_left - delta).max(0.0);
+            return strike.falter_left > 0.0;
+        }
+        if strike.falters == 0 || strike.blow.is_some() {
+            return false;
+        }
+        let to = self.villain.eye().sub(self.eye());
+        let is_near = to.length() < FALTER_SEEN && !self.villain.is_occluded && self.player.spot.is_none();
+        // Quem acabou de mexer na máquina olha para baixo: o que conta é para que lado está virado.
+        let is_seen = is_near && forward_of(self.player.yaw).dot(v3(to.x, 0.0, to.z).normalize_or_zero()) > 0.5;
+        if is_seen {
+            let strike = &mut self.villain.strike;
+            (strike.falters, strike.falter_left) = (strike.falters - 1, FALTER_SECONDS);
+            self.sound(S_CRACKLE, self.villain.at.add(v3(0.0, 1.8, 0.0)), 0.0);
+        }
+        is_seen
     }
 
     /// Um passo do golpe em curso. False se não há nenhum.

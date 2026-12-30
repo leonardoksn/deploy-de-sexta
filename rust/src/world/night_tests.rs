@@ -3,12 +3,6 @@
 
 use crate::prelude::*;
 
-fn hold_for(o: &mut Office, step: Stretch, seconds: f32) {
-    for _ in 0..(seconds / STEP) as usize {
-        o.hold_step(step, STEP)
-    }
-}
-
 /// Diante da porta, com o leitor convencido.
 fn at_the_stuck_door() -> Office {
     let mut o = quiet_office(3);
@@ -94,36 +88,12 @@ fn night_who_stays_in_the_server_room_never_sees_him_form_there() {
     assert!(!SERVERS.holds(o.villain.at));
 }
 
-#[test]
-fn night_the_rollback_is_let_go_and_taken_up_again_and_only_the_end_counts() {
-    let mut o = quiet_office(3);
-    // Sem a versão escolhida, nenhum dos dois lugares anda.
-    hold_for(&mut o, Stretch::Prepare, 1.0);
-    hold_for(&mut o, Stretch::Confirm, 1.0);
-    assert!(o.rollback.prepared == 0.0 && o.rollback.confirming == 0.0);
-    o.finish_job(Job::Version);
-    let (prepare, confirm) = (o.tuning.prepare_seconds, o.tuning.confirm_seconds);
-    hold_for(&mut o, Stretch::Prepare, prepare * 0.5);
-    stay(&mut o, 3.0);
-    assert!((o.rollback.prepared - prepare * 0.5).abs() < 0.1 && !o.is_prepared());
-    hold_for(&mut o, Stretch::Confirm, confirm + 1.0);
-    assert!(!o.rollback_confirmed, "confirma sem ter preparado");
-    hold_for(&mut o, Stretch::Prepare, prepare * 0.5 + 0.1);
-    assert!(o.is_prepared() && !o.rollback_confirmed);
-    hold_for(&mut o, Stretch::Confirm, confirm * 0.7);
-    stay(&mut o, 2.0);
-    assert!(!o.rollback_confirmed && o.ending() == Ending::Fled);
-    hold_for(&mut o, Stretch::Confirm, confirm * 0.3 + 0.1);
-    assert!(o.rollback_confirmed && o.ending() == Ending::Silenced);
-}
-
 /// Com o rollback confirmado, o último tranco desfaz o monstro; sem ele, ele continua lá.
 #[test]
 fn night_the_last_tug_unmakes_him_only_after_the_rollback() {
     for confirmed in [false, true] {
         let mut o = quiet_office(3);
         if confirmed {
-            o.finish_job(Job::Version);
             o.confirm_rollback()
         }
         o.with_villain = true;
@@ -139,7 +109,6 @@ fn night_the_last_tug_unmakes_him_only_after_the_rollback() {
 #[test]
 fn night_he_raises_the_claw_and_only_the_cloak_is_left() {
     let mut o = quiet_office(3);
-    o.finish_job(Job::Version);
     o.confirm_rollback();
     o.with_villain = true;
     o.summon(v3(7.4, 0.0, -12.0), 0.0);
@@ -200,22 +169,5 @@ fn night_he_never_waits_for_a_door_that_does_not_open_to_him() {
             assert!(!o.is_door_in_the_way(spot.at.sub(him).normalize_or_zero()), "{door}, lado {side}");
             assert!(o.villain.door.is_none());
         }
-    }
-}
-
-/// Teclado enquanto se trabalha, um bipe quando a preparação acaba e os da confirmação; nada do som de painel.
-#[test]
-fn the_rollback_sounds_like_an_old_computer() {
-    let mut o = new_office(3);
-    o.without_villain();
-    o.finish_job(Job::Version);
-    for (step, ends) in [(Stretch::Prepare, S_ROLLBACK_READY), (Stretch::Confirm, S_ROLLBACK_DONE)] {
-        o.cues.clear();
-        let long = o.step_seconds(step);
-        o.hold_step(step, long * 0.5);
-        assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Keep { id: S_TYPING, .. })));
-        o.hold_step(step, long);
-        assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id, .. } if *id == ends)));
-        assert!(!o.cues.iter().any(|cue| matches!(cue, Cue::Sound { id: S_PANEL_RIGHT, .. })))
     }
 }

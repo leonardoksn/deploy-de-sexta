@@ -35,15 +35,13 @@
    "O resto do andar apagou. Ela foi toda para os servidores.",
    "As salas estão na ordem. As alavancas só têm número.",
    "Cada alavanca é uma sala. Falta saber a ordem.",
-   "A hora está numa foto.",
-   "Tem a hora no canto.",
+   "Três. Sem elas, sobra a velha.",
+   "Três iguais. Só vi uma até agora.",
    "Segunda-feira tudo isso volta a ser normal.",
    "Tiraram o nome. E o acesso continua valendo.",
    "A chave da despensa ficou numa das salas de reunião.",
    "Ninguém sabe o que roda nele. E ninguém desligou.",
-   "Isso não é língua nenhuma. E alguém marcou onde respirar.",
-   "Onze anos em quinze minutos. E depois de novo.",
-   "Vários no mesmo dia. Só um mexeu na tarefa."
+   "Isso não é língua nenhuma. E alguém marcou onde respirar."
   ],
   "Porta trancada": [
    "Trancada. O depósito é na chave.",
@@ -81,8 +79,7 @@
    "As luzes voltaram. O leitor da escada também."
   ],
   "Painel apagado": [
-   "Sem energia, nem liga.",
-   "Está pedindo o meu crachá."
+   "Sem energia, nem liga."
   ],
   "Porta da escada": [
    "O leitor está apagado. Sem energia, daqui ninguém sai.",
@@ -90,9 +87,10 @@
    "Aceitou. A trava é que está presa."
   ],
   "Rollback": [
-   "Se eu desligar isto, a porta da escada não abre nunca mais.",
-   "Pronto. Falta confirmar na máquina antiga.",
-   "Uma por segundo. Como era antes."
+   "Uma por segundo. Como era antes.",
+   "Está na bateria. Sem a energia de volta, puxar o cabo não adianta.",
+   "Ainda tem mais.",
+   "A porta da escada depende desta."
   ]
  },
  "Vilão": {},

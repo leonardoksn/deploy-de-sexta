@@ -17,9 +17,9 @@ pub const TAKES: &[(Pool, &[&[u8]])] = &[
     (PLAYER_HIDDEN, takes!("player_hidden": 0)),
     (PLAYER_ESCAPED, takes!("player_escaped": 0)),
     (PLAYER_UNDERSTANDS, takes!("player_understands": 0 1 2)),
-    (PLAYER_LACKS, takes!("player_lacks": 0 1)),
+    (PLAYER_LACKS, takes!("player_lacks": 0)),
     (PLAYER_AT_THE_EXIT, takes!("player_exit": 0 1 2)),
-    (PLAYER_ROLLS_BACK, takes!("player_rollback": 0 1 2)),
+    (PLAYER_ROLLS_BACK, takes!("player_rollback": 0 1 2 3)),
 ];
 
 /// The recording of what somebody says, found by the words of the subtitle.

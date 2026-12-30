@@ -39,7 +39,6 @@ fn answer(s: &Solutions, job: Job) -> Vec<Part> {
         Job::Screen => s.keypad.iter().map(|d| Part::Digit(*d)).collect(),
         Job::Power => s.breakers.iter().map(|lever| Part::Lever(*lever as usize)).collect(),
         Job::Network => (0..CABLES).flat_map(|i| [Part::Plug(i), Part::Port(s.cables[i] as usize)]).collect(),
-        Job::Version => vec![Part::Row(s.safe_version()), Part::Enter],
     }
 }
 
@@ -77,7 +76,7 @@ fn hand_digits_and_enter_solve_the_two_keypads() {
 
 #[test]
 fn hand_arrows_and_enter_solve_every_panel_of_the_floor() {
-    for job in JOBS_ON_THE_FLOOR {
+    for job in JOBS_IN_ORDER {
         let mut s = open(job);
         for _ in 0..400 {
             let Some(press) = s.office.known_press() else { break };
@@ -142,7 +141,6 @@ fn hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor() {
             Job::Network => (0..CABLES).flat_map(|i| [Part::Plug(i), Part::Port((p.cables[i] as usize + 1) % CABLES)]).collect(),
             Job::Mail => vec![Part::Digit((p.terminal[0] + 1) % 10), Part::Enter],
             Job::Screen => (0..CODE).map(|i| Part::Digit((p.keypad[i] + 1) % 10)).collect(),
-            Job::Version => vec![Part::Row((p.safe_version() + 1) % VERSIONS), Part::Enter],
         };
         s.take_cues();
         for part in wrong {

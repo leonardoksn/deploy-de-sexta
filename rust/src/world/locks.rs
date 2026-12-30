@@ -403,6 +403,18 @@ pub enum LockPart {
     AidLid,
     /// A bolsa de ombro da despensa.
     Bag,
+    /// Das máquinas do rollback: a porta de baixo, o cabo no lugar e no chão.
+    MachineDoor,
+    PowerCable,
+    FallenCable,
+    /// O chão diante delas, entre os racks e fora dali: soprado nas certas, coberto de papel nas comuns.
+    SweptLane,
+    SweptFloor,
+    StrewnLane,
+    StrewnFloor,
+    /// E o que ele deixou na frente das certas.
+    Gouges,
+    Shred,
 }
 
 /// Os leitores de crachá, objetos sem luz: só a corta-fogo eletrônica tem, um de cada lado.
@@ -471,6 +483,7 @@ impl Office {
         }
         self.cupboard_parts(&mut all);
         all.extend(self.act_parts());
+        all.extend(self.machine_parts());
         all
     }
 }

@@ -329,10 +329,10 @@ pub struct SliceTuning {
     pub tug_seconds: f32,
     pub tug_noise: f32,
     pub creak_noise: f32,
-    /// As duas esperas do rollback, e o teclado que se ouve durante elas.
-    pub prepare_seconds: f32,
-    pub confirm_seconds: f32,
-    pub typing_noise: f32,
+    /// Arrancar o cabo de uma máquina, o quanto se ouve enquanto ele range e quando sai.
+    pub cable_seconds: f32,
+    pub cable_creak_noise: f32,
+    pub cable_noise: f32,
     pub rollback_noise_radius: f32,
     /// How much the racks drown his steps and voice.
     pub server_mask_db: f32,
@@ -389,9 +389,9 @@ impl Default for SliceTuning {
             tug_seconds: 3.0,
             tug_noise: 30.0,
             creak_noise: 12.0,
-            prepare_seconds: 20.0,
-            confirm_seconds: 10.0,
-            typing_noise: 4.0,
+            cable_seconds: 4.0,
+            cable_creak_noise: 9.0,
+            cable_noise: 40.0,
             rollback_noise_radius: 60.0,
             server_mask_db: -14.0,
             server_tension_factor: 0.45,

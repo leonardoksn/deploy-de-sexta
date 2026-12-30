@@ -43,9 +43,9 @@ impl Office {
         EXIT.case(v3(1.8, 2.0, 0.3), v3(0.2, 1.0, 0.12))
     }
 
-    /// Só a energia acende o leitor.
+    /// A energia acende o leitor, e uma das máquinas dos servidores o mantém no ar.
     pub fn is_reader_on(&self) -> bool {
-        self.has_power()
+        self.has_power() && !self.rollback.pulled[self.rollback.reader]
     }
 
     /// `E` no leitor, ou na porta com o leitor ainda por convencer.

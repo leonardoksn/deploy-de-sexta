@@ -15,7 +15,7 @@ pub fn read_for(o: &mut Office, job: Job) {
 
 /// O que cada painel precisa para acender.
 pub fn turn_on(o: &mut Office, job: Job) {
-    if matches!(job, Job::Mail | Job::Version) {
+    if job == Job::Mail {
         o.finish_job(Job::Power);
         o.pockets.take(Find::Card)
     }
@@ -60,7 +60,7 @@ fn puzzle_every_clue_can_be_reached_and_read_before_any_panel() {
         for r in o.puzzles.solutions.rooms {
             rooms[r as usize] = true;
         }
-        for job in JOBS_ON_THE_FLOOR {
+        for job in JOBS_IN_ORDER {
             assert!(!o.sabotage.is_done(job));
             read_for(&mut o, job);
             assert!(o.puzzles.knows(job));
@@ -83,7 +83,7 @@ fn puzzle_no_piece_is_left_in_a_locked_room() {
 fn puzzle_each_panel_is_solved_on_foot_with_what_was_read() {
     for seed in [3, 8] {
         let mut o = quiet_office(seed);
-        for job in JOBS_ON_THE_FLOOR {
+        for job in JOBS_IN_ORDER {
             turn_on(&mut o, job);
             read_for(&mut o, job);
             assert!(do_it(&mut o, Errand::Task(job), 240.0), "{seed} {job:?}");
@@ -116,8 +116,6 @@ fn get_it_wrong(o: &mut Office, job: Job) {
     let mut answer = o.puzzles.solutions;
     answer.cables.swap(0, 1);
     answer.breakers.swap(0, 1);
-    // Outra hora para a mudança leva a outra linha.
-    answer.deploys = if answer.safe_version() == 1 { [u16::MAX; VERSIONS] } else { [0; VERSIONS] };
     for code in [&mut answer.terminal, &mut answer.keypad] {
         code[3] = (code[3] + 1) % 10
     }
@@ -223,8 +221,7 @@ fn puzzle_a_new_match_forgets_the_papers_and_draws_again() {
 }
 
 /// O que se sabe só de ler: a resposta de cada painel tirada das frases, sem olhar as soluções.
-#[allow(clippy::type_complexity)]
-fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS], [u16; VERSIONS]) {
+fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS]) {
     let number = |text: &str| -> u8 {
         text.chars().filter(char::is_ascii_digit).collect::<String>().parse().expect("um número")
     };
@@ -258,27 +255,17 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], 
         let lever = legend.iter().find(|l| l.split_once(": ").expect("alavanca e sala").1 == room).expect("a alavanca");
         number(lever.split(':').next().expect("o número")) - 1
     });
-    // A hora em que o ritmo mudou diz qual dos do dia levou a tarefa: serve a de antes dele.
-    let clock = |text: &str| -> u16 {
-        let (h, m) = text.split_once(':').expect("uma hora");
-        h.parse::<u16>().expect("a hora") * 60 + m.parse::<u16>().expect("os minutos")
-    };
-    let history = said(Clue::History);
-    let changed = history.iter().find_map(|l| l.strip_prefix("Hoje, a partir de ")).expect("a mudança");
-    assert_eq!(clock(&changed[..5]), RHYTHM_CHANGED);
-    let versions = said(Clue::Versions);
-    let deploys = std::array::from_fn(|i| clock(versions[1 + i].split_once(' ').expect("versão e hora").1));
-    (terminal, cables, breakers, deploys)
+    (terminal, cables, breakers)
 }
 
 #[test]
 fn puzzle_the_objects_and_nothing_else_solve_every_panel_of_the_floor() {
     for seed in 0..300 {
         let answer = Solutions::draw(seed);
-        let (terminal, cables, breakers, deploys) = worked_out(|clue| clue_text(clue, &answer).1);
-        let found = Solutions { terminal, cables, breakers, deploys, ..answer };
+        let (terminal, cables, breakers) = worked_out(|clue| clue_text(clue, &answer).1);
+        let found = Solutions { terminal, cables, breakers, ..answer };
         let mut p = Puzzles::new(seed);
-        for job in JOBS_ON_THE_FLOOR {
+        for job in JOBS_IN_ORDER {
             let solved = (0..200).any(|_| {
                 let press = p.next_press(job, &found).expect("há o que tocar");
                 let outcome = p.press(job, press);

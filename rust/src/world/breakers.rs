@@ -57,16 +57,16 @@ impl Office {
         !self.has_power() || self.is_blacked_out(at)
     }
 
-    /// Um disjuntor apagou tudo ali, até o que é de emergência.
+    /// Um disjuntor, ou o cabo de uma máquina comum, apagou tudo ali, até o que é de emergência.
     pub fn is_blacked_out(&self, at: Vec3) -> bool {
-        sector_of(at).is_some_and(|i| self.breakers[i].dark_left > 0.0)
+        sector_of(at).is_some_and(|i| self.breakers[i].dark_left > 0.0 || self.is_starved(i))
     }
 
     /// Whether the light keeps on without the breakers: the servers have batteries, the stairs and the
     /// exit are for emergencies, and the elevator brings its own.
     pub fn is_light_out(&self, light: &Light) -> bool {
         // O relógio de ponto e o computador são de tomada.
-        let is_plugged = [MAIL_DESK, COMPUTER].iter().any(|stand| flat_distance(light.at, stand.at) < 1.0);
+        let is_plugged = [MAIL_DESK, TERMINAL].iter().any(|stand| flat_distance(light.at, stand.at) < 1.0);
         if is_plugged && !self.has_power() {
             return true;
         }

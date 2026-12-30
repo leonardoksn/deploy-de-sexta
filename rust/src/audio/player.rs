@@ -35,6 +35,8 @@ pub struct Ear {
     pub yaw: f32,
 }
 
+/// De cada camada do zumbido do andar: a do meio é a que mais se nota, e nenhuma cobre os passos dele.
+const FLOOR_HUM_DB: [f32; PILLARS] = [-17.0, -21.0, -27.0];
 /// Of the hiss of the phone at its loudest.
 const STATIC_DB: f32 = -8.0;
 
@@ -245,14 +247,24 @@ impl Audio {
         let mixer = &mut *mixer;
         // De cara num painel não se vê quem vem: o fundo cede para que os passos dele se ouçam.
         let ambient = if o.wants_pointer() { -18.0 } else { -13.0 };
+        // Com as três paradas o andar silencia, e o que sobra é a máquina velha.
+        let is_silent = o.rollback_confirmed;
+        let ambient = if is_silent { ambient - 13.0 } else { ambient };
         self.sustain(mixer, S_AMBIENT, true, gain_of(ambient), Origin::Head);
         let chasing = o.running && o.villain.active && o.villain.brain.mood == Mood::Chase;
         let (goal, speed) = if chasing { (-2.0, 120.0) } else { (-60.0, 22.0) };
         self.chase_db = move_toward(self.chase_db, goal, delta * speed);
         self.sustain(mixer, S_CHASE, self.chase_db > -60.0 && o.running, gain_of(self.chase_db), Origin::Head);
-        self.sustain(mixer, S_SERVER_HUM, true, gain_of(2.0), Origin::Point(v3(-9.0, 1.4, -46.7)));
-        self.sustain(mixer, S_SERVER_EAST, true, gain_of(-2.0), Origin::Point(v3(-8.2, 1.4, -44.4)));
+        self.sustain(mixer, S_SERVER_HUM, !is_silent, gain_of(2.0), Origin::Point(v3(-9.0, 1.4, -46.7)));
+        self.sustain(mixer, S_SERVER_EAST, !is_silent, gain_of(-2.0), Origin::Point(v3(-8.2, 1.4, -44.4)));
         self.sustain(mixer, S_VENDING, true, gain_of(-13.0), Origin::Point(v3(8.45, 1.0, -76.7)));
+        for ((id, db), is_on) in FLOOR_HUMS.into_iter().zip(FLOOR_HUM_DB).zip(o.hum_layers()) {
+            self.sustain(mixer, id, is_on, gain_of(db), Origin::Head)
+        }
+        let strained = o.rollback.standing().map(|i| machine_stand(i).point(v3(0.0, 1.0, 0.3)));
+        let nearest = strained.min_by(|a, b| a.distance(ear.at).total_cmp(&b.distance(ear.at)));
+        let is_heard = nearest.is_some() && o.sabotage.is_done(Job::Network);
+        self.sustain(mixer, S_STRAINED, is_heard, gain_of(1.0), Origin::Point(nearest.unwrap_or(ear.at)));
         // O grunhido dura dois segundos, e ele anda enquanto isso.
         for id in GROWLS.into_iter().chain(BROKEN_GROWLS) {
             self.sources[id].from = Origin::Point(o.villain.mouth())

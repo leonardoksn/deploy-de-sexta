@@ -24,8 +24,9 @@ pub enum Act {
     Print,
     /// Puxar a porta da escada contra a trava.
     Tug,
-    /// As esperas do rollback, no computador e no servidor velho.
-    Type,
+    /// Arrancar o cabo grosso de uma máquina, e ligá-lo de novo.
+    Unplug,
+    Plug,
 }
 
 /// Uma ação em andamento, de 0 a 1.
@@ -82,7 +83,8 @@ impl Act {
             Act::Pry => (S_PRY_WORK, 2.0),
             Act::Print => (S_PRINT_WORK, 0.0),
             Act::Tug => (S_PRY_WORK, 4.0),
-            Act::Type => (S_TYPING, 0.0),
+            Act::Unplug => (S_CABLE_WORK, 0.0),
+            Act::Plug => (S_BAR_WORK, -4.0),
         }
     }
 }
@@ -92,7 +94,7 @@ impl Office {
     pub fn act_of(&self, target: Target) -> Option<Act> {
         match target {
             Target::Reader if self.exit.lock == Lock::Stuck => Some(Act::Tug),
-            Target::Step(step) => self.step_at_hand(step).then_some(Act::Type),
+            Target::Machine(i) => self.machine_act(i),
             // A que o vilão trancou só se sabe trancada depois de tentada.
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
@@ -135,10 +137,8 @@ impl Office {
             Act::Pry => 2.4,
             Act::Print => 1.6,
             Act::Tug => self.tuning.tug_seconds,
-            Act::Type => match target {
-                Target::Step(step) => self.step_seconds(step),
-                _ => 0.0,
-            },
+            Act::Unplug => self.tuning.cable_seconds,
+            Act::Plug => 1.6,
         }
     }
 
@@ -183,8 +183,8 @@ impl Office {
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
             Target::SaveSpot(i) => before(SAVE_SPOTS[i].place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
-            Target::Step(Stretch::Prepare) => before(COMPUTER.place(), v3(0.0, 0.0, 0.3), 0.0, 0.45),
-            Target::Step(Stretch::Confirm) => before(OLD_SERVER.place(), v3(0.0, 0.0, 0.36), 0.0, 0.5),
+            // Um pouco à direita: a porta de baixo abre para a esquerda.
+            Target::Machine(i) => before(machine_stand(i).place(), v3(0.08, 0.0, 0.38), 0.0, 0.52),
             _ => return None,
         })
     }
@@ -205,6 +205,8 @@ impl Office {
             return c;
         };
         let act = self.act_of(target).filter(|_| !c.use_pressed && self.player.spot.is_none());
+        // Quem já está puxando um cabo e quer andar o larga.
+        let act = act.filter(|act| *act != Act::Unplug || self.acting.seconds < 0.5 || c.ahead == 0.0 && c.right == 0.0);
         // O toque que larga não faz mais nada.
         c.use_pressed = false;
         c.use_held = false;
@@ -247,10 +249,13 @@ impl Office {
         match target {
             Target::Door(i) if self.doors[i].his_lock => return self.hold_lock(i, delta),
             Target::Reader if act == Act::Tug => return self.hold_exit(delta),
-            Target::Step(step) => return self.hold_step(step, delta),
             _ => {}
         }
+        let before = self.acting.seconds;
         self.acting.seconds += delta;
+        if let (Act::Unplug, Target::Machine(i)) = (act, target) {
+            self.strain_machine(i, before, self.acting.seconds)
+        }
         let done = self.acting.seconds / self.act_seconds(act, target);
         if done < 1.0 {
             self.keep_doing(act, target, done, self.act_at(target));
@@ -263,6 +268,7 @@ impl Office {
             Target::Reader => self.use_reader(),
             Target::Stash(i) => self.open_stash(i),
             Target::SaveSpot(_) => self.use_save_spot(),
+            Target::Machine(i) => self.turn_machine(i),
             _ => {}
         }
     }
@@ -275,6 +281,7 @@ impl Office {
             Target::Reader => EXIT.point(v3(0.9, 0.0, 0.2)),
             Target::Stash(i) => STASHES[i].stand.at,
             Target::SaveSpot(i) => SAVE_SPOTS[i].at,
+            Target::Machine(i) => machine_stand(i).at,
             _ => self.player.at,
         };
         v3(flat.x, 1.1, flat.z)
@@ -332,7 +339,8 @@ impl Office {
         }
         if let Some(target) = self.working {
             let act = self.act_of(target)?;
-            let is_long = self.act_seconds(act, target) > 2.45;
+            // O cabo se larga andando: o corpo diz, e nada se escreve.
+            let is_long = self.act_seconds(act, target) > 2.45 && act != Act::Unplug;
             return Some(if is_long { "[E] Parar".to_string() } else { String::new() });
         }
         match self.near_target()? {
@@ -340,8 +348,6 @@ impl Office {
                 Some("[E] Destrancar com o crachá".to_string())
             }
             Target::Reader if self.exit.lock == Lock::Stuck => Some("[E] Forçar a porta".to_string()),
-            Target::Step(Stretch::Prepare) => Some("[E] Continuar no computador".to_string()),
-            Target::Step(Stretch::Confirm) if self.step_at_hand(Stretch::Confirm) => Some("[E] Confirmar".to_string()),
             _ => None,
         }
     }

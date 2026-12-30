@@ -688,6 +688,55 @@ impl Shots<'_> {
         self.session().hud = Hud::default();
     }
 
+    /// Cada máquina do rollback, certa e comum, com a lanterna: no escuro de antes da energia e com as luzes de volta; e
+    /// a que se puxa, a puxada e o que a comum apaga.
+    fn machines(&mut self) {
+        let mut shot = |name: &str, i: usize, from: Vec3, set: &mut dyn FnMut(&mut Office)| {
+            let stand = machine_stand(i);
+            self.pose(stand.point(from), stand.point(v3(0.0, 0.9, 0.4)), true);
+            self.office().without_villain();
+            set(self.office());
+            self.wait(30);
+            self.look(stand.point(v3(0.0, 0.9, 0.4)));
+            self.pass_cues();
+            self.session().hud = Hud::default();
+            self.save(&format!("maq-{i}-{name}"))
+        };
+        fn hold_up(o: &mut Office, i: usize, is_right: bool) {
+            let other = (0..SERVER_MACHINES).find(|k| *k != i).unwrap();
+            let outside = (SERVER_MACHINES..MACHINES).filter(|k| *k != i).collect::<Vec<_>>();
+            o.rollback.right = match is_right {
+                true if i < SERVER_MACHINES => [i, outside[0], outside[1]],
+                true => [other, i, outside[0]],
+                false => [other, outside[0], outside[1]],
+            };
+            o.rollback.reader = (0..SERVER_MACHINES).rev().find(|k| *k != i && *k != o.rollback.right[0]).unwrap()
+        }
+        for i in 0..MACHINES {
+            // Entre os racks não há mais recuo do que isto.
+            let away = if i < SERVER_MACHINES { v3(0.5, 0.0, 1.0) } else { v3(0.9, 0.0, 2.3) };
+            for (kind, is_right) in [("certa", true), ("comum", false)] {
+                shot(kind, i, away, &mut |o| {
+                    o.finish_job(Job::Power);
+                    hold_up(o, i, is_right)
+                });
+                shot(&format!("{kind}-escuro"), i, away, &mut |o| hold_up(o, i, is_right))
+            }
+            shot("puxando", i, v3(0.08, 0.0, 0.92), &mut |o| {
+                o.finish_job(Job::Power);
+                hold_up(o, i, true);
+                o.acting.now = Some(Doing { act: Act::Unplug, target: Target::Machine(i), done: 0.6 })
+            });
+            for (name, is_right) in [("puxada", true), ("apagou", false)] {
+                shot(name, i, away, &mut |o| {
+                    o.finish_job(Job::Power);
+                    hold_up(o, i, is_right);
+                    o.rollback.pulled[i] = true
+                })
+            }
+        }
+    }
+
     /// Os lugares novos da partida: a escada, o servidor velho, os papéis e o computador.
     fn night(&mut self) {
         let shot = |s: &mut Self, name: &str, at: Vec3, look: Vec3, torch: bool, set: &mut dyn FnMut(&mut Office)| {
@@ -731,21 +780,12 @@ impl Shots<'_> {
                 })
             }
         }
-        for clue in [Clue::Email, Clue::Planner, Clue::Versions, Clue::History] {
+        for clue in [Clue::Email, Clue::Planner, Clue::Setup, Clue::Delivery] {
             let place = self.office().clue_place(clue);
             shot(self, &format!("05-papel-{clue:?}").to_lowercase(), place.front, place.at, true, nothing)
         }
-        let computer = COMPUTER.point(v3(0.0, 1.0, 0.1));
-        shot(self, "06-computador", COMPUTER.point(v3(0.2, 0.0, 1.3)), computer, false, &mut |o| o.finish_job(Job::Network));
-        self.office().finish_job(Job::Power);
-        self.office().pockets.take(Find::Card);
-        self.office().puzzles.version = 2;
-        self.office().open_panel(Job::Version);
-        self.wait(40);
-        self.pass_cues();
-        self.session().hud = Hud::default();
-        self.save("n-06-computador-aberto");
-        self.office().close_panel()
+        let computer = TERMINAL.point(v3(0.0, 1.0, 0.1));
+        shot(self, "06-computador", TERMINAL.point(v3(0.2, 0.0, 1.3)), computer, false, &mut |o| o.finish_job(Job::Power));
     }
 
     /// A partida com o monstro nela, na ordem em que se joga; o fim de quem fez o rollback é jogado de verdade.
@@ -835,7 +875,6 @@ impl Shots<'_> {
         for job in JOBS_IN_ORDER {
             o.finish_job(job)
         }
-        o.finish_job(Job::Version);
         o.confirm_rollback();
         o.pockets.take(Find::Card);
         o.latch_again((Lock::Stuck, TUGS - 1));
@@ -1165,7 +1204,6 @@ impl Shots<'_> {
                 Job::Network => (Part::Plug(2), 12.0),
                 Job::Mail => (Part::Digit(5), 4.0),
                 Job::Screen => (Part::Digit(8), 4.0),
-                Job::Version => (Part::Row(3), 2.0),
             };
             let place = panel_parts(job).into_iter().find(|(of, _)| *of == part).map(|(_, a)| a).unwrap();
             let at = (place.x + place.width * 0.5, place.z + place.depth * 0.5 + grip);
@@ -1189,7 +1227,6 @@ impl Shots<'_> {
                 }
                 Job::Mail => [[Part::Digit(9); CODE].as_slice(), &[Part::Enter]].concat(),
                 Job::Screen => vec![Part::Digit(9); CODE],
-                Job::Version => vec![Part::Row(0), Part::Enter],
             };
             for part in wrong {
                 let place = panel_parts(job).into_iter().find(|(of, _)| *of == part).map(|(_, a)| a).unwrap();
@@ -1350,8 +1387,8 @@ impl Shots<'_> {
             (Clue::Badge, "22-cracha"),
             (Clue::Email, "23-email"),
             (Clue::WorkOrder, "26-ordem"),
-            (Clue::History, "26-historico"),
-            (Clue::Versions, "26-versoes"),
+            (Clue::Setup, "26-instalacao"),
+            (Clue::Delivery, "26-entrega"),
         ] {
             both_sides(self, Kept::Paper(clue), name, &mut shot)
         }
@@ -1395,8 +1432,8 @@ impl Shots<'_> {
             Clue::WorkOrder,
             Clue::Minutes,
             Clue::Legend,
-            Clue::History,
-            Clue::Versions,
+            Clue::Setup,
+            Clue::Delivery,
         ] {
             let name = format!("6-{clue:?}").to_lowercase();
             both_sides(self, Kept::Paper(clue), &name, &mut shot)
@@ -2497,6 +2534,7 @@ impl Game {
         shots.tricks();
         shots.warnings();
         shots.showdown();
+        shots.machines();
         shots.night();
         shots.night_with_him();
         shots.endings();
