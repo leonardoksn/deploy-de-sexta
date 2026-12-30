@@ -34,9 +34,9 @@ fn daemon_two_come_out_of_the_machine_only_when_the_cut_is_over() {
 #[test]
 fn daemon_that_sees_the_player_tells_the_monster_and_never_hurts() {
     let mut o = in_the_corridor();
+    stay(&mut o, 1.4);
+    assert!(o.cloths.all[6].points.is_some() && o.villain.brain.mood == Mood::Patrol, "a seta ainda não travou");
     stay(&mut o, 0.3);
-    assert!(o.cloths.all[6].points.is_some() && o.villain.brain.mood == Mood::Patrol, "a seta trava antes");
-    stay(&mut o, 1.0);
     let was = o.cloths.all[6].at;
     let told = |o: &Office| o.villain.brain.mood == Mood::Investigate && flat_distance(o.villain.brain.target, o.player.at) < 1.0;
     assert!(told(&o));
@@ -52,7 +52,7 @@ fn daemon_that_sees_the_player_tells_the_monster_and_never_hurts() {
 #[test]
 fn daemon_loses_the_player_behind_a_corner_and_falls_to_one_blow() {
     let mut o = in_the_corridor();
-    stay(&mut o, 1.2);
+    stay(&mut o, 1.7);
     o.player.at = START_AT;
     stay(&mut o, 0.1);
     assert!(o.cloths.all[6].points.is_none());
@@ -61,7 +61,7 @@ fn daemon_loses_the_player_behind_a_corner_and_falls_to_one_blow() {
     stay(&mut o, 0.1);
     assert!(o.villain.brain.target == target, "ninguém mais conta");
     let mut o = in_the_corridor();
-    stay(&mut o, 1.2);
+    stay(&mut o, 1.7);
     o.hit_cloth(6, Hit::Crowbar);
     stay(&mut o, 0.1);
     assert!(o.cloths.all[6].state == ClothState::Fallen && o.cloth_figures().iter().all(|figure| figure.act != ClothAct::Points))
@@ -84,5 +84,21 @@ fn daemon_gives_away_the_hideout_it_saw_and_no_other() {
         }
         stay(&mut o, 0.1);
         assert_eq!(o.villain.brain.hiding_place_known, pointing)
+    }
+}
+
+/// Quem some da vista antes de a seta travar não é entregue, e o tempo recomeça do zero.
+#[test]
+fn daemon_whose_sight_is_cut_before_the_lock_tells_nothing_and_starts_again() {
+    let mut o = in_the_corridor();
+    let me = o.player.at;
+    for _ in 0..2 {
+        stay(&mut o, 1.2);
+        assert!(o.cloths.all[6].points.is_some());
+        o.player.at = START_AT;
+        stay(&mut o, 0.1);
+        assert!(o.cloths.all[6].points.is_none() && o.villain.brain.mood == Mood::Patrol);
+        o.player.at = me;
+        o.cloths.all[6].at = v3(7.5, 0.0, -25.0)
     }
 }

@@ -90,6 +90,9 @@ pub fn role_of(kind: jogo::ClothKind) -> Role {
     if kind == jogo::ClothKind::SmallDaemon { Role::Daemon } else { Role::Glitch }
 }
 
+/// Em que segundo de `apontando` a seta trava.
+const ARROW_LOCKS: f32 = 0.53;
+
 /// Em que segundo de `golpeando` a mão chega: é quando a regra acerta.
 fn lands_at(role: Role) -> f32 {
     if role == Role::Glitch { 0.13 } else { 0.9 }
@@ -117,8 +120,8 @@ pub fn clip_of_act(role: Role, act: jogo::ClothAct, part: f32, seconds: impl Fn(
         Lies => of(FALL, seconds(FALL)),
         Stirs => of(FALL, seconds(FALL) - 0.15 * (part * std::f32::consts::PI).sin()),
         Rises => of(FALL, seconds(FALL) * (1.0 - part)),
-        // A última pose mantém a seta travada.
-        Points => of("apontando", part.min(seconds("apontando"))),
+        // A seta trava no arquivo quando trava na regra. A última pose a mantém assim.
+        Points => of("apontando", (ARROW_LOCKS * part).min(seconds("apontando"))),
     }
 }
 

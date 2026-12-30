@@ -45,7 +45,7 @@ impl Office {
         if locks {
             self.sound(S_CLOTH_ARM, self.daemon_eye(i), 0.0)
         }
-        // A seta trava antes de ele contar. Daí em diante, conta sempre.
+        // Até a seta travar, dá para sair da vista dele ou derrubá-lo. Travada, conta sempre; perdida a vista, recomeça.
         if was + delta >= t.warning {
             self.tell_him()
         }

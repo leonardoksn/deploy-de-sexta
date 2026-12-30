@@ -36,8 +36,8 @@ struct Balance {
     strike: StrikeTuning,
     /// A etapa em que ele está, de 1 a 4.
     stage: usize,
-    /// Com os dois Data Daemon pequenos entre os dois, já apontando.
-    is_pointed_at: bool,
+    /// Com os dois Data Daemon pequenos entre os dois, e há quantos segundos apontam.
+    pointed_for: Option<f32>,
 }
 
 /// One chase: where the player and the villain are when it begins.
@@ -246,11 +246,11 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     }
     // Só ele: as criaturas menores têm a medida delas.
     o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
-    if balance.is_pointed_at {
+    if let Some(time) = balance.pointed_for {
         for (i, side) in [(6, -0.8), (7, 0.8)] {
             let way = m.villain.sub(m.player).normalize_or_zero();
             let at = o.grid.nearest_point(m.player.add(way.scale(3.0)).add(v3(-way.z, 0.0, way.x).scale(side)));
-            o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw: yaw_of(m.player.sub(at)), points: Some(1.0), ..Cloth::default() }
+            o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw: yaw_of(m.player.sub(at)), points: Some(time), ..Cloth::default() }
         }
     }
     o.villain.brain.start_chase(Reason::Sight);
@@ -343,7 +343,7 @@ fn new_balance() -> Balance {
         player: PlayerTuning::default(),
         strike: StrikeTuning::default(),
         stage: 1,
-        is_pointed_at: false,
+        pointed_for: None,
     }
 }
 
@@ -406,11 +406,14 @@ fn escape_at_every_stage_the_fourth() {
     they_still_get_away(4)
 }
 
-/// Na descida, com o monstro no fim do que cresce e os dois pequenos apontando desde o primeiro instante.
+/// Na descida, com o monstro no fim do que cresce e os dois pequenos a três metros: com a seta já travada, que é o pior
+/// caso, e quando acabam de ver quem joga.
 fn they_get_away_from_the_two_that_point(what: Conduct) {
-    let balance = Balance { stage: GROWTH.len(), is_pointed_at: true, ..new_balance() };
-    let escapes = told("etapa 4, apontado", balance, what).escapes();
-    assert!(escapes >= 0.5, "{what:?}: {escapes}")
+    for (name, time) in [("travado", 10.0), ("visto agora", 0.0)] {
+        let balance = Balance { stage: GROWTH.len(), pointed_for: Some(time), ..new_balance() };
+        let escapes = told(&format!("etapa 4, {name}"), balance, what).escapes();
+        assert!(escapes >= 0.5, "{name}, {what:?}: {escapes}")
+    }
 }
 
 #[test]

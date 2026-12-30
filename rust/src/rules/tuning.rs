@@ -659,13 +659,13 @@ pub struct ClothTuning {
 pub fn cloth_tunings() -> [ClothTuning; 4] {
     let glitch_man = ClothTuning::default();
     let process = ClothTuning { speed: 4.2, hits: 3, shots: 2, ..glitch_man };
-    // Não bate: `warning` é o tempo em que a seta trava, e `keeps`, até onde ele mantém quem já aponta.
+    // Não bate: `warning` é quanto a seta leva para travar em quem ele vê, e `keeps`, até onde ele mantém quem já aponta.
     let small_daemon = ClothTuning {
         body: v3(0.6, 0.9, 0.6),
         speed: 3.0,
         drift: 1.2,
         hits: 1,
-        warning: 0.55,
+        warning: 1.5,
         points_from: 9.0,
         keeps: 12.0,
         leash: 40.0,

@@ -563,7 +563,7 @@ impl Office {
                 _ => match c.blow {
                     Some(time) if time < t.warning => (ClothAct::Raises, time / t.warning),
                     Some(time) => (ClothAct::Strikes, ((time - t.warning) / t.recover).min(1.0)),
-                    None if c.points.is_some() => (ClothAct::Points, c.points.unwrap_or(0.0)),
+                    None if c.points.is_some() => (ClothAct::Points, c.points.unwrap_or(0.0) / t.warning),
                     None if c.moving => (ClothAct::Drags, c.stride),
                     None => (ClothAct::Stands, 0.0),
                 },
@@ -593,7 +593,7 @@ pub enum ClothAct {
     Rises,
     /// Deixa de fingir que é um manequim.
     Wakes,
-    /// A seta em quem joga. `part` são os segundos.
+    /// A seta em quem joga. Trava quando `part` chega a 1, e continua dali.
     Points,
 }
 
