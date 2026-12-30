@@ -66,12 +66,6 @@ const PLUG_REST: f32 = 138.0;
 const PLUG_NEAR: f32 = 84.0;
 const PLUG_IN: f32 = 56.0;
 
-/// Uma linha da lista de versões, e o botão embaixo dela.
-pub fn row_area(row: usize) -> Area {
-    area(30.0, 40.0 + 17.0 * row as f32, 164.0, 15.0)
-}
-pub const CONFIRM: Area = area(120.0, 146.0, 74.0, 16.0);
-
 /// O que uma tecla é: a última do ponto confirma, e a do telão está arrancada.
 pub fn key_part(job: Job, key: usize) -> Option<Part> {
     match KEYPAD[key] {
