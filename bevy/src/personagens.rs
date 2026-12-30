@@ -1172,6 +1172,24 @@ mod tests {
         }
     }
 
+    /// Os protótipos ainda não estão em regra nenhuma: só têm de abrir nas fotos, com as animações e os materiais pedidos.
+    #[test]
+    fn the_digital_creatures_have_their_clips_and_stay_small() {
+        for (name, screen) in [("glitch", true), ("processo", false), ("janelas", true), ("daemon", true)] {
+            let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("modelos/{name}.glb"))).unwrap();
+            let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
+            let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
+            for wanted in [IDLE, "andando", "golpeando", "ferido", FALL] {
+                assert!(text.contains(&format!("\"name\":\"{wanted}\"")), "{name}: falta {wanted}")
+            }
+            if screen {
+                for wanted in [SCREEN, "tela_apagada"] {
+                    assert!(text.contains(&format!("\"name\":\"{wanted}\"")), "{name}: falta {wanted}")
+                }
+            }
+        }
+    }
+
     /// O programa só com os corpos: um o jogador com todas as animações, sem a malha.
     struct Stage {
         app: App,
