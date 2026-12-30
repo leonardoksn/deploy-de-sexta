@@ -17,21 +17,22 @@ Os dois arquivos têm os mesmos ossos e as mesmas 31 animações, com os mesmos 
    os golpes em `blow_clip`.
 3. Depois, nada: ele segue na forma 2 em tudo.
 
-O desenho faz o resto. Até 1,2 s ainda aparece a forma 1, e a 2 já espera escondida. Em 1,2 s, com ele encolhido, um corpo
-toma o lugar do outro na mesma altura; de 1,2 a 2,1 s ele cresce e o manto se abre.
+O desenho faz o resto. Até 1,2 s ainda aparece a forma 1, e a 2 já espera escondida. O manto sai das costas dele, fecha-se na
+frente em 0,95 s e esconde tudo. Em 1,2 s, lá dentro, um corpo toma o lugar do outro. De 1,3 s em diante o pano se rasga de
+cima a baixo, e ele sai crescendo até 2,1 s.
 
 - `BodyStage(2)` sem `crescendo` troca o corpo na hora: é o que serve a uma partida salva depois da troca.
 - A forma não é salva ainda. `BodyStage` é do desenho; derive-o do marco ao carregar.
 - Ele não pode andar durante o corte: a animação é parada no lugar.
-- No auge do gesto ele tem 3,6 m de largura e 3,55 m de altura. Precisa de lugar aberto.
+- No auge do gesto ele tem 3,5 m de largura e 3,55 m de altura. Precisa de lugar aberto.
 
 ## O que a regra ainda não sabe da forma 2
 
 - **A caixa que recebe o tiro** (`BODY`, em `rust/src/world/showdown.rs`) tem 2,05 m de altura. Na forma 2 a cabeça fica
   acima dela: um tiro no rosto passa sem acertar. Sugestão: 2,75 m na forma 2.
 - O alcance dos golpes é o mesmo. No golpe do alto e no da porta os braços se dobram para a garra chegar onde chega a da
-  forma 1 (2,24 m e 2,31 m; na forma 1, 2,25 m e 2,28 m). **Na varredura a garra vai 0,64 m mais longe do que a da
-  forma 1** (1,66 m contra 1,02 m): se a regra não mudar, ela passa por quem não é atingido.
+  forma 1 (2,26 m e 2,30 m; na forma 1, 2,25 m e 2,28 m). **Na varredura a garra vai 0,59 m mais longe do que a da
+  forma 1** (1,61 m contra 1,02 m): se a regra não mudar, ela passa por quem não é atingido.
 
 ## Animações que a partida tem de pedir pelo nome
 
@@ -50,6 +51,9 @@ numa porta de 2,60 m. O golpe da porta começa em 2,65 m, com o braço no alto: 
 De pé, com o braço erguido, a garra chega a 3,85 m, sob o teto de 4,2 m.
 
 ## Para fotografar e filmar
+
+`parado` agora é um laço de 3,2 s, em que ele respira. Quem o pedir com o segundo contado (`held`), como o filme, passa o
+segundo com `% 3.2`: acima disso ele fica na última pose.
 
 O corte inteiro, 37 fotos a 12 por segundo (as poses dele mudam 12 vezes por segundo):
 
