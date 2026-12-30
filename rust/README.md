@@ -44,7 +44,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 | Tecla | Ação |
 | --- | --- |
-| WASD | andar, em relação à tela: o corpo vira para onde se vai. O mouse não mexe na câmera |
+| WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas. O mouse não mexe na câmera |
 | X | recentrar a câmera atrás do personagem |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |

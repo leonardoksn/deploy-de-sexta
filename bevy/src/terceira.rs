@@ -71,12 +71,29 @@ const HALF_TALL: f32 = 0.7265;
 const HEAD_ROOM: f32 = 0.06;
 const OPENEST: f32 = 1.35;
 
+/// De onde se está vendo. Passar de um a outro é um corte, ou um giro tão rápido que dá no mesmo.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub enum View {
+    #[default]
+    Behind,
+    /// De lado, com quem joga encurralado.
+    Aside,
+    /// Um plano fixo: o de número tal da sala.
+    Fixed(Option<usize>, usize),
+    /// Um dos planos encenados de `SHOTS`.
+    Staged(usize),
+    /// O de uma cena, o de dentro de um móvel ou o da derrota.
+    Special,
+}
+
 #[derive(Resource)]
 pub struct Chase {
     /// Falso no título e nos finais.
     pub active: bool,
     pub eye: Vec3,
     pub ahead: Vec3,
+    /// O plano que está na tela, para o andar saber que houve corte.
+    pub view: View,
     /// Nas fotos, o plano entra de uma vez.
     pub instant: bool,
     /// Dentro de um esconderijo, ou entrando e saindo dele.
@@ -129,6 +146,7 @@ impl Default for Chase {
             active: false,
             eye: Vec3::ZERO,
             ahead: Vec3::NEG_Z,
+            view: View::Behind,
             instant: false,
             hiding: false,
             reach_of_shot: 0.0,
@@ -277,8 +295,8 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         let y = (wanted.y + (1.0 - side) * OVER).min(ground + ROOM_TOP);
         wanted = head.lerp(wanted, side).with_y(y);
     }
-    let foe = foe_at_hand(o, head).filter(|_| !chase.hiding);
     let was_around = chase.around;
+    let foe = foe_at_hand(o, head).filter(|_| !chase.hiding);
     chase.around = foe.and_then(|foe| side_view(o, head, wanted, foe, was_around));
     if let Some(turn) = chase.around {
         wanted = head + Quat::from_rotation_y(turn) * (wanted - head)
@@ -309,6 +327,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     let cut = crossed || chase.instant || !was;
     (chase.lens, chase.interior) = (1.0, false);
     // A derrota, de baixo, junto da cabeça de quem caiu: corte seco.
+    chase.view = View::Special;
     if o.downed.is_some() {
         chase.cut.rest();
         chase.staged = 1.0;
@@ -344,6 +363,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         return;
     }
     if let Some(still) = still {
+        chase.view = View::Fixed(chase.room_of_shot, chase.fixed.current());
         chase.cut.rest();
         chase.staged = 1.0;
         chase.eye = vec(still.eye);
@@ -362,6 +382,11 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     chase.cut.step(o.player.at, threat(o), recentre, step);
     // Do plano encenado ela também vem.
     let blend = chase.cut.blend() * (1.0 - chase.work);
+    chase.view = match chase.cut.shot().filter(|_| blend > 0.5) {
+        Some(shot) => View::Staged(shot),
+        None if chase.around.is_some() => View::Aside,
+        None => View::Behind,
+    };
     let Some(shot) = chase.cut.shot().filter(|_| blend > 0.0) else {
         chase.staged = 1.0;
         chase.ahead = (at - chase.eye).normalize_or(ahead);
@@ -388,8 +413,7 @@ fn foe_at_hand(o: &jogo::Office, head: Vec3) -> Option<Vec3> {
     let awake = o.cloths.all.iter().filter(|c| c.state == jogo::ClothState::Awake).map(|c| c.at);
     let all = awake.chain(o.villain.active.then_some(o.villain.at));
     let near = |at: &jogo::Vec3| jogo::flat_distance(*at, o.player.at);
-    let seen =
-        all.filter(|at| near(at) < CREATURE_NEAR).map(|at| Vec3::new(at.x, head.y, at.z)).filter(|at| clear(o, head, *at) > 0.0);
+    let seen = all.filter(|at| near(at) < CREATURE_NEAR).map(|at| Vec3::new(at.x, head.y, at.z)).filter(|at| clear(o, head, *at) > 0.0);
     seen.min_by(|a, b| a.distance(head).total_cmp(&b.distance(head)))
 }
 
@@ -538,14 +562,26 @@ const AIM_TURN: f32 = 2.4;
 /// Com que pressa o corpo vira para onde se vai.
 const STEER: f32 = 14.0;
 
+/// O rumo de quem está com uma tecla de andar apertada.
+#[derive(Clone, Copy)]
+pub struct Heading {
+    push: Vec2,
+    /// Para onde a tela apontava quando ele passou a valer.
+    base: f32,
+    view: View,
+    /// Houve um corte desde que se começou a andar.
+    cut: bool,
+}
+
 /// Sem mouse, como no modo "2D" do Silent Hill: `WASD` valem em relação à tela, e o corpo vira para onde vai.
-/// Enquanto as mesmas teclas seguem apertadas, um corte de câmera não muda o rumo.
+/// Enquanto as mesmas teclas seguem apertadas, o giro da câmera não muda o rumo. Depois de um corte, a tela nova só passa a
+/// valer quando se soltam todas: trocar de tecla no meio da fuga ainda conta do lado de antes.
 pub fn steer(
     chase: Res<Chase>,
     now: Res<Match>,
     time: Res<Time<Real>>,
     mut entered: ResMut<crate::entrada::Entered>,
-    mut held: Local<Option<(Vec2, f32)>>,
+    mut held: Local<Option<Heading>>,
 ) {
     let o = now.office();
     let c = &mut entered.0.controls;
@@ -561,8 +597,9 @@ pub fn steer(
         return;
     }
     let seen = jogo::yaw_of(jogo::v3(chase.ahead.x, 0.0, chase.ahead.z));
-    let base = held.filter(|(same, _)| *same == push).map_or(seen, |(_, base)| base);
-    *held = Some((push, base));
+    let cut = held.is_some_and(|was| was.cut || was.view != chase.view);
+    let base = held.filter(|was| cut || was.push == push).map_or(seen, |was| was.base);
+    *held = Some(Heading { push, base, view: chase.view, cut });
     let ahead = jogo::forward_of(base);
     let way = ahead.scale(push.y).add(jogo::v3(-ahead.z, 0.0, ahead.x).scale(push.x));
     // Mirando sem alvo (no escuro, ou sem o ver), `A` e `D` viram o corpo: sem mouse, é o que o aponta.
@@ -699,5 +736,123 @@ mod tests {
             }
         }
         assert!(cornered >= 6, "{cornered}")
+    }
+
+    /// Quem joga anda de verdade, com a câmera do jogo: cada passo devolve quanto andou e o plano na tela.
+    struct Walk {
+        app: App,
+    }
+
+    const FRAME: f32 = 1.0 / 60.0;
+
+    impl Walk {
+        fn new(mut now: Match, at: jogo::Vec3, yaw: f32) -> Walk {
+            now.session.screen = jogo::Screen::Playing;
+            let o = &mut now.session.office;
+            o.without_villain();
+            o.running = true;
+            (o.player.at, o.player.yaw, o.player.pitch) = (at, yaw, 0.0);
+            now.look();
+            let mut time = Time::<Real>::default();
+            time.advance_by(std::time::Duration::from_secs_f32(FRAME));
+            let play = |mut now: ResMut<Match>, entered: Res<Entered>| {
+                now.session.office.tick(FRAME, entered.0.controls);
+                now.look()
+            };
+            let mut app = App::new();
+            app.init_resource::<Chase>().insert_resource(now).init_resource::<Entered>().insert_resource(time);
+            app.add_systems(Update, (steer, play, follow).chain());
+            Walk { app }
+        }
+
+        fn step(&mut self, push: Vec2) -> (Vec3, View) {
+            let controls = jogo::Controls { right: push.x, ahead: push.y, ..default() };
+            self.app.world_mut().resource_mut::<Entered>().0.controls = controls;
+            let was = self.at();
+            self.app.update();
+            (self.at() - was, self.app.world().resource::<Chase>().view)
+        }
+
+        fn at(&self) -> Vec3 {
+            vec(self.app.world().resource::<Match>().office().player.at)
+        }
+
+        fn ahead(&self) -> Vec3 {
+            self.app.world().resource::<Chase>().ahead.with_y(0.0).normalize()
+        }
+
+        /// Para onde o corpo aponta.
+        fn front(&self) -> Vec3 {
+            vec(jogo::forward_of(self.app.world().resource::<Match>().office().player.yaw))
+        }
+
+        fn steps(&mut self, push: Vec2, count: usize) {
+            for _ in 0..count {
+                self.step(push);
+            }
+        }
+
+        /// Põe quem joga ali, parado, e diz se há `far` metros livres para onde esta tecla o leva.
+        fn starts(&mut self, at: jogo::Vec3, push: Vec2, far: f32) -> bool {
+            self.app.world_mut().resource_mut::<Match>().session.office.player.at = at;
+            self.steps(Vec2::ZERO, 3);
+            let ahead = self.ahead();
+            let way = ahead * push.y + ahead.cross(Vec3::Y) * push.x;
+            let o = self.app.world().resource::<Match>().office();
+            let end = point(vec(at) + way * far);
+            jogo::flat_distance(o.grid.nearest_point(at), at) < 0.15 && o.grid.is_straight(at, end)
+        }
+    }
+
+    /// Andando reto por cima da divisa de dois planos da mesma sala, a tecla apertada leva sempre para o mesmo lado, no
+    /// escritório e no mercado.
+    #[test]
+    fn a_cut_neither_turns_nor_slows_whoever_keeps_the_key_down() {
+        let font = || jogo::Font { glyphs: Vec::new() };
+        let office = Match::new(jogo::Session::new(&jogo::Plan::build(font()), 3));
+        let mut market = Match::new(jogo::Session::new(&jogo::Plan::build(font()), 3));
+        market.session.office = jogo::Office::new(&jogo::Plan::market(font()), 3);
+        for (now, zone) in [(office, jogo::Z_AUDITORIUM), (market, jogo::Z_SALES_FLOOR)] {
+            let area = jogo::ZONES[zone].area;
+            let places = (1..12).flat_map(|i| (1..12).map(move |k| (i as f32 / 12.0, k as f32 / 12.0)));
+            let places = places.map(|(i, k)| jogo::v3(area.x + area.width * i, 0.0, area.z + area.depth * k));
+            let mut walk = Walk::new(now, jogo::v3(area.x + 1.0, 0.0, area.z + 1.0), 0.0);
+            let mut crossed = 0;
+            let keys = [Vec2::Y, Vec2::X, Vec2::NEG_Y, Vec2::NEG_X];
+            for (at, key) in places.flat_map(|at| keys.map(|key| (at, key))) {
+                if crossed >= 8 || !walk.starts(at, key, 5.0) {
+                    continue;
+                }
+                // Já virado e no passo dele.
+                walk.steps(key, 40);
+                let (first, view) = walk.step(key);
+                let gone = |walk: &Walk| walk.at().distance(vec(at));
+                // Uns 4 m, no máximo: quem esbarra num móvel fica para trás.
+                let cut = (0..160).any(|_| walk.step(key).1 != view);
+                if !cut || gone(&walk) > 4.0 {
+                    walk.steps(Vec2::ZERO, 5);
+                    continue;
+                }
+                crossed += 1;
+                for _ in 0..40 {
+                    let (now, _) = walk.step(key);
+                    assert!(now.distance(first) < first.length() * 0.02, "de {first} para {now}, desde {at:?}")
+                }
+                // Outra tecla, sem soltar a primeira, ainda conta do lado de antes: a diagonal, e não um rumo da tela nova.
+                let both = if key.x == 0.0 { key + Vec2::X } else { key + Vec2::Y };
+                walk.steps(both, 25);
+                // Pelo corpo, e não pelo passo: numa parede ele escorrega de lado.
+                let slant = walk.front();
+                assert!(slant.dot(first.normalize()) > 0.6, "{slant} com {first}, desde {at:?}");
+                // Soltou tudo: vale a tela que está à vista.
+                walk.steps(Vec2::ZERO, 5);
+                let seen = walk.ahead();
+                walk.steps(Vec2::Y, 40);
+                let after = walk.front();
+                assert!(after.dot(seen) > 0.95, "{after} com a tela em {seen}");
+                walk.steps(Vec2::ZERO, 5)
+            }
+            assert!(crossed >= 4, "{}: só {crossed} travessias", jogo::ZONES[zone].name)
+        }
     }
 }
