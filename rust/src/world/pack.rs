@@ -147,6 +147,7 @@ impl Office {
     fn use_held(&mut self, stands: bool) {
         match self.held() {
             Some(Thing::Mug | Thing::Stapler) => self.throw_carried(),
+            Some(Thing::Crowbar) => self.start_swing(),
             Some(Thing::Bandage) if self.pack.wrapping <= 0.0 && stands => {
                 if self.life.is_hurt() {
                     self.pack.wrapping = WRAP_SECONDS
@@ -183,7 +184,7 @@ impl Office {
             && self.player.passage.is_none()
             && !self.player.handset.is_in_hand()
             && !self.player.paper.is_in_hand()
-            && !self.showdown.holds_gun();
+            && !self.wants_to_aim(&c);
         if is_free && c.fire_pressed {
             self.use_held(c.ahead == 0.0 && c.right == 0.0)
         }

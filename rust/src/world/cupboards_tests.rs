@@ -58,7 +58,7 @@ fn cupboards_and_tables_share_few_things_and_nothing_special_is_shut_in_a_drawer
     assert_eq!(all(Thing::Bandage) + AID_BOXES.len(), 4);
     assert_eq!(all(Thing::Fuse), 1);
     // Com as do armário emperrado dos servidores.
-    assert_eq!(o.pickups.len() + 1, 4);
+    assert_eq!(o.pickups.iter().filter(|p| p.spot.item == Item::Batteries).count() + 1, 4);
     assert_eq!(CLUES.len(), 10);
     for thing in [Thing::Bandage, Thing::Crowbar, Thing::Key] {
         assert!(kept(thing) == 0, "{thing:?} numa gaveta");

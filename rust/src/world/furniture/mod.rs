@@ -70,6 +70,7 @@ impl Plan {
         self.pantry_props();
         self.hiding_marks();
         self.spare_batteries();
+        self.ammunition();
     }
 
     // --- Desks

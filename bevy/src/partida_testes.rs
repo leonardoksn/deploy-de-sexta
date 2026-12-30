@@ -209,13 +209,13 @@ fn one_aims_and_shoots_with_the_keyboard_alone() {
     let o = desk.office();
     o.take_gun();
     o.summon(jogo::v3(7.4, 0.0, -36.0), 0.0);
-    o.showdown.stun_left = 600.0;
+    o.arms.stun_left = 600.0;
     o.player.at = o.grid.nearest_point(o.villain.at.add(jogo::v3(0.0, 0.0, 4.0)));
     // De costas para ele: a trava é que vira o corpo.
     o.player.yaw = 180_f32.to_radians();
     desk.tap(KeyCode::KeyF, None);
     desk.frame();
-    let rounds = desk.office().showdown.rounds;
+    let rounds = desk.office().arms.rounds;
     desk.keep(KeyCode::KeyG, true);
     for _ in 0..90 {
         desk.frame()
@@ -227,7 +227,7 @@ fn one_aims_and_shoots_with_the_keyboard_alone() {
     for _ in 0..30 {
         desk.frame()
     }
-    assert_eq!(desk.office().showdown.rounds, rounds - 1, "Espaço não atirou");
+    assert_eq!(desk.office().arms.rounds, rounds - 1, "Espaço não atirou");
     desk.keep(KeyCode::KeyG, false);
     desk.frame();
     assert!(!desk.office().player.aiming);

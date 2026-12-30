@@ -200,7 +200,8 @@ pub struct Office {
     pub reform: Reform,
     /// One for each of the `SECTORS`.
     pub breakers: [Breaker; SECTORS.len()],
-    pub showdown: Showdown,
+    /// As armas de quem joga, e o que elas fizeram ao monstro.
+    pub arms: Arms,
     pub exit: Exit,
     /// O monstro que se desfaz diante de quem joga, em `undoing.rs`. Nada na partida começa a cena por ora.
     pub undoing: Option<Undoing>,
@@ -355,7 +356,7 @@ impl Office {
             shard: None,
             reform: Reform::default(),
             breakers: Default::default(),
-            showdown: Showdown::default(),
+            arms: Arms::default(),
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
             undoing: None,
@@ -466,7 +467,7 @@ impl Office {
         self.tick_exit(delta);
         self.tick_bright_room();
         if self.running {
-            self.tick_showdown(delta)
+            self.tick_arms(delta)
         }
         self.tick_shard(delta);
         if self.running {

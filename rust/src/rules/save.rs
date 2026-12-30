@@ -255,6 +255,10 @@ saved_fields! {
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
     case_open: bool = false,
+    /// A arma de fogo, os tiros nela e os cartuchos no bolso.
+    gun: bool = false,
+    rounds: usize = 0,
+    spare: usize = 0,
     /// Quando quem joga deu cada passo de `MARCOS`.
     marcos: Vec<Option<f32>> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],

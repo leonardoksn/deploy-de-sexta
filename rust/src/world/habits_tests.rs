@@ -264,14 +264,14 @@ fn habits_the_badge_teaches_him_nothing() {
 }
 
 #[test]
-fn habits_the_phone_hisses_by_how_near_he_is_and_not_when_he_is_down() {
+fn habits_the_phone_hisses_by_how_near_he_is_and_not_when_he_is_gone() {
     let mut o = quiet_office(3);
     assert_eq!(o.static_level(), 0.0);
     o.summon(o.player.at.add(v3(0.0, 0.0, -10.0)), 0.0);
     assert!((o.static_level() - 5.0 / 11.0).abs() < 0.001);
     o.villain.at = o.player.at.add(v3(0.0, 0.0, -4.0));
     assert_eq!(o.static_level(), 1.0);
-    o.showdown.stage = Stage::Fallen(0.0);
+    o.villain.active = false;
     assert_eq!(o.static_level(), 0.0);
 }
 

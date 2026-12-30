@@ -2,6 +2,9 @@
 
 mod acts;
 mod aid;
+mod arms;
+#[cfg(test)]
+mod arms_tests;
 #[cfg(test)]
 mod aid_tests;
 mod answer;
@@ -144,9 +147,6 @@ mod scenery;
 #[cfg(test)]
 mod scenery_tests;
 mod script;
-mod showdown;
-#[cfg(test)]
-mod showdown_tests;
 mod snapshot;
 #[cfg(test)]
 mod snapshot_tests;
@@ -196,6 +196,7 @@ pub use salvar::*;
 pub use hiding::*;
 // Só o desenho do Bevy usa.
 #[allow(unused_imports)]
+pub use arms::*;
 pub use interest::*;
 pub use light::*;
 pub use locks::*;
@@ -222,7 +223,6 @@ pub use scenery::*;
 pub use stairs::*;
 pub use upstairs::*;
 pub use script::*;
-pub use showdown::*;
 pub use shard::*;
 pub use sounds::*;
 pub use speech::*;
@@ -237,5 +237,5 @@ pub use way_out::*;
 #[cfg(test)]
 pub use {
     mesh_tests::*, mission_tests::*, noise_tests::*, office_tests::*, plan_tests::*, puzzles_tests::*, reach_tests::*, scenery_tests::*,
-    showdown_tests::*, speech_tests::*, strike_tests::*, tricks_tests::*,
+    speech_tests::*, strike_tests::*, tricks_tests::*,
 };

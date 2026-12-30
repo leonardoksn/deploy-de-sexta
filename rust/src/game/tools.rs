@@ -348,10 +348,10 @@ impl Shots<'_> {
             self.office().cues.clear();
             self.save(name)
         }
-        self.pose(AMMO_BOXES[0].add(v3(0.2, 0.0, 1.3)), AMMO_BOXES[0].add(v3(0.0, 0.1, 0.0)), true);
+        self.pose(AMMO_AT[0].add(v3(0.2, 0.0, 1.3)), AMMO_AT[0].add(v3(0.0, 0.1, 0.0)), true);
         self.office().take_gun();
-        self.office().player.at = AMMO_BOXES[0].add(v3(0.2, 0.0, 1.3));
-        self.look(AMMO_BOXES[0].add(v3(0.0, 0.1, 0.0)));
+        self.office().player.at = AMMO_AT[0].add(v3(0.2, 0.0, 1.3));
+        self.look(AMMO_AT[0].add(v3(0.0, 0.1, 0.0)));
         self.session().hud = Hud::default();
         self.save("16-caixa-de-municao")
     }
@@ -679,78 +679,62 @@ impl Shots<'_> {
         self.save("55-visto-entrando");
     }
 
-    /// The gun beside the exit, the fight and his end, played by the real shots.
-    fn showdown(&mut self) {
+    /// A caixa da arma, os tiros nele até os joelhos, e o empurrão do pé de cabra, jogados de verdade.
+    fn arms(&mut self) {
         let front = GUN_CASE.point(v3(0.7, 0.0, 2.3));
         self.pose(front, GUN_CASE.point(v3(0.5, 1.4, 0.0)), true);
         self.session().hud = Hud::default();
         self.save("60-caixa-fechada");
-        let o = self.office();
-        o.without_villain();
-        for job in JOBS {
-            o.finish_job(job);
-        }
-        o.player.at = front;
+        self.office().without_villain();
+        self.office().mission.open_case();
         self.wait(50);
-        self.look(GUN_CASE.point(v3(0.5, 1.4, 0.0)));
-        self.pass_cues();
-        self.session().hud.message_left = 0.0;
-        self.session().hud.notice_left = 0.0;
-        self.save("60-caixa-aberta");
-        self.office().player.at = GUN_CASE.point(v3(0.1, 0.0, 1.0));
-        self.look(GUN_CASE.point(v3(0.0, 1.35, 0.1)));
         self.session().hud = Hud::default();
-        self.save("60-pegar-a-arma");
+        self.save("60-caixa-aberta");
+        let (him, me) = (v3(7.4, 0.0, -34.4), v3(7.4, 0.0, -38.0));
+        self.pose(me, him.add(v3(0.0, 1.3, 0.0)), true);
         self.office().take_gun();
-        self.office().summon(v3(7.4, 0.0, -34.4), 0.0);
-        self.office().player.at = v3(7.4, 0.0, -38.0);
-        self.look(v3(7.4, 1.3, -34.4));
-        self.pass_cues();
-        self.save("61-confronto");
-        for hit in 1..=6 {
-            self.office().showdown.rounds = 4 - (hit - 1) % 4;
-            self.office().showdown.stun_left = 9.0;
-            let chest = self.office().villain.at.add(v3(0.0, 1.25, 0.0));
-            self.look(chest);
-            self.office().tick(TICK, Controls { fire_pressed: true, ..Controls::default() });
-            self.wait(if hit == 1 { 9 } else { 24 });
+        self.office().summon(him, 0.0);
+        let aim = Controls { aim: true, ..Controls::default() };
+        for hit in 1..=4 {
+            self.office().arms.rounds = 4;
+            self.office().arms.stun_left = 0.05;
+            (0..12).for_each(|_| self.session().play(TICK, aim));
+            self.session().play(TICK, Controls { fire_pressed: true, ..aim });
+            (0..9).for_each(|_| self.session().play(TICK, aim));
             self.session().hud = Hud::default();
-            self.pass_cues();
             match hit {
-                1 => self.save("62-acerto"),
-                3 => {
-                    self.wait(24);
-                    self.save("63-de-joelhos")
+                1 => self.save("61-acerto"),
+                4 => {
+                    (0..60).for_each(|_| self.session().play(TICK, aim));
+                    self.session().hud = Hud::default();
+                    self.save("62-de-joelhos")
                 }
-                6 => self.save("65-caindo"),
                 _ => {}
             }
-            if hit < 6 {
-                self.wait(40);
-            }
+            (0..40).for_each(|_| self.session().play(TICK, aim))
         }
-        self.all_saved &= self.office().showdown.has_fallen();
-        self.wait(200);
-        self.office().player.at = v3(6.7, 0.0, -36.0);
-        let him = self.office().villain.at;
-        self.look(him.add(v3(0.0, 0.1, 0.5)));
-        self.save("65-caido");
-        // Out of ammunition, with a box in sight.
-        self.pose(v3(7.3, 0.0, -38.0), AMMO_BOXES[0], true);
-        self.office().take_gun();
-        self.office().summon(v3(6.6, 0.0, -45.0), PI);
-        self.office().showdown.rounds = 0;
-        self.wait(10);
-        self.session().hud = Hud::default();
-        self.save("64-sem-municao");
-        // A message in the middle of the fight covers neither the ammunition nor the way to the box.
-        self.office().showdown.rounds = 0;
-        let hud = &mut self.session().hud;
-        hud.sender = names().access.clone();
-        hud.message = "Seu crachá não saiu do prédio. Hora extra não autorizada.".to_string();
-        hud.message_left = 5.0;
-        self.save("64-sem-municao-celular");
-        self.session().hud = Hud::default();
+        self.all_saved &= self.office().arms.kneels;
+        self.pose(me, him.add(v3(0.0, 1.3, 0.0)), true);
+        let o = self.office();
+        o.hold_only(Thing::Crowbar);
+        o.summon(me.add(v3(0.0, 0.0, 1.3)), PI);
+        self.look(me.add(v3(0.0, 1.3, 1.3)));
+        self.office().start_swing();
+        for i in 0..8 {
+            self.session().hud = Hud::default();
+            self.save(&format!("63-pe-de-cabra-{i}"));
+            (0..6).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        // As caixas de cartuchos, onde estão.
+        for (i, at) in AMMO_AT.into_iter().enumerate() {
+            let from = self.office().grid.nearest_point(at.add(v3(0.0, 0.0, 1.4)));
+            self.pose(from, at, true);
+            self.office().without_villain();
+            self.wait(20);
+            self.look(at);
+            self.session().hud = Hud::default();
+            self.save(&format!("64-cartuchos-{i}"))
+        }
     }
 
     /// Os lugares novos da partida: a escada, o servidor velho, os papéis e o computador.
@@ -2494,9 +2478,9 @@ fn begin_fight(s: &mut Session) {
     let o = &mut s.office;
     o.take_gun();
     let near = o.player.at.add(v3(0.0, 1.2, 0.0));
-    while o.showdown.specks.len() < MAX_SPECKS {
-        o.showdown.hits = 0;
-        o.hit_villain(near);
+    while o.arms.specks.len() < MAX_SPECKS {
+        o.arms.streak = 0;
+        o.shoot_him(near);
     }
 }
 
@@ -2547,7 +2531,7 @@ impl Game {
         shots.lights();
         shots.tricks();
         shots.warnings();
-        shots.showdown();
+        shots.arms();
         shots.night();
         shots.night_with_him();
         shots.endings();

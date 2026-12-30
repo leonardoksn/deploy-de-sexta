@@ -74,11 +74,11 @@ fn handset_the_mouse_chooses_what_is_under_it_and_the_click_opens() {
 fn handset_a_click_on_the_phone_never_fires() {
     let mut s = with_phone_out();
     s.office.take_gun();
-    let rounds = s.office.showdown.rounds;
+    let rounds = s.office.arms.rounds;
     let click = Controls { fire_pressed: true, ..Default::default() };
     s.advance(STEP, Input { controls: click, click: true, drag: true, ..over(app_area(0), (0.0, 0.0)) });
     let hand = s.office.player.handset;
-    assert!(hand.is_out && hand.page == PhonePage::Objectives && s.office.showdown.rounds == rounds);
+    assert!(hand.is_out && hand.page == PhonePage::Objectives && s.office.arms.rounds == rounds);
 }
 
 /// O Esc volta: de um aplicativo para a tela inicial, dela para o bolso, e só então pausa.

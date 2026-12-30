@@ -49,7 +49,7 @@ impl Errand {
             Errand::Reader => o.exit.lock != Lock::Locked,
             Errand::Force => o.exit.lock == Lock::Open,
             Errand::Leave => o.mission.won,
-            Errand::Gun => o.showdown.stage != Stage::Peace,
+            Errand::Gun => o.arms.has_gun,
         }
     }
 

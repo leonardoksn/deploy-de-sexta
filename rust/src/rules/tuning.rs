@@ -459,51 +459,64 @@ impl Default for DirectorTuning {
     }
 }
 
-/// The fight for whoever takes the gun beside the open exit. Measured by the robots of
-/// `showdown_tests.rs`.
+/// As armas de quem joga. Os (p) do roteiro do ato 1 estão aqui, e quem os mede são os robôs de `arms_tests.rs`.
 #[derive(Clone, Copy)]
-pub struct ShowdownTuning {
-    /// Fewer than it takes to fell him: at least once, the player has to run for more.
+pub struct ArmsTuning {
+    /// Quantos tiros cabem na arma, e quantos cartuchos há em cada caixa.
     pub magazine: usize,
-    pub hits_to_fell: usize,
+    pub box_rounds: usize,
     pub shot_interval: f32,
+    pub reload_seconds: f32,
     pub range: f32,
-    /// He stands still after a hit, and is pushed back this far.
+    /// Até onde se ouve um tiro.
+    pub shot_noise: f32,
+    /// Cada tiro no monstro: quanto ele recua, e quanto fica sem fazer nada.
+    pub step_back: f32,
     pub stun_seconds: f32,
-    pub knockback: f32,
-    /// Every so many hits he goes down on his knees for this long: the time to run for more ammunition.
+    /// Tantos acertos seguidos o põem de joelhos por tanto tempo, contando os últimos segundos, em que se levanta. Um acerto
+    /// é seguido do outro se vem antes de `streak_seconds`: dá para recarregar no meio.
     pub hits_to_kneel: usize,
+    pub streak_seconds: f32,
     pub kneel_seconds: f32,
-    /// Added to his speed by each hit.
-    pub rush_per_hit: f32,
-    /// Before he starts, once the gun is taken.
-    pub head_start: f32,
-    pub box_reach: f32,
-    /// Before a box that was taken is back: there is always another chance.
-    pub box_rest: f32,
+    pub rise_seconds: f32,
     pub drops_per_hit: usize,
-    pub fall_seconds: f32,
-    pub pool_seconds: f32,
+    /// O pé de cabra: a duração do golpe, quando ele chega, até onde e quanto para o lado, em graus.
+    pub swing_seconds: f32,
+    pub swing_lands: f32,
+    pub swing_reach: f32,
+    pub swing_side: f32,
+    /// Até onde se ouve um golpe que acertou.
+    pub swing_noise: f32,
+    /// O empurrão no monstro, e até ele ceder a outro: senão bastaria não parar de bater.
+    pub shove_seconds: f32,
+    pub shove_back: f32,
+    pub shove_rest: f32,
 }
 
-impl Default for ShowdownTuning {
-    fn default() -> ShowdownTuning {
-        ShowdownTuning {
+impl Default for ArmsTuning {
+    fn default() -> ArmsTuning {
+        ArmsTuning {
             magazine: 4,
-            hits_to_fell: 6,
+            box_rounds: 4,
             shot_interval: 0.7,
+            reload_seconds: 1.8,
             range: 30.0,
+            shot_noise: 40.0,
+            step_back: 0.7,
             stun_seconds: 0.35,
-            knockback: 0.35,
-            hits_to_kneel: 3,
-            kneel_seconds: 2.0,
-            rush_per_hit: 0.15,
-            head_start: 2.0,
-            box_reach: 0.8,
-            box_rest: 15.0,
+            hits_to_kneel: 4,
+            streak_seconds: 5.0,
+            kneel_seconds: 6.0,
+            rise_seconds: 1.1,
             drops_per_hit: 7,
-            fall_seconds: 0.7,
-            pool_seconds: 2.2,
+            swing_seconds: 0.75,
+            swing_lands: 0.3,
+            swing_reach: 1.6,
+            swing_side: 60.0,
+            swing_noise: 9.0,
+            shove_seconds: 1.0,
+            shove_back: 0.9,
+            shove_rest: 8.0,
         }
     }
 }
@@ -540,16 +553,13 @@ pub struct StrikeTuning {
     /// O começo dele, em que ainda avança atrás de quem ia mais depressa do que `lunge_after`. Contra quem estava parado
     /// ele se planta: avançando, ninguém teria como recuar.
     pub lunge_seconds: f32,
-    /// O mesmo, no confronto: atirando nele, quem corre não ganha distância nenhuma com o aviso.
-    pub fight_lunge_seconds: f32,
     pub lunge_after: f32,
     /// Do meio dele até a ponta da garra, medido na pose do modelo.
     pub arm: f32,
     /// O passo à frente no fim do aviso, já com a direção travada: é o corpo que leva a garra até quem joga.
     pub step: f32,
-    /// Atrás de quem corria, ele não freia para golpear; no confronto, é um bote.
+    /// Atrás de quem corria, ele não freia para golpear.
     pub running_step: f32,
-    pub fight_step: f32,
     /// Em graus, à frente de onde ele travou a direção.
     pub arc: f32,
     /// Em quartos da vida.
@@ -657,16 +667,12 @@ impl StrikeTuning {
     }
 
     /// Quanto do aviso ele ainda avança: a direção trava antes do fim.
-    pub fn lunge_of(&self, fights: bool) -> f32 {
-        (if fights { self.fight_lunge_seconds } else { self.lunge_seconds }).min(self.warning_seconds - self.lock_seconds)
+    pub fn lunge(&self) -> f32 {
+        self.lunge_seconds.min(self.warning_seconds - self.lock_seconds)
     }
 
-    pub fn step_of(&self, on_the_heels: bool, in_the_fight: bool) -> f32 {
-        match (on_the_heels, in_the_fight) {
-            (false, _) => self.step,
-            (true, false) => self.running_step,
-            (true, true) => self.fight_step,
-        }
+    pub fn step_of(&self, on_the_heels: bool) -> f32 {
+        if on_the_heels { self.running_step } else { self.step }
     }
 
     /// Contra quem está parado, até onde o golpe chega, de onde ele travou a direção até o meio de um corpo deste raio.
@@ -684,12 +690,10 @@ impl Default for StrikeTuning {
             warning_seconds: 0.6,
             lock_seconds: 0.2,
             lunge_seconds: 0.3,
-            fight_lunge_seconds: 0.6,
             lunge_after: 1.0,
             arm: 1.23,
             step: 0.69,
             running_step: 0.95,
-            fight_step: 1.5,
             arc: 60.0,
             damage: 2,
             helpless_seconds: 0.4,

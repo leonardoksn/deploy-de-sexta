@@ -14,9 +14,7 @@ pub fn pockets(o: &Office) -> String {
     if o.pockets.has(Find::Plan) {
         all.push(Find::Plan.name())
     }
-    if o.showdown.stage != Stage::Peace {
-        all.push("pistola")
-    }
+    all.extend(o.arms.told());
     format!("Também: {}.", all.join(", "))
 }
 

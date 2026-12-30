@@ -163,7 +163,7 @@ impl Office {
         let at = v3(f.at.x, 0.0, f.at.z);
         // Only what he hears can fool him, or teach him.
         let old = self.would_hear(at, radius) && self.memory.is_old_trick(self.elapsed);
-        if old && self.showdown.stage == Stage::Peace && knows(self.stage(), Habit::Tricks) {
+        if old && knows(self.stage(), Habit::Tricks) {
             self.villain.noise = Some(f.from)
         } else {
             self.make_noise(at, radius)

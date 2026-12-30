@@ -113,10 +113,11 @@ fn lock_the_loose_key_goes_to_the_pocket() {
 }
 
 #[test]
-fn lock_the_gun_releases_everything() {
+fn lock_the_gun_releases_nothing() {
     let mut o = locked_office(3);
+    let before: Vec<bool> = o.doors.iter().map(|d| d.locked).collect();
     o.take_gun();
-    assert!(o.doors.iter().all(|d| !d.locked && !d.his_lock));
+    assert_eq!(before, o.doors.iter().map(|d| d.locked).collect::<Vec<_>>());
 }
 
 #[test]

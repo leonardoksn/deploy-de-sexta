@@ -158,8 +158,6 @@ pub struct Session {
     /// Presses seen by a frame that had no step of the simulation.
     pub pending: Controls,
     pub shown_step: Goal,
-    /// With the gun in the hand the objective is another.
-    pub shown_fight: bool,
 }
 
 impl Session {
@@ -191,7 +189,6 @@ impl Session {
             shown_for: 0.0,
             pending: Controls::default(),
             shown_step: Goal::Network,
-            shown_fight: false,
         }
     }
 
@@ -266,7 +263,6 @@ impl Session {
         self.left_over = 0.0;
         self.pending = Controls::default();
         self.shown_step = self.office.goal();
-        self.shown_fight = false;
         self.hud.show_objective(&self.office.objective());
         self.go(Screen::Playing)
     }
@@ -648,15 +644,13 @@ impl Session {
             self.keep_night()
         }
         let step = self.office.goal();
-        let fights = self.office.showdown.is_on();
         if self.screen != Screen::Playing
             || step == Goal::Done
-            || (step == self.shown_step && fights == self.shown_fight)
+            || step == self.shown_step
         {
             return;
         }
         self.shown_step = step;
-        self.shown_fight = fights;
         self.hud.show_objective(&self.office.objective())
     }
 }
@@ -675,7 +669,7 @@ pub fn reason_text(reason: Reason) -> String {
         Reason::Noise => "Ele ouviu um barulho e veio conferir.".to_string(),
         Reason::Proximity => "Você passou perto demais dele.".to_string(),
         Reason::Hiding => "Ele viu você entrar no esconderijo.".to_string(),
-        Reason::Showdown => "Ele alcançou você. Atire de longe e corra para recarregar.".to_string(),
+        Reason::Struck => "Ele se levantou e alcançou você.".to_string(),
         Reason::Inspection => "Ele perdeu você ali perto e revistou o esconderijo.".to_string(),
     }
 }

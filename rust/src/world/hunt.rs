@@ -46,7 +46,7 @@ impl Office {
     }
 
     pub fn is_circling(&self) -> bool {
-        self.villain.circling.time >= self.villain.tuning.circling_seconds && !self.showdown.is_on()
+        self.villain.circling.time >= self.villain.tuning.circling_seconds
     }
 
     /// Com um móvel no meio, ele não segue quem roda: vai para onde a pessoa vai estar, pelo lado mais curto até lá.

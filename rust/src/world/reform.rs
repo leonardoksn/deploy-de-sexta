@@ -34,9 +34,9 @@ impl Office {
         self.reform.now.is_some()
     }
 
-    /// Só na noite comum: nem no confronto, nem com o corpo falhando, nem no fim.
+    /// Só na noite comum: nem atingido, nem com o corpo falhando, nem no fim.
     fn may_reform(&self) -> bool {
-        self.showdown.stage == Stage::Peace && !self.villain.strike.is_failing && self.undoing.is_none() && self.downed.is_none()
+        self.arms.stun_left <= 0.0 && !self.villain.strike.is_failing && self.undoing.is_none() && self.downed.is_none()
     }
 
     pub fn tick_reform(&mut self, delta: f32) {

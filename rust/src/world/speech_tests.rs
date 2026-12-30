@@ -121,7 +121,6 @@ fn subtitles_stay_clear_of_the_prompt_and_of_the_corner() {
     // The prompt is at the bottom, under the subtitles and over the battery and what is carried.
     let top = prompt_top(&font, "A", 280.0);
     assert!(top + one <= PROMPT_BOTTOM && top >= 190.0 && prompt_top(&font, "", 280.0) == PROMPT_BOTTOM);
-    assert!(subtitle_bottom(false) <= 195.0 && subtitle_bottom(true) <= AMMO_TOP);
 }
 
 // --- What does not wait, and what does

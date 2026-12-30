@@ -24,7 +24,7 @@ pub fn printer_box(i: usize) -> Solid {
 }
 
 impl Office {
-    /// The printer. With the gun already taken there is no going back.
+    /// The printer.
     pub fn use_save_spot(&mut self) {
         if self.can_save() {
             self.sting(S_PRINT_DONE, -2.0);
@@ -35,7 +35,7 @@ impl Office {
     }
 
     pub fn can_save(&self) -> bool {
-        self.showdown.stage == Stage::Peace && self.downed.is_none() && !self.is_wanted_by_him()
+        self.downed.is_none() && !self.is_wanted_by_him()
     }
 
     /// Se ele persegue ou procura quem joga.

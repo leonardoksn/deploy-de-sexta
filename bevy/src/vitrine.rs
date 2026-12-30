@@ -160,16 +160,14 @@ pub fn show(
     let mut flash = None;
     // A pistola vai na mão direita de quem joga: erguida ao mirar, baixa ao lado. O gerente
     // também tem um osso `hand_r`: só vale o que está dentro do corpo de quem joga.
-    let hand = (now.session.screen != jogo::Screen::Title
-        && o.showdown.holds_gun()
-        && o.player.spot.is_none()
-        && o.player.passage.is_none())
-    .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
-    .flatten()
-    .and_then(|(body, _)| {
-        let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
-        bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
-    });
+    let hand =
+        (now.session.screen != jogo::Screen::Title && o.arms.has_gun && o.player.spot.is_none() && o.player.passage.is_none())
+            .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
+            .flatten()
+            .and_then(|(body, _)| {
+                let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
+                bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
+            });
     if let Some(hand) = hand {
         let ahead = jogo::forward_of(o.player.yaw);
         let ahead = Vec3::new(ahead.x, 0.0, ahead.z);
@@ -185,7 +183,7 @@ pub fn show(
         let gun = jogo::stretched(jogo::Vec3::ZERO, jogo::v3(1.5, 1.5, 1.5));
         let here = jogo::placed(jogo::v3(at.x, at.y, at.z), turn);
         armed.push(jogo::Shown { shape: Shape::Gun, at: std::ops::Mul::mul(here, gun), glow: if aiming { 7.0 } else { 11.0 } });
-        if o.showdown.recoil() > 0.45 {
+        if o.arms.recoil() > 0.45 {
             flash = Some(at + ahead * 0.34 + Vec3::Y * 0.07)
         }
     }

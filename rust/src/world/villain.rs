@@ -198,14 +198,9 @@ impl Office {
         if self.tick_stall(delta) || self.tick_strike(delta) {
             return;
         }
-        if self.showdown.stun_left > 0.0 {
+        if self.arms.stun_left > 0.0 {
             self.villain.velocity = Vec3::ZERO;
-            let stance = match self.showdown.hits {
-                0 => Stance::Walk,
-                _ if self.showdown.kneels => Stance::Kneel,
-                _ => Stance::Hurt,
-            };
-            self.villain.animate(delta, stance);
+            self.villain.animate(delta, self.arms.his_stance());
             return;
         }
         let looked = self.check_sight(delta);
@@ -471,8 +466,7 @@ impl Office {
         // From desk to desk he does not creep, as he does to a door that shuts.
         let is_at_desks = brain.mood == Mood::Inspect && brain.inspected_spot.is_some_and(|spot| spot >= brain.open_from);
         let pace = if is_at_desks { tuning.desk_speed } else if brain.is_trailing() { tuning.trail_speed } else { speed_for(tuning, brain.mood) };
-        let speed = pace + self.showdown.rush();
-        self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(speed), tuning.acceleration * delta);
+        self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(pace), tuning.acceleration * delta);
         let before = self.villain.at;
         self.villain.at = slide(&self.solids, before, self.villain.velocity.scale(delta), 0.28, 2.0, BLOCKS_WALKER);
         self.turn_villain(delta, direction);

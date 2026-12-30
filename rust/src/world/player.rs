@@ -200,6 +200,11 @@ impl Office {
         can_hear(self.villain.tuning, self.villain.at, at, radius, muffled)
     }
 
+    /// O botão da mira, para quem tem a arma. Sem ele, o clique é da coisa que está na mão.
+    pub(crate) fn wants_to_aim(&self, c: &Controls) -> bool {
+        c.aim && self.arms.has_gun
+    }
+
     pub fn tick_player(&mut self, delta: f32, c: Controls) {
         self.player.battery.tick(delta);
         let c = self.tick_panel(delta, c);
@@ -213,7 +218,7 @@ impl Office {
             self.player.crouch_latched ^= c.crouch_pressed && is_free;
             c.crouch = self.player.crouch_latched;
         }
-        self.player.aiming = c.aim && is_free && self.showdown.holds_gun() && !self.pack.is_open;
+        self.player.aiming = self.wants_to_aim(&c) && is_free && !self.pack.is_open && self.arms.swing.is_none();
         if self.player.aiming {
             // Aiming is done standing.
             self.player.crouch_latched = false;
@@ -235,17 +240,19 @@ impl Office {
         }
         self.settle_act();
         if self.player.spot.is_some() || self.player.passage.is_some() {
-            if c.fire_pressed && self.showdown.is_on() {
+            if c.fire_pressed && self.wants_to_aim(&c) {
                 self.notice("Saia para atirar.")
             }
         } else {
             if c.light_pressed {
                 self.press_flashlight()
             }
-            if c.fire_pressed && self.showdown.is_on() {
+            if c.fire_pressed && self.player.aiming {
                 self.shoot()
             }
-            if c.throw_pressed {
+            if c.throw_pressed && self.player.aiming {
+                self.reload()
+            } else if c.throw_pressed {
                 self.throw_carried()
             }
             if c.slam_pressed {
@@ -291,10 +298,10 @@ impl Office {
         let is_low = self.player.height < tuning.stand_height - 0.05 && !self.has_headroom();
         let crouch = c.crouch || is_low;
         self.player.crouching = crouch;
-        self.player.running = c.run && !crouch && c.ahead > 0.0 && self.player.breath.can_run();
+        self.player.running = c.run && !crouch && self.arms.swing.is_none() && c.ahead > 0.0 && self.player.breath.can_run();
         let speed = if crouch {
             tuning.crouch_speed
-        } else if self.player.aiming {
+        } else if self.player.aiming || self.arms.swing.is_some() {
             tuning.walk_speed * AIM_PACE
         } else if self.player.running {
             tuning.run_speed * self.player.breath.pace(tuning.breath)
@@ -358,6 +365,7 @@ impl Office {
 pub fn item_name(item: Item) -> String {
     match item {
         Item::Batteries => "Pegar pilhas".to_string(),
+        Item::Rounds => "Pegar cartuchos".to_string(),
     }
 }
 
@@ -569,6 +577,7 @@ impl Office {
         self.sting(S_PICKUP, 0.0);
         match self.pickups[i].spot.item {
             Item::Batteries => self.player.battery.recharge(self.player.tuning.battery_pickup_ratio),
+            Item::Rounds => self.arms.spare += self.arms.tuning.box_rounds,
         }
     }
 }

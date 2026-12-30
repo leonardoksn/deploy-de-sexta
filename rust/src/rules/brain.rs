@@ -35,8 +35,8 @@ pub enum Reason {
     Proximity,
     Hiding,
     Inspection,
-    /// The player took the gun.
-    Showdown,
+    /// Levou um tiro ou um golpe de quem joga.
+    Struck,
 }
 
 /// What changed since the body last looked.

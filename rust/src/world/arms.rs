@@ -1,0 +1,456 @@
+//! As armas de quem joga: o pé de cabra, de perto, e a arma de fogo, de poucos tiros. As duas derrubam as criaturas
+//! menores; ao monstro só atrasam: ele recua, cai de joelhos e se levanta inteiro. Os números estão em `ArmsTuning`.
+
+use crate::prelude::*;
+
+/// A caixa vermelha da arma, na parede do corredor principal, entre o depósito e o RH.
+pub const GUN_CASE: Stand = Stand { at: Vec3 { x: 9.0, y: 0.0, z: -32.0 }, yaw: -90.0 };
+
+/// Onde estão as caixas de cartuchos: no almoxarifado, no mostruário e no auditório. Pegam-se como as pilhas.
+pub const AMMO_AT: [Vec3; 3] =
+    [Vec3 { x: 54.8, y: 0.0, z: -65.8 }, Vec3 { x: 43.2, y: 0.0, z: -29.4 }, Vec3 { x: 21.4, y: 0.77, z: -35.0 }];
+
+/// No chão e no ar nunca há mais do que isto.
+pub const MAX_SPECKS: usize = 44;
+
+const GRAVITY: f32 = 9.8;
+/// O que dele se pode acertar, um pouco mais do que se vê.
+const BODY: Vec3 = Vec3 { x: 0.72, y: 2.05, z: 0.72 };
+/// O recuo é aos pedaços: `slide` os quer mais curtos do que o raio dele.
+const PIECE: f32 = 0.15;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Stuff {
+    Blood,
+    /// De um tiro que errou, onde bateu.
+    Hole,
+}
+
+/// Um quadrado de sangue ou uma bala, no ar ou onde parou.
+#[derive(Clone, Copy)]
+pub struct Speck {
+    pub stuff: Stuff,
+    pub at: Vec3,
+    pub velocity: Vec3,
+    pub size: f32,
+    pub rests: bool,
+}
+
+/// Em quem um golpe ou um tiro acerta.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Struck {
+    Him,
+}
+
+/// O pé de cabra no meio do golpe.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Swing {
+    pub time: f32,
+    has_landed: bool,
+}
+
+#[derive(Default)]
+pub struct Arms {
+    pub tuning: ArmsTuning,
+    pub has_gun: bool,
+    /// Os tiros na arma, e os cartuchos no bolso.
+    pub rounds: usize,
+    pub spare: usize,
+    pub shots: usize,
+    /// Até o próximo tiro.
+    pub cooldown: f32,
+    /// O que falta para acabar de recarregar.
+    pub reload_left: f32,
+    pub swing: Option<Swing>,
+    /// Os tiros que ele traz no corpo, até se levantar inteiro.
+    pub wounds: usize,
+    /// Os acertos seguidos, e até quando o próximo ainda conta com eles.
+    pub streak: usize,
+    streak_left: f32,
+    /// Ele cambaleia de um acerto; de joelhos, se `kneels`.
+    pub stun_left: f32,
+    pub kneels: bool,
+    /// Até o pé de cabra o empurrar de novo.
+    pub shove_rest: f32,
+    pub specks: Vec<Speck>,
+}
+
+impl Arms {
+    /// 1 logo depois de um tiro, e daí a 0: o coice e o clarão.
+    pub fn recoil(&self) -> f32 {
+        if self.shots == 0 { 0.0 } else { (self.cooldown / self.tuning.shot_interval).clamp(0.0, 1.0) }
+    }
+
+    pub fn is_reloading(&self) -> bool {
+        self.reload_left > 0.0
+    }
+
+    /// O golpe do pé de cabra, de 0 a 1.
+    pub fn swung(&self) -> Option<f32> {
+        self.swing.map(|swing| (swing.time / self.tuning.swing_seconds).min(1.0))
+    }
+
+    /// Como ele mostra o acerto. No fim dos joelhos, levanta-se.
+    pub fn his_stance(&self) -> Stance {
+        if !self.kneels {
+            Stance::Hurt
+        } else if self.stun_left > self.tuning.rise_seconds {
+            Stance::Kneel
+        } else {
+            Stance::Rise
+        }
+    }
+
+    /// O que se diz da arma no inventário: nunca quantos tiros.
+    pub fn told(&self) -> Option<&'static str> {
+        match (self.has_gun, self.rounds, self.spare) {
+            (false, _, 0) => None,
+            (false, ..) => Some("cartuchos"),
+            (true, 0, 0) => Some("pistola vazia"),
+            (true, _, 0) => Some("pistola"),
+            (true, ..) => Some("pistola e cartuchos"),
+        }
+    }
+
+    fn drop(&mut self, speck: Speck) {
+        if self.specks.len() >= MAX_SPECKS {
+            self.specks.remove(0);
+        }
+        self.specks.push(speck)
+    }
+}
+
+impl Office {
+    /// A arma está lá para ser pega.
+    pub fn is_gun_offered(&self) -> bool {
+        !self.arms.has_gun && self.mission.case_open
+    }
+
+    /// Quem põe a arma no andar chama isto quando ela é pega.
+    pub fn take_gun(&mut self) {
+        self.arms.has_gun = true;
+        self.arms.rounds = self.arms.tuning.magazine;
+        self.sting(S_PICKUP, 0.0);
+        self.sting(S_SWITCH, -4.0);
+        self.chat(Speaker::Player, PLAYER_FIGHT, 0)
+    }
+
+    /// Roda antes do passo do monstro.
+    pub fn tick_arms(&mut self, delta: f32) {
+        self.tick_specks(delta);
+        self.arms.cooldown = (self.arms.cooldown - delta).max(0.0);
+        self.arms.shove_rest = (self.arms.shove_rest - delta).max(0.0);
+        self.tick_reload(delta);
+        self.tick_swing(delta);
+        self.tick_reeling(delta)
+    }
+
+    /// Ele se recompõe: os acertos espaçados não somam, e dos joelhos ele se levanta inteiro.
+    fn tick_reeling(&mut self, delta: f32) {
+        let a = &mut self.arms;
+        a.streak_left = (a.streak_left - delta).max(0.0);
+        if a.streak_left == 0.0 {
+            a.streak = 0
+        }
+        if a.stun_left <= 0.0 {
+            return;
+        }
+        a.stun_left = (a.stun_left - delta).max(0.0);
+        if a.stun_left == 0.0 && a.kneels {
+            (a.kneels, a.wounds, a.streak) = (false, 0, 0)
+        }
+    }
+
+    // --- O tiro
+    /// Mirando, o que o tiro de agora pega: onde ele acaba, e em quem.
+    pub fn aim(&self) -> (Vec3, Option<Struck>) {
+        let from = self.eye();
+        // Travada, a arma segue o alvo; o que houver no meio ainda barra o tiro.
+        let way = self.locked_aim().map_or(self.player.gaze(), |chest| chest.sub(from).normalize_or_zero());
+        let to = from.add(way.scale(self.arms.tuning.range));
+        let blocks = self.solids.iter().filter(|s| s.layer & BLOCKS_BODY != 0);
+        let wall = blocks.filter_map(|s| s.hit(from, to)).fold(1.0, f32::min);
+        let hits = |at: Vec3, body: Vec3| {
+            let solid = Solid::centered(at.add(v3(0.0, body.y * 0.5, 0.0)), body, 0);
+            let inside = (at.x - from.x).abs() < body.x * 0.5 && (at.z - from.z).abs() < body.z * 0.5;
+            let t = if inside { 0.0 } else { solid.hit(from, to)? };
+            // A caixa é mais larga do que o corpo, e sai do outro lado da porta em que ele se encosta.
+            let end = from.lerp(to, t);
+            (t < wall && line_clear(&self.solids, end, v3(at.x, end.y, at.z), BLOCKS_BODY)).then_some(t)
+        };
+        let mut found: Vec<(f32, Struck)> = Vec::new();
+        if self.villain.active {
+            // O corpo, ou a imagem dele, que só se mexe algumas vezes por segundo.
+            let him = [self.villain.at, self.villain.pose.at].map(|at| seen_from(self.player.at, lifted(at)));
+            found.extend(him.into_iter().filter_map(|at| hits(at, BODY)).map(|t| (t, Struck::Him)))
+        }
+        let first = found.into_iter().min_by(|a, b| a.0.total_cmp(&b.0));
+        (from.lerp(to, first.map_or(wall, |(t, _)| t)), first.map(|(_, who)| who))
+    }
+
+    pub fn shoot(&mut self) {
+        if !self.arms.has_gun || self.arms.cooldown > 0.0 || self.arms.is_reloading() {
+            return;
+        }
+        if self.arms.rounds == 0 {
+            self.arms.cooldown = 0.25;
+            self.sting(S_SWITCH, -8.0);
+            self.reload();
+            return;
+        }
+        self.arms.rounds -= 1;
+        self.arms.shots += 1;
+        self.arms.cooldown = self.arms.tuning.shot_interval;
+        let pitch = self.rng.range_f32(0.95, 1.06);
+        self.cues.push(Cue::Sound { id: S_SHOT, at: None, db: -2.0, pitch });
+        self.make_noise(self.player.at, self.arms.tuning.shot_noise);
+        self.face_the_locked();
+        let (end, struck) = self.aim();
+        match struck {
+            Some(Struck::Him) => self.shoot_him(end),
+            None => {
+                let at = end.sub(self.player.gaze().scale(0.02));
+                self.arms.drop(Speck { stuff: Stuff::Hole, at, velocity: Vec3::ZERO, size: 0.03, rests: true })
+            }
+        }
+        if self.arms.rounds == 0 {
+            self.reload()
+        }
+    }
+
+    /// Começa a recarregar, se há o quê.
+    pub fn reload(&mut self) {
+        let a = &mut self.arms;
+        if a.has_gun && !a.is_reloading() && a.spare > 0 && a.rounds < a.tuning.magazine {
+            a.reload_left = a.tuning.reload_seconds;
+            self.sting(S_PANEL_UNPLUG, -4.0)
+        }
+    }
+
+    /// Correndo, ou com as mãos em outra coisa, a recarga espera.
+    fn tick_reload(&mut self, delta: f32) {
+        let is_busy = self.player.running || self.helpless_left > 0.0 || self.panel.is_some() || self.working.is_some();
+        if !self.arms.is_reloading() || is_busy {
+            return;
+        }
+        let a = &mut self.arms;
+        a.reload_left = (a.reload_left - delta).max(0.0);
+        if a.reload_left == 0.0 {
+            let more = a.spare.min(a.tuning.magazine - a.rounds);
+            (a.rounds, a.spare) = (a.rounds + more, a.spare - more);
+            self.sting(S_PANEL_PLUG, -2.0)
+        }
+    }
+
+    // --- O que ele sente
+    /// Uma bala nele: o golpe se perde, ele dá um passo para trás e, no acerto que completa a conta, cai de joelhos.
+    pub fn shoot_him(&mut self, at: Vec3) {
+        let t = self.arms.tuning;
+        self.sound(S_SHOT_HIT, at, 3.0);
+        let away = self.away_from_player();
+        self.bleed(at, away);
+        self.arms.wounds += 1;
+        // De joelhos ele já não tem mais o que ceder.
+        if self.arms.kneels {
+            return;
+        }
+        self.arms.streak += 1;
+        self.arms.streak_left = t.streak_seconds;
+        let kneels = self.arms.streak >= t.hits_to_kneel;
+        self.stagger(away, t.step_back, if kneels { t.kneel_seconds } else { t.stun_seconds });
+        if kneels {
+            self.arms.kneels = true;
+            self.sound(S_BODY_FALL, self.villain.at, -6.0)
+        }
+        self.chat(Speaker::Player, PLAYER_FIGHT, if kneels { 2 } else { 1 })
+    }
+
+    /// O pé de cabra nele: um empurrão, que não se repete logo em seguida.
+    fn shove_him(&mut self) {
+        let t = self.arms.tuning;
+        self.sound(S_SHOT_HIT, self.villain.at.add(v3(0.0, 1.2, 0.0)), 0.0);
+        if self.arms.shove_rest > 0.0 || self.arms.kneels {
+            return;
+        }
+        self.arms.shove_rest = t.shove_rest;
+        self.stagger(self.away_from_player(), t.shove_back, t.shove_seconds)
+    }
+
+    fn away_from_player(&self) -> Vec3 {
+        let way = self.villain.at.sub(self.prey());
+        v3(way.x, 0.0, way.z).normalize_or_zero()
+    }
+
+    /// O golpe em curso se perde, e ele recua `far` e fica `seconds` sem fazer nada. Depois sabe quem foi.
+    fn stagger(&mut self, away: Vec3, far: f32, seconds: f32) {
+        self.villain.strike.blow = None;
+        self.arms.stun_left = self.arms.stun_left.max(seconds);
+        self.villain.velocity = Vec3::ZERO;
+        let pieces = (far / PIECE).ceil().max(1.0);
+        for _ in 0..pieces as usize {
+            self.villain.at = slide(&self.solids, self.villain.at, away.scale(far / pieces), 0.28, 2.0, BLOCKS_BODY)
+        }
+        self.villain.path_target = None;
+        self.villain.pose_clock = 1.0;
+        if self.villain.brain.mood != Mood::Chase {
+            self.villain.brain.start_chase(Reason::Struck);
+            self.villain.brain.target = self.player.at
+        }
+        self.villain.brain.unseen_time = 0.0
+    }
+
+    // --- O pé de cabra
+    /// O clique com ele na mão.
+    pub fn start_swing(&mut self) {
+        if self.arms.swing.is_some() {
+            return;
+        }
+        self.arms.swing = Some(Swing { time: 0.0, has_landed: false });
+        if let Some((_, at)) = self.within_swing() {
+            self.player.yaw = self.yaw_to(at)
+        }
+        self.sting(S_STEP_PLAYER, -8.0)
+    }
+
+    fn tick_swing(&mut self, delta: f32) {
+        let Some(mut swing) = self.arms.swing else { return };
+        if self.held() != Some(Thing::Crowbar) || self.helpless_left > 0.0 {
+            self.arms.swing = None;
+            return;
+        }
+        let t = self.arms.tuning;
+        swing.time += delta;
+        let lands = !swing.has_landed && swing.time >= t.swing_lands;
+        swing.has_landed |= lands;
+        self.arms.swing = (swing.time < t.swing_seconds).then_some(swing);
+        if !lands {
+            return;
+        }
+        let Some((who, _)) = self.within_swing() else { return };
+        match who {
+            Struck::Him => self.shove_him(),
+        }
+        self.make_noise(self.player.at, t.swing_noise)
+    }
+
+    /// Quem o pé de cabra pega de onde quem joga está: o mais perto, dos que não têm parede no meio.
+    fn within_swing(&self) -> Option<(Struck, Vec3)> {
+        let t = self.arms.tuning;
+        let eye = self.eye();
+        let near = |at: Vec3| {
+            let gap = flat_distance(self.player.at, at);
+            let is_ahead = angle_difference(self.player.yaw, self.yaw_to(at)).abs() <= radians(t.swing_side) || gap < 0.5;
+            let is_clear = line_clear(&self.solids, eye, v3(at.x, eye.y, at.z), BLOCKS_BODY);
+            (gap <= t.swing_reach && is_ahead && is_clear).then_some(gap)
+        };
+        let mut found: Vec<(f32, Struck, Vec3)> = Vec::new();
+        if self.villain.active {
+            let at = seen_from(self.player.at, lifted(self.villain.at));
+            found.extend(near(at).map(|gap| (gap, Struck::Him, at)))
+        }
+        found.into_iter().min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, who, at)| (who, at))
+    }
+
+    // --- O sangue: poucos quadrados grandes, como nos consoles da época
+    fn bleed(&mut self, at: Vec3, away: Vec3) {
+        for _ in 0..self.arms.tuning.drops_per_hit {
+            let mut spread = |reach: f32| self.rng.range_f32(-reach, reach);
+            let velocity = away.scale(1.3).add(v3(spread(1.5), 1.5 + spread(1.2), spread(1.5)));
+            let size = 0.085 + spread(0.03);
+            self.arms.drop(Speck { stuff: Stuff::Blood, at, velocity, size, rests: false })
+        }
+    }
+
+    fn tick_specks(&mut self, delta: f32) {
+        for s in &mut self.arms.specks {
+            if s.rests {
+                continue;
+            }
+            s.velocity.y -= GRAVITY * delta;
+            let to = s.at.add(s.velocity.scale(delta));
+            if to.y <= 0.012 {
+                s.at = v3(to.x, 0.012, to.z);
+                s.rests = true;
+            } else if line_clear(&self.solids, s.at, to, BLOCKS_WALKER) {
+                s.at = to;
+            } else {
+                // Fica na parede ou na mesa.
+                s.rests = true;
+            }
+        }
+    }
+}
+
+/// With a trace of its own light: in the hand, the office is dark.
+const GUNMETAL: Look = Look { tint: Vec3 { x: 0.62, y: 0.62, z: 0.68 }, glow: WHITE, energy: 0.07, ..METAL };
+const BRASS: Vec3 = Vec3 { x: 1.0, y: 0.72, z: 0.3 };
+const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
+
+impl Mesh {
+    /// Dark metal, pointing to -Z. Origin at the hand.
+    pub fn pistol(&mut self, at: Transform) {
+        let grip = Look { tint: v3(0.3, 0.27, 0.25), glow: WHITE, energy: 0.05, ..PLASTIC_DARK };
+        self.rounded(at.mul(placed(v3(0.0, -0.045, 0.03), v3(-14.0, 0.0, 0.0))), v3(0.036, 0.125, 0.052), 0.012, grip);
+        self.soft(at, v3(0.032, 0.032, 0.19), v3(0.0, 0.018, -0.055), 0.006, GUNMETAL);
+        self.soft(at, v3(0.036, 0.038, 0.225), v3(0.0, 0.054, -0.06), 0.007, GUNMETAL);
+        self.box_of(at, v3(0.013, 0.013, 0.004), v3(0.0, 0.052, -0.1725), HOLE);
+        // The sights, and where the fingers pull it back.
+        self.box_of(at, v3(0.005, 0.009, 0.012), v3(0.0, 0.077, -0.16), GUNMETAL);
+        for side in [-1.0, 1.0] {
+            self.box_of(at, v3(0.007, 0.009, 0.01), v3(side * 0.01, 0.077, 0.04), GUNMETAL);
+            for i in 0..5 {
+                self.box_of(at, v3(0.002, 0.028, 0.004), v3(side * 0.0185, 0.054, 0.012 + 0.008 * i as f32), HOLE)
+            }
+        }
+        self.wire(
+            at,
+            &[(0.0, 0.004, -0.06), (0.0, -0.032, -0.055), (0.0, -0.036, -0.02), (0.0, -0.018, 0.004)],
+            0.004,
+            5,
+            GUNMETAL,
+        );
+        self.wire(at, &[(0.0, 0.005, -0.03), (0.0, -0.014, -0.026), (0.0, -0.024, -0.031)], 0.0045, 5, GUNMETAL)
+    }
+
+    /// The frame on the wall, open at the front.
+    pub fn gun_case(&mut self, _: u64) {
+        let red = Look { tint: v3(0.8, 0.12, 0.1), glow: WHITE, energy: 0.12, ..PAINT };
+        self.box_of(HERE, v3(0.5, 0.42, 0.03), v3(0.0, 1.35, 0.045), PLASTIC_DARK);
+        for side in [-1.0, 1.0] {
+            self.box_of(HERE, v3(0.04, 0.5, 0.16), v3(0.25 * side, 1.35, 0.1), red);
+            self.box_of(HERE, v3(0.54, 0.04, 0.16), v3(0.0, 1.35 + 0.23 * side, 0.1), red)
+        }
+    }
+
+    /// Tampa a caixa enquanto ela está fechada.
+    pub fn gun_shutter(&mut self, at: Transform) {
+        self.box_of(at, v3(0.46, 0.42, 0.012), v3(0.0, 1.35, 0.15), IRON);
+        for i in 0..7 {
+            self.block(at, v3(0.46, 0.062, 0.008), v3(0.0, 1.17 + 0.06 * i as f32, 0.156), WHITE, METAL, v3(9.0, 0.0, 0.0))
+        }
+    }
+
+    /// Cardboard, open, with the cartridges standing in it. Nothing of it shines by itself.
+    pub fn ammo_box(&mut self, at: Transform) {
+        self.soft(at, v3(0.34, 0.17, 0.24), v3(0.0, 0.085, 0.0), 0.008, stuff(T_CARDBOARD, v3(0.8, 0.72, 0.58), 2.0));
+        self.box_of(at, v3(0.345, 0.06, 0.245), v3(0.0, 0.085, 0.0), Look { tint: v3(0.16, 0.24, 0.15), ..PAINT });
+        self.box_of(at, v3(0.31, 0.004, 0.21), v3(0.0, 0.171, 0.0), HOLE);
+        let (case, tip) = (Look { tint: BRASS, ..METAL }, Look { tint: v3(0.72, 0.4, 0.26), ..METAL });
+        for i in 0..18 {
+            let place = at_point(at, -0.125 + 0.05 * (i % 6) as f32, 0.17, -0.07 + 0.07 * (i / 6) as f32);
+            self.turned(place, &[(0.016, 0.0), (0.016, 0.035)], 7, case);
+            self.turned(place, &[(0.0145, 0.035), (0.011, 0.052), (0.0, 0.06)], 7, tip)
+        }
+        // The lid, thrown back.
+        self.block(at, v3(0.34, 0.005, 0.2), v3(0.0, 0.2, -0.2), v3(0.8, 0.72, 0.58), CARDBOARD, v3(55.0, 0.0, 0.0))
+    }
+
+    /// One unit of side, to be shrunk into each drop.
+    pub fn blood_drop(&mut self, at: Transform) {
+        self.ball(at, v3(0.5, 0.5, 0.5), 7, Look { tint: v3(0.8, 0.03, 0.035), ..BLOOD })
+    }
+
+    pub fn bullet_hole(&mut self, at: Transform) {
+        self.box_of(at, v3(1.0, 1.0, 1.0), Vec3::ZERO, HOLE)
+    }
+}

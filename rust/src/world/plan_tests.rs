@@ -246,7 +246,7 @@ fn the_floor_every_patrol_point_and_every_hiding_place_can_be_reached_from_the_e
         assert!(is_reached(place.entrance), "esconderijo em {}, {}", place.at.x, place.at.z);
     }
     assert!(is_reached(START_AT) && is_reached(STAIRS_AT));
-    assert!(p.places.len() >= 18 && p.doors.len() == DOORS.len() && p.items.len() == 1);
+    assert!(p.places.len() >= 18 && p.doors.len() == DOORS.len() && p.items.len() == 1 + AMMO_AT.len());
 }
 
 /// With the doors of the approved plan and the gaps between open areas.

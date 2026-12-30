@@ -339,7 +339,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
 /// ali e, nas salas seguras, o que o plano guarda.
 fn follow_from(chase: &mut Chase, o: &jogo::Office, still: &Still, head: Vec3, close: f32, step: f32) -> Vec3 {
     let him = &o.villain;
-    let is_here = him.active && !o.showdown.has_fallen() && jogo::flat_distance(him.at, o.player.at) < COMPANY;
+    let is_here = him.active && jogo::flat_distance(him.at, o.player.at) < COMPANY;
     let is_shown = is_here && jogo::line_clear(&o.solids, still.eye, him.at.add(jogo::v3(0.0, 1.6, 0.0)), WALLS);
     let others: Vec<jogo::Vec3> = still.keep.into_iter().flatten().chain(is_shown.then_some(him.at)).collect();
     let chest = head - Vec3::Y * 0.4;
@@ -402,8 +402,7 @@ fn clear(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
 /// O que a escolha do plano precisa saber do vilão.
 fn threat(o: &jogo::Office) -> Threat {
     let d = &o.villain;
-    // Caído, não ameaça mais ninguém.
-    if !d.active || o.showdown.has_fallen() {
+    if !d.active {
         return Threat::default();
     }
     let distance = o.gap_to_him();

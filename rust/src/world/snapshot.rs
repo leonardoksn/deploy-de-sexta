@@ -42,6 +42,9 @@ impl Office {
             battery_on: p.battery.is_on,
             life: self.life.quarters,
             case_open: self.mission.case_open,
+            gun: self.arms.has_gun,
+            rounds: self.arms.rounds,
+            spare: self.arms.spare,
             marcos: self.marcos.saved(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
@@ -101,6 +104,9 @@ impl Office {
         o.restore_jobs(s.jobs_done);
         o.latch_again((if s.exit_accepted { Lock::Stuck } else { Lock::Locked }, s.tugs));
         o.mission.case_open = s.case_open;
+        o.arms.has_gun = s.gun;
+        o.arms.rounds = s.rounds.min(o.arms.tuning.magazine);
+        o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
         o.elapsed = s.elapsed;
         let p = &mut o.player;

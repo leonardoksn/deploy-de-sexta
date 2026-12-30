@@ -71,8 +71,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         lamps: _,
         hideouts: _,
         tension: _,
-        // Never saved: the fight is still to come.
-        showdown: _,
+        arms,
         exit,
         // Never saved: lasts a few seconds, and he comes back patrolling.
         chore: _,
@@ -219,8 +218,11 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, [at.x, at.z], yaw, pitch, crouching, crouch_latched, charge, is_on);
     let Villain { active, .. } = villain;
     saved!(all, active);
-    let Mission { case_open, villain_fell: _, won: _ } = mission;
+    let Mission { case_open, won: _ } = mission;
     saved!(all, case_open);
+    // Do que se faz com as armas nada se salva: um golpe, a recarga e o que ele sente duram segundos.
+    let Arms { has_gun, rounds, spare, .. } = arms;
+    saved!(all, has_gun, rounds, spare);
     let moments = marcos.saved();
     saved!(all, moments);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
@@ -280,6 +282,7 @@ fn busy_night() -> Office {
         o.finish_job(job);
     }
     o.mission.case_open = true;
+    (o.arms.has_gun, o.arms.rounds, o.arms.spare) = (true, 3, 4);
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
     o
@@ -344,18 +347,17 @@ fn snapshot_a_stapler_in_the_air_is_not_lost() {
 }
 
 #[test]
-fn snapshot_after_the_gun_there_is_no_saving() {
+fn snapshot_with_the_gun_one_still_saves_and_finds_it_with_what_it_had() {
     let mut o = new_office(2);
     o.player.at = v3(11.5, 0.0, -28.3);
+    o.mission.open_case();
+    o.take_gun();
+    (o.arms.rounds, o.arms.spare) = (1, 8);
     o.use_save_spot();
     assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Save)));
-    o.cues.clear();
-    for job in JOBS {
-        o.finish_job(job);
-    }
-    o.take_gun();
-    o.use_save_spot();
-    assert!(!o.cues.iter().any(|cue| matches!(cue, Cue::Save)));
+    let loaded = through_the_file(&o);
+    assert_eq!((loaded.arms.has_gun, loaded.arms.rounds, loaded.arms.spare), (true, 1, 8));
+    assert!(!loaded.is_gun_offered());
 }
 
 /// O andar mudou: as portas e as salas de um salvamento antigo são de outro lugar.

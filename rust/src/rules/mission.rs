@@ -12,9 +12,8 @@ pub enum Goal {
 
 #[derive(Clone, Copy, Default)]
 pub struct Mission {
-    /// A caixa da arma. Ninguém a abre nesta fase: a arma volta na fase 2.
+    /// A caixa da arma está aberta.
     pub case_open: bool,
-    pub villain_fell: bool,
     /// Do outro lado da porta.
     pub won: bool,
 }
@@ -41,10 +40,6 @@ impl Mission {
     // Each returns true only the first time.
     pub fn open_case(&mut self) -> bool {
         note(&mut self.case_open)
-    }
-
-    pub fn fell_villain(&mut self) -> bool {
-        self.case_open && note(&mut self.villain_fell)
     }
 
     pub fn win(&mut self) -> bool {

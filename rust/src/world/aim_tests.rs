@@ -2,12 +2,12 @@
 
 use crate::prelude::*;
 use crate::world::mission_tests::quiet_office;
-use crate::world::showdown_tests::armed;
+use crate::world::arms_tests::armed;
 
 const FAR: Vec3 = Vec3 { x: 7.4, y: 0.0, z: -36.0 };
 const AIM: Controls = Controls { aim: true, ..still() };
 
-const fn still() -> Controls {
+pub const fn still() -> Controls {
     Controls {
         right: 0.0,
         ahead: 0.0,
@@ -38,7 +38,7 @@ const fn still() -> Controls {
 fn go_on(o: &mut Office, seconds: f32, c: Controls) {
     for _ in 0..(seconds / STEP).round() as usize {
         // He holds still, so that what is measured is the player.
-        o.showdown.stun_left = 1.0;
+        o.arms.stun_left = 1.0;
         o.tick(STEP, c)
     }
 }
@@ -60,9 +60,9 @@ fn gap_to_him(o: &Office) -> f32 {
 fn aim_locks_on_him_only_while_the_button_is_down_and_turns_the_body() {
     let mut o = facing(130.0);
     go_on(&mut o, 0.1, Controls::default());
-    assert!(!o.player.aiming && o.locked_aim().is_none() && !o.aim().1);
+    assert!(!o.player.aiming && o.locked_aim().is_none() && o.aim().1.is_none());
     go_on(&mut o, 0.6, AIM);
-    assert!(o.player.aiming && o.locked_aim().is_some() && o.aim().1);
+    assert!(o.player.aiming && o.locked_aim().is_some() && o.aim().1.is_some());
     assert!(gap_to_him(&o) < 0.05, "{}", gap_to_him(&o));
     go_on(&mut o, 0.1, Controls::default());
     assert!(!o.player.aiming && o.locked_aim().is_none());
@@ -78,7 +78,7 @@ fn aim_is_not_through_a_wall_nor_in_total_darkness() {
         .find(|at| !line_clear(&o.solids, eye, at.add(v3(0.0, 1.15, 0.0)), BLOCKS_BODY))
         .unwrap();
     go_on(&mut o, 0.1, AIM);
-    assert!(o.locked_aim().is_none() && !o.aim().1);
+    assert!(o.locked_aim().is_none() && o.aim().1.is_none());
     let mut o = facing(0.0);
     o.sees_in_the_dark = false;
     o.player.battery.turn_off();
@@ -100,12 +100,13 @@ fn aim_walks_at_two_fifths_sideways_and_back_without_looking_away() {
 }
 
 #[test]
-fn aim_without_the_button_the_shot_forgives_only_a_little() {
-    for (off, hits) in [(0.0, true), (8.0, true), (35.0, false), (180.0, false)] {
-        let mut o = facing(off);
-        go_on(&mut o, 0.1, Controls::default());
-        assert_eq!(o.shot_at().is_some(), hits, "{off}");
-    }
+fn aim_without_the_button_nothing_is_fired() {
+    let mut o = facing(0.0);
+    go_on(&mut o, STEP, Controls { fire_pressed: true, ..still() });
+    assert_eq!(o.arms.shots, 0);
+    go_on(&mut o, 0.1, AIM);
+    go_on(&mut o, STEP, Controls { fire_pressed: true, ..AIM });
+    assert_eq!((o.arms.shots, o.arms.wounds), (1, 1));
 }
 
 #[test]
@@ -139,7 +140,7 @@ fn crouch_stays_down_with_no_room_over_the_head() {
 }
 
 #[test]
-fn crouch_toggle_is_let_go_by_hiding_and_by_the_gun() {
+fn crouch_toggle_is_let_go_by_hiding_and_by_aiming() {
     let mut o = quiet_office(3);
     o.crouch_toggle = true;
     o.player.crouch_latched = true;
@@ -149,6 +150,6 @@ fn crouch_toggle_is_let_go_by_hiding_and_by_the_gun() {
     assert!(!o.player.crouch_latched && !o.player.crouching);
     let mut o = armed(3, FAR);
     o.player.crouch_latched = true;
-    o.take_gun();
+    go_on(&mut o, STEP, AIM);
     assert!(!o.player.crouch_latched);
 }

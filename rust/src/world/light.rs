@@ -92,7 +92,7 @@ impl Office {
                 decay: 1.0,
             });
         }
-        if self.showdown.recoil() > 0.85 {
+        if self.arms.recoil() > 0.85 {
             lights.push(Light {
                 at: self.eye().add(self.player.gaze().scale(0.7)),
                 color: to_linear(v3(1.0, 0.85, 0.5)).scale(2.0),

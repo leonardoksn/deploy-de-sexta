@@ -210,7 +210,7 @@ impl Office {
                 continue;
             }
             self.doors[i].his_passing = false;
-            if self.villain.brain.mood != Mood::Chase && self.showdown.stage == Stage::Peace {
+            if self.villain.brain.mood != Mood::Chase {
                 self.doors[i].his_lock = true;
                 self.sound(S_DOOR_LOCKED, self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0)), 6.0)
             }

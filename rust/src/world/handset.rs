@@ -184,7 +184,7 @@ impl Office {
 
     /// How loud the phone hisses, from 0 to 1: in the pocket or in the hand, through any wall.
     pub fn static_level(&self) -> f32 {
-        if !self.villain.active || self.showdown.has_fallen() {
+        if !self.villain.active {
             return 0.0;
         }
         static_level(StageTuning::default(), self.gap_to_him())
@@ -197,7 +197,7 @@ impl Office {
         }
         if self.player.handset.is_in_hand() {
             c.run = false;
-            let shoots = c.fire_pressed && self.showdown.is_on();
+            let shoots = self.wants_to_aim(&c);
             if self.player.handset.is_out {
                 self.tick_screen(&c);
                 // Com ele diante dos olhos, o `E` é da tela.
@@ -211,7 +211,7 @@ impl Office {
                 self.put_phone_away()
             }
             c.light_pressed = false;
-            c.fire_pressed = shoots;
+            c.fire_pressed &= shoots;
         }
         let hand = &mut self.player.handset;
         let was = hand.raise;

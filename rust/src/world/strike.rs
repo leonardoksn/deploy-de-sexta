@@ -252,7 +252,7 @@ impl Office {
             } else if kind == BlowKind::Shard && self.villain.strike.aimed.is_none() {
                 self.take_aim()
             }
-            if kind == BlowKind::Claw && self.villain.strike.planted.is_none() && time < t.lunge_of(self.showdown.is_on()) {
+            if kind == BlowKind::Claw && self.villain.strike.planted.is_none() && time < t.lunge() {
                 self.lunge(delta)
             }
         }
@@ -310,7 +310,7 @@ impl Office {
         if self.player.spot.is_some() {
             return;
         }
-        let step = t.step_of(self.villain.strike.on_the_heels, self.showdown.is_on());
+        let step = t.step_of(self.villain.strike.on_the_heels);
         let left = (step - flat_distance(planted, at)).min(self.prey().sub(at).dot(ahead) - t.arm);
         if left > 0.0 {
             self.villain.at = self.walked(at, ahead, (step / t.lock_seconds * delta).min(left))
@@ -337,9 +337,9 @@ impl Office {
         let way = self.prey().sub(self.villain.at);
         let way = v3(way.x, 0.0, way.z);
         let needed = way.length() - t.arm - self.player.tuning.radius + SPARE;
-        let (heels, fights) = (self.is_player_moving(), self.showdown.is_on());
+        let heels = self.is_player_moving();
         // O avanço vai para onde ele está virado.
-        let lunge = if heels && self.off_his_front() < radians(LUNGE_AHEAD) { t.lunge_of(fights) * self.villain.tuning.chase_speed } else { 0.0 };
+        let lunge = if heels && self.off_his_front() < radians(LUNGE_AHEAD) { t.lunge() * self.villain.tuning.chase_speed } else { 0.0 };
         if needed <= SPARE {
             return true;
         }
@@ -354,7 +354,7 @@ impl Office {
         }
         // De mais longe é o avanço que o leva, e ele pode sair um palmo para o lado.
         let aside = v3(-ahead.z, 0.0, ahead.x).scale(ASIDE);
-        needed <= lunge + t.step_of(heels, fights) - ASIDE
+        needed <= lunge + t.step_of(heels) - ASIDE
             && [Vec3::ZERO, aside, aside.scale(-1.0)].into_iter().all(|off| is_open(self.villain.at.add(off)))
     }
 
@@ -408,8 +408,7 @@ impl Office {
             Some(BlowKind::Sweep)
         } else if self.may_warn() {
             Some(BlowKind::Claw)
-        } else if !self.is_after_player() || self.showdown.is_on() {
-            // No confronto só há a garra: parado para mirar ou correndo reto, ele seria um alvo.
+        } else if !self.is_after_player() {
             None
         } else if self.may_throw_shard() {
             Some(BlowKind::Shard)
@@ -437,7 +436,7 @@ impl Office {
 
     fn may_sweep(&self) -> bool {
         let t = self.villain.strike.tuning.sweep;
-        !self.showdown.is_on() && self.is_after_player() && self.off_his_front() > radians(t.beside) && self.sweep_hits()
+        self.is_after_player() && self.off_his_front() > radians(t.beside) && self.sweep_hits()
     }
 
     /// Se a varredura de agora pega quem joga: de qualquer lado, até onde o braço dá a volta.
@@ -586,13 +585,6 @@ impl Office {
             BlowKind::Shard => S_SHARD_UP,
         };
         self.sound(sound, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0)
-    }
-
-    /// Um tiro que acerta durante o aviso.
-    pub fn cancel_warning(&mut self) {
-        if matches!(self.villain.strike.blow, Some(Blow::Warning | Blow::Rush)) {
-            self.villain.strike.blow = None
-        }
     }
 
     /// Se a garra que desce agora pega quem joga.

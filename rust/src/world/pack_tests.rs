@@ -160,7 +160,7 @@ fn pack_nothing_essential_is_behind_the_key() {
     assert!(places.len() >= 3, "the key is always in the same place");
     let o = quiet_office(1);
     let stands = [TERMINAL, PANEL, GUN_CASE, EXIT, ELEVATOR].map(|s| s.at).into_iter();
-    let all = stands.chain(PHONES.map(|s| s.at)).chain(AMMO_BOXES).chain([START_AT, MANAGER_ENTRY]);
+    let all = stands.chain(PHONES.map(|s| s.at)).chain(AMMO_AT).chain([START_AT, MANAGER_ENTRY]);
     for at in all {
         assert!(!locked(at), "{at:?}");
     }

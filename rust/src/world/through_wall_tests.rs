@@ -177,7 +177,13 @@ fn a_locker_is_not_used_from_behind_nor_from_its_side() {
 }
 
 /// Where the body gets to on foot from where the night begins, through every door, on a fine mesh.
+/// Os dois andares: a escada não é da malha fina.
 fn walkable(o: &Office) -> Vec<Vec3> {
+    let upstairs = v3(ROUND_UPSTAIRS[0].0, 0.0, ROUND_UPSTAIRS[0].1);
+    [o.player.at, upstairs].into_iter().flat_map(|start| walkable_from(o, start)).collect()
+}
+
+fn walkable_from(o: &Office, start: Vec3) -> Vec<Vec3> {
     const STEP: f32 = 0.15;
     let doors: Vec<usize> = o.doors.iter().map(|d| d.solid).collect();
     let solids: Vec<Solid> = o
@@ -192,7 +198,6 @@ fn walkable(o: &Office) -> Vec<Vec3> {
         zone_of(p).is_some()
             && !solids.iter().any(|s| flat_distance(p, v3(p.x.clamp(s.lo.x, s.hi.x), 0.0, p.z.clamp(s.lo.z, s.hi.z))) < radius)
     };
-    let start = o.player.at;
     let at = |(i, k): (i32, i32)| v3(start.x + i as f32 * STEP, 0.0, start.z + k as f32 * STEP);
     let mut seen = std::collections::HashSet::from([(0, 0)]);
     let mut next = vec![(0, 0)];
@@ -250,8 +255,8 @@ fn every_thing_to_pick_up_answers_to_the_key_from_where_one_can_walk() {
             }
         }
     }
-    // Uma pilha, a caneca, dois curativos, a chave e o pé de cabra, em cada noite.
-    assert_eq!(seen, 8 * 6);
+    // Uma pilha, a caneca, dois curativos, a chave, o pé de cabra e os cartuchos, em cada noite.
+    assert_eq!(seen, 8 * (6 + AMMO_AT.len()));
     assert!(deaf.is_empty(), "{}:\n{}", deaf.len(), deaf.into_iter().collect::<Vec<_>>().join("\n"));
 }
 

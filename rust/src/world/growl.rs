@@ -44,7 +44,7 @@ impl Office {
         let mood = self.villain.brain.mood;
         let mut growl = self.villain.growl;
         growl.since += delta;
-        if mood == Mood::Chase || self.showdown.is_on() || self.undoing.is_some() {
+        if mood == Mood::Chase || self.undoing.is_some() {
             self.villain.growl = growl;
             return;
         }

@@ -267,7 +267,7 @@ impl Office {
         let is_open = |clue: &Clue| clue.job().is_some_and(|job| !self.sabotage.is_done(job));
         all.extend(self.marks().into_iter().map(|(clue, _)| clue).filter(is_open).map(Note::Wanted));
         all.extend((0..SAVE_ZONES.len()).filter(|i| self.visited[SAVE_ZONES[*i]]).map(Note::Save));
-        if self.mission.case_open && self.showdown.stage == Stage::Peace {
+        if self.is_gun_offered() {
             all.push(Note::Gun)
         }
         let is_leaving = self.pockets.has(Find::Card) && self.has_power();
@@ -296,9 +296,7 @@ impl Office {
             && !self.has_something_in(zone)
         {
             self.searched[zone] = true;
-            if self.showdown.stage == Stage::Peace {
-                self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
-            }
+            self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
         }
     }
 
@@ -369,7 +367,7 @@ impl Office {
             if self.player.paper.wing != was {
                 self.sting(S_PICKUP, -20.0)
             }
-            let fights = self.showdown.holds_gun() && (c.aim || c.fire_pressed);
+            let fights = self.wants_to_aim(&c);
             // A porta se abre com o ombro.
             let handles = c.use_pressed && !matches!(self.target(), None | Some(Target::Door(_)));
             if busy || fights || handles || c.phone_pressed || c.throw_pressed || c.slot_pressed.is_some() {

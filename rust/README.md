@@ -51,9 +51,9 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
-| Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador |
+| Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador, bater com o pé de cabra |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
-| Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
+| Espaço ou botão esquerdo do mouse, mirando | atirar, fora do esconderijo; aí R recarrega |
 | E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada retoma de onde parou |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
@@ -253,19 +253,18 @@ A tela só avisa o que não dá para perceber de outro jeito, em poucas palavras
 
 Sem a lanterna só aparecem telas, placas, o celular e as poucas lâmpadas de emergência. A energia acende as que não queimaram. Portas, itens e avisos só respondem com luz: a da lanterna ou a de uma lâmpada por perto. O que brilha sozinho, como as telas, responde sempre. Armários, mesas e disjuntores também, a até 1 m: quem foge com a lanterna apagada consegue se esconder. A pilha dura 300 s; quando acaba, sobra a luz do celular, fraca e curta, que ainda serve para tudo.
 
-## O confronto
+## As armas
 
-Fora desta fase: a caixa da arma não abre em jogo, e as regras abaixo só rodam nos testes. A luta volta na fase 2, com outro papel.
+Nenhuma mata o monstro: elas compram tempo.
 
-| No confronto | Como é |
+| Arma | Como é |
 | --- | --- |
-| Vilão | espera 2 s e vem de onde estiver, sempre sabendo onde você está, também nos esconderijos e na escada. Cada acerto o para por 0,45 s e o deixa mais rápido |
-| Tiro | 4 tiros por carga, um a cada 0,7 s; paredes, vidros e portas param a bala. Não há mira na tela: o tiro vai no alvo travado ou, sem mirar, perdoa 12 graus |
-| Vida dele | nada na tela mostra. Vê-se nele: sangra, corre mais e, a certa altura, cai de joelhos por 2 s, a hora de recarregar |
-| Recarga | 7 caixas de munição pelo andar, que não brilham: a tela diz a distância da mais próxima quando a arma está vazia. Basta passar por cima. Voltam depois de 15 s |
-| Ser atingido | vale a vida, como no resto da noite: o primeiro golpe tira metade |
+| Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 0,75 s, que chega aos 0,3 s, até 1,6 m à frente. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
+| Arma de fogo | só atira mirando (G ou botão direito). 4 tiros na arma e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
+| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; leva 1,8 s e espera quem corre |
+| Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
-O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo showdown_ -- --include-ignored --nocapture` mostra quantas lutas os robôs vencem.
+Na tela nada conta tiros: a mochila diz só "pistola", "pistola vazia" ou "pistola e cartuchos". Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
 
 ## Onde está cada coisa
 
