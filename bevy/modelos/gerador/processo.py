@@ -20,7 +20,7 @@ rng = body.rng
 tone = lamp(light=.50, up=.75, front=.30)
 dark = lamp(light=1.1)
 # Na imagem há uma quinta pata, menor, do lado direito dela. Falso deixa só as quatro grandes.
-FIFTH = False
+FIFTH = True
 
 # ---------------------------------------------------------------- a folha: a frente, o lado e o alto do gabinete
 
