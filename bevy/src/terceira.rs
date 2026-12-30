@@ -385,7 +385,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     chase.cut.step(o.player.at, threat(o), recentre, step);
     // Do plano encenado ela também vem.
     let blend = chase.cut.blend() * (1.0 - chase.work);
-    chase.view = match chase.cut.shot().filter(|_| blend > 0.5) {
+    chase.view = match chase.cut.heading().filter(|_| blend > 0.0) {
         Some(shot) => View::Staged(shot),
         None if chase.around.is_some() => View::Aside,
         None => View::Behind,

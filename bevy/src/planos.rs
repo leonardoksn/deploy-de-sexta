@@ -68,6 +68,8 @@ pub struct Cut {
     calm_left: f32,
     showing: Option<usize>,
     weight: f32,
+    /// O plano que está na tela já está saindo.
+    leaves: bool,
 }
 
 fn holds(area: jogo::Area, at: jogo::Vec3, grown: f32) -> bool {
@@ -99,6 +101,7 @@ impl Cut {
         if self.weight == 0.0 {
             self.showing = wanted
         }
+        self.leaves = wanted.is_none() || wanted != self.showing;
         // De um plano a outro, passa pela câmera que segue.
         self.weight = if wanted.is_some() && wanted == self.showing {
             (self.weight + delta / ENTER_SECONDS).min(1.0)
@@ -116,6 +119,11 @@ impl Cut {
     /// Qual plano está na tela, ainda que só em parte.
     pub fn shot(&self) -> Option<usize> {
         self.showing
+    }
+
+    /// Para onde a câmera vai: o plano que entra ou já está, ou nenhum desde que ele começa a sair.
+    pub fn heading(&self) -> Option<usize> {
+        self.showing.filter(|_| self.weight > 0.0 && !self.leaves)
     }
 
     /// De 0, a câmera que segue, a 1, o plano; devagar no começo e no fim.
@@ -888,6 +896,17 @@ mod tests {
             run(&mut cut, middle(0), threat, ALARM_SECONDS + STEP);
             assert_eq!(cut.blend(), 0.0)
         }
+    }
+
+    /// Quem anda guarda o rumo desde o primeiro quadro do giro, para entrar no plano e para sair dele no susto.
+    #[test]
+    fn the_swing_counts_as_a_cut_from_its_first_frame() {
+        let mut cut = Cut::default();
+        run(&mut cut, middle(0), calm(), STEP);
+        assert_eq!((cut.heading(), cut.blend() < 0.1), (Some(0), true));
+        run(&mut cut, middle(0), calm(), 2.0);
+        run(&mut cut, middle(0), near(), STEP);
+        assert_eq!((cut.heading(), cut.blend() > 0.5), (None, true))
     }
 
     #[test]
