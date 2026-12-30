@@ -155,6 +155,8 @@ As trancas são cinco sequências, uma levando à outra (`market_locks.rs` e `ma
 
 A corrente da porta do controle sai com o pé de cabra, só pelo lado da área de venda, e vira atalho. Uma chave que já abriu tudo o que podia sai sozinha do bolso. São provisórios, até haver luta e história: o molho e o crachá do gerente, à mão, e o fim nas docas. O robô que fecha o ato está em `market_robot.rs`.
 
+O celular ganha lá um quarto aplicativo, o mapa (`market_map.rs`). `M` abre direto nele; a planta de papel é só do escritório. Ele marca onde se está, as salas em que já se entrou, um X na porta que se tentou e continua trancada e, depois de achada, a impressora de salvar, que fica no monitoramento. As setas passam de sala em sala, com o nome e o que se sabe dela. As salas que nunca abrem não aparecem.
+
 - **Porta comum e da sala do rack**: `E`, como no escritório.
 - **Vaivém**: abre com o corpo e fecha sozinha.
 - **De câmara fria**: `E`, e ela corre para o lado.

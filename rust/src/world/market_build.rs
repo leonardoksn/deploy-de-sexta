@@ -278,6 +278,7 @@ impl Office {
             (lamp.emergency, lamp.level) = (true, 1.0)
         }
         self.set_market_locks();
+        self.player.handset.has_map = true;
         // O pé de cabra vem do escritório.
         self.stow(Carried { thing: Thing::Crowbar });
         self.player.at = MARKET_START;

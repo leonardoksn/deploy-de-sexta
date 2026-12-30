@@ -517,8 +517,8 @@ impl Office {
         if self.is_gun_offered() {
             boxes.push((Target::Gun, GUN_CASE.case(v3(0.6, 0.8, 0.3), v3(0.0, 1.35, 0.12))))
         }
-        for i in 0..SAVE_ZONES.len() {
-            if self.player.at.distance(SAVE_SPOTS[i].at) < 5.0 {
+        for i in self.map.save_spots() {
+            if self.player.at.distance(save_spot(i).at) < 5.0 {
                 boxes.push((Target::SaveSpot(i), printer_box(i)))
             }
         }

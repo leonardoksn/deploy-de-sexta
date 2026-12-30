@@ -75,7 +75,17 @@ const TORCH: Blocks = &[
     (13, 8, 1, 13, 0x9aa09a),
     (11, 10, 2, 4, BLACK),
 ];
-const ICONS: [(Blocks, u32); 3] = [(LIST, 0x3b7a4a), (LETTER, BLUE), (TORCH, GOLD_DARK)];
+/// Uma folha com as salas e o lugar de quem olha.
+const ROOMS: Blocks = &[
+    (1, 3, 22, 18, BLACK),
+    (2, 4, 20, 16, PALE),
+    (8, 4, 1, 9, 0x555555),
+    (2, 12, 5, 1, 0x555555),
+    (8, 9, 9, 1, 0x555555),
+    (15, 9, 1, 11, 0x555555),
+    (10, 14, 3, 3, RED),
+];
+const ICONS: [(Blocks, u32); 4] = [(LIST, 0x3b7a4a), (LETTER, BLUE), (TORCH, GOLD_DARK), (ROOMS, 0x5a4a6c)];
 
 /// As letras do jogo, para carimbar ponto a ponto.
 struct Pen {
@@ -256,6 +266,9 @@ struct Look {
     empty: bool,
     entries: Vec<Entry>,
     first: usize,
+    has_map: bool,
+    /// O desenho, com a página dele aberta.
+    map: Option<MarketMap>,
     logo: String,
 }
 
@@ -280,6 +293,8 @@ impl Look {
             empty: battery.is_empty(),
             first: hand.scroll.min(entries.len().saturating_sub(1)),
             entries,
+            has_map: hand.has_map,
+            map: (hand.page == PhonePage::Map).then(|| o.market_map()),
             logo: names().company_long.to_uppercase(),
         }
     }
@@ -296,6 +311,7 @@ impl Look {
             PhonePage::Objectives => self.window(&mut c, "O que fazer", Look::tasks),
             PhonePage::Messages => self.window(&mut c, "Mensagens", Look::cards),
             PhonePage::Lamp => self.window(&mut c, "Lanterna", Look::lamp),
+            PhonePage::Map => self.window(&mut c, "Mapa do mercado", Look::rooms),
         }
         self.status(&mut c);
         grime(&mut c);
@@ -340,11 +356,14 @@ impl Look {
     }
 
     fn home(&self, c: &mut Canvas) {
-        c.middle(&self.clock, (WIDTH / 2 + 1, 26), 3, PALE);
-        c.middle("sexta-feira", (WIDTH / 2, 62), 1, CYAN);
-        c.middle(&self.logo, (WIDTH / 2, 118), 1, DIM);
-        for (app, (_, name)) in PHONE_PAGES.iter().enumerate() {
-            let area = app_area(app);
+        // Com o mapa há duas linhas de ícones: o relógio e o dia sobem, e o nome da empresa vai para baixo.
+        let up = if self.has_map { 8 } else { 0 };
+        c.middle(&self.clock, (WIDTH / 2 + 1, 26 - up), 3, PALE);
+        c.middle("sexta-feira", (WIDTH / 2, 62 - up - up / 2), 1, CYAN);
+        c.middle(&self.logo, (WIDTH / 2, if self.has_map { 202 } else { 118 }), 1, DIM);
+        let apps = phone_apps(self.has_map);
+        for (app, (_, name)) in apps.iter().enumerate() {
+            let area = app_area(app, self.has_map);
             let (x, y, wide, tall) = place_of(area);
             let (icon, face) = ICONS[app];
             c.block((x, y, wide, tall), face, LIGHT, SHADE);
@@ -353,7 +372,7 @@ impl Look {
             if chosen {
                 c.cursor(area, self.blink)
             }
-            if PHONE_PAGES[app].0 == PhonePage::Messages && self.unread > 0 {
+            if apps[app].0 == PhonePage::Messages && self.unread > 0 {
                 // O aviso de mensagem nova, no canto do ícone.
                 c.fill((x + wide - 7, y - 6, 13, 13), BLACK);
                 c.fill((x + wide - 6, y - 5, 11, 11), 0xc8402f);
@@ -434,6 +453,39 @@ impl Look {
             shown += 1
         }
         Some(shown < self.entries.len())
+    }
+
+    /// O mapa em cima, e embaixo o nome da sala escolhida e o que se sabe dela.
+    fn rooms(&self, c: &mut Canvas) -> Option<bool> {
+        let map = self.map.as_ref()?;
+        c.fill((2, BODY_TOP, WIDTH - 4, 114), 0x0d1d27);
+        for (place, was_there) in &map.rooms {
+            c.fill(*place, if *was_there { 0x2d5a6a } else { 0x14303d });
+            c.ring(*place, 1, DIM)
+        }
+        for gap in &map.gaps {
+            c.fill(*gap, 0x14303d)
+        }
+        if let Some((place, _)) = map.rooms.get(map.chosen) {
+            c.ring(*place, 1, GOLD)
+        }
+        for (x, y) in &map.locked {
+            for step in -1..=1 {
+                c.fill((x + step, y + step, 1, 1), RED);
+                c.fill((x + step, y - step, 1, 1), RED)
+            }
+        }
+        if let Some((x, y)) = map.save {
+            c.fill((x - 1, y, 3, 3), GOLD)
+        }
+        c.fill((map.me.0 - 2, map.me.1 - 2, 5, 5), BLACK);
+        c.fill((map.me.0 - 1, map.me.1 - 1, 3, 3), PALE);
+        let e = self.entries.get(self.first)?;
+        c.text(&e.heading, (6, 153), WIDTH - 12, 1, GOLD);
+        // Só o que cabe antes da linha de baixo.
+        let told: Vec<&str> = e.text.lines().take(2).collect();
+        c.text(&told.join("\n"), (6, 166), WIDTH - 12, 1, PALE);
+        Some(self.first + 1 < self.entries.len())
     }
 
     /// O botão que acende e apaga.

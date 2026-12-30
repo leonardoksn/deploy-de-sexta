@@ -181,7 +181,7 @@ impl Office {
             Target::Reader => before(EXIT.place(), v3(0.9, 0.0, 0.15), LEFT_HAND, 0.55),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
             Target::Stash(i) => before(STASHES[i].stand.place(), v3(0.0, 0.0, 0.345), LEFT_HAND, 0.66),
-            Target::SaveSpot(i) => before(SAVE_SPOTS[i].place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
+            Target::SaveSpot(i) => before(save_spot(i).place(), v3(0.3, 0.0, 0.42), 0.0, 0.56),
             Target::Market(station) => {
                 let x = if matches!(station, Station::Locker(_)) { 0.39 } else { 0.0 };
                 let aside = if matches!(station, Station::Locker(_)) { -0.3 } else { LEFT_HAND };
@@ -276,7 +276,7 @@ impl Office {
             Target::Breaker(i) => SECTORS[i].breaker.at,
             Target::Reader => EXIT.point(v3(0.9, 0.0, 0.2)),
             Target::Stash(i) => STASHES[i].stand.at,
-            Target::SaveSpot(i) => SAVE_SPOTS[i].at,
+            Target::SaveSpot(i) => save_spot(i).at,
             Target::Market(station) => station.stand(&self.quest).at,
             _ => self.player.at,
         };

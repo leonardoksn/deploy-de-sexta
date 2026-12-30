@@ -130,6 +130,21 @@ impl Shots<'_> {
                 self.save(&format!("papel-{k}"))
             }
         }
+        // O celular do mercado: a tela inicial, o passo e o mapa, com o que já se andou.
+        for (name, page) in [("inicio", PhonePage::Home), ("fazer", PhonePage::Objectives), ("mapa", PhonePage::Map)] {
+            self.pose(v3(31.0, 0.0, 15.8), v3(31.0, 1.2, 20.0), true);
+            let o = self.office();
+            for zone in [Z_STAFF_CORRIDOR, Z_FIRST_CHANGING_ROOM, Z_OFFICE_STAIRS, Z_TIME_CLOCK, Z_MONITORS] {
+                o.visited[zone] = true
+            }
+            o.use_door(market_door(31.0, 17.0));
+            o.player.handset = Handset { page, has_map: true, ..Handset::held(1.0) };
+            self.session().hud = Hud::default();
+            self.save(&format!("celular-{name}"))
+        }
+        self.pose(MARKET_SAVE_SPOT.point(v3(0.4, 0.0, 1.4)), MARKET_SAVE_SPOT.point(v3(0.0, 1.0, 0.3)), false);
+        self.session().hud = Hud::default();
+        self.save("passo-salvar");
         // As portas, do lado de quem chega: a grade no meio da subida também.
         for (name, x, z, side, up) in [
             ("grade-restaurante", 72.0, 62.0, 1.6, 0.0),
@@ -1177,7 +1192,7 @@ impl Shots<'_> {
         self.office().player.handset.choice = 2;
         self.save("c-inicio-teclado-na-lanterna");
         self.office().player.handset = held(PhonePage::Home);
-        self.point_at_phone(app_area(1));
+        self.point_at_phone(app_area(1, false));
         self.save("c-inicio-mouse-nas-mensagens");
         for (page, name) in [(PhonePage::Messages, "mensagens"), (PhonePage::Objectives, "fazer"), (PhonePage::Lamp, "lanterna")]
         {

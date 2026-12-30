@@ -249,6 +249,7 @@ impl Plan {
                 label(self, name, at.add(turn_y(v3(0.0, 0.04, 0.008), radians(face.yaw))), face.yaw, 0.0075, color)
             }
         }
+        self.save_printers();
         // Pilhas, uma em cada lugar em que se respira, e curativos.
         for (x, y, z) in [(5.0, 0.8, 30.5), (80.0, LOW_TOP, 53.5), (37.2, 0.78, 69.75), (17.2, 0.78, 41.2), (75.0, 0.02, 34.6)] {
             self.items.push(ItemSpot { item: Item::Batteries, at: v3(x, y, z), yaw: 25.0 })

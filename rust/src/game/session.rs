@@ -162,6 +162,8 @@ pub struct Session {
     pub shown_step: Goal,
     /// With the gun in the hand the objective is another.
     pub shown_fight: bool,
+    /// No mercado o passo muda sem que `Goal` mude.
+    pub shown_objective: String,
 }
 
 impl Session {
@@ -195,6 +197,7 @@ impl Session {
             pending: Controls::default(),
             shown_step: Goal::Network,
             shown_fight: false,
+            shown_objective: String::new(),
         }
     }
 
@@ -281,7 +284,8 @@ impl Session {
         self.pending = Controls::default();
         self.shown_step = self.office.goal();
         self.shown_fight = false;
-        self.hud.show_objective(&self.office.objective());
+        self.shown_objective = self.office.objective();
+        self.hud.show_objective(&self.shown_objective);
         self.go(Screen::Playing)
     }
 
@@ -663,15 +667,17 @@ impl Session {
         }
         let step = self.office.goal();
         let fights = self.office.showdown.is_on();
+        let now = self.office.objective();
         if self.screen != Screen::Playing
             || step == Goal::Done
-            || (step == self.shown_step && fights == self.shown_fight)
+            || (step == self.shown_step && fights == self.shown_fight && now == self.shown_objective)
         {
             return;
         }
         self.shown_step = step;
         self.shown_fight = fights;
-        self.hud.show_objective(&self.office.objective())
+        self.hud.show_objective(&now);
+        self.shown_objective = now
     }
 }
 

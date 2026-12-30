@@ -9,6 +9,14 @@ pub const SAVE_SPOTS: [Stand; 2] = [
     Stand { at: Vec3 { x: 9.75, y: 0.0, z: -26.05 }, yaw: 180.0 },
     Stand { at: Vec3 { x: 15.95, y: 0.0, z: -73.4 }, yaw: -90.0 },
 ];
+/// A do mercado, no monitoramento, e o número dela.
+pub const MARKET_SAVE_SPOT: Stand = Stand { at: Vec3 { x: 14.3, y: 0.0, z: 39.1 }, yaw: 0.0 };
+pub const MARKET_SAVE: usize = SAVE_SPOTS.len();
+
+pub fn save_spot(i: usize) -> Stand {
+    if i == MARKET_SAVE { MARKET_SAVE_SPOT } else { SAVE_SPOTS[i] }
+}
+
 /// A bolsa, em cima de um caixote da despensa.
 pub const BAG_AT: Vec3 = Vec3 { x: 15.4, y: 1.0, z: -70.55 };
 /// O pé de cabra, em cima de um caixote do depósito.
@@ -20,7 +28,17 @@ const NOT_WITH_HIM: &str = "Com ele atrás de mim, não.";
 
 /// What `E` aims at.
 pub fn printer_box(i: usize) -> Solid {
-    SAVE_SPOTS[i].case(v3(1.14, 1.3, 0.8), v3(0.0, 0.72, 0.4))
+    save_spot(i).case(v3(1.14, 1.3, 0.8), v3(0.0, 0.72, 0.4))
+}
+
+impl Map {
+    /// As impressoras de cada lugar, pelo número.
+    pub fn save_spots(self) -> std::ops::Range<usize> {
+        match self {
+            Map::Office => 0..MARKET_SAVE,
+            Map::Market => MARKET_SAVE..MARKET_SAVE + 1,
+        }
+    }
 }
 
 impl Office {
@@ -126,11 +144,13 @@ impl Mesh {
 impl Plan {
     /// Cada impressora, com a luz âmbar dela.
     pub fn save_printers(&mut self) {
-        for stand in SAVE_SPOTS {
-            self.thing("impressora de salvar", 0, stand.place(), L_STORAGE, Mesh::save_printer);
+        for i in self.map.save_spots() {
+            let stand = save_spot(i);
+            let layers = if i == MARKET_SAVE { L_OPEN } else { L_STORAGE };
+            self.thing("impressora de salvar", 0, stand.place(), layers, Mesh::save_printer);
             self.solids.push(Solid::turned(stand.at, radians(stand.yaw), v3(0.0, 0.5, 0.3), v3(1.1, 1.0, 0.56), ON_WORLD));
             // Well in front of the paper that comes down, or its face would be dark.
-            self.light(stand.point(v3(0.0, 1.55, 1.05)), v3(1.0, 0.7, 0.32), 1.7, 3.6, L_STORAGE)
+            self.light(stand.point(v3(0.0, 1.55, 1.05)), v3(1.0, 0.7, 0.32), 1.7, 3.6, layers)
         }
     }
 }

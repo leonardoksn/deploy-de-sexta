@@ -347,7 +347,10 @@ impl Office {
     pub fn tick_plan(&mut self, delta: f32, mut c: Controls) -> Controls {
         let is_taken = self.pack.is_open || self.panel.is_some();
         let busy = is_taken || self.player.passage.is_some() || self.helpless_left > 0.0;
-        if c.plan_pressed && !busy {
+        if c.plan_pressed && !busy && self.map == Map::Market {
+            // A planta de papel é a do escritório; aqui o mapa é uma página do celular.
+            self.press_market_map()
+        } else if c.plan_pressed && !busy {
             if !self.pockets.has(Find::Plan) {
                 self.notice(NO_PLAN)
             } else if self.player.paper.is_open {
