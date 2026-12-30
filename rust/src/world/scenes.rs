@@ -30,6 +30,8 @@ pub enum Reading {
 /// Quanto ele se vira da lente no corte, em radianos.
 const THREE_QUARTERS: f32 = 0.75;
 
+/// O guincho do corte, dentro da cabeça.
+const CUT_SCREECH_DB: f32 = 3.0;
 /// A força da luz do corte, e a altura em que ela bate nele.
 const CUT_TORCH: f32 = 3.2;
 const LIT_AT: f32 = 2.4;
@@ -110,12 +112,11 @@ impl Office {
         self.villain.yaw = yaw_of(shot.eye.sub(self.villain.at)) + THREE_QUARTERS;
         (self.villain.glide_clock, self.villain.pose_clock) = (1.0, 1.0);
         self.scene_shot = Some(shot);
-        // De dois lugares ao mesmo tempo.
-        let him = self.villain.at.add(v3(0.0, 1.9, 0.0));
-        self.sound(self.his_screech(), him, 6.0);
-        self.sting(self.his_screech(), -9.0);
+        // De dois lugares ao mesmo tempo. Cada som só tem uma voz: o mesmo, pedido de novo, calaria o primeiro.
         let other = if is_upstairs(self.player.at) { v3(52.5, 1.9, -42.0) } else { v3(7.5, 1.9, -37.0) };
-        self.cues.push(Cue::Sound { id: self.his_screech(), at: Some(other), db: 4.0, pitch: 0.82 })
+        self.cues.push(Cue::Sound { id: S_SCREECH, at: Some(other), db: 4.0, pitch: 0.82 });
+        // É o mais alto da cena.
+        self.sting(self.his_screech(), CUT_SCREECH_DB)
     }
 
     /// O corte: nada anda, a não ser ele. Devolve se este passo foi da cena.

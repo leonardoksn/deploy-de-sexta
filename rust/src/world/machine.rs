@@ -286,7 +286,8 @@ impl Office {
             _ => {
                 self.mark(Marco::ThirdPiece);
                 // Desta vez ela chama de verdade.
-                self.sound(S_MACHINE_CALL, mouth, 6.0);
+                // Perto do ouvido e com o som inteiro, seria mais alto do que o guincho do corte que vem depois.
+                self.sound(S_MACHINE_CALL, mouth, -9.0);
                 self.call_him_to(MACHINE.at)
             }
         }
