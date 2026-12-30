@@ -328,9 +328,9 @@ O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tun
 
 Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive.
 
-- Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas. No máximo duas vão atrás de quem joga ao mesmo tempo.
-- O golpe tem 0,9 s de aviso e tira um quarto da vida. Quem cai por uma delas tem um fim próprio.
-- Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. No chão, antes de se levantar, não dá para acertá-la.
+- Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas, a não ser com quem joga à vista ou a menos de 5 m. No máximo duas vão atrás de quem joga ao mesmo tempo.
+- O golpe tem 0,9 s de aviso e tira um quarto da vida. No aviso a tela do Glitch Man clareia, com um som, e fica assim até o fim do golpe. Quem cai por uma delas tem um fim próprio.
+- Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
 
 - **Data Daemon pequeno:** são dois. Saem da máquina velha quando o corte do primeiro pendrive acaba, andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta; 0,55 s depois o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
 
