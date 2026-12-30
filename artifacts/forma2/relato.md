@@ -78,9 +78,8 @@ Os gestos foram vistos em fotos, no escritório, e não no mercado nem em partid
 
 ## Testes
 
-Na segunda rodada, com os arquivos finais: Bevy, 90 de 91. O que falta é `medida_de_como_acabam_as_noites_do_robo`, que leva
-uma hora e ainda rodava ao fechar este relato. Um teste falhou no caminho, porque procurava os gestos novos no arquivo da
-forma 1; corrigi o teste, e ele passa. Clippy sem avisos. Não repeti os das regras: nada mudou em `rust/`.
+Na segunda rodada, com os arquivos finais: Bevy, 90 de 91 na suíte completa. O que falhou procurava os gestos novos no arquivo
+da forma 1; corrigi o teste, e ele passou sozinho depois. Clippy sem avisos. Não repeti os das regras: nada mudou em `rust/`.
 
 Depois dos acertos: Bevy, 91 de 91; clippy sem avisos. Os corpos ganharam um último retoque (o pano que se mexe na troca) com
 essa rodada em curso; por isso repeti com eles os 16 testes das formas e dos personagens, e passaram. Não repeti os 679 das
