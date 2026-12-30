@@ -737,6 +737,56 @@ impl Shots<'_> {
         }
     }
 
+    /// As criaturas menores: onde aparecem, como andam, como batem e como caem, jogadas de verdade.
+    fn cloths(&mut self) {
+        let head = v3(0.0, 1.2, 0.0);
+        let mut shot = |name: &str, i: usize, me: Vec3, at: Vec3, cloth: Cloth, seconds: f32, blows: usize| {
+            self.pose(me, at.add(head), true);
+            self.office().without_villain();
+            self.wait(20);
+            let yaw = yaw_of(me.sub(at));
+            let turn = if cloth.state == ClothState::Still { cloth.yaw } else { yaw };
+            self.office().cloths.all[i] = Cloth { at, yaw: turn, ..cloth };
+            (0..(seconds / TICK) as usize).for_each(|_| self.session().play(TICK, Controls::default()));
+            for _ in 0..blows {
+                self.office().hit_cloth(i, 1);
+                (0..12).for_each(|_| self.session().play(TICK, Controls::default()));
+            }
+            let there = self.office().cloths.all[i].at;
+            self.look(there.add(head));
+            self.session().hud = Hud::default();
+            self.save(&format!("65-{name}"))
+        };
+        let is = |state| Cloth { state, ..Cloth::default() };
+        // No Mostruário, a câmera vê os dois de lado.
+        let (me, near, far) = (v3(47.5, 0.0, -20.0), v3(47.5, 0.0, -22.4), v3(47.5, 0.0, -26.0));
+        shot("caida-no-corredor", 0, v3(7.9, 0.0, -17.6), CLOTHS[0].at, is(ClothState::Lying), 0.05, 0);
+        for (i, seconds) in [0.8, 1.6, 2.3].into_iter().enumerate() {
+            shot(&format!("levantando-{i}"), 0, me, near, is(ClothState::Rising), seconds, 0)
+        }
+        let after = Cloth { is_after: true, ..is(ClothState::Awake) };
+        for (i, seconds) in [0.5, 0.9, 1.3, 1.7].into_iter().enumerate() {
+            shot(&format!("andando-{i}"), 0, me, far, after.clone(), seconds, 0)
+        }
+        for (i, time) in [0.3, 0.85, 0.95, 1.1, 1.4].into_iter().enumerate() {
+            let close = me.add(v3(0.0, 0.0, -1.1));
+            shot(&format!("golpe-{i}"), 0, me, close, Cloth { blow: Some(time - TICK), ..after.clone() }, TICK * 1.5, 0)
+        }
+        shot("ferida", 0, me, near, after.clone(), 0.05, 1);
+        shot("murchando", 0, me, near, after.clone(), 0.05, 3);
+        shot("murcha", 0, me, near, Cloth { hits: 2, time: 9.0, ..is(ClothState::Fallen) }, 0.05, 0);
+        for (i, me) in [(1, v3(47.5, 0.0, -21.5)), (2, v3(50.5, 0.0, -20.5)), (3, v3(68.0, 0.0, -26.5))] {
+            let still = Cloth { yaw: radians(CLOTHS[i].yaw), ..is(ClothState::Still) };
+            shot(&format!("manequim-{i}"), i, me, CLOTHS[i].at, still, 0.05, 0)
+        }
+        let waking = Cloth { waking: 1.0, ..is(ClothState::Awake) };
+        shot("acordando", 1, v3(47.5, 0.0, -23.5), CLOTHS[1].at, waking, 0.05, 0);
+        shot("arquivo-morto", 4, v3(41.0, 0.0, -73.5), CLOTHS[4].at, after.clone(), 0.05, 0);
+        for i in [6, 7] {
+            shot(&format!("data-center-{i}"), i, CLOTHS[i].at.add(v3(-2.5, 0.0, 1.6)), CLOTHS[i].at, Cloth { time: 8.0, ..is(ClothState::Lying) }, 0.05, 0)
+        }
+    }
+
     /// Os lugares novos da partida: a escada, o servidor velho, os papéis e o computador.
     fn night(&mut self) {
         let shot = |s: &mut Self, name: &str, at: Vec3, look: Vec3, torch: bool, set: &mut dyn FnMut(&mut Office)| {
@@ -2534,6 +2584,7 @@ impl Game {
         shots.tricks();
         shots.warnings();
         shots.arms();
+        shots.cloths();
         shots.night();
         shots.night_with_him();
         shots.endings();

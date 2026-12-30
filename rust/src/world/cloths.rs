@@ -88,6 +88,8 @@ pub struct Cloth {
     pub blow: Option<f32>,
     pub has_landed: bool,
     pub rest: f32,
+    /// Quanto falta para se mexer, depois de deixar de fingir.
+    pub waking: f32,
     /// Atingida, cambaleia.
     pub reels: f32,
     /// Quantos metros arrastou, e se anda agora.
@@ -103,7 +105,7 @@ impl Cloth {
 
     fn become_(&mut self, state: ClothState) {
         (self.state, self.time) = (state, 0.0);
-        (self.blow, self.moving) = (None, false)
+        (self.blow, self.moving, self.waking) = (None, false, 0.0)
     }
 
     /// Volta a não saber de ninguém.
@@ -137,7 +139,9 @@ impl Cloths {
         let mut cloths = Cloths::default();
         for (c, s) in cloths.all.iter_mut().zip(saved) {
             let state = CLOTH_STATES.get(s.state).copied().unwrap_or_default();
-            *c = Cloth { state, at: v3(s.at[0], 0.0, s.at[1]), yaw: s.yaw, hits: s.hits, ..Cloth::default() }
+            // A caída já murchou: não cai de novo ao se abrir a partida.
+            let time = if state == ClothState::Fallen { cloths.tuning.fall_seconds } else { 0.0 };
+            *c = Cloth { state, time, at: v3(s.at[0], 0.0, s.at[1]), yaw: s.yaw, hits: s.hits, ..Cloth::default() }
         }
         cloths
     }
@@ -155,7 +159,9 @@ impl Office {
                 ClothState::Still => {
                     if self.cloth_feels(i) {
                         self.wake_cloth(i);
-                        self.cloths.all[i].is_after = self.may_go_after()
+                        self.cloths.all[i].is_after = self.may_go_after();
+                        self.cloths.all[i].waking = self.cloths.tuning.wake_seconds;
+                        self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0)
                     }
                 }
                 ClothState::Awake => self.tick_awake(i, delta),
@@ -300,6 +306,10 @@ impl Office {
         c.moving = false;
         c.rest = (c.rest - delta).max(0.0);
         c.repath -= delta;
+        if c.waking > 0.0 {
+            c.waking = (c.waking - delta).max(0.0);
+            return;
+        }
         if c.reels > 0.0 {
             c.reels = (c.reels - delta).max(0.0);
             return;
@@ -468,10 +478,14 @@ impl Office {
         let shown = |(id, c): (usize, &Cloth)| {
             let (act, part) = match c.state {
                 ClothState::Away => return None,
-                ClothState::Lying => (ClothAct::Lies, 0.0),
+                ClothState::Lying => match c.time % t.stirs_every - (t.stirs_every - t.stir_seconds) {
+                    // A do corredor não: ela se ergue assim que é vista.
+                    time if time > 0.0 && CLOTHS[id].wakes.is_some() => (ClothAct::Stirs, time / t.stir_seconds),
+                    _ => (ClothAct::Lies, 0.0),
+                },
                 ClothState::Rising => (ClothAct::Rises, (c.time / t.rise_seconds).min(1.0)),
-                // Uma que caiu antes de se abrir o salvamento já está no chão.
                 ClothState::Fallen => (ClothAct::Falls, (c.time / t.fall_seconds).min(1.0)),
+                _ if c.waking > 0.0 => (ClothAct::Wakes, 1.0 - c.waking / t.wake_seconds),
                 _ if c.reels > 0.0 => (ClothAct::Reels, 1.0 - c.reels / t.reel_seconds),
                 _ => match c.blow {
                     Some(time) if time < t.warning => (ClothAct::Raises, time / t.warning),
@@ -480,7 +494,8 @@ impl Office {
                     None => (ClothAct::Stands, 0.0),
                 },
             };
-            Some(ClothFigure { id, at: c.at, yaw: c.yaw, act, part })
+            let in_uniform = CLOTHS[id].first == ClothState::Still;
+            Some(ClothFigure { id, at: c.at, yaw: c.yaw, act, part, in_uniform })
         };
         self.cloths.all.iter().enumerate().filter_map(shown).collect()
     }
@@ -497,7 +512,11 @@ pub enum ClothAct {
     Reels,
     Falls,
     Lies,
+    /// Ainda no chão, algo se mexe por baixo do pano.
+    Stirs,
     Rises,
+    /// Deixa de fingir que é um manequim.
+    Wakes,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -508,4 +527,6 @@ pub struct ClothFigure {
     pub act: ClothAct,
     /// Em que ponto está, de 0 a 1.
     pub part: f32,
+    /// Com a roupa da loja por cima: só as que fingem ser manequins.
+    pub in_uniform: bool,
 }

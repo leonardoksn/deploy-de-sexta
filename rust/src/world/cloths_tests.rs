@@ -74,7 +74,11 @@ fn cloths_with_the_power_they_stand_still_and_only_mind_whoever_comes_too_close(
     stay(&mut o, 4.0);
     assert!(state(&o, 1) == ClothState::Still && o.cloths.all[1].at == there);
     put(&mut o, there.add(v3(0.0, 0.0, 1.4)));
-    assert!(state(&o, 1) == ClothState::Awake && o.cloths.all[1].is_after)
+    assert!(state(&o, 1) == ClothState::Awake && o.cloths.all[1].is_after);
+    // Antes de sair do lugar, dá tempo de se afastar.
+    let wakes = o.cloths.tuning.wake_seconds;
+    stay(&mut o, wakes - 0.3);
+    assert!(o.cloths.all[1].at == there && o.cloths.all[1].blow.is_none())
 }
 
 #[test]
@@ -130,6 +134,8 @@ fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
     assert!(state(&o, 0) == ClothState::Fallen && o.cloths.all[0].at == at);
     let again = Cloths::restored(&o.cloths.saved());
     assert!(again.all[0].state == ClothState::Fallen && again.all[0].at == at);
+    o.cloths = again;
+    assert!(o.cloth_figures()[0].act == ClothAct::Falls && o.cloth_figures()[0].part == 1.0);
 
     let mut o = facing(6.0);
     o.sees_in_the_dark = true;
@@ -250,12 +256,12 @@ fn cloths_every_part_of_the_body_is_sound_and_fits_what_the_shots_hit() {
         assert!(!m.indices.is_empty() && m.vertices.iter().all(|c| c.at.y.is_finite() && c.glow == Vec3::ZERO), "{part:?}");
         assert!(m.hi.y <= 1.7 && m.lo.y > -1.1, "{part:?}")
     }
-    let acts = [ClothAct::Stands, ClothAct::Drags, ClothAct::Raises, ClothAct::Strikes, ClothAct::Reels];
+    let acts = [ClothAct::Stands, ClothAct::Drags, ClothAct::Raises, ClothAct::Strikes, ClothAct::Reels, ClothAct::Wakes];
     for act in acts {
-        let figure = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5 };
+        let figure = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
         assert_eq!(cloth_parts(figure).len(), 3, "{act:?}")
     }
-    let down = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0 };
+    let down = ClothFigure { id: 0, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
     assert_eq!(cloth_parts(down)[0].0, ClothPart::Heap)
 }
 

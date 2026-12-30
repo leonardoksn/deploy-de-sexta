@@ -45,6 +45,8 @@ pub enum Role {
     Manager,
     /// Quem joga, que não aparece no título.
     Player,
+    /// As criaturas menores.
+    Cloth,
 }
 
 /// O arquivo de cada um. Os nomes que aparecem no jogo mudam com o `nomes.cfg`; estes não.
@@ -52,8 +54,31 @@ pub fn file_of(role: Role) -> &'static str {
     match role {
         Role::Manager => "vilao.glb",
         Role::Player => "jogador.glb",
+        Role::Cloth => "criatura.glb",
     }
 }
+
+/// A roupa de loja das que fingem ser manequins: um material à parte, no mesmo arquivo.
+const UNIFORM: &str = "uniforme";
+
+/// A animação de cada coisa que uma criatura menor faz.
+pub fn cloth_clip(act: jogo::ClothAct) -> &'static str {
+    use jogo::ClothAct::*;
+    match act {
+        Stands => IDLE,
+        Drags => "andando",
+        Raises => "erguendo",
+        Strikes => "golpeando",
+        Reels => "ferido",
+        Falls => "murchando",
+        Lies => "caido",
+        Stirs => "mexendo",
+        Rises => "levantando",
+        Wakes => "acordando",
+    }
+}
+/// Em que segundo do golpe a mão dela chega: é onde ele começa a aparecer, porque é quando a regra acerta.
+const CLOTH_LANDS: f32 = 0.07;
 
 /// O nome da animação de cada postura do gerente. `parado` serve para a que faltar.
 pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
@@ -218,6 +243,11 @@ pub struct Cast {
 }
 
 impl Cast {
+    /// Se este papel aparece com o arquivo dele, e não feito por código.
+    pub fn has(&self, role: Role) -> bool {
+        self.ready.contains_key(&role)
+    }
+
     pub fn is_waiting(&self) -> bool {
         !self.waiting.is_empty()
     }
@@ -225,7 +255,7 @@ impl Cast {
 
 /// Pede só os arquivos que existem: os outros são o caso comum, e não um erro.
 pub fn ask_for_files(folder: &Path, server: &AssetServer) -> Cast {
-    let all = [Role::Manager, Role::Player].into_iter();
+    let all = [Role::Manager, Role::Player, Role::Cloth].into_iter();
     // Nas fotos, `DEPLOY_MODELO=criatura.glb` põe outro corpo no lugar do monstro.
     let asked = std::env::var("DEPLOY_MODELO").ok();
     let file = |role| asked.clone().filter(|_| role == Role::Manager).unwrap_or_else(|| file_of(role).to_string());
@@ -301,7 +331,7 @@ pub struct Actor {
     props: [Option<Entity>; gestos::PROPS.len()],
     /// A lâmpada do celular.
     lamp: Option<Entity>,
-    /// Do monstro: as partes do corpo sem o manto, e a fenda.
+    /// Do monstro: as partes do corpo sem o manto, e a fenda. Da criatura menor: o corpo, e o uniforme.
     flesh: Vec<Entity>,
     slit: Vec<Entity>,
     /// A luz com que a fenda está agora, e o miolo que a mostra de longe.
@@ -391,6 +421,28 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
     foes.collect()
 }
 
+/// As criaturas menores: a regra diz em que ponto da ação cada uma está, e a animação inteira cabe nela.
+fn cloth_cues(o: &jogo::Office, rig: &Rig) -> Vec<Cue> {
+    let cue = |figure: jogo::ClothFigure| {
+        let clip = cloth_clip(figure.act);
+        let seconds = rig.clips.get(clip).map_or(0.0, |(_, seconds)| *seconds);
+        let from = if figure.act == jogo::ClothAct::Strikes { CLOTH_LANDS } else { 0.0 };
+        Cue {
+            role: Role::Cloth,
+            id: figure.id,
+            root: placed(jogo::placed_yaw(figure.at, figure.yaw.to_degrees())),
+            clip,
+            stride: if figure.act == jogo::ClothAct::Drags { figure.part } else { 0.0 },
+            held: (figure.act != jogo::ClothAct::Drags).then_some(from + figure.part * (seconds - from)),
+            under: 0.0,
+            has_slit: figure.in_uniform,
+            ember: 0.0,
+            has_body: true,
+        }
+    };
+    o.cloth_figures().into_iter().map(cue).collect()
+}
+
 fn player_cue(o: &jogo::Office) -> Cue {
     let p = &o.player;
     let figure = o.figure();
@@ -455,6 +507,9 @@ pub fn direct(
     let mut cues = cues(now.office());
     if chase.active {
         cues.push(player_cue(now.office()));
+    }
+    if let Some(rig) = cast.ready.get(&Role::Cloth) {
+        cues.extend(cloth_cues(now.office(), rig))
     }
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
     // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça.
@@ -670,7 +725,8 @@ pub fn direct(
                 None => phase_of(name, actor.stride).map_or_else(|| clock_of(name, actor.since, seconds), |p| p * seconds),
             };
             animation.pause().seek_to(second);
-            actor.advance = advance_of(name, second);
+            // O golpe da criatura menor não sai do lugar.
+            actor.advance = if actor.role == Role::Manager { advance_of(name, second) } else { 0.0 };
         }
         // Uma cede lugar à outra em poucas poses, e os passos das duas seguem o mesmo chão.
         if let Some((old, blend)) = actor.leaving.take()
@@ -725,7 +781,10 @@ pub fn direct(
 
 /// A cor da pele do vilão como veio do arquivo, para escurecê-la de perto.
 #[derive(Resource, Default)]
-pub struct Pale(bevy::platform::collections::HashMap<AssetId<StandardMaterial>, (Handle<StandardMaterial>, LinearRgba)>, u32);
+pub struct Pale(
+    bevy::platform::collections::HashMap<AssetId<StandardMaterial>, (Handle<StandardMaterial>, LinearRgba, Role)>,
+    u32,
+);
 
 /// O material da fenda como veio do arquivo, o do miolo, e a luz que ela tem agora: acende e apaga aos poucos, sem piscar.
 #[derive(Resource, Default)]
@@ -779,17 +838,20 @@ fn paleness(distance: f32) -> f32 {
 pub fn keep_the_skin(now: Res<Match>, mut pale: ResMut<Pale>, mut materials: ResMut<Assets<StandardMaterial>>) {
     let o = now.office();
     let lit = now.camera.torch > 0.0;
-    let part = if lit { paleness(jogo::flat_distance(o.player.at, o.villain.pose.at)) } else { 1.0 };
-    let step = (part * PALE_STEPS).ceil() as u32;
+    let step_of = |gap: f32| (if lit { paleness(gap) * PALE_STEPS } else { PALE_STEPS }).ceil() as u32;
+    let step = step_of(jogo::flat_distance(o.player.at, o.villain.pose.at));
+    // Todas usam o mesmo material: vale a mais perto.
+    let cloths = o.cloth_figures().into_iter().map(|figure| jogo::flat_distance(o.player.at, figure.at));
+    let cloth_step = step_of(cloths.fold(PALE_FROM, f32::min));
     let known = pale.0.len() as u32;
-    let mark = step * 100 + known;
+    let mark = (step * 100 + cloth_step) * 100 + known;
     if pale.1 == mark {
         return;
     }
     pale.1 = mark;
-    for (handle, own) in pale.0.values() {
+    for (handle, own, role) in pale.0.values() {
         if let Some(mut material) = materials.get_mut(handle) {
-            let part = step as f32 / PALE_STEPS;
+            let part = if *role == Role::Cloth { cloth_step } else { step } as f32 / PALE_STEPS;
             material.base_color =
                 LinearRgba { red: own.red * part, green: own.green * part, blue: own.blue * part, alpha: own.alpha }.into()
         }
@@ -846,11 +908,8 @@ fn find_player(
         // A caixa da malha é a da pose de repouso: um braço esticado sairia dela.
         commands.entity(part).insert(NoFrustumCulling);
         // A lanterna sai da cabeça de quem joga: o próprio corpo taparia o facho.
-        let is_player = parents
-            .get(ready.entity)
-            .ok()
-            .and_then(|parent| actors.get(parent.parent()).ok())
-            .is_some_and(|actor| actor.role == Role::Player);
+        let role = parents.get(ready.entity).ok().and_then(|parent| actors.get(parent.parent()).ok()).map(|actor| actor.role);
+        let is_player = role == Some(Role::Player);
         if is_player {
             commands.entity(part).insert(NotShadowCaster);
             // O corpo não tem luz própria nem brilho: no escuro, não fica mais claro que o que está em volta. A tela
@@ -867,8 +926,14 @@ fn find_player(
         // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro.
         if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
             own.reflectance = 0.0;
-            pale.0.entry(material.0.id()).or_insert((material.0.clone(), own.base_color.to_linear()));
-            if own.emissive.red > EMBER {
+            pale.0.entry(material.0.id()).or_insert((
+                material.0.clone(),
+                own.base_color.to_linear(),
+                role.unwrap_or(Role::Manager),
+            ));
+            if stuff.is_some_and(|stuff| stuff.0 == UNIFORM) {
+                slit.push(part)
+            } else if own.emissive.red > EMBER {
                 own.fog_enabled = false;
                 if ember.slit.is_none() {
                     ember.slit = Some((material.0.clone(), own.emissive))
@@ -1149,6 +1214,18 @@ mod tests {
             .chain([Stance::Brace, Stance::Rush, Stance::Dazed, Stance::Coil, Stance::Sweep, Stance::Aim, Stance::Hurl]);
         let asked = stances.flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
         for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL]) {
+            assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
+        }
+    }
+
+    #[test]
+    fn the_small_creatures_have_their_file_their_uniform_and_every_animation() {
+        use jogo::ClothAct::*;
+        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos").join(file_of(Role::Cloth))).unwrap();
+        let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
+        let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
+        let names = [Stands, Drags, Raises, Strikes, Reels, Falls, Lies, Stirs, Rises, Wakes].map(cloth_clip);
+        for name in names.into_iter().chain([UNIFORM]) {
             assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
         }
     }

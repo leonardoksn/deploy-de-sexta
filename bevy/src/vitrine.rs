@@ -156,6 +156,9 @@ pub fn show(
     let o = now.office();
     let mut all = jogo::shown(o, &mut showcase.scene, &papers.all);
     all.extend(stains(&him, &cast, o));
+    if cast.has(Role::Cloth) {
+        all.retain(|one| !matches!(one.shape, Shape::Cloth(_)))
+    }
     let mut armed = Vec::new();
     let mut flash = None;
     // A pistola vai na mão direita de quem joga: erguida ao mirar, baixa ao lado. O gerente

@@ -114,7 +114,7 @@ pub fn cloth_parts(figure: ClothFigure) -> Vec<(ClothPart, Transform)> {
     let full = match figure.act {
         Falls => 1.0 - figure.part,
         Rises => figure.part,
-        Lies => 0.0,
+        Lies | Stirs => 0.0,
         _ => 1.0,
     };
     if full <= 1.0 - FLAT {
