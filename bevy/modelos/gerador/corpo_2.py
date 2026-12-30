@@ -83,7 +83,8 @@ NEW_BALL = {s: REST[f'ball_{s}'] - REST[f'foot_{s}'] for s, _ in SIDES}
 
 SIZE, TEXEL = 256, .0185
 RAMPS = {
-    'pele': ((14, 10, 14), (40, 32, 38), (74, 61, 67), (112, 96, 100), (150, 132, 136)),
+    # Mais escura que no desenho: a lanterna do jogo clareia e amarela.
+    'pele': ((9, 7, 10), (26, 20, 27), (48, 39, 47), (74, 62, 71), (102, 88, 97)),
     'osso': ((38, 33, 34), (92, 86, 83), (150, 138, 127), (190, 179, 164), (220, 211, 198)),
     'garra': ((52, 44, 40), (92, 81, 71), (130, 118, 102), (166, 153, 134), (196, 185, 165)),
     'breu': ((9, 3, 5), (16, 4, 7), (26, 6, 10), (40, 8, 12), (52, 9, 14)),
@@ -463,7 +464,7 @@ def cloth_sheet():
     rng = np.random.default_rng(77)
     bands, holes, light = [], [], []
     for ramp, first, count, own in ((((11, 6, 8), (28, 11, 14), (47, 16, 21), (70, 21, 26), (96, 27, 33)), 80, 30, LINING),
-                                    (((7, 5, 7), (17, 13, 16), (28, 23, 26), (41, 36, 38), (56, 50, 52)), 58, 6, CLOTH)):
+                                    (((4, 3, 4), (10, 8, 10), (17, 14, 17), (26, 23, 26), (37, 33, 36)), 58, 6, CLOTH)):
         columns = np.repeat(rng.random(W2 // 3 + 2), 3)[:W2] * .6 + np.repeat(rng.random(W2 // 9 + 2), 9)[:W2] * .4
         rows, across = np.mgrid[0:H2, 0:W2]
         wander = (across + (3 * np.sin(rows * .06 + across * .05)).astype(int)) % W2
