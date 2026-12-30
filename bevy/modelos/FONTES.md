@@ -1,6 +1,6 @@
 # De onde vêm os personagens
 
-O jogo leva três arquivos: `vilao.glb`, `jogador.glb` e `criatura.glb`. Os dois primeiros são uma malha de poucos polígonos
+O jogo leva quatro arquivos: `vilao.glb`, `vilao_2.glb`, `jogador.glb` e `criatura.glb`. Os dois primeiros são uma malha de poucos polígonos
 presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão vêm depois, em `gerador/demonio.py`.
 
 ## Malhas e texturas
@@ -19,13 +19,16 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   nenhuma pessoa real, nenhum personagem de outro jogo e nenhuma imagem de referência enviada. `gerador/criatura.py` leva o
   modelo de 11.694 triângulos (`origem/criatura-tripo.glb`) a 1.150, repinta em 256 px e 40 cores, e faz por código os
   ossos, as animações e o uniforme (224 triângulos, 128 x 64 px). O pedido e a imagem estão em `artifacts/ato1-corpos/conceito/`.
+- **Vilão, segunda forma** (`vilao_2.glb`): malha, textura, manto e chifres escritos em código, em `gerador/corpo_2.py`, com
+  o esqueleto da primeira em outras medidas. As proporções e os tons foram medidos num desenho do dono do jogo; nenhum
+  pixel dele está no arquivo, e ele não saiu do computador.
 
 ## Esqueleto e movimentos
 
 - Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
   Mixamo com os braços abertos; todas as outras (o aviso, o golpe, a queda, o rastejar...) são poses chave escritas em
   `gerador/demonio.py`, sem captura de movimento. A lista e os tempos estão em `artifacts/monstro/animacoes/relato.md`.
-  As partes e animações das etapas 2, 3 e 4 também são só código: `artifacts/ato1-corpos/nota.md`.
+  As duas formas têm as mesmas animações: `artifacts/forma2/nota.md`.
 - `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
   passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).
@@ -38,7 +41,7 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
 Pede o Blender 5.3. Sem rede, a partir de `origem/`:
 
 ```sh
-gerador/construir.sh            # grava vilao.glb, jogador.glb e criatura.glb
+gerador/construir.sh            # grava vilao.glb, vilao_2.glb, jogador.glb e criatura.glb
 ```
 
 Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/demonio-tripo.glb`,

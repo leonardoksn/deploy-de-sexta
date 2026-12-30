@@ -10,9 +10,8 @@ const FALL_SECONDS: f32 = 0.45;
 const LIES_AT: f32 = 0.035;
 /// Quanto ela cede a cada pancada, em graus.
 const GIVES: f32 = 4.0;
-/// O corpo que arromba: o ombro chega à porta neste segundo da animação, ele cabe no vão até este outro, e ela acaba.
+/// O corpo que arromba: o ombro chega à porta neste segundo da animação, e ela acaba neste outro.
 const SHOULDER: f32 = 0.33;
-pub const FITS_UNTIL: f32 = 0.77;
 const RAM_SECONDS: f32 = 1.2;
 /// Refazer-se já andando, na última etapa.
 const REMADE_SECONDS: f32 = 1.0;
@@ -21,11 +20,10 @@ const REMADE_SECONDS: f32 = 1.0;
 pub const SECOND_FORM: usize = 2;
 
 /// O corte em que ele chega à quarta etapa: quanto depois de o pendrive entrar, para o texto da máquina velha se ler
-/// inteiro e as portas se soltarem antes; quanto dura; quando o corpo está fechado, e o manto troca sem se ver; quando a
-/// segunda fenda acende, e ele guincha.
+/// inteiro e as portas se soltarem antes; quanto dura; e quando ele guincha. A forma muda no começo: quem desenha só mostra a
+/// segunda quando ele está encolhido, a 1,2 s.
 pub const CUT_AFTER: f32 = 8.0;
 pub const CUT_SECONDS: f32 = 3.0;
-const CUT_SWAPS: f32 = 1.1;
 const CUT_SCREAMS: f32 = 1.3;
 /// Até onde a câmera do corte se afasta dele, e a folga de que ela precisa.
 pub const CUT_FAR: f32 = 3.3;
@@ -79,9 +77,6 @@ impl Office {
         let now = was + delta;
         self.growing = Some(now).filter(|time| *time < CUT_SECONDS);
         let starts = |moment: f32| was < moment && now >= moment;
-        if starts(CUT_SWAPS) {
-            self.villain.body = SECOND_FORM
-        }
         if starts(CUT_SCREAMS) {
             // De dois lugares ao mesmo tempo: dele, e do outro lado de quem joga.
             let (him, me) = (self.villain.at, self.player.at);
@@ -114,6 +109,7 @@ impl Office {
         self.player.paper = PaperMap::default();
         self.pack.is_open = false;
         self.close_panel();
+        self.villain.body = SECOND_FORM;
         self.villain.strike.blow = None;
         self.villain.velocity = Vec3::ZERO;
         (self.villain.ram, self.villain.remade, self.villain.door) = (None, None, None);

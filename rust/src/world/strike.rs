@@ -452,7 +452,8 @@ impl Office {
     fn sweep_hits(&self) -> bool {
         self.grace <= 0.0
             && self.player.spot.is_none()
-            && flat_distance(self.villain.at, self.prey()) <= self.villain.strike.tuning.sweep.reach
+            && flat_distance(self.villain.at, self.prey())
+                <= self.villain.strike.tuning.sweep.reach + FORMS[self.villain.body - 1].longer
             && self.is_way_clear()
     }
 

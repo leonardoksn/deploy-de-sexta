@@ -178,18 +178,17 @@ fn growth_the_cut_of_the_first_drive_stops_everything_else_for_three_seconds() {
     o.mark(Marco::FirstDrive);
     // O texto se lê e as portas se soltam antes; até lá, nada mudou.
     stay(&mut o, CUT_AFTER - 0.2);
-    assert!(o.growing.is_none() && o.villain.grown == 3);
+    assert!(o.growing.is_none() && o.villain.grown == 3 && o.villain.body == 1);
     assert!(wait_for(&mut o, 0.5, |o| o.growing.is_some()));
     assert!(o.machine.plug == Plug::Away, "o corte não interrompe a leitura");
-    let (him, me, body) = (o.villain.at, o.player.at, o.villain.body);
-    assert_eq!(body, 1);
+    let (him, me) = (o.villain.at, o.player.at);
     let ahead = Controls { ahead: 1.0, ..Controls::default() };
     let mut time = 0.0;
     while o.growing.is_some() {
         o.tick(STEP, ahead);
         time += STEP;
         assert!(o.villain.at == him && o.player.at == me);
-        assert!(o.villain.body == if o.growing.is_some_and(|now| now < 1.1) { 1 } else { SECOND_FORM })
+        assert_eq!(o.villain.body, SECOND_FORM, "a troca é no começo do corte")
     }
     assert!((time - CUT_SECONDS).abs() < 0.1, "{time}");
     stay(&mut o, 0.1);
@@ -225,4 +224,20 @@ fn growth_no_room_the_player_can_open_is_safe() {
         o.villain.brain.start_chase(Reason::Sight);
         assert!(wait_for(&mut o, 12.0, |o| zone_of(o.villain.at) == zone_of(at)), "porta {door}")
     }
+}
+
+/// O rosto da segunda forma fica acima da caixa da primeira, e a varredura dela vai até onde a garra vai.
+#[test]
+fn growth_the_second_form_is_hit_in_the_face_and_sweeps_farther() {
+    let at_the_face = |body: usize| {
+        let mut o = quiet_office(4);
+        o.player.at = v3(7.4, 0.0, -20.0);
+        o.summon(v3(7.4, 0.0, -24.0), 0.0);
+        o.villain.body = body;
+        let look = Bot::look_at(&o, v3(7.4, 2.6, -24.0));
+        o.turn_player(look.turn, look.tilt);
+        o.aim().1.is_some()
+    };
+    assert!(!at_the_face(1) && at_the_face(SECOND_FORM));
+    assert!(FORMS[0].longer == 0.0 && FORMS[1].longer > 0.0)
 }

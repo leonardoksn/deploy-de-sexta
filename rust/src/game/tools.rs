@@ -2120,9 +2120,10 @@ impl Shots<'_> {
         let (calm, chase, strike) = (Stance::Walk, Stance::Chase, Stance::Reach);
         // O passo de quem está parado.
         const STILL: f32 = 0.0;
+        let (near, there) = (v3(0.2, 0.0, -36.5), v3(-4.0, 0.0, -36.5));
         // O nome, quem joga, o vilão, para onde ele olha em graus, a altura olhada, a lanterna, a porta aberta, a postura e
         // o passo.
-        for (name, player, him, yaw, height, torch, open, stance, stride) in [
+        let mut stands = vec![
             ("m-corredor-8m", v3(6.8, 0.0, -15.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, true, None, calm, STILL),
             ("m-escuro", shut.add(v3(-0.7, 0.0, 4.2)), shut.add(v3(0.1, 0.0, 0.9)), 175.0, 1.7, false, None, calm, STILL),
             ("m-escuro-6m", v3(6.8, 0.0, -17.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, false, None, calm, STILL),
@@ -2143,7 +2144,20 @@ impl Shots<'_> {
             ("m-andando-2", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.0), 172.0, 1.4, true, None, calm, 0.6),
             ("m-andando-3", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -21.6), 172.0, 1.4, true, None, calm, 1.1),
             ("m-correndo", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, chase, 0.3),
-        ] {
+            ("m-corpo-frente", near, there, 270.0, 2.0, true, None, calm, STILL),
+            ("m-corpo-perfil", near, there, 180.0, 2.0, true, None, calm, STILL),
+            ("m-corpo-costas", near, there, 90.0, 2.0, true, None, calm, STILL),
+            ("m-corpo-escuro-frente", near, there, 270.0, 2.0, false, None, calm, STILL),
+            ("m-corpo-escuro-perfil", near, there, 180.0, 2.0, false, None, calm, STILL),
+            ("m-corpo-escuro-costas", near, there, 90.0, 2.0, false, None, calm, STILL),
+            ("m-ao-lado", v3(-3.4, 0.0, -36.5), v3(-4.2, 0.0, -35.2), 250.0, 1.3, true, None, calm, STILL),
+        ];
+        // O corte da troca de corpo, a doze poses por segundo: com `DEPLOY_ETAPA=2 DEPLOY_POSE=crescendo`, o passo é o segundo.
+        let cut: Vec<String> = (0..=36).map(|i| format!("m-troca-{i:02}")).collect();
+        for (i, name) in cut.iter().enumerate() {
+            stands.push((name.as_str(), near, there, 270.0, 2.0, true, None, calm, i as f32 / 12.0))
+        }
+        for (name, player, him, yaw, height, torch, open, stance, stride) in stands {
             self.pose(player, him.add(v3(0.0, height, 0.0)), torch);
             let o = self.office();
             o.without_villain();

@@ -24,6 +24,16 @@ pub const GROWTH: [Growth; 4] = [
     // O primeiro pendrive.
     Growth { chase_speed: 4.2, double_claw: true, hits_to_kneel: 6, breaks_doors: true },
 ];
+/// O que a forma do corpo muda na regra, só pelo tamanho dela.
+#[derive(Clone, Copy)]
+pub struct Form {
+    /// Até que altura um tiro o acerta.
+    pub tall: f32,
+    /// Quanto a garra da varredura vai mais longe do que a da primeira.
+    pub longer: f32,
+}
+
+pub const FORMS: [Form; 2] = [Form { tall: 2.05, longer: 0.0 }, Form { tall: 2.75, longer: 0.64 }];
 /// Quanto uma porta fechada o segura antes de cair, na última etapa.
 pub const BREAK_SECONDS: f32 = 1.0;
 

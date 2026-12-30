@@ -328,7 +328,7 @@ O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele 
 | 4 | no corte de 3 s, 8 s depois do primeiro pendrive, com o texto da máquina velha já lido | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
 
 - **Porta arrombada:** segura por 1 s, batida ou só fechada, e cai. Não existe mais: não fecha, não bate, e continua no chão depois de abrir o salvamento. Rondando, ele ainda abre portas pela maçaneta. As trancadas à chave continuam fechadas para ele.
-- **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` escolhe as partes.
+- **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` mostra. O tamanho dela conta (`FORMS`): na segunda, um tiro o acerta até 2,75 m de altura, e a varredura alcança 0,64 m mais longe.
 - `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1, 3 e 4 e exige ao menos 40%.
 
 ### As vezes em que ele vem

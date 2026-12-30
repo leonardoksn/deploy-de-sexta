@@ -192,7 +192,7 @@ impl Office {
         if self.villain.active {
             // O corpo, ou a imagem dele, que só se mexe algumas vezes por segundo.
             let him = [self.villain.at, self.villain.pose.at].map(|at| seen_from(self.player.at, lifted(at)));
-            found.extend(him.into_iter().filter_map(|at| hits(at, BODY)).map(|t| (t, Struck::Him)))
+            found.extend(him.into_iter().filter_map(|at| hits(at, v3(BODY.x, FORMS[self.villain.body - 1].tall, BODY.z))).map(|t| (t, Struck::Him)))
         }
         for (i, c) in self.cloths.all.iter().enumerate().filter(|(_, c)| c.is_up()) {
             found.extend(hits(c.at, CLOTH_BODY).map(|t| (t, Struck::Cloth(i))))
