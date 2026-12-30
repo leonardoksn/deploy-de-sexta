@@ -104,20 +104,6 @@ fn cloths_the_two_of_the_showroom_change_places_and_the_training_room_is_left_op
 }
 
 #[test]
-fn cloths_in_the_old_data_center_they_rise_from_the_floor_with_the_second_piece() {
-    let mut o = quiet_office(3);
-    o.mark(Marco::ExitHeld);
-    stay(&mut o, 0.2);
-    put(&mut o, v3(52.5, 0.0, -46.0));
-    o.mark(Marco::FirstPiece);
-    stay(&mut o, 1.0);
-    assert!([6, 7].iter().all(|i| state(&o, *i) == ClothState::Lying));
-    o.mark(Marco::SecondPiece);
-    stay(&mut o, 0.2);
-    assert!([6, 7].iter().all(|i| state(&o, *i) == ClothState::Rising))
-}
-
-#[test]
 fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
@@ -321,7 +307,7 @@ fn cloths_each_kind_falls_to_its_own_number_of_blows_or_shots() {
             state(&o, 0) == ClothState::Fallen
         })
     };
-    for (kind, blows, shots) in [(ClothKind::GlitchMan, 2, 1), (ClothKind::Process, 3, 2)] {
+    for (kind, blows, shots) in [(ClothKind::GlitchMan, 2, 1), (ClothKind::SmallDaemon, 1, 1), (ClothKind::Process, 3, 2)] {
         assert_eq!((falls_after(kind, Hit::Crowbar), falls_after(kind, Hit::Shot)), (Some(blows), Some(shots)), "{kind:?}")
     }
     let run = PlayerTuning::default().run_speed;

@@ -226,8 +226,6 @@ fn mission_the_network_the_power_the_badge_and_the_stairs() {
     assert_eq!(o.goal(), Goal::Machine);
     let steel = if o.puzzles.solutions.drive_in_supplies { ST_SUPPLIES } else { ST_FILES };
     o.stashes[steel] = true;
-    // Só as teclas: os dois panos que se levantam ali pedem o pé de cabra, e disso cuida o robô que joga a noite.
-    o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
     for e in [Errand::Take(Find::Drive), Errand::Disc, Errand::Machine] {
         assert!(do_it(&mut o, e, 240.0), "{e:?}");
     }

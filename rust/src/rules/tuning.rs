@@ -366,12 +366,17 @@ pub struct MachineTuning {
     pub line_seconds: f32,
     /// Sem achar o disco por este tempo, quem joga comenta.
     pub hint_seconds: f32,
+    /// Quantos segundos daquela noite o Data Daemon pequeno a leva, de tanto a tanto, e quanto ele espera até a próxima.
+    pub daemon_carries: (f32, f32),
+    pub daemon_rests: f32,
 }
 
 impl Default for MachineTuning {
     fn default() -> MachineTuning {
         MachineTuning {
             night_seconds: 60.0,
+            daemon_carries: (12.0, 25.0),
+            daemon_rests: 15.0,
             slow: 1.8,
             fast: 7.0,
             slow_noise: 2.5,
@@ -648,10 +653,11 @@ pub struct ClothTuning {
 }
 
 /// Os números de cada tipo, na ordem de `ClothKind`. São propostas. Os do ato 2 só têm o que o roteiro já diz.
-pub fn cloth_tunings() -> [ClothTuning; 3] {
+pub fn cloth_tunings() -> [ClothTuning; 4] {
     let glitch_man = ClothTuning::default();
     let process = ClothTuning { speed: 4.2, hits: 3, shots: 2, ..glitch_man };
-    [glitch_man, process, ClothTuning { hits: 6, ..glitch_man }]
+    let small_daemon = ClothTuning { speed: 3.0, drift: 3.0, hits: 1, ..glitch_man };
+    [glitch_man, small_daemon, process, ClothTuning { hits: 6, ..glitch_man }]
 }
 
 /// O Glitch Man.

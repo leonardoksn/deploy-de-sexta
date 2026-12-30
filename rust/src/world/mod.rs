@@ -29,6 +29,9 @@ mod collision;
 #[cfg(test)]
 mod collision_tests;
 mod crescer;
+mod daemons;
+#[cfg(test)]
+mod daemons_tests;
 #[cfg(test)]
 mod crescer_tests;
 mod cupboards;

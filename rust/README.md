@@ -316,6 +316,8 @@ Panos pretos com um braço e uma máscara. São oito, cada uma no seu lugar, e a
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. Quem cai por uma delas tem um fim próprio.
 - Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. No chão, antes de se levantar, não dá para acertá-la.
 
+- **Data Daemon pequeno:** são os dois do data center antigo. Saem da máquina velha com o segundo pedaço, andam a 3 m/s e não batem. O que chega à máquina leva a noite de 12 a 25 s para longe, nunca para cima do momento que falta, e só volta 15 s depois. O pedaço copiado não se perde. Um golpe ou um tiro o derruba. As regras dele estão em `src/world/daemons.rs`.
+
 Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
 
 ## Ele cresce

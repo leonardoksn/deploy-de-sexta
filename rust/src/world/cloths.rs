@@ -36,12 +36,14 @@ pub const CLOTH_STATES: [ClothState; 6] =
 pub enum ClothKind {
     /// Anda devagar e bate de perto: a comum do escritório.
     GlitchMan,
+    /// Não bate: mexe na máquina velha. Veja `daemons.rs`.
+    SmallDaemon,
     /// Do ato 2, só previstos: o que corre de quatro e dá o bote, e o grande, da câmara fria. Falta o comportamento dos dois.
     Process,
     GreatDaemon,
 }
 
-pub const CLOTH_KINDS: usize = 3;
+pub const CLOTH_KINDS: usize = 4;
 
 /// Com que se acerta uma delas.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -68,11 +70,16 @@ const fn spot(x: f32, z: f32, yaw: f32, comes: Marco, first: ClothState, wakes: 
     ClothSpot { kind: ClothKind::GlitchMan, at: Vec3 { x, y: 0.0, z }, yaw, comes, first, wakes, moved }
 }
 
+/// Um dos dois da máquina velha: sai dela, e este é o canto para onde volta.
+const fn daemon(x: f32, z: f32) -> ClothSpot {
+    ClothSpot { kind: ClothKind::SmallDaemon, ..spot(x, z, 0.0, Marco::SecondPiece, ClothState::Rising, None, None) }
+}
+
 const fn there(x: f32, z: f32) -> Option<Vec3> {
     Some(Vec3 { x, y: 0.0, z })
 }
 
-/// A do corredor é a única de baixo. As do data center antigo já estão no chão, entre os armários, quando se chega lá.
+/// A do corredor é a única de baixo. As do data center antigo saem da máquina velha.
 pub const CLOTHS: [ClothSpot; 8] = [
     spot(7.3, -21.6, 0.0, Marco::Crowbar, ClothState::Lying, None, None),
     spot(46.5, -27.0, 160.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(48.5, -22.0)),
@@ -80,8 +87,8 @@ pub const CLOTHS: [ClothSpot; 8] = [
     spot(73.5, -27.5, 90.0, Marco::Power, ClothState::Still, Some(Marco::Roster), None),
     spot(38.0, -77.0, 180.0, Marco::Power, ClothState::Awake, None, None),
     spot(48.0, -78.5, 180.0, Marco::Power, ClothState::Awake, None, None),
-    spot(48.0, -53.5, 30.0, Marco::ExitHeld, ClothState::Lying, Some(Marco::SecondPiece), None),
-    spot(57.0, -54.0, -30.0, Marco::ExitHeld, ClothState::Lying, Some(Marco::SecondPiece), None),
+    daemon(51.5, -53.0),
+    daemon(57.0, -54.0),
 ];
 
 /// A que está no fundo do Treinamento, e a porta que aparece aberta com ela.
@@ -197,6 +204,7 @@ impl Office {
                         self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0)
                     }
                 }
+                ClothState::Awake if CLOTHS[i].kind == ClothKind::SmallDaemon => self.tick_daemon(i, delta),
                 ClothState::Awake => self.tick_awake(i, delta),
             }
         }
@@ -207,9 +215,11 @@ impl Office {
     fn bring_the_cloths(&mut self) {
         for (i, spot) in CLOTHS.iter().enumerate() {
             let state = self.cloths.all[i].state;
-            if state == ClothState::Away && self.marcos.has(spot.comes) && self.is_unwatched(spot.at) {
+            let is_daemon = spot.kind == ClothKind::SmallDaemon;
+            if state == ClothState::Away && self.marcos.has(spot.comes) && (is_daemon || self.is_unwatched(spot.at)) {
+                let at = if is_daemon { self.daemon_comes_from(i) } else { spot.at };
                 let c = &mut self.cloths.all[i];
-                (c.at, c.yaw) = (spot.at, radians(spot.yaw));
+                (c.at, c.yaw) = (at, radians(spot.yaw));
                 c.become_(spot.first)
             }
             let Some(wakes) = spot.wakes.filter(|marco| self.marcos.has(*marco)) else { continue };
@@ -413,7 +423,7 @@ impl Office {
         }
     }
 
-    fn walk_cloth(&mut self, i: usize, delta: f32) {
+    pub(crate) fn walk_cloth(&mut self, i: usize, delta: f32) {
         let t = self.cloths.tuning(i);
         let home = CLOTHS[i].moved.filter(|_| CLOTHS[i].wakes.is_some_and(|marco| self.marcos.has(marco))).unwrap_or(CLOTHS[i].at);
         let c = &mut self.cloths.all[i];
