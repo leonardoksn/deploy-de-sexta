@@ -91,6 +91,11 @@ pub const CLOTHS: [ClothSpot; 8] = [
     daemon(57.0, -54.0),
 ];
 
+/// A esta distância de quem ela persegue, não desiste por estar longe do lugar dela.
+const STAYS_ON: f32 = 5.0;
+/// Ao cair, quanto recua de quem bateu: o corpo se dobra até 0,9 m para a frente.
+const FALLS_BACK: f32 = 1.1;
+
 /// A que está no fundo do Treinamento, e a porta que aparece aberta com ela.
 const IN_TRAINING: usize = 3;
 pub const D_TRAINING: usize = 38;
@@ -119,6 +124,8 @@ pub struct Cloth {
     pub waking: f32,
     /// Atingida, cambaleia.
     pub reels: f32,
+    /// Para onde o corpo vai enquanto cai, em metros.
+    pub thrown: Vec3,
     /// Há quanto tempo a seta dele está em quem joga.
     pub points: Option<f32>,
     /// Quantos metros arrastou, e se anda agora.
@@ -195,7 +202,8 @@ impl Office {
         for i in 0..CLOTHS.len() {
             self.cloths.all[i].time += delta;
             match self.cloths.all[i].state {
-                ClothState::Away | ClothState::Fallen => {}
+                ClothState::Away => {}
+                ClothState::Fallen => self.fall_away(i, delta),
                 ClothState::Lying => self.lie(i),
                 ClothState::Rising => self.rise(i),
                 ClothState::Still => {
@@ -384,6 +392,7 @@ impl Office {
             self.cloths.all[i].blow = Some(0.0);
             self.cloths.all[i].has_landed = false;
             self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0);
+            self.sound(S_SCREEN_RISES, self.cloth_eye(i), 0.0);
             return;
         }
         self.walk_cloth(i, delta)
@@ -431,7 +440,10 @@ impl Office {
         let c = &mut self.cloths.all[i];
         let at = c.at;
         // Longe demais do lugar dela, ou sem passar, desiste e volta.
-        let is_lost = c.goal.is_some_and(|goal| flat_distance(goal, home) > t.leash) || c.stuck > 2.0;
+        // Com quem joga à vista ou a poucos passos, longe do lugar dela não é motivo para dar as costas.
+        let has_prey = c.is_after && (c.unseen == 0.0 || flat_distance(at, self.player.at) < STAYS_ON);
+        let is_far = !has_prey && c.goal.is_some_and(|goal| flat_distance(goal, home) > t.leash);
+        let is_lost = is_far || c.stuck > 2.0;
         if is_lost {
             c.calm();
             c.rest = c.rest.max(1.0)
@@ -485,6 +497,18 @@ impl Office {
     }
 
     // --- O que se faz a elas
+    /// Cai para longe de quem bateu, e não por cima.
+    fn fall_away(&mut self, i: usize, delta: f32) {
+        let seconds = self.cloths.tuning(i).fall_seconds;
+        let c = &self.cloths.all[i];
+        if c.time - delta >= seconds {
+            return;
+        }
+        let part = delta / seconds;
+        let to = slide(&self.solids, c.at, c.thrown.scale(part), RADIUS, 1.6, BLOCKS_BODY);
+        self.cloths.all[i].at = to
+    }
+
     /// Quantos golpes ou tiros a derrubam é do tipo dela. Os dois se somam: três golpes ou dois tiros são seis partes, e cada
     /// golpe tira duas, e cada tiro, três.
     pub fn hit_cloth(&mut self, i: usize, with: Hit) {
@@ -496,7 +520,10 @@ impl Office {
         self.sound(S_CLOTH_HIT, at.add(v3(0.0, 1.1, 0.0)), 0.0);
         self.cloths.all[i].hits += if with == Hit::Shot { t.hits } else { t.shots };
         if self.cloths.all[i].hits >= t.hits * t.shots {
-            self.cloths.all[i].become_(ClothState::Fallen);
+            let way = v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z).normalize_or_zero();
+            let c = &mut self.cloths.all[i];
+            c.become_(ClothState::Fallen);
+            c.thrown = way.scale(FALLS_BACK);
             self.sound(S_CLOAK_FALLS, at.add(v3(0.0, 0.5, 0.0)), 0.0);
             return;
         }
@@ -543,7 +570,8 @@ impl Office {
             };
             let in_uniform = CLOTHS[id].first == ClothState::Still;
             let is_lit = matches!(c.state, ClothState::Rising | ClothState::Awake);
-            Some(ClothFigure { id, kind: CLOTHS[id].kind, is_lit, at: c.at, yaw: c.yaw, act, part, in_uniform })
+            let warns = matches!(act, ClothAct::Raises | ClothAct::Strikes);
+            Some(ClothFigure { id, warns, kind: CLOTHS[id].kind, is_lit, at: c.at, yaw: c.yaw, act, part, in_uniform })
         };
         self.cloths.all.iter().enumerate().filter_map(shown).collect()
     }
@@ -575,6 +603,8 @@ pub struct ClothFigure {
     pub kind: ClothKind,
     /// Acordada: é quando a tela dela fica acesa. Parada, fica apagada.
     pub is_lit: bool,
+    /// Do braço que sobe até o fim do golpe: a tela clareia e fica assim.
+    pub warns: bool,
     pub at: Vec3,
     pub yaw: f32,
     pub act: ClothAct,

@@ -182,6 +182,9 @@ impl Strike {
     }
 }
 
+/// Quanto o vermelho espera, no golpe de uma criatura menor.
+const RED_WAITS: f32 = 0.2;
+
 impl Office {
     /// O tranco de quem falha: enquanto dura, nada nele anda, nem o tempo do golpe. True se ele está travado.
     pub fn tick_stall(&mut self, delta: f32) -> bool {
@@ -728,6 +731,13 @@ impl Office {
             self.notice("Ferido. Mais um desses é o fim: um curativo segura.")
         }
         self.cues.push(Cue::Struck)
+    }
+
+    /// Quanto do vermelho de quem foi atingido se vê, de 0 a 1. O de uma criatura menor espera a garra acabar de descer.
+    pub fn struck_red(&self) -> f32 {
+        let waits = if self.cloths.struck_from.is_some() { RED_WAITS } else { 0.0 };
+        let shown = self.villain.strike.tuning.helpless_seconds - waits;
+        if self.helpless_left > shown { 0.0 } else { self.helpless_left.max(0.0) / shown }
     }
 
     /// O segundo golpe: quem joga cai, e a noite acaba com ele curvado por cima.

@@ -113,8 +113,9 @@ fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
     o.player.at = o.cloths.all[0].at.add(v3(0.0, 0.0, 1.0));
     o.tick(STEP, FIRE);
     assert!(wait_for(&mut o, 0.7, |o| state(o, 0) == ClothState::Fallen));
+    stay(&mut o, 2.0);
     let at = o.cloths.all[0].at;
-    // Fica no chão, e não volta: nem depois de abrir o salvamento.
+    // Caiu e fica no chão, e não volta: nem depois de abrir o salvamento.
     stay(&mut o, 20.0);
     assert!(state(&o, 0) == ClothState::Fallen && o.cloths.all[0].at == at);
     let again = Cloths::restored(&o.cloths.saved());
@@ -243,10 +244,10 @@ fn cloths_every_part_of_the_body_is_sound_and_fits_what_the_shots_hit() {
     }
     let acts = [ClothAct::Stands, ClothAct::Drags, ClothAct::Raises, ClothAct::Strikes, ClothAct::Reels, ClothAct::Wakes];
     for act in acts {
-        let figure = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
+        let figure = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, warns: false, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
         assert_eq!(cloth_parts(figure).len(), 3, "{act:?}")
     }
-    let down = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
+    let down = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, warns: false, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
     assert_eq!(cloth_parts(down)[0].0, ClothPart::Heap)
 }
 
@@ -311,4 +312,48 @@ fn cloths_each_kind_falls_to_its_own_number_of_blows_or_shots() {
     }
     let run = PlayerTuning::default().run_speed;
     assert!(cloth_tunings().iter().all(|t| t.speed < run) && cloth_tunings()[0].speed < PlayerTuning::default().walk_speed)
+}
+
+/// Longe do lugar dela, com quem joga a três metros e à vista, ela não dá as costas; sem vê-lo, volta.
+#[test]
+fn cloths_far_from_home_it_only_gives_up_on_whoever_it_lost() {
+    let mut o = facing(1.0);
+    let me = v3(7.4, 0.0, CLOTHS[0].at.z - 18.0);
+    o.player.at = me;
+    let c = &mut o.cloths.all[0];
+    (c.at, c.yaw, c.is_after, c.goal) = (me.add(v3(0.0, 0.0, 3.0)), 0.0, true, Some(me));
+    o.grace = 60.0;
+    for _ in 0..(2.0 / STEP) as usize {
+        o.tick(STEP, Controls::default());
+        assert!(o.cloths.all[0].is_after)
+    }
+    assert!(flat_distance(o.cloths.all[0].at, me) < 1.5);
+    o.player.at = START_AT;
+    assert!(wait_for(&mut o, 5.0, |o| !o.cloths.all[0].is_after))
+}
+
+/// O corpo é comprido e cai para a frente: vai para trás, e não por cima de quem bateu.
+#[test]
+fn cloths_one_that_falls_does_not_lie_over_the_player() {
+    let mut o = facing(1.2);
+    let was = flat_distance(o.cloths.all[0].at, o.player.at);
+    o.hit_cloth(0, Hit::Shot);
+    stay(&mut o, 2.0);
+    let c = &o.cloths.all[0];
+    let along = (0..=9).map(|k| c.at.add(forward_of(c.yaw).scale(0.1 * k as f32)));
+    let least = along.map(|at| flat_distance(at, o.player.at)).fold(f32::MAX, f32::min);
+    assert!(least > 1.0 && flat_distance(c.at, o.player.at) > was, "{least}")
+}
+
+/// O vermelho só vem depois de a garra descer, e a tela avisa do começo ao fim.
+#[test]
+fn cloths_the_blow_is_seen_before_the_red() {
+    let mut o = facing(1.0);
+    o.cloths.all[0].is_after = true;
+    let life = o.life.quarters;
+    assert!(wait_for(&mut o, 4.0, |o| o.cloth_figures()[0].warns));
+    assert!(wait_for(&mut o, 1.5, |o| o.life.quarters < life));
+    assert!(o.cloth_figures()[0].warns && o.struck_red() == 0.0);
+    stay(&mut o, 0.25);
+    assert!(o.struck_red() > 0.5)
 }

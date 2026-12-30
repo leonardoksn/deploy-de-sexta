@@ -38,8 +38,8 @@ impl Screens {
             }
             ui.draw_hud(&s.hud, o, s.screen == Screen::Paused);
             // Atingido, a imagem fica vermelha, e volta ao normal com o controle.
-            if s.screen == Screen::Playing && o.helpless_left > 0.0 {
-                ui.cover(ink(0.5, 0.0, 0.0, 0.1 * o.helpless_left / o.villain.strike.tuning.helpless_seconds))
+            if s.screen == Screen::Playing && o.struck_red() > 0.0 {
+                ui.cover(ink(0.5, 0.0, 0.0, 0.1 * o.struck_red()))
             }
         }
         match s.screen {

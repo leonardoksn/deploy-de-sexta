@@ -556,12 +556,26 @@ def glitch(kind: tuple) -> list[float]:
 
 
 def hoof(seed: int) -> list[float]:
-    """O casco da segunda forma no piso: um estalo duro e oco, a segunda metade do casco logo depois e o peso embaixo. Seco."""
-    rng, out = random.Random(seed), [0.0] * int(RATE * 0.34)
-    tune = rng.uniform(0.94, 1.06)
-    thud(out, rng, 0.0, 1.0, (410 * tune, 930 * tune, 1720 * tune), 62, 0.7)
-    thud(out, rng, rng.uniform(0.028, 0.04), 0.55, (520 * tune, 1180 * tune), 75, 0.5)
-    thud(out, rng, 0.004, 1.3, (62 * tune, 104 * tune), 24, 0.0)
+    """O casco da segunda forma no piso: dois estalos duros e ocos, bem separados, e quase nenhum peso embaixo. Seco."""
+    rng, out = random.Random(seed), [0.0] * int(RATE * 0.3)
+    tune = rng.uniform(0.92, 1.08)
+    thud(out, rng, 0.0, 1.0, (640 * tune, 1310 * tune, 2250 * tune), 70, 0.8)
+    thud(out, rng, rng.uniform(0.062, 0.078), 0.8, (830 * tune, 1720 * tune), 85, 0.6)
+    thud(out, rng, 0.0, 0.3, (118 * tune,), 40, 0.0)
+    return out
+
+
+def screen_rises() -> list[float]:
+    """O tubo de um monitor que ganha força: o zumbido e o chiado sobem juntos por nove décimos e param de uma vez."""
+    rng, count = random.Random(231), int(RATE * 0.95)
+    out, phase, low = [], 0.0, 0.0
+    for i in range(count):
+        t = i / RATE
+        rise = min(1.0, t / 0.85)
+        phase += (110 + 210 * rise * rise) / RATE
+        buzz = math.tanh(3 * math.sin(math.tau * phase)) * (0.6 + 0.4 * math.sin(math.tau * 60 * t))
+        low += (0.15 + 0.5 * rise) * (rng.uniform(-1, 1) - low)
+        out.append((0.45 * buzz + 1.1 * low) * (0.15 + 0.85 * rise * rise) * min(1.0, (0.95 - t) * 40))
     return out
 
 
@@ -876,6 +890,7 @@ if __name__ == "__main__":
     for i in range(3):
         save(f"hoof_{i + 1}", hoof(201 + i))
     save("screech_low", screech_low())
+    save("screen_rises", screen_rises())
     save("key", key())
     for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
         save(f"murmur_1{name}", murmur(PLAYER, seconds, 110 + ord(name)))
