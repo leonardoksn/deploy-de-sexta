@@ -9,7 +9,7 @@ pub(crate) const NEAR: f32 = 1.1;
 /// encosta nela.
 pub const ITEM_REACH: f32 = 1.4;
 /// Duas coisas a menos disto uma da outra, medidas da mão, estão à mesma distância.
-const SAME_REACH: f32 = 0.3;
+pub(crate) const SAME_REACH: f32 = 0.3;
 /// Até este ângulo da frente do corpo, em radianos, um papel por ler está à frente.
 const AHEAD: f32 = 0.9;
 /// Sem mirar, o tiro ainda o pega se ele está a até tantos graus de para onde o corpo está virado.

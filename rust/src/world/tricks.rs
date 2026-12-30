@@ -2,6 +2,7 @@
 //! slam a door in his face and get under any desk.
 
 use crate::prelude::*;
+use crate::world::assist::{ITEM_REACH, NEAR, SAME_REACH};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Thing {
@@ -188,11 +189,11 @@ impl Office {
                 local.x.abs() < DOOR_WIDTH * 0.5 + 0.2 && local.z.abs() < 0.35
             })
         };
-        // Beside a closed desk, E would always be for it; on a save printer too.
+        // Beside a closed desk, E would always be for it; on a save printer and before a machine too.
         let taken = |p: Vec3| {
             let closed = (0..self.closed_hideouts).map(|i| self.closed_hideout_box(i));
             let inside = |b: Solid| p.x > b.lo.x && p.x < b.hi.x && p.z > b.lo.z && p.z < b.hi.z;
-            at_a_door(p) || closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).any(inside)
+            at_a_door(p) || closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).chain((0..MACHINES).map(machine_box)).any(inside)
         };
         // And on top of something still waiting to be picked up, for that.
         let is_on_pickup = self.pickups.iter().any(|p| {
@@ -205,12 +206,20 @@ impl Office {
         };
         let in_slit = (near(-0.12, 0.0) && near(0.12, 0.0)) || (near(0.0, -0.12) && near(0.0, 0.12));
         let is_taken = taken(at) || is_on_pickup || in_slit;
-        // Nem onde um armário está sempre mais perto da mão: `E` seria dele.
+        // Nem onde outra coisa ganha sempre dele, como uma porta, um armário ou uma máquina: `E` seria dela. É a
+        // regra de `near_target`: quanto mais perto que ele a outra tem de estar para ganhar.
+        let mut rivals = self.usable();
+        rivals.retain(|(_, b)| flat_distance(b.lo.add(b.hi).scale(0.5), at) < 3.0);
         let hides_nearer = |stand: Vec3, eye: Vec3, gap: f32| {
-            let mut closed = (0..self.closed_hideouts).filter(|i| flat_distance(self.hideouts[*i].place.at, at) < 3.0);
-            closed.any(|i| {
-                let b = self.closed_hideout_box(i);
-                self.near_from(stand, eye, b.lo, b.hi, crate::world::assist::NEAR).is_some_and(|other| other <= gap)
+            rivals.iter().any(|(target, b)| {
+                let (reach, closer) = match target {
+                    Target::Cupboard(_) => return false,
+                    Target::Clue(clue) if self.puzzles.has_read(*clue) => return false,
+                    Target::Clue(_) => (NEAR, f32::MIN),
+                    Target::Item(_) | Target::Loose(_) | Target::Find(_) => (ITEM_REACH, SAME_REACH),
+                    _ => (NEAR, 0.0),
+                };
+                self.near_from(stand, eye, b.lo, b.hi, reach).is_some_and(|other| other + closer <= gap)
             })
         };
         // Two metres around, in cells.
@@ -237,8 +246,9 @@ impl Office {
                     if !is_taken
                         && eye.distance(aim) < how.use_reach
                         && line_clear(&self.solids, eye, aim, BLOCKS_BODY)
+                        && self.is_hand_free(stand, at, None)
                         && self
-                            .near_from(stand, eye, case.lo, case.hi, crate::world::assist::ITEM_REACH)
+                            .near_from(stand, eye, case.lo, case.hi, ITEM_REACH)
                             .is_some_and(|gap| !hides_nearer(stand, eye, gap))
                     {
                         stands += 1;
