@@ -40,7 +40,7 @@ fn cloths_there_are_eight_never_more_than_two_in_a_place_and_each_stands_on_free
 }
 
 #[test]
-fn cloths_the_first_one_comes_with_the_crowbar_unseen_and_rises_far_enough_to_choose() {
+fn cloths_the_first_one_comes_with_the_crowbar_unseen_with_its_screen_on_far_enough_to_choose() {
     let mut o = quiet_office(2);
     let spot = CLOTHS[0].at;
     // Olhando para o lugar dela, nada aparece.
@@ -51,12 +51,11 @@ fn cloths_the_first_one_comes_with_the_crowbar_unseen_and_rises_far_enough_to_ch
     // Dentro do depósito, sim.
     put(&mut o, v3(12.0, 0.0, -28.0));
     stay(&mut o, 0.2);
-    assert_eq!(state(&o, 0), ClothState::Lying);
+    assert_eq!(state(&o, 0), ClothState::Awake);
     put(&mut o, v3(7.5, 0.0, -29.2));
     stay(&mut o, 0.2);
-    let gap = flat_distance(o.player.at, spot);
-    assert!(state(&o, 0) == ClothState::Rising && gap > 6.0, "{:?} a {gap}", state(&o, 0));
-    assert!(wait_for(&mut o, 4.0, |o| state(o, 0) == ClothState::Awake));
+    let gap = flat_distance(o.player.at, o.cloths.all[0].at);
+    assert!(o.cloth_figures()[0].is_lit && gap > 6.0, "a {gap}");
     assert!(CLOTHS.iter().enumerate().skip(1).all(|(i, _)| state(&o, i) == ClothState::Away))
 }
 

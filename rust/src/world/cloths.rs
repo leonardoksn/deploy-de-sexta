@@ -81,7 +81,7 @@ const fn there(x: f32, z: f32) -> Option<Vec3> {
 
 /// A do corredor é a única de baixo. As do data center antigo saem da máquina velha.
 pub const CLOTHS: [ClothSpot; 8] = [
-    spot(7.3, -21.6, 0.0, Marco::Crowbar, ClothState::Lying, None, None),
+    spot(7.3, -21.6, 0.0, Marco::Crowbar, ClothState::Awake, None, None),
     spot(46.5, -27.0, 160.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(48.5, -22.0)),
     spot(52.5, -25.5, 200.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(54.5, -20.0)),
     spot(73.5, -27.5, 90.0, Marco::Power, ClothState::Still, Some(Marco::Roster), None),

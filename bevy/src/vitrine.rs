@@ -156,7 +156,7 @@ pub fn show(
     let o = now.office();
     let mut all = jogo::shown(o, &mut showcase.scene, &papers.all);
     all.extend(stains(&him, &cast, o));
-    if cast.has(Role::Cloth) {
+    if cast.has(Role::Glitch) {
         all.retain(|one| !matches!(one.shape, Shape::Creature(_)))
     }
     let mut armed = Vec::new();

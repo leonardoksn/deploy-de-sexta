@@ -39,6 +39,13 @@ const LIES: f32 = 1.42;
 /// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
 const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
+/// O material das telas acesas das criaturas digitais. Sem ele, aparece o vidro apagado que fica atrás.
+const SCREEN: &str = "tela";
+/// A pele de borda clara, do corpo de raízes pequeno: a névoa também não a cobre, para ele se ler no escuro.
+const EDGED: &str = "borda";
+/// A luz que a tela do pequeno dá em volta: apaga com ela.
+const GLARE: &str = "clarao";
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
     Manager,
@@ -46,8 +53,9 @@ pub enum Role {
     Grown,
     /// Quem joga, que não aparece no título.
     Player,
-    /// As criaturas menores.
-    Cloth,
+    /// As criaturas menores do escritório, e os dois que saem da máquina velha.
+    Glitch,
+    Daemon,
 }
 
 impl Role {
@@ -68,31 +76,37 @@ pub fn file_of(role: Role) -> &'static str {
         Role::Manager => "vilao.glb",
         Role::Grown => "vilao_2.glb",
         Role::Player => "jogador.glb",
-        Role::Cloth => "criatura.glb",
+        Role::Glitch => "glitch.glb",
+        Role::Daemon => "daemon_pequeno.glb",
     }
 }
 
-/// A roupa de loja das que fingem ser manequins: um material à parte, no mesmo arquivo.
-const UNIFORM: &str = "uniforme";
+/// O corpo de cada tipo de criatura menor. As do ato 2 ainda não aparecem: ficam com o do primeiro. Trocar um corpo é trocar o
+/// nome do arquivo, em `file_of`, e, se ele tiver outros tempos, `clip_of_act`.
+pub fn role_of(kind: jogo::ClothKind) -> Role {
+    if kind == jogo::ClothKind::SmallDaemon { Role::Daemon } else { Role::Glitch }
+}
 
-/// A animação de cada coisa que uma criatura menor faz.
-pub fn cloth_clip(act: jogo::ClothAct) -> &'static str {
+/// Em que segundo de `golpeando` a mão chega: é quando a regra acerta.
+const LANDS: f32 = 0.9;
+
+/// A animação de cada coisa que uma criatura menor faz, e em que segundo dela está, pelo ponto da ação; `None` segue o chão.
+/// Os corpos só têm cinco: a que se ergue cai de trás para a frente, e a caída é o fim da queda.
+pub fn clip_of_act(act: jogo::ClothAct, part: f32, seconds: impl Fn(&str) -> f32) -> (&'static str, Option<f32>) {
     use jogo::ClothAct::*;
+    let of = |clip: &'static str, second: f32| (clip, Some(second));
     match act {
-        Stands => IDLE,
-        Drags => "andando",
-        Raises => "erguendo",
-        Strikes => "golpeando",
-        Reels => "ferido",
-        Falls => "murchando",
-        Lies => "caido",
-        Stirs => "mexendo",
-        Rises => "levantando",
-        Wakes => "acordando",
+        Stands | Wakes => of(IDLE, 0.0),
+        Drags => ("andando", None),
+        Raises => of("golpeando", LANDS * part),
+        Strikes => of("golpeando", LANDS + (seconds("golpeando") - LANDS) * part),
+        Reels => of("ferido", seconds("ferido") * part),
+        Falls => of(FALL, seconds(FALL) * part),
+        Lies => of(FALL, seconds(FALL)),
+        Stirs => of(FALL, seconds(FALL) - 0.15 * (part * std::f32::consts::PI).sin()),
+        Rises => of(FALL, seconds(FALL) * (1.0 - part)),
     }
 }
-/// Em que segundo do golpe a mão dela chega: é onde ele começa a aparecer, porque é quando a regra acerta.
-const CLOTH_LANDS: f32 = 0.07;
 
 /// O nome da animação de cada postura do gerente. `parado` serve para a que faltar.
 pub fn clip_of(stance: Stance, moving: bool) -> &'static str {
@@ -305,8 +319,8 @@ impl Cast {
 
 /// Pede só os arquivos que existem: os outros são o caso comum, e não um erro.
 pub fn ask_for_files(folder: &Path, server: &AssetServer) -> Cast {
-    let all = [Role::Manager, Role::Grown, Role::Player, Role::Cloth].into_iter();
-    // Nas fotos, `DEPLOY_MODELO=criatura.glb` põe outro corpo no lugar do monstro.
+    let all = [Role::Manager, Role::Grown, Role::Player, Role::Glitch, Role::Daemon].into_iter();
+    // Nas fotos, `DEPLOY_MODELO=glitch.glb` põe outro corpo no lugar do monstro.
     let asked = std::env::var("DEPLOY_MODELO").ok();
     let file = |role| asked.clone().filter(|_| role == Role::Manager).unwrap_or_else(|| file_of(role).to_string());
     let waiting = all.filter(|role| folder.join(file(*role)).is_file()).map(|role| (role, server.load(file(role))));
@@ -381,7 +395,7 @@ pub struct Actor {
     props: [Option<Entity>; gestos::PROPS.len()],
     /// A lâmpada do celular.
     lamp: Option<Entity>,
-    /// Do monstro: as partes do corpo sem o manto, e a fenda. Da criatura menor: o corpo, e o uniforme.
+    /// Do monstro: as partes do corpo sem o manto, e a fenda. Da criatura menor: o corpo, e o que só aparece com a tela acesa.
     flesh: Vec<Entity>,
     slit: Vec<Entity>,
     /// A luz com que a fenda está agora, e o miolo que a mostra de longe.
@@ -476,22 +490,22 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
     foes.collect()
 }
 
-/// As criaturas menores: a regra diz em que ponto da ação cada uma está, e a animação inteira cabe nela.
-fn cloth_cues(o: &jogo::Office, rig: &Rig) -> Vec<Cue> {
+/// As criaturas menores: a regra diz em que ponto da ação cada uma está, e a tela só fica acesa na que acordou.
+fn creature_cues(o: &jogo::Office, cast: &Cast) -> Vec<Cue> {
     let cue = |figure: jogo::ClothFigure| {
-        let clip = cloth_clip(figure.act);
-        let seconds = rig.clips.get(clip).map_or(0.0, |(_, seconds)| *seconds);
-        let from = if figure.act == jogo::ClothAct::Strikes { CLOTH_LANDS } else { 0.0 };
+        let role = role_of(figure.kind);
+        let seconds = |clip: &str| cast.ready.get(&role).and_then(|rig| rig.clips.get(clip)).map_or(0.0, |(_, seconds)| *seconds);
+        let (clip, held) = clip_of_act(figure.act, figure.part, seconds);
         Cue {
             is_waiting: false,
-            role: Role::Cloth,
+            role,
             id: figure.id,
             root: placed(jogo::placed_yaw(figure.at, figure.yaw.to_degrees())),
             clip,
-            stride: if figure.act == jogo::ClothAct::Drags { figure.part } else { 0.0 },
-            held: (figure.act != jogo::ClothAct::Drags).then_some(from + figure.part * (seconds - from)),
+            stride: if held.is_none() { figure.part } else { 0.0 },
+            held,
             under: 0.0,
-            has_slit: figure.in_uniform,
+            has_slit: figure.is_lit,
             ember: 0.0,
             has_body: true,
         }
@@ -580,9 +594,7 @@ pub fn direct(
     if chase.active {
         cues.push(player_cue(now.office()));
     }
-    if let Some(rig) = cast.ready.get(&Role::Cloth) {
-        cues.extend(cloth_cues(now.office(), rig))
-    }
+    cues.extend(creature_cues(now.office(), &cast));
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
     // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça. Sem o segundo, ele é
     // o passo da cena: é como `m-troca` fotografa o corte inteiro.
@@ -935,7 +947,7 @@ pub fn keep_the_skin(now: Res<Match>, mut pale: ResMut<Pale>, mut materials: Res
     pale.1 = mark;
     for (handle, own, role) in pale.0.values() {
         if let Some(mut material) = materials.get_mut(handle) {
-            let part = if *role == Role::Cloth { cloth_step } else { step } as f32 / PALE_STEPS;
+            let part = if matches!(role, Role::Glitch | Role::Daemon) { cloth_step } else { step } as f32 / PALE_STEPS;
             material.base_color =
                 LinearRgba { red: own.red * part, green: own.green * part, blue: own.blue * part, alpha: own.alpha }.into()
         }
@@ -981,11 +993,21 @@ fn find_player(
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
     let (mut flesh, mut slit) = (Vec::new(), Vec::new());
-    // Nas fotos, `DEPLOY_SEM_PARTE=uniforme,...` tira os materiais com esses nomes.
+    // Nas fotos, `DEPLOY_SEM_PARTE=tela,...` tira os materiais com esses nomes.
     let left_out = std::env::var("DEPLOY_SEM_PARTE").unwrap_or_default();
+    let is_left_out = |name: &str| left_out.split(',').any(|out| out == name);
     for part in children.iter_descendants(ready.entity) {
+        // O clarão de uma tela é uma luz do modelo, e não um material: sai pelo nome.
+        if named.get(part).is_ok_and(|(name, _)| is_left_out(name)) {
+            commands.entity(part).try_despawn();
+            continue;
+        }
+        if named.get(part).is_ok_and(|(name, _)| name.as_str() == GLARE) {
+            slit.push(part);
+            continue;
+        }
         let Ok((material, stuff)) = dressed.get(part) else { continue };
-        if stuff.is_some_and(|stuff| left_out.split(',').any(|name| name == stuff.0)) {
+        if stuff.is_some_and(|stuff| is_left_out(&stuff.0)) {
             commands.entity(part).despawn();
             continue;
         }
@@ -1015,7 +1037,11 @@ fn find_player(
                 own.base_color.to_linear(),
                 role.unwrap_or(Role::Manager),
             ));
-            if stuff.is_some_and(|stuff| stuff.0 == UNIFORM) {
+            // A tela acesa de uma criatura digital se vê de longe, como a fenda dele: a névoa não a cobre.
+            if stuff.is_some_and(|stuff| stuff.0 == SCREEN || stuff.0 == EDGED) {
+                own.fog_enabled = false
+            }
+            if stuff.is_some_and(|stuff| stuff.0 == SCREEN) {
                 slit.push(part)
             } else if own.emissive.red > EMBER {
                 own.fog_enabled = false;
@@ -1312,15 +1338,23 @@ mod tests {
         }
     }
 
+    /// As duas do jogo têm todas as animações que as regras pedem, e a tela que se apaga; as outras são protótipos.
     #[test]
-    fn the_small_creatures_have_their_file_their_uniform_and_every_animation() {
-        use jogo::ClothAct::*;
-        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos").join(file_of(Role::Cloth))).unwrap();
-        let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
-        let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
-        let names = [Stands, Drags, Raises, Strikes, Reels, Falls, Lies, Stirs, Rises, Wakes].map(cloth_clip);
-        for name in names.into_iter().chain([UNIFORM]) {
-            assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
+    fn the_digital_creatures_have_their_clips_and_screens() {
+        for (name, screen) in
+            [("glitch", true), ("processo", false), ("janelas", true), ("daemon", true), ("daemon_pequeno", true)]
+        {
+            let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("modelos/{name}.glb"))).unwrap();
+            let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
+            let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
+            for wanted in [IDLE, "andando", "golpeando", "ferido", FALL] {
+                assert!(text.contains(&format!("\"name\":\"{wanted}\"")), "{name}: falta {wanted}")
+            }
+            if screen {
+                for wanted in [SCREEN, "tela_apagada"] {
+                    assert!(text.contains(&format!("\"name\":\"{wanted}\"")), "{name}: falta {wanted}")
+                }
+            }
         }
     }
 

@@ -662,7 +662,7 @@ pub struct ClothTuning {
 pub fn cloth_tunings() -> [ClothTuning; 4] {
     let glitch_man = ClothTuning::default();
     let process = ClothTuning { speed: 4.2, hits: 3, shots: 2, ..glitch_man };
-    let small_daemon = ClothTuning { speed: 3.0, drift: 3.0, hits: 1, ..glitch_man };
+    let small_daemon = ClothTuning { body: v3(0.6, 0.9, 0.6), speed: 3.0, drift: 3.0, hits: 1, ..glitch_man };
     [glitch_man, small_daemon, process, ClothTuning { hits: 6, ..glitch_man }]
 }
 
@@ -670,7 +670,7 @@ pub fn cloth_tunings() -> [ClothTuning; 4] {
 impl Default for ClothTuning {
     fn default() -> ClothTuning {
         ClothTuning {
-            body: v3(0.55, 1.65, 0.5),
+            body: v3(0.7, 2.4, 0.6),
             speed: 1.6,
             drift: 0.7,
             turn: 4.0,

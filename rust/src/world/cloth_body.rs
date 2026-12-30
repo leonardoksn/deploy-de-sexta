@@ -1,6 +1,6 @@
-//! O corpo provisório das criaturas menores, feito por código: um pano preto em pé de 1,65 m, de ombros estreitos, máscara
-//! clara com a fenda fechada, um braço comprido de um lado só e a barra que arrasta. O definitivo é um arquivo com
-//! esqueleto: veja `Role::Cloth`, em `bevy/src/personagens.rs`. Quando ele existe, nada daqui é desenhado.
+//! O corpo reserva das criaturas menores, para quando falta o arquivo delas, feito por código: um pano preto em pé de 1,65 m, de ombros estreitos, máscara
+//! clara com a fenda fechada, um braço comprido de um lado só e a barra que arrasta. Os do jogo são arquivos com
+//! esqueleto: veja `role_of`, em `bevy/src/personagens.rs`. Quando eles existem, nada daqui é desenhado.
 
 use crate::prelude::*;
 

@@ -1,6 +1,6 @@
 # De onde vêm os personagens
 
-O jogo leva quatro arquivos: `vilao.glb`, `vilao_2.glb`, `jogador.glb` e `criatura.glb`. Os dois primeiros são uma malha de poucos polígonos
+O jogo leva cinco arquivos: `vilao.glb`, `vilao_2.glb`, `jogador.glb`, `glitch.glb` e `daemon_pequeno.glb`. Os dois primeiros são uma malha de poucos polígonos
 presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão vêm depois, em `gerador/demonio.py`.
 
 ## Malhas e texturas
@@ -23,6 +23,13 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   o esqueleto da primeira em outras medidas. As proporções e os tons foram medidos num desenho do dono do jogo; nenhum
   pixel dele está no arquivo, e ele não saiu do computador.
 
+- **Criaturas digitais** (no jogo, `glitch.glb` e `daemon_pequeno.glb`; os outros são protótipos): `glitch.glb`, `processo.glb`, `janelas.glb`, `daemon.glb` e
+  `daemon_pequeno.glb`. Malha,
+  textura, ossos e animações são só código: `gerador/digital.py` é o que elas têm em comum, e cada uma tem o seu arquivo.
+  Seguem uma imagem do dono do projeto, que não está no repositório e não foi enviada a serviço nenhum; nenhum pedaço dela
+  está nas texturas. O material `tela` é a tela acesa e `tela_apagada`, o vidro atrás dela. O olho dos dois `daemon` é de
+  `gerador/olho.py`; o pequeno tem ainda a pele `borda`, fora da névoa, e uma luz, `clarao`. `gerador/estudio.py` as fotografa.
+
 ## Esqueleto e movimentos
 
 - Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
@@ -41,7 +48,7 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
 Pede o Blender 5.3. Sem rede, a partir de `origem/`:
 
 ```sh
-gerador/construir.sh            # grava vilao.glb, vilao_2.glb, jogador.glb e criatura.glb
+gerador/construir.sh            # grava todos os do jogo; com nomes, só esses (ex.: glitch processo janelas daemon)
 ```
 
 Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/demonio-tripo.glb`,
