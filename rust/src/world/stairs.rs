@@ -115,6 +115,9 @@ pub fn is_on_steps(at: Vec3) -> bool {
 
 /// Quanto o chão dali está acima do piso do andar em que o ponto está; em cima, na descida, é negativo.
 pub fn rise_at(at: Vec3) -> f32 {
+    if let Some(fall) = fall_at(at) {
+        return fall;
+    }
     let Some(p) = local(at).filter(|p| p.z > HALL_END) else { return 0.0 };
     let climbed = ((p.z - HALL_END) / (LANDING - HALL_END)).min(1.0) * LANDING_HEIGHT;
     let height = if p.x > SPINE { climbed } else { STOREY - climbed };
@@ -389,7 +392,7 @@ impl Plan {
         }
     }
 
-    fn emergency_lamp(&mut self, at: Vec3, layers: u32) {
+    pub(crate) fn emergency_lamp(&mut self, at: Vec3, layers: u32) {
         self.case(v3(0.5, 0.05, 0.16), at.add(v3(0.0, -0.025, 0.0)), PLASTIC_LIGHT, layers);
         self.case(v3(0.42, 0.02, 0.1), at.add(v3(0.0, -0.06, 0.0)), EMERGENCY, layers)
     }

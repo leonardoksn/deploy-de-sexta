@@ -11,7 +11,7 @@ macro_rules! takes {
 
 /// The recordings of each moment, in the order of the lines in the file.
 pub const TAKES: &[(Pool, &[&[u8]])] = &[
-    (PLAYER_START, takes!("player_start": 0 1)),
+    (PLAYER_START, takes!("player_start": 0)),
     (PLAYER_IN_THE_DARK, takes!("player_dark": 0 1 2)),
     (PLAYER_AFRAID, takes!("player_afraid": 0 1)),
     (PLAYER_HIDDEN, takes!("player_hidden": 0)),

@@ -192,6 +192,11 @@ pub struct Office {
     /// O disco que se leva, e a mão nas gavetas deles.
     pub discs: Discs,
     pub machine: Machine,
+    /// Em que ponto está a cena do primeiro pendrive, e a câmera de uma cena, se há uma: veja `scenes.rs`.
+    pub reading: Reading,
+    pub scene_shot: Option<Shot>,
+    /// Depois da porta da saída: veja `descent.rs`.
+    pub descent: Option<Descent>,
     /// Os armários e as gavetas do cenário, e como está cada um.
     pub cupboards: Vec<Cupboard>,
     pub shuts: Vec<Shut>,
@@ -354,6 +359,9 @@ impl Office {
             stashes: [false; STASHES.len()],
             discs: Discs::default(),
             machine: Machine::default(),
+            reading: Reading::None,
+            scene_shot: None,
+            descent: None,
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
             pulling: None,
@@ -442,6 +450,13 @@ impl Office {
         if self.tick_downed(delta) {
             return;
         }
+        if self.tick_his_moment(delta) {
+            self.tick_lamps(delta);
+            return;
+        }
+        if self.tick_descent(delta, controls) {
+            return;
+        }
         self.tick_breath(delta);
         let controls = if self.tick_undoing(delta) {
             Controls::default()
@@ -473,6 +488,7 @@ impl Office {
         self.tick_hideouts(delta);
         self.tick_exit(delta);
         self.tick_machine(delta);
+        self.tick_reading_scene(delta);
         self.tick_bright_room();
         if self.running {
             self.tick_showdown(delta)

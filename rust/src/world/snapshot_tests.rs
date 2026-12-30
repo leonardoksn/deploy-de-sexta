@@ -54,6 +54,11 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         stashes,
         discs,
         machine,
+        // Quem salvou depois do pendrive já está depois da cena: `settle_reading_scene`.
+        reading: _,
+        scene_shot: _,
+        // Na descida não há onde salvar.
+        descent: _,
         // Never saved: the furniture of the plan.
         cupboards: _,
         // Never saved: a gesture, and where the player stands.

@@ -553,6 +553,11 @@ impl Robot {
         match o.exit.lock {
             Lock::Open => {
                 let _ = self.travel(o, STAIRS_AT, 0.4);
+                while o.running && o.descent.is_some() {
+                    self.keys = o.descent_hands();
+                    self.step(o)
+                }
+                self.release()
             }
             Lock::Stuck => self.hold_on(o, Errand::Force),
             Lock::Locked => {

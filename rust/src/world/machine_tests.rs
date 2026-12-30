@@ -100,7 +100,7 @@ fn machine_only_the_next_moment_of_the_paper_is_copied() {
     touch(&mut o);
     assert!(o.machine.plug == Plug::Office && o.marcos.has(Marco::FirstDrive));
     assert_eq!(o.exit.lock, Lock::Stuck);
-    stay(&mut o, 8.0);
+    stay(&mut o, 14.0);
     assert!(o.machine.plug == Plug::Away && o.panel.is_none() && o.pocket_items().contains(&Kept::Pocket(Find::Drive)));
 }
 

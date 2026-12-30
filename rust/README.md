@@ -101,6 +101,9 @@ A noite começa às 21:47, junto da porta da escada, que bateu e não abre por d
 4. **A porta que volta**: o leitor da saída aceita o crachá 2, e a trava volta sozinha. O celular diz de onde: a tarefa 0001, na máquina antiga do 2º andar.
 5. **Máquina velha** (data center antigo): o disco da primeira noite, o pendrive vazio e três momentos. Ver abaixo. Ligado o pendrive na entrada "Escritório", a saída se solta.
 6. **Saída**: forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
+7. **A descida** (`src/world/descent.rs`): quem passa da porta da saída deixa o andar para trás, e ele não entra ali. Passada a segunda porta, quem joga a fecha e põe a barra; vem uma pancada, e ela entorta e aguenta. São três lances sem luz, em que não se corre, com as pancadas cada vez mais fracas e mais espaçadas. Embaixo, `E` abre a porta do cartaz e tenta a da rua, que está trancada. Chegar à janelinha mostra o mercado e acaba o primeiro ato. Na descida não se salva.
+
+Duas cenas do caminho estão em `src/world/scenes.rs`: a trava volta, e a recepção apaga uma fileira de luz por vez, do lado do corredor principal até a saída, sem voltar a acender; e, lido o primeiro pendrive, todas as portas trancadas dos dois andares se soltam, da mais longe à mais perto da saída, e a câmera corta 3 s para ele. No corte, tudo o mais espera.
 
 O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força e o rack valem também agachado. O computador da TI é cenário.
 

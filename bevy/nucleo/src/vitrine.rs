@@ -50,6 +50,10 @@ pub enum Shape {
     /// As marcas dele, como em `LockPart`.
     Gouges,
     Shred,
+    /// A porta da barra, inteira ou já entortada; a barra; e o pano do mercado, quadro a quadro.
+    BarDoor(bool),
+    DoorBar,
+    Cloth(usize),
     /// O lampejo de um papel e o das outras coisas que se pegam.
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
@@ -159,6 +163,8 @@ impl Shape {
             Gouges,
             Shred,
         ];
+        all.extend([BarDoor(false), BarDoor(true), DoorBar]);
+        all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
         all.extend(self::Litter::ALL.map(Shape::Litter));
@@ -203,6 +209,9 @@ impl Shape {
             Shape::AidLid => m.aid_lid(),
             Shape::Gouges => m.gouges(),
             Shape::Shred => m.cloak_shred(),
+            Shape::BarDoor(is_bent) => m.bar_door(is_bent),
+            Shape::DoorBar => m.door_bar(),
+            Shape::Cloth(frame) => m.cloth(frame),
             Shape::Litter(litter) => litter.build(&mut m),
             Shape::Prop(_) => return None,
         }
@@ -362,6 +371,14 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         all.push(one(if d.spot.has_blinds { Shape::BlindDoor } else { Shape::Door }, d.leaf()))
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
+    // A descida, e o que se vê do fundo dela.
+    let now = o.descent.unwrap_or_default();
+    all.push(one(Shape::BarDoor(now.blows > 0), leaf(BAR_DOOR.at, BAR_DOOR.yaw, now.bar_angle())));
+    if now.is_barred() {
+        all.push(one(Shape::DoorBar, BAR_DOOR.place()))
+    }
+    all.push(one(Shape::Door, leaf(STAFF_DOOR.at, STAFF_DOOR.yaw, now.staff_angle())));
+    all.push(one(Shape::Cloth(now.cloth_frame()), placed_yaw(CLOTH_AT, 0.0)));
     // O elevador não abre: as folhas ficam no lugar.
     let x = 0.35;
     all.extend([-1.0, 1.0].map(|side| one(Shape::ElevatorLeaf, ELEVATOR.place().mul(placed_yaw(v3(side * x, 0.0, 0.0), 0.0)))));

@@ -26,6 +26,12 @@ mod discs;
 #[cfg(test)]
 mod discs_tests;
 mod machine;
+mod descent;
+#[cfg(test)]
+mod descent_tests;
+mod scenes;
+#[cfg(test)]
+mod scenes_tests;
 #[cfg(test)]
 mod machine_tests;
 #[cfg(test)]
@@ -189,6 +195,8 @@ pub use fixtures::*;
 pub use cupboards::*;
 pub use discs::*;
 pub use machine::*;
+pub use descent::*;
+pub use scenes::*;
 pub use floor::*;
 pub use forms::*;
 pub use furniture::*;

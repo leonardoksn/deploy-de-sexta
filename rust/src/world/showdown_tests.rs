@@ -266,7 +266,8 @@ fn showdown_the_session_counts_one_shot_for_one_click() {
 /// The corners of the stairs were out of the navigation: he stopped in the doorway, being shot at.
 #[test]
 fn showdown_the_stairs_have_no_corner_out_of_his_reach() {
-    for corner in [v3(-17.9, 0.0, -39.9), v3(-17.9, 0.0, -34.1), v3(-15.6, 0.0, -39.9), v3(-15.6, 0.0, -34.1), STAIRS_AT] {
+    // O que há ali agora é um corredor: os cantos são os dele.
+    for corner in [v3(-18.5, 0.0, -37.7), v3(-18.5, 0.0, -36.3), v3(-15.6, 0.0, -37.7), v3(-15.6, 0.0, -36.3), STAIRS_AT] {
         let mut o = armed(4, FAR);
         o.life.hurt(StrikeTuning::default().damage);
         o.solids[o.exit.solid].layer = 0;

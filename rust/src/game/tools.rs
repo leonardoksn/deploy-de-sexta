@@ -306,6 +306,78 @@ impl Shots<'_> {
         self.save("caminho-inventario")
     }
 
+    /// As cenas do fim do ato no andar: a recepção que apaga e o corte para o monstro, em três lugares dele.
+    fn act_scenes(&mut self) {
+        for (i, seconds) in [0.0, 3.0, 8.0].into_iter().enumerate() {
+            self.pose(v3(-6.0, 0.0, -35.0), v3(6.0, 1.2, -36.0), true);
+            let o = self.office();
+            o.without_villain();
+            for job in JOBS_IN_ORDER {
+                o.finish_job(job)
+            }
+            self.wait(60);
+            if i > 0 {
+                self.office().mark(Marco::ExitHeld);
+                self.wait((seconds * 60.0) as usize)
+            }
+            self.session().hud = Hud::default();
+            self.save(&format!("cena-7-{i}"))
+        }
+        for (i, him) in [v3(7.5, 0.0, -30.0), v3(48.0, 0.0, -42.0), v3(-3.0, 0.0, -45.5)].into_iter().enumerate() {
+            self.pose(MACHINE.point(v3(0.0, 0.0, 1.0)), MACHINE.point(v3(0.0, 1.2, 0.0)), true);
+            let o = self.office();
+            for job in JOBS_IN_ORDER {
+                o.finish_job(job)
+            }
+            let him = o.grid.nearest_point(him);
+            o.summon(him, 0.6);
+            o.reading = Reading::Doors(0.0);
+            for door in &mut o.doors {
+                door.locked = false
+            }
+            self.wait(75);
+            self.session().hud = Hud::default();
+            self.save(&format!("cena-9-{i}"))
+        }
+    }
+
+    /// A descida inteira, com as teclas do robô: uma foto em cada trecho.
+    fn descent(&mut self) {
+        self.pose(EXIT.point(v3(0.0, 0.0, -0.8)), EXIT.point(v3(0.0, 1.4, -4.0)), true);
+        let o = self.office();
+        o.without_villain();
+        o.exit.lock = Lock::Open;
+        o.exit.angle = 100.0;
+        self.wait(20);
+        self.office().begin_descent();
+        type Moment = (&'static str, fn(&Office, Descent) -> bool);
+        let mut left: Vec<Moment> = vec![
+            ("a-corredor", |o, _| o.player.at.x < -17.6),
+            ("b-barra", |_, now| now.shut.is_some_and(|time| time > 1.5)),
+            ("c-pancada", |_, now| now.blows == 1),
+            ("d-lance-1", |o, _| o.player.at.x < -23.0),
+            ("e-lance-2", |o, _| o.player.at.x < -27.5),
+            ("f-lance-3", |o, _| o.player.at.x < -33.0),
+            ("g-cartaz", |_, now| now.staff_angle() > 20.0),
+            ("h-sala", |o, _| o.player.at.x < -38.5),
+            ("i-mercado", |_, now| now.window.is_some_and(|time| time > 1.0)),
+            ("j-pano", |_, now| now.cloth_frame() == CLOTH_FRAMES / 2),
+            ("k-de-pe", |_, now| now.window.is_some_and(|time| time > 6.5)),
+        ];
+        for _ in 0..5400 {
+            let o = self.office();
+            let (true, Some(now)) = (o.running, o.descent) else { break };
+            if left.first().is_some_and(|(_, is_now)| is_now(o, now)) {
+                let (name, _) = left.remove(0);
+                self.session().hud = Hud::default();
+                self.save(&format!("cena-10-{name}"));
+                continue;
+            }
+            let c = o.descent_hands();
+            o.tick(1.0 / 60.0, c)
+        }
+    }
+
     /// A máquina velha: a sala, ela de perto e a tela em cada momento.
     fn old_machine(&mut self) {
         for (name, (x, z), at) in [
@@ -1017,7 +1089,7 @@ impl Shots<'_> {
         self.all_saved &= last == 6
     }
 
-    /// As duas telas do fim, em alguns momentos de cada uma.
+    /// As duas telas do fim, em alguns momentos de cada uma. A do ato vem depois da descida.
     fn endings(&mut self) {
         self.pose(EXIT.point(v3(0.0, 0.0, 0.9)), EXIT.point(v3(0.0, 1.4, -3.0)), true);
         let o = self.office();
@@ -1030,6 +1102,10 @@ impl Shots<'_> {
         self.wait(60);
         self.office().player.at = EXIT.point(v3(0.0, 0.0, -1.1));
         self.wait(2);
+        for _ in 0..(90.0 / TICK) as usize {
+            let c = self.office().descent_hands();
+            self.office().tick(TICK, c)
+        }
         self.pass_cues();
         self.all_saved &= self.session().screen == Screen::Won;
         self.session().play_time = 1031.0;
@@ -2691,6 +2767,8 @@ impl Game {
         shots.stairs();
         shots.first_act();
         shots.old_machine();
+        shots.act_scenes();
+        shots.descent();
         shots.all_saved
     }
 

@@ -126,6 +126,9 @@ impl Office {
         o.stashes = s.stashes;
         o.discs.carried = s.disc.filter(|disc| usize::from(*disc) < DISCS);
         o.machine = Machine::restored(s.machine, o.puzzles.solutions.first_night, o.marcos.has(Marco::FirstDrive));
+        if o.marcos.has(Marco::FirstDrive) {
+            o.settle_reading_scene()
+        }
         for (i, shut) in o.shuts.iter_mut().enumerate() {
             shut.is_open = s.cupboards_open.get(i).copied().unwrap_or(false);
             shut.was_opened = s.cupboards_opened.get(i).copied().unwrap_or(false);
