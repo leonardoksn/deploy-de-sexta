@@ -58,7 +58,7 @@ impl Shots<'_> {
 
     /// De frente para cada parede de cada sala, encostado e a um passo: a luz não pode aparecer onde não chega.
     fn walls(&mut self) {
-        for (i, zone) in ZONES.iter().enumerate().filter(|(_, zone)| zone.is_room) {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate().filter(|(_, zone)| zone.is_room) {
             let a = zone.area;
             let middle = v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5);
             for (side, way) in [("n", v3(0.0, 0.0, -1.0)), ("s", v3(0.0, 0.0, 1.0)), ("o", v3(-1.0, 0.0, 0.0)), ("l", v3(1.0, 0.0, 0.0))]
@@ -201,7 +201,7 @@ impl Shots<'_> {
             }
         };
         // Cada área, de dois cantos opostos.
-        for (i, zone) in ZONES.iter().enumerate() {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate() {
             let a = &zone.area;
             for (side, low, high) in [("nw", 0.0, 1.0), ("se", 1.0, 0.0)] {
                 let inside = |t: f32, from: f32, size: f32| from + 0.9 + t * (size - 1.8);
@@ -1676,7 +1676,7 @@ impl Shots<'_> {
         if !self.wanted.iter().any(|part| part.contains("varredura")) {
             return;
         }
-        for (i, zone) in ZONES.iter().enumerate() {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate() {
             let a = zone.area;
             let count = (a.width.max(a.depth) / 12.0).ceil().max(1.0) as usize;
             for part in 0..count {
@@ -1723,7 +1723,7 @@ impl Shots<'_> {
         self.wait(30);
         self.pass_cues();
         self.still_frames("cintila-print", SETTLED, FRAMES, BLINK);
-        for (i, zone) in ZONES.iter().enumerate() {
+        for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate() {
             let a = zone.area;
             for (side, way) in
                 [v3(0.0, 0.0, -4.0), v3(4.0, 0.0, 0.0), v3(0.0, 0.0, 4.0), v3(-4.0, 0.0, 0.0)].into_iter().enumerate()
@@ -1922,7 +1922,7 @@ impl Shots<'_> {
     /// Cada sala fechada, e os corredores do andar de cima: em pé em dois lugares e escondido em cada tipo de esconderijo; e um de cada fora delas.
     fn rooms(&mut self) {
         let is_closed = |i: usize| ZONES[i].is_room;
-        for zone in (0..ZONES.len()).filter(|i| is_closed(*i) || *i >= GROUND_ZONES) {
+        for zone in (Map::Office.zones()).filter(|i| is_closed(*i) || *i >= GROUND_ZONES) {
             let a = ZONES[zone].area;
             let name = format!("sala-{zone:02}-{}", ZONES[zone].name.to_lowercase().replace(' ', "-"));
             let spot = |fx: f32, fz: f32| v3(a.x + a.width * fx, 0.0, a.z + a.depth * fz);

@@ -244,6 +244,8 @@ macro_rules! saved_fields {
 
 saved_fields! {
     seed: u64 = 1,
+    /// O escritório nos arquivos de antes do mercado.
+    map: Map = Map::Office,
     /// Seconds played, as the end tells them.
     play_time: f32 = 0.0,
     elapsed: f32 = 0.0,

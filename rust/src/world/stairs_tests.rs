@@ -94,7 +94,7 @@ fn he_never_stands_by_the_doors_of_the_stairs_and_reaches_every_point_above() {
         assert!(flat_distance(slide(&plan.solids, at, Vec3::ZERO, 0.28, 1.8, BLOCKS_WALKER), at) < 0.001, "{at:?}")
     }
     // Não há sala em cima por onde ele não passe.
-    for (i, zone) in ZONES.iter().enumerate().skip(GROUND_ZONES).filter(|(i, _)| !is_stairwell(*i)) {
+    for (i, zone) in ZONES[Map::Office.zones()].iter().enumerate().skip(GROUND_ZONES).filter(|(i, _)| !is_stairwell(*i)) {
         assert!(round.iter().any(|at| zone_of(*at) == Some(i)), "{}", zone.name)
     }
 }

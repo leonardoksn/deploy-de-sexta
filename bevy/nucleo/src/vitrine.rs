@@ -10,6 +10,10 @@ use crate::prelude::*;
 pub enum Shape {
     Door,
     BlindDoor,
+    /// As do mercado: `market_doors.rs`.
+    SwingLeaf,
+    SlidingLeaf,
+    GlassLeaf,
     Exit,
     ElevatorLeaf,
     LockerFront,
@@ -127,6 +131,9 @@ impl Shape {
         let mut all = vec![
             Door,
             BlindDoor,
+            SwingLeaf,
+            SlidingLeaf,
+            GlassLeaf,
             Exit,
             ElevatorLeaf,
             LockerFront,
@@ -168,6 +175,9 @@ impl Shape {
         match self {
             Shape::Door => m.door_leaf(here),
             Shape::BlindDoor => m.blind_door_leaf(here),
+            Shape::SwingLeaf => m.swing_leaf(here),
+            Shape::SlidingLeaf => m.sliding_leaf(here),
+            Shape::GlassLeaf => m.glass_door_leaf(here),
             Shape::Exit => m.exit_leaf(here),
             Shape::ElevatorLeaf => m.elevator_leaf(here),
             Shape::LockerFront => m.locker_front(here),
@@ -351,12 +361,28 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
 fn openings(o: &Office, all: &mut Vec<Shown>) {
     let leaf = |at, yaw, angle| hinged(at, yaw, DOOR_WIDTH * -0.5, 0.0, angle);
     for d in &o.doors {
-        all.push(one(if d.spot.has_blinds { Shape::BlindDoor } else { Shape::Door }, d.leaf()))
+        let shape = match d.spot.leaves {
+            Leaves::Hinged if d.spot.has_blinds => Shape::BlindDoor,
+            Leaves::Hinged => Shape::Door,
+            Leaves::Swing => Shape::SwingLeaf,
+            Leaves::Sliding => Shape::SlidingLeaf,
+            Leaves::Glass => Shape::GlassLeaf,
+        };
+        all.push(one(shape, d.leaf()));
+        all.extend(d.twin().map(|at| one(shape, at)))
+    }
+    if o.map == Map::Market {
+        openings_of_lockers(o, all);
+        return;
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // O elevador não abre: as folhas ficam no lugar.
     let x = 0.35;
     all.extend([-1.0, 1.0].map(|side| one(Shape::ElevatorLeaf, ELEVATOR.place().mul(placed_yaw(v3(side * x, 0.0, 0.0), 0.0)))));
+    openings_of_lockers(o, all)
+}
+
+fn openings_of_lockers(o: &Office, all: &mut Vec<Shown>) {
     for h in o.hideouts.iter().filter(|h| !h.place.low) {
         let at = hinged(h.place.at, h.place.yaw, LOCKER_WIDTH * -0.5 + 0.02, LOCKER_DEPTH * 0.5 - 0.02, h.front);
         all.push(one(Shape::LockerFront, at))

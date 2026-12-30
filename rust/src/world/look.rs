@@ -58,7 +58,7 @@ pub const PAINT: Look = Look {
 /// same height in every room and go around the corners.
 const WALL_SCALE: Vec2 = Vec2 { x: 0.37, y: 1.0 / HEIGHT };
 
-const fn walls(tile: u32, tint: Vec3) -> Look {
+pub(crate) const fn walls(tile: u32, tint: Vec3) -> Look {
     Look { tile, tint, scale: WALL_SCALE, ..PAINT }
 }
 

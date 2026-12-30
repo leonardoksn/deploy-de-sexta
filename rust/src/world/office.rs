@@ -136,6 +136,8 @@ pub enum Target {
 }
 
 pub struct Office {
+    /// O lugar em que esta partida está.
+    pub map: Map,
     pub tuning: SliceTuning,
     /// What this night was drawn from: it goes in the saved game.
     pub seed: usize,
@@ -263,7 +265,7 @@ impl Office {
                 spot.at,
                 radians(spot.yaw),
                 v3(0.0, DOOR_HEIGHT * 0.5, 0.0),
-                v3(DOOR_WIDTH - 0.02, DOOR_HEIGHT - 0.02, 0.05),
+                v3(spot.width - 0.02, DOOR_HEIGHT - 0.02, 0.05),
                 ON_DOORS,
             );
             if spot.starts_open {
@@ -304,6 +306,7 @@ impl Office {
         let places = plan.places.iter().chain(&desks);
         let entrances = places.clone().map(|place| place.entrance).collect();
         let mut o = Office {
+            map: plan.map,
             solids,
             doors,
             lamps: plan
@@ -394,6 +397,10 @@ impl Office {
             lamp_clock: 0.0,
         };
         o.villain.brain.open_from = o.closed_hideouts;
+        if plan.map == Map::Market {
+            o.enter_market();
+            return o;
+        }
         o.stock_cupboards();
         o.choose_emergency_lamps();
         o.keep_one_key(seed);
@@ -571,12 +578,12 @@ impl Door {
 
     /// Where the leaf is, from its hinges.
     pub fn leaf(&self) -> Transform {
-        hinged(self.spot.at, self.spot.yaw, DOOR_WIDTH * -0.5, 0.0, self.angle)
+        self.leaf_of_width()
     }
 
     pub fn has_in_doorway(&self, p: Vec3) -> bool {
         let q = self.local(p);
-        q.x.abs() < 0.88 && q.z.abs() < 0.53
+        q.x.abs() < self.spot.width * 0.5 + 0.28 && q.z.abs() < 0.53
     }
 
     /// 1 or -1, by which side of the door the point is on.
@@ -659,6 +666,7 @@ impl Office {
     }
 
     pub fn tick_doors(&mut self, delta: f32) {
+        self.push_swing_doors();
         for i in 0..self.doors.len() {
             let wanted: f32 = if self.doors[i].is_open { self.doors[i].spot.open_degrees } else { 0.0 };
             self.doors[i].angle = move_toward(self.doors[i].angle, wanted, delta * self.doors[i].speed);

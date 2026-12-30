@@ -17,6 +17,8 @@ fn carried(slots: &[Option<Carried>]) -> Vec<Option<Thing>> {
 fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     let mut all = Vec::new();
     let Office {
+        // Salvo, mas uma noite do escritório não o muda: quem o confere é `market_tests.rs`.
+        map: _,
         seed,
         elapsed,
         doors,

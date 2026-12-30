@@ -864,7 +864,7 @@ mod tests {
     }
 
     fn closed() -> Vec<usize> {
-        (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)).collect()
+        jogo::Map::Office.zones().filter(|zone| porta::is_closed(*zone)).collect()
     }
 
     #[test]
@@ -1027,7 +1027,7 @@ mod tests {
             for i in 0..o.hideouts.len() {
                 assert_eq!(hideout_view(&o, i), hideout_view_among(&o, i, Some(&o.solids)), "{doors}: esconderijo {i}")
             }
-            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)) {
+            for zone in jogo::Map::Office.zones().filter(|zone| porta::is_closed(*zone)) {
                 let of = |views: Vec<(jogo::Area, Still)>| views.into_iter().map(|(_, still)| still).collect::<Vec<_>>();
                 let all = of(room_views_among(&o, zone, &o.solids));
                 assert_eq!(of(room_views(&o, zone)), all, "{doors}: {}", jogo::ZONES[zone].name)
@@ -1057,7 +1057,7 @@ mod tests {
             for i in 0..o.hideouts.len() {
                 timed("esconderijo", i, &|| vec![hideout_view(&o, i)])
             }
-            for zone in (0..jogo::ZONES.len()).filter(|zone| porta::is_closed(*zone)) {
+            for zone in jogo::Map::Office.zones().filter(|zone| porta::is_closed(*zone)) {
                 timed(jogo::ZONES[zone].name, zone, &|| room_views(&o, zone).into_iter().map(|(_, still)| still).collect())
             }
             println!("{} caixas no andar", o.solids.len())

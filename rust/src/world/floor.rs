@@ -11,6 +11,7 @@ pub const L_BATHROOM: u32 = 1 << 10;
 pub const L_AUDITORIUM: u32 = 1 << 12;
 
 /// A part of the floor with a name.
+#[derive(Clone, Copy)]
 pub struct Zone {
     pub name: &'static str,
     pub area: Area,
@@ -39,7 +40,7 @@ const fn zone(
 /// The ones inside another come before it: the servers and the elevator before the reception, the stage
 /// before the auditorium.
 /// As escadas e o andar de cima vêm depois de `GROUND_ZONES`, ele deslocado como diz `stairs.rs`.
-pub const ZONES: [Zone; 53] = [
+const OFFICE: [Zone; OFFICE_ZONES] = [
     // Ato 1, o bloco sul.
     zone("MESAS DO INÍCIO", (-12.0, -30.5, 18.0, 10.0), CARPET, L_OPEN, WALL_WHITE, false),
     zone("MESAS DO SUL", (-12.0, -20.5, 18.0, 13.0), CARPET, L_OPEN, WALL_WHITE, false),
@@ -100,6 +101,19 @@ pub const ZONES: [Zone; 53] = [
     zone("ALMOXARIFADO", (43.0, -67.0, 13.0, 10.5), CONCRETE, L_STORAGE, WALL_OFFICE, true),
     zone("MANUTENÇÃO", (56.0, -67.0, 10.0, 10.5), CONCRETE, L_LEGAL, CONCRETE, true),
 ];
+
+/// Quantas de `ZONES` são do escritório: as do mercado, em `market.rs`, vêm depois.
+pub const OFFICE_ZONES: usize = 53;
+
+pub const ZONES: [Zone; OFFICE_ZONES + MARKET_ZONES.len()] = {
+    let mut all = [OFFICE[0]; OFFICE_ZONES + MARKET_ZONES.len()];
+    let mut i = 0;
+    while i < all.len() {
+        all[i] = if i < OFFICE_ZONES { OFFICE[i] } else { MARKET_ZONES[i - OFFICE_ZONES] };
+        i += 1
+    }
+    all
+};
 
 /// Quantas de `ZONES` são do andar de baixo, sem as escadas internas.
 pub const GROUND_ZONES: usize = 26;
@@ -540,7 +554,7 @@ impl Plan {
     /// Floors, ceilings, walls and glass.
     pub fn shell(&mut self) {
         // A escada tem os pisos dela.
-        for (i, z) in ZONES.iter().enumerate().filter(|(i, _)| !is_stairwell(*i)) {
+        for (i, z) in ZONES[..OFFICE_ZONES].iter().enumerate().filter(|(i, _)| !is_stairwell(*i)) {
             for piece in ground_of(i) {
                 self.floor(piece, z.ground, z.layers)
             }
@@ -566,6 +580,8 @@ impl Plan {
                 open_degrees: -96.0 * to,
                 starts_open,
                 has_blinds,
+                width: DOOR_WIDTH,
+                leaves: Leaves::Hinged,
             })
         }
     }
@@ -688,7 +704,7 @@ impl Plan {
     }
 
     /// A floor and its ceiling, in pieces, because each chunk has a limit of lights.
-    fn floor(&mut self, area: Area, ground: Look, layers: u32) {
+    pub(crate) fn floor(&mut self, area: Area, ground: Look, layers: u32) {
         let columns = (area.width / 9.0).ceil();
         let rows = (area.depth / 9.0).ceil();
         for row in 0..rows as usize {

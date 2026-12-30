@@ -27,7 +27,7 @@ fn paper_every_sign_it_writes_exists_in_its_face() {
     hand.extend(JOBS.map(job_text));
     hand.push_str("eu?salvarsaídafogoarma!");
     assert!(hand.chars().all(|sign| letters.has(Face::Hand, sign)), "{hand}");
-    for zone in 0..ZONES.len() {
+    for zone in Map::Office.zones() {
         for label in map_labels(zone) {
             assert!(label.chars().filter(|sign| *sign != '\n').all(|sign| letters.has(Face::Type, sign)), "{label}");
         }
