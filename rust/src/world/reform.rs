@@ -111,6 +111,7 @@ impl Office {
         v.stuck_time = 0.0;
         v.sees_player = false;
         v.sight = Sight::default();
+        v.remade = (v.grown == GROWTH.len()).then_some(0.0);
         self.villain.region_center = self.his_region();
         self.villain.replan();
         if now.heads {

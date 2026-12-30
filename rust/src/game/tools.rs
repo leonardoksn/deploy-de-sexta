@@ -807,6 +807,8 @@ impl Shots<'_> {
         let o = self.office();
         o.unlock_door(D_FIRE_SOUTH);
         [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.elapsed += CUT_AFTER + 1.0;
+        o.villain.body = 4;
         o.summon(door.add(v3(0.0, 0.0, 1.4)), 0.0);
         o.villain.brain.start_chase(Reason::Sight);
         o.grace = 30.0;
@@ -816,6 +818,21 @@ impl Shots<'_> {
         }
         self.all_saved &= self.office().doors[D_FIRE_SOUTH].is_down();
         self.office().without_villain();
+        // O corte em que ele chega à quarta etapa, no lugar em que estiver.
+        self.pose(START_AT, START_AT.add(v3(3.0, 1.4, 0.0)), true);
+        let o = self.office();
+        o.summon(v3(7.5, 0.0, -40.0), 0.0);
+        o.with_villain = true;
+        o.villain.body = 3;
+        o.elapsed += 9.0;
+        [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.arms.stun_left = CUT_AFTER;
+        (0..(CUT_AFTER / TICK) as usize + 3).for_each(|_| self.session().play(TICK, Controls::default()));
+        for i in 0..8 {
+            clean(self, &format!("69-corte-{i}"));
+            (0..24).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        self.all_saved &= self.office().villain.body == 4;
         let glass = v3(67.5, 1.6, -56.5);
         for (i, far) in [9.0, 5.0, 2.2].into_iter().enumerate() {
             self.pose(v3(67.9, 0.0, glass.z - far), glass, true);

@@ -215,6 +215,8 @@ pub struct Office {
     pub exit: Exit,
     /// O monstro que se desfaz diante de quem joga, em `undoing.rs`. Nada na partida começa a cena por ora.
     pub undoing: Option<Undoing>,
+    /// Há quanto tempo dura o corte em que ele cresce: veja `crescer.rs`.
+    pub growing: Option<f32>,
     pub player: Player,
     pub villain: Villain,
     pub director: TensionDirector,
@@ -379,6 +381,7 @@ impl Office {
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
             undoing: None,
+            growing: None,
             // A porta ficou para trás; diante dele, a recepção e a planta no chão.
             player: Player { yaw: yaw_of(PLAN_AT.sub(START_AT)), ..Player::new(START_AT) },
             villain: Villain::new(seed, entrances),
@@ -452,7 +455,7 @@ impl Office {
         self.elapsed += delta;
         self.marcos.turn();
         self.grace = (self.grace - delta).max(0.0);
-        if self.tick_downed(delta) {
+        if self.tick_downed(delta) || self.tick_growing(delta) {
             return;
         }
         self.tick_breath(delta);
@@ -492,7 +495,7 @@ impl Office {
         }
         self.tick_shard(delta);
         if self.running {
-            self.tick_growth();
+            self.tick_growth(delta);
             self.tick_visits(delta);
             self.tick_reform(delta);
             self.tick_villain(delta)

@@ -2,12 +2,20 @@
 
 use crate::prelude::*;
 
-/// Nesta etapa, com um passo dado para os números valerem.
-fn at_stage(stage: usize) -> Office {
-    let mut o = quiet_office(4);
+/// Leva a partida a esta etapa, com os passos dados antes de agora: o corte já passou, e o relógio não pula.
+pub(super) fn reach_stage(o: &mut Office, stage: usize) {
+    let now = o.elapsed;
+    o.elapsed = now - CUT_AFTER - 1.0;
     for marco in [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().take(stage - 1) {
         o.mark(marco)
     }
+    o.elapsed = now
+}
+
+/// Nesta etapa, com um passo dado para os números valerem.
+fn at_stage(stage: usize) -> Office {
+    let mut o = quiet_office(4);
+    reach_stage(&mut o, stage);
     stay(&mut o, 0.05);
     o
 }
@@ -37,7 +45,7 @@ fn growth_every_stage_keeps_what_he_had_and_he_never_runs_like_the_player() {
     let run = PlayerTuning::default().run_speed;
     for pair in GROWTH.windows(2) {
         let (was, now) = (pair[0], pair[1]);
-        assert!(now.chase_speed >= was.chase_speed && now.chained >= was.chained);
+        assert!(now.chase_speed >= was.chase_speed && now.double_claw >= was.double_claw);
         assert!(now.hits_to_kneel >= was.hits_to_kneel && now.breaks_doors >= was.breaks_doors)
     }
     assert!(GROWTH.iter().all(|stage| stage.chase_speed < run));
@@ -50,7 +58,7 @@ fn growth_the_numbers_follow_the_steps_of_the_player_even_after_loading() {
         let (t, now) = (o.villain.tuning, GROWTH[stage - 1]);
         assert_eq!((o.growth(), o.villain.grown), (stage, stage));
         assert!((t.chase_speed - now.chase_speed).abs() < 0.001);
-        assert_eq!((o.arms.tuning.hits_to_kneel, o.villain.strike.tuning.chained), (now.hits_to_kneel, now.chained));
+        assert_eq!((o.arms.tuning.hits_to_kneel, o.villain.strike.tuning.double_claw), (now.hits_to_kneel, now.double_claw));
         let mut back = Office::restore(empty_plan(), &o.snapshot(), false);
         stay(&mut back, 0.05);
         assert_eq!(back.villain.grown, stage)
@@ -119,34 +127,75 @@ fn growth_walking_about_he_opens_doors_as_always() {
     assert!(!o.doors[i].is_down())
 }
 
-#[test]
-fn growth_from_the_second_badge_a_miss_is_followed_by_one_more_blow_with_its_whole_warning() {
-    for (stage, blows) in [(2, 1), (3, 2)] {
-        let mut o = at_stage(stage);
-        o.player.at = v3(7.4, 0.0, -20.0);
-        o.summon(v3(7.4, 0.0, -21.6), PI);
-        o.villain.brain.start_chase(Reason::Sight);
-        assert!(wait_for(&mut o, 2.0, |o| o.villain.strike.is_warning()));
-        let (mut warned, mut was, mut since) = (1, true, 0.0);
-        // Fora do alcance quando a garra desce, e ainda perto.
-        for _ in 0..(1.7 / STEP) as usize {
-            let away = v3(0.0, 0.0, 2.35);
-            o.player.at = o.villain.at.add(away);
-            o.grace = 0.0;
-            o.tick(STEP, Controls::default());
-            let warns = o.villain.strike.is_warning();
-            since = if warns && !was { 0.0 } else { since + STEP };
-            warned += usize::from(warns && !was);
-            was = warns
+/// Quem joga depois do aviso, posto a cada passo onde `place` diz; e quanta vida perdeu.
+fn after_the_warning(stage: usize, place: impl Fn(f32, Vec3) -> Vec3) -> (usize, Office) {
+    let mut o = at_stage(stage);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.summon(v3(7.4, 0.0, -21.6), PI);
+    o.villain.brain.start_chase(Reason::Sight);
+    assert!(wait_for(&mut o, 2.0, |o| o.villain.strike.blow == Some(Blow::Warning)));
+    let life = o.life.quarters;
+    let t = o.villain.strike.tuning;
+    while o.villain.strike.blow == Some(Blow::Warning) {
+        // Só depois de ele travar a direção.
+        if o.villain.strike.time > t.warning_of(BlowKind::Claw) - 0.05 {
+            o.player.at = place(0.0, o.villain.at)
         }
-        assert_eq!((warned, o.villain.strike.linked), (blows, blows - 1), "etapa {stage}, {since}")
+        o.tick(STEP, Controls::default())
     }
+    for i in 0..(0.8 / STEP) as usize {
+        o.player.at = place(i as f32 * STEP, o.villain.at);
+        o.tick(STEP, Controls::default())
+    }
+    (usize::from(life - o.life.quarters), o)
+}
+
+#[test]
+fn growth_from_the_second_badge_the_left_claw_follows_the_right_that_missed() {
+    // Do lado dele: a primeira erra, e a segunda o acha.
+    let beside = |_: f32, him: Vec3| him.add(v3(1.0, 0.0, 0.35));
+    assert_eq!(after_the_warning(2, beside).0, 0);
+    assert!(after_the_warning(3, beside).0 > 0);
+    // Quem sai do alcance escapa das duas.
+    let away = |_: f32, him: Vec3| him.add(v3(0.0, 0.0, 2.6));
+    let (lost, o) = after_the_warning(3, away);
+    assert!(lost == 0 && o.villain.strike.is_double && !o.villain.strike.second_waits)
+}
+
+#[test]
+fn growth_the_cut_of_the_first_drive_stops_everything_else_for_three_seconds() {
+    let mut o = at_stage(3);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.summon(v3(7.4, 0.0, -40.0), PI);
+    (o.with_villain, o.villain.body) = (true, 3);
+    o.mark(Marco::FirstDrive);
+    // As portas se soltam antes; até lá, nada mudou.
+    stay(&mut o, CUT_AFTER - 0.2);
+    assert!(o.growing.is_none() && o.villain.grown == 3);
+    assert!(wait_for(&mut o, 0.5, |o| o.growing.is_some()));
+    let (him, me, body) = (o.villain.at, o.player.at, o.villain.body);
+    assert_eq!(body, 3);
+    let ahead = Controls { ahead: 1.0, ..Controls::default() };
+    let mut time = 0.0;
+    while o.growing.is_some() {
+        o.tick(STEP, ahead);
+        time += STEP;
+        assert!(o.villain.at == him && o.player.at == me);
+        assert!(o.villain.body == if o.growing.is_some_and(|now| now < 1.1) { 3 } else { 4 })
+    }
+    assert!((time - CUT_SECONDS).abs() < 0.1, "{time}");
+    stay(&mut o, 0.1);
+    assert!(o.villain.grown == 4 && o.villain.brain.mood != Mood::Patrol && o.grace > 0.5);
+    // Uma vez só, e não ao abrir o salvamento.
+    let mut back = Office::restore(empty_plan(), &o.snapshot(), true);
+    stay(&mut back, 1.0);
+    assert!(back.growing.is_none() && o.growing.is_none())
 }
 
 #[test]
 fn growth_after_the_first_drive_it_takes_six_shots() {
     let mut o = crate::world::arms_tests::armed(3, v3(7.4, 0.0, -36.0));
-    [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+    reach_stage(&mut o, 4);
     stay(&mut o, 0.05);
     for hit in 1..=6 {
         let at = crate::world::arms_tests::chest(&o);

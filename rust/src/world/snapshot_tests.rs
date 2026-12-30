@@ -23,6 +23,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         life,
         // Never saved: o último tranco é dado de novo.
         undoing: _,
+        growing: _,
         aid,
         pickups,
         loose,

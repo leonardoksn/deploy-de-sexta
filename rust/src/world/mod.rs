@@ -193,6 +193,7 @@ pub use encaixe::*;
 pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
+pub use crescer::*;
 pub use cupboards::*;
 pub use discs::*;
 pub use floor::*;

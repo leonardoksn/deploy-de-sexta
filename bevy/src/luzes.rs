@@ -244,6 +244,18 @@ pub fn point_torch(
         *spill.1 = Transform::from_translation(body + Vec3::Y * 1.9).looking_to(Vec3::NEG_Y, toward);
         return;
     }
+    // No corte em que ele cresce, uma luz fraca e fria, do lado da câmera: só o bastante para o contorno.
+    if o.growing.is_some() {
+        let him = vec(jogo::lifted(o.villain.at)) + Vec3::Y * 2.2;
+        torch.0.intensity = 0.0;
+        beam.0.intensity = 0.0;
+        spill.0.intensity = FALLEN_LIGHT * 0.6;
+        spill.0.range = 9.0;
+        spill.0.outer_angle = 0.75;
+        let from = chase.eye + chase.ahead.cross(Vec3::Y).normalize_or_zero() * 1.0;
+        *spill.1 = Transform::from_translation(from).looking_at(him, Vec3::Y);
+        return;
+    }
     if chase.interior {
         let inward = |light: &mut SpotLight, place: &mut Transform| {
             light.intensity *= INTERIOR_GAIN;

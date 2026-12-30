@@ -8,21 +8,21 @@ use super::blows::BlowKind;
 #[derive(Clone, Copy)]
 pub struct Growth {
     pub chase_speed: f32,
-    /// Quantos golpes ele emenda no que errou.
-    pub chained: usize,
+    /// A garra desce duas vezes: a esquerda vem atrás da direita que errou.
+    pub double_claw: bool,
     /// Tiros seguidos até os joelhos.
     pub hits_to_kneel: usize,
     pub breaks_doors: bool,
 }
 
 pub const GROWTH: [Growth; 4] = [
-    Growth { chase_speed: 3.8, chained: 0, hits_to_kneel: 4, breaks_doors: false },
+    Growth { chase_speed: 3.8, double_claw: false, hits_to_kneel: 4, breaks_doors: false },
     // A energia voltou: com as luzes, `dark_range_factor` deixa de valer e ele vê ao dobro da distância. Nada a somar aqui.
-    Growth { chase_speed: 3.8, chained: 0, hits_to_kneel: 4, breaks_doors: false },
+    Growth { chase_speed: 3.8, double_claw: false, hits_to_kneel: 4, breaks_doors: false },
     // O crachá 2.
-    Growth { chase_speed: 4.0, chained: 1, hits_to_kneel: 4, breaks_doors: false },
+    Growth { chase_speed: 4.0, double_claw: true, hits_to_kneel: 4, breaks_doors: false },
     // O primeiro pendrive.
-    Growth { chase_speed: 4.2, chained: 1, hits_to_kneel: 6, breaks_doors: true },
+    Growth { chase_speed: 4.2, double_claw: true, hits_to_kneel: 6, breaks_doors: true },
 ];
 /// Quanto uma porta fechada o segura antes de cair, na última etapa.
 pub const BREAK_SECONDS: f32 = 1.0;
@@ -530,7 +530,7 @@ impl Default for ArmsTuning {
             hits_to_kneel: GROWTH[0].hits_to_kneel,
             streak_seconds: 5.0,
             kneel_seconds: 6.0,
-            rise_seconds: 1.1,
+            rise_seconds: 2.1,
             drops_per_hit: 7,
             swing_seconds: 0.75,
             swing_lands: 0.3,
@@ -689,9 +689,11 @@ pub struct StrikeTuning {
     /// Quando o corpo falha, de quanto em quanto ele trava, e por quanto tempo.
     pub stall_every: f32,
     pub stall_seconds: f32,
-    /// Quantos golpes ele emenda no que errou, e até que distância de quem joga: veja `GROWTH`.
-    pub chained: usize,
-    pub chain_distance: f32,
+    /// Se a garra que errou desce outra vez, com a esquerda, quanto depois da primeira, e quanto antes disso ele deixa de
+    /// se virar para quem joga. Os tempos são os da animação.
+    pub double_claw: bool,
+    pub second_claw: f32,
+    pub second_lock: f32,
     /// Entre dois golpes de longe, seja qual for o próximo.
     pub between_seconds: f32,
     /// Quem fica isto parado num lance da escada leva o golpe ali mesmo.
@@ -815,8 +817,9 @@ impl Default for StrikeTuning {
             defeat_seconds: 2.9,
             stall_every: 3.5,
             stall_seconds: 0.4,
-            chained: 0,
-            chain_distance: 2.6,
+            double_claw: false,
+            second_claw: 0.43,
+            second_lock: 0.15,
             between_seconds: 3.0,
             stairs_seconds: 3.0,
             charge: ChargeTuning {

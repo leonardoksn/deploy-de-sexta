@@ -84,6 +84,9 @@ pub struct Villain {
     /// desenha escolhe as partes e as animações.
     pub grown: usize,
     pub body: usize,
+    /// O segundo da animação em que arromba uma porta, e o daquela em que se refaz já andando.
+    pub ram: Option<f32>,
+    pub remade: Option<f32>,
     pub tuning: ManagerTuning,
     pub brain: ManagerBrain,
     pub active: bool,
@@ -135,6 +138,8 @@ impl Villain {
         Villain {
             grown: 1,
             body: 1,
+            ram: None,
+            remade: None,
             brain,
             tuning: ManagerTuning::default(),
             active: false,

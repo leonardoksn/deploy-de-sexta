@@ -284,6 +284,15 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         return;
     }
 
+    // O corte em que ele cresce: de frente, de baixo para cima, para os chifres rasparem o teto.
+    if o.growing.is_some() {
+        chase.cut.rest();
+        chase.staged = 1.0;
+        (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
+        (chase.eye, chase.ahead) = growing_shot(o);
+        return;
+    }
+
     // Mirando, volta às costas: é preciso ver os dois.
     let long = o.doing().is_some_and(|now| o.act_seconds(now.act, now.target) >= WORTH_A_CUT);
     let still = still.filter(|_| !o.player.aiming && !long);
@@ -376,6 +385,15 @@ fn defeat_shot(o: &jogo::Office) -> (Vec3, Vec3) {
     let (right, left) = (spot(1.0), spot(-1.0));
     let eye = if left.0 > right.0 { left.1 } else { right.1 };
     (eye, (him + Vec3::Y * DOWNED_LOOK - eye).normalize_or(toward))
+}
+
+fn growing_shot(o: &jogo::Office) -> (Vec3, Vec3) {
+    let him = vec(jogo::lifted(o.villain.at));
+    let front = vec(jogo::forward_of(o.villain.yaw));
+    let from = him + Vec3::Y * 1.1;
+    let wanted = him + front * jogo::CUT_FAR + front.cross(Vec3::Y) * 0.6 + Vec3::Y * 0.9;
+    let eye = from.lerp(wanted, clear(o, from, wanted));
+    (eye, (him + Vec3::Y * 2.2 - eye).normalize_or(-front))
 }
 
 fn point(at: Vec3) -> jogo::Vec3 {

@@ -187,7 +187,8 @@ impl Interface {
         self.bench.borrow_mut().prepare(o);
         self.disc_art.borrow_mut().prepare(o);
         self.sheet.borrow_mut().prepare(o);
-        if paused {
+        // No corte em que ele cresce não há o que apertar.
+        if paused || o.growing.is_some() {
             return;
         }
         // Over the open backpack there is only what does not wait; the messages are in `draw_pack`.

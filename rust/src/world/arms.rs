@@ -103,6 +103,15 @@ impl Arms {
         }
     }
 
+    /// Há quanto tempo está de joelhos e há quanto se levanta, um ou outro.
+    pub fn kneeling(&self) -> Option<(Stance, f32)> {
+        let t = &self.tuning;
+        self.kneels.then(|| match self.his_stance() {
+            Stance::Kneel => (Stance::Kneel, t.kneel_seconds - self.stun_left),
+            other => (other, t.rise_seconds - self.stun_left),
+        })
+    }
+
     /// O que se diz da arma no inventário: nunca quantos tiros.
     pub fn told(&self) -> Option<&'static str> {
         match (self.has_gun, self.rounds, self.spare) {

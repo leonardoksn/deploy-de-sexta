@@ -125,7 +125,12 @@ const STARE: &str = "encarando";
 /// escolhe é a regra.
 const IN_DOORWAY: [(&str, &str); 2] = [("andando", "estreito"), ("correndo", "estreito_correndo")];
 /// As que vão até a última pose e ficam nela, em vez de recomeçar.
-const ONCE: [&str; 23] = [
+const ONCE: [&str; 28] = [
+    "crescendo",
+    "de_joelhos",
+    "levantando_dos_joelhos",
+    RAMS,
+    "refazendo",
     "erguendo",
     "erguendo_porta",
     "golpeando",
@@ -159,6 +164,10 @@ const UPRIGHT_AGAIN: f32 = 0.93;
 const SECOND_TUG: f32 = 0.4;
 /// Até onde do vão ele fica encolhido, para os lados e através dele.
 const DOORWAY: (f32, f32) = (0.8, 1.5);
+const RAMS: &str = "arrombando";
+/// Até que distância do vão o da última etapa passa curvado, e que segundos da animação cabem nele.
+const STOOPS: f32 = 1.1;
+const STOOPED: std::ops::Range<f32> = 0.33..jogo::FITS_UNTIL;
 
 /// Em que ponto da animação ele está, de 0 a 1. `None` deixa ela correr sozinha. Os passos seguem o chão, e
 /// não o relógio: assim o pé não escorrega.
@@ -230,6 +239,31 @@ fn blow_clip(o: &jogo::Office, stance: Stance) -> Option<(&'static str, f32)> {
         // O erro da regra é mais curto: só o segundo puxão, e ele está de pé quando ela o solta.
         Stance::Missed => (clip_of(stance, false), time + SECOND_TUG),
         _ => (clip_of(stance, false), time),
+    })
+}
+
+/// O que ele faz fora dos golpes com o tempo contado pela regra: crescer, os joelhos, a porta e refazer-se. O manto da
+/// última etapa é mais largo do que uma porta: num vão, ele passa curvado, como quando arromba uma, pelo quanto já andou.
+fn told_clip(o: &jogo::Office, clip: &str, at: jogo::Vec3) -> Option<(&'static str, f32)> {
+    let him = &o.villain;
+    if let Some(time) = o.growing {
+        return Some(("crescendo", time));
+    }
+    if let Some((stance, time)) = o.arms.kneeling() {
+        return Some((if stance == Stance::Kneel { "de_joelhos" } else { "levantando_dos_joelhos" }, time));
+    }
+    let shown = him.ram.map(|time| (RAMS, time)).or(him.remade.map(|time| ("refazendo", time)));
+    let moves = IN_DOORWAY.iter().any(|(open, narrow)| [*open, *narrow].contains(&clip));
+    shown.or_else(|| {
+        let there = |door: &&jogo::Door| {
+            let here = door.local(at);
+            door.is_open && here.x.abs() < DOORWAY.0 && here.z.abs() < STOOPS
+        };
+        let door = o.doors.iter().find(there).filter(|_| moves && usize::from(etapas::LAST) == him.body)?;
+        let way = jogo::forward_of(him.yaw);
+        let ahead = door.local(jogo::v3(at.x + way.x, at.y, at.z + way.z)).z - door.local(at).z;
+        let gone = (door.local(at).z * ahead.signum() / STOOPS + 1.0) * 0.5;
+        Some((RAMS, STOOPED.start + (STOOPED.end - STOOPED.start) * gone))
     })
 }
 
@@ -408,7 +442,9 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         }
         let (clip, held) = match foe.undoing {
             Some(_) => (clip, None),
-            None => blow_clip(o, foe.pose.stance).map_or((clip, None), |(clip, second)| (clip, Some(second))),
+            None => told_clip(o, clip, foe.pose.at)
+                .or_else(|| blow_clip(o, foe.pose.stance))
+                .map_or((clip, None), |(clip, second)| (clip, Some(second))),
         };
         Cue {
             role: Role::Manager,

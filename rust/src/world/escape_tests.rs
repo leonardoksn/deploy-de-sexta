@@ -237,9 +237,7 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.villain.tuning = balance.manager;
     o.villain.strike.tuning = balance.strike;
     o.villain.brain.retune(balance.manager, DirectorTuning::default());
-    for marco in [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().take(balance.stage - 1) {
-        o.mark(marco)
-    }
+    crate::world::crescer_tests::reach_stage(&mut o, balance.stage);
     // Só ele: as criaturas menores têm a medida delas.
     o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
     o.villain.brain.start_chase(Reason::Sight);
@@ -366,18 +364,32 @@ fn flees_today() -> &'static Score {
     SCORE.get_or_init(|| told("agora", new_balance(), Conduct::Flees))
 }
 
-/// Em cada etapa, quem reage escapa ao menos em 40%: abaixo disso, ajusta-se o recurso de quem joga, e não ele.
+/// Em cada etapa, quem reage escapa ao menos em 40%: abaixo disso, ajusta-se o recurso de quem joga, e não ele. A segunda
+/// só muda o alcance da vista no claro, que vem da energia: na perseguição é igual à primeira.
+fn they_still_get_away(stage: usize) {
+    let balance = Balance { stage, ..new_balance() };
+    for what in [Conduct::Flees, Conduct::OnlyRuns, Conduct::SlamsDoors] {
+        let escapes = told(&format!("etapa {stage}"), balance, what).escapes();
+        assert!(escapes >= 0.4, "etapa {stage}, {what:?}: {escapes}")
+    }
+}
+
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
-fn escape_at_every_stage_those_who_react_still_get_away() {
-    // A segunda só muda o alcance da vista no claro, que vem da energia: na perseguição é igual à primeira.
-    for stage in [1, 3, 4] {
-        let balance = Balance { stage, ..new_balance() };
-        for what in [Conduct::Flees, Conduct::OnlyRuns, Conduct::SlamsDoors] {
-            let escapes = told(&format!("etapa {stage}"), balance, what).escapes();
-            assert!(escapes >= 0.4, "etapa {stage}, {what:?}: {escapes}")
-        }
-    }
+fn escape_at_every_stage_the_first() {
+    they_still_get_away(1)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_at_every_stage_the_third() {
+    they_still_get_away(3)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_at_every_stage_the_fourth() {
+    they_still_get_away(4)
 }
 
 /// Without any limit to running, being seen is still a risk: about one in two gets away.
