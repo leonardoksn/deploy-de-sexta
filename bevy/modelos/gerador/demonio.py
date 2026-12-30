@@ -3,9 +3,14 @@
 #   blender -b --factory-startup --python-exit-code 1 -P demonio.py
 # O manto é uma chapa que vai do pulso de um lado ao do outro, passando por trás da cintura, com doze ossos que só mudam
 # de lugar: um em cada pulso, cinco na barra e cinco a meia altura, para ele dobrar. Os furos são recorte da textura.
+# Ele cresce por etapas: cada parte a mais é um material com o número da etapa em que aparece (`manto_2`, `chifres_3`...),
+# e uma animação que toma o lugar de outra tem o nome dela e o número (`correndo_3`). Quem escolhe é o `etapas.rs`.
 # Os nomes dos clips são os que `clip_of`, no personagens.rs, pede; os tempos são os quadros de cada `make`.
 import math
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
 import bpy
@@ -14,12 +19,13 @@ from mathutils import Matrix, Quaternion, Vector as V
 from mathutils.bvhtree import BVHTree
 from PIL import Image, ImageDraw, ImageFilter
 
+from materia import GLOW, encoded, few_colours, linear, painted, picture
+
 here = os.path.dirname(os.path.abspath(__file__))
 target = os.path.join(here, '../vilao.glb')
 # A fenda acesa: a cor da luz, a altura do meio acima da junta da cabeça, metade do comprimento e metade da largura.
 EMBER, SLIT = (2.2, .012, .008), (.146, .098, .020)
-# O resto do corpo só tem um mínimo de luz própria, para a silhueta existir no escuro. A textura dela vai até GLOW.
-GLOW = .11
+# Quanto da própria cor cada parte emite (`materia.GLOW` é o máximo).
 HORN, SKIN, HAND, LINING, CLOTH = .040, .012, .11, .035, .010
 COLUMNS, ROWS = 8, 6
 # O comprimento do pano, do pulso e da cintura até a barra.
@@ -41,55 +47,6 @@ for track in list(animation.nla_tracks):
 animation.action = None
 pose = arm.pose.bones
 HUMAN = [b.name for b in arm.data.bones]
-
-
-def linear(c):
-    c = np.asarray(c, np.float32)
-    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
-
-
-def encoded(c):
-    c = np.clip(c, 0, 1)
-    return np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
-
-
-def picture(name, rgba):
-    """Uma imagem de blocos; `rgba` de 0 a 1, com a primeira linha no alto."""
-    h, w = rgba.shape[:2]
-    image = bpy.data.images.new(name, w, h, alpha=True)
-    image.pixels = rgba[::-1].astype(np.float32).ravel()
-    image.pack()
-    return image
-
-
-def few_colours(rgb, count):
-    small = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
-    return np.asarray(small.quantize(count, method=Image.MEDIANCUT, dither=Image.NONE).convert('RGB'), np.float32) / 255
-
-
-def painted(name, colour, light, cut=False):
-    """Material fosco com a cor e a luz própria em texturas sem suavização."""
-    material = bpy.data.materials.new(name)
-    material.use_nodes = True
-    nodes, links = material.node_tree.nodes, material.node_tree.links
-    bsdf = nodes['Principled BSDF']
-    bsdf.inputs['Roughness'].default_value, bsdf.inputs['Metallic'].default_value = 1, 0
-    bsdf.inputs['IOR'].default_value = 1.05
-    texture = nodes.new('ShaderNodeTexImage')
-    texture.image, texture.interpolation = colour, 'Closest'
-    links.new(texture.outputs['Color'], bsdf.inputs['Base Color'])
-    glow = nodes.new('ShaderNodeTexImage')
-    glow.image, glow.interpolation = light, 'Closest'
-    links.new(glow.outputs['Color'], bsdf.inputs['Emission Color'])
-    bsdf.inputs['Emission Strength'].default_value = GLOW
-    if cut:
-        step = nodes.new('ShaderNodeMath')
-        step.operation = 'GREATER_THAN'
-        step.inputs[1].default_value = .5
-        links.new(texture.outputs['Alpha'], step.inputs[0])
-        links.new(step.outputs[0], bsdf.inputs['Alpha'])
-    material.use_backface_culling = True
-    return material
 
 
 # ---------------------------------------------------------------- a luz do corpo
@@ -117,66 +74,75 @@ body.data.materials.append(flesh)
 # ---------------------------------------------------------------- a textura do manto: em cima o pano, embaixo o forro
 
 W, H, BIG = 256, 128, 4
-rng = np.random.default_rng(21)
-sheet = Image.new('L', (W * BIG, H * BIG), 255)
-pen = ImageDraw.Draw(sheet)
 
 
-def shape(points, fill=0):
-    pen.polygon([(x * BIG, y * BIG) for x, y in points], fill=fill)
+def woven(name, seed, rises, holes, size_of, heat=1.0):
+    """O tecido de um manto. `rises` é quanto os rasgos sobem da barra; `holes`, quantos furos; `size_of`, o tamanho deles;
+    `heat`, quanto o vermelho do forro é mais vivo."""
+    rng = np.random.default_rng(seed)
+    sheet = Image.new('L', (W * BIG, H * BIG), 255)
+    pen = ImageDraw.Draw(sheet)
+
+    def shape(points, fill=0):
+        pen.polygon([(x * BIG, y * BIG) for x, y in points], fill=fill)
+
+    # A barra acaba em tiras de comprimentos diferentes, e entre elas o rasgo sobe em cunha.
+    x = 0
+    while x < W:
+        wide = rng.uniform(7, 17)
+        short = rng.uniform(0, 26)
+        gap = rng.uniform(4, 9)
+        rise = rng.uniform(*rises)
+        shape([(x, H + 1), (x, H - short), (x + wide * .45, H - short * .3), (x + wide, H - short - 5), (x + wide, H + 1)], 255)
+        shape([(x + wide - 1, H + 1), (x + wide + 1.5, H - rise * .5), (x + wide + gap * .5, H - rise),
+               (x + wide + gap * .8, H - rise * .55), (x + wide + gap, H + 1)])
+        shape([(x, H + 1), (x + 1, H - short), (x + wide * .5, H - short * .35), (x + wide, H - short * .8), (x + wide, H + 1)])
+        x += wide + gap
+    # Queimado por dentro: rasgos em pé, em gota, maiores perto do chão.
+    for _ in range(holes):
+        cx, cy = rng.uniform(4, W - 4), 26 + 78 * rng.random() ** .7
+        size = size_of[0] + size_of[1] * (cy / H) ** 2 * rng.uniform(.4, 1.2)
+        tall = size * rng.uniform(1.6, 3.6)
+        bend = rng.uniform(-2, 2)
+        ring = [(cx + size * math.sin(a) * (1 - .45 * math.cos(a)) + bend * math.cos(a), cy + tall * math.cos(a))
+                for a in np.linspace(0, math.tau, 14)[:-1]]
+        shape([(px + rng.normal(0, .35), py) for px, py in ring])
+    solid = np.asarray(sheet.resize((W, H), Image.BOX), np.float32) / 255 > .5
+    solid[:4] = True
+    # a borda de tudo o que está rasgado vira cinza claro: é o que separa o manto preto do fundo preto
+    thick = Image.fromarray((~solid * 255).astype(np.uint8))
+    rim = (np.asarray(thick.filter(ImageFilter.MaxFilter(3))) > 0) & solid
+    near = (np.asarray(thick.filter(ImageFilter.MaxFilter(7))) > 0) & solid & ~rim
+    down = np.linspace(0, 1, H)[:, None]
+    across = np.arange(W)
+    streak = sum(a * np.sin(across * f + p) for a, f, p in ((.5, .19, 1), (.3, .47, 2), (.2, 1.13, 5)))[None] * .5 + .5
+    grain = rng.random((H, W)) * .25 + .75
+    fold = np.clip(streak * grain, 0, 1)[..., None]
+    cloth = np.array([.050, .040, .052]) + fold * np.array([.120, .098, .108])
+    hot = np.array([.40, .028, .028]) * (1 - down[..., None]) + np.array([.21, .013, .036]) * down[..., None]
+    lining = hot * heat * (.40 + .75 * fold)
+    # Sujo: manchas quase pretas, que escorrem, e mais delas perto do chão.
+    blot = np.asarray(Image.fromarray((rng.random((9, 26)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    drip = np.asarray(Image.fromarray((rng.random((3, 74)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
+    grime = np.clip((blot * .6 + drip * .55 + down * .22 - .62) * 5, 0, 1)[..., None]
+    lining = lining * (1 - grime * .64) + np.array([.030, .014, .012]) * grime * .64
+    # A borda clara vem em pedaços e só por fora: inteira, em volta de cada furo, parecia uma letra.
+    broken = (np.sin(across * .9 + 3 * np.sin(down * 21)) + np.sin(down * 47 + across * .23)) > .35
+    for paint, edge, burnt in ((cloth, [.27, .24, .23], [.03, .02, .03]), (lining, [.10, .010, .015], [.07, .008, .012])):
+        paint[near | rim] = burnt
+        paint[rim & broken] = edge
+    # Sem cor de borda por baixo dos furos: a amostra é sem suavização.
+    both = few_colours(np.concatenate([cloth, lining]), 48)
+    alpha = np.concatenate([solid, solid]).astype(np.float32)[..., None]
+    own = np.concatenate([np.full((H, 1, 1), CLOTH), np.full((H, 1, 1), LINING)])
+    return painted(name, picture(name, np.concatenate([both, alpha], -1)),
+                     picture(f'{name}_luz', np.concatenate([encoded(linear(both) * own / GLOW), np.ones_like(alpha)], -1)), cut=True)
 
 
-# A barra acaba em tiras de comprimentos diferentes, e entre elas o rasgo sobe em cunha.
-x = 0
-while x < W:
-    wide = rng.uniform(7, 17)
-    short = rng.uniform(0, 26)
-    gap = rng.uniform(4, 9)
-    rise = rng.uniform(16, 58)
-    shape([(x, H + 1), (x, H - short), (x + wide * .45, H - short * .3), (x + wide, H - short - 5), (x + wide, H + 1)], 255)
-    shape([(x + wide - 1, H + 1), (x + wide + 1.5, H - rise * .5), (x + wide + gap * .5, H - rise),
-           (x + wide + gap * .8, H - rise * .55), (x + wide + gap, H + 1)])
-    shape([(x, H + 1), (x + 1, H - short), (x + wide * .5, H - short * .35), (x + wide, H - short * .8), (x + wide, H + 1)])
-    x += wide + gap
-# Queimado por dentro: rasgos em pé, em gota, maiores perto do chão.
-for _ in range(46):
-    cx, cy = rng.uniform(4, W - 4), 26 + 78 * rng.random() ** .7
-    size = 1.2 + 4.2 * (cy / H) ** 2 * rng.uniform(.4, 1.2)
-    tall = size * rng.uniform(1.6, 3.6)
-    bend = rng.uniform(-2, 2)
-    ring = [(cx + size * math.sin(a) * (1 - .45 * math.cos(a)) + bend * math.cos(a), cy + tall * math.cos(a))
-            for a in np.linspace(0, math.tau, 14)[:-1]]
-    shape([(px + rng.normal(0, .35), py) for px, py in ring])
-solid = np.asarray(sheet.resize((W, H), Image.BOX), np.float32) / 255 > .5
-solid[:4] = True
-# a borda de tudo o que está rasgado vira cinza claro: é o que separa o manto preto do fundo preto
-thick = Image.fromarray((~solid * 255).astype(np.uint8))
-rim = (np.asarray(thick.filter(ImageFilter.MaxFilter(3))) > 0) & solid
-near = (np.asarray(thick.filter(ImageFilter.MaxFilter(7))) > 0) & solid & ~rim
-down = np.linspace(0, 1, H)[:, None]
-across = np.arange(W)
-streak = sum(a * np.sin(across * f + p) for a, f, p in ((.5, .19, 1), (.3, .47, 2), (.2, 1.13, 5)))[None] * .5 + .5
-grain = rng.random((H, W)) * .25 + .75
-fold = np.clip(streak * grain, 0, 1)[..., None]
-cloth = np.array([.050, .040, .052]) + fold * np.array([.120, .098, .108])
-hot = np.array([.40, .028, .028]) * (1 - down[..., None]) + np.array([.21, .013, .036]) * down[..., None]
-lining = hot * (.40 + .75 * fold)
-# Sujo: manchas quase pretas, que escorrem, e mais delas perto do chão.
-blot = np.asarray(Image.fromarray((rng.random((9, 26)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
-drip = np.asarray(Image.fromarray((rng.random((3, 74)) * 255).astype(np.uint8)).resize((W, H), Image.BICUBIC), np.float32) / 255
-grime = np.clip((blot * .6 + drip * .55 + down * .22 - .62) * 5, 0, 1)[..., None]
-lining = lining * (1 - grime * .64) + np.array([.030, .014, .012]) * grime * .64
-# A borda clara vem em pedaços e só por fora: inteira, em volta de cada furo, parecia uma letra.
-broken = (np.sin(across * .9 + 3 * np.sin(down * 21)) + np.sin(down * 47 + across * .23)) > .35
-for paint, edge, burnt in ((cloth, [.27, .24, .23], [.03, .02, .03]), (lining, [.10, .010, .015], [.07, .008, .012])):
-    paint[near | rim] = burnt
-    paint[rim & broken] = edge
-# Sem cor de borda por baixo dos furos: a amostra é sem suavização.
-both = few_colours(np.concatenate([cloth, lining]), 48)
-alpha = np.concatenate([solid, solid]).astype(np.float32)[..., None]
-own = np.concatenate([np.full((H, 1, 1), CLOTH), np.full((H, 1, 1), LINING)])
-fabric = painted('manto', picture('manto', np.concatenate([both, alpha], -1)),
-                 picture('manto_luz', np.concatenate([encoded(linear(both) * own / GLOW), np.ones_like(alpha)], -1)), cut=True)
+fabric = woven('manto', 21, (16, 58), 46, (1.2, 4.2))
+# Da etapa 2 em diante: rasgado até o meio. Na 4, tiras compridas e o vermelho inteiro.
+ragged = woven('manto_2', 34, (34, 104), 74, (1.6, 5.2))
+spread_out = woven('manto_4', 55, (40, 98), 30, (1.4, 4.0), 1.35)
 
 # ---------------------------------------------------------------- a chapa e os ossos dela
 
@@ -225,17 +191,47 @@ def strand(u, s, sign):
     return top, {'pelvis': 1}, SPOTS[side].lerp(SPOTS[back], t), {side: 1 - t, back: t}
 
 
+
+
+def torn_strand(u, s, sign):
+    """O manto da etapa 2: soltou do pulso e pende do cotovelo. O antebraço fica à mostra."""
+    top, held, hem, dragged = strand(u, s, sign)
+    if u < WAIST:
+        t = u / WAIST
+        hip = V((sign * .165, BACK - .03, HIP + .02))
+        top = (REST[f'lowerarm_{s}'] + V((0, -.02, -.03))).lerp(hip, t) - V((0, 0, .11 * math.sin(math.pi * t)))
+        held = {f'upperarm_{s}': 1 - t, 'pelvis': t}
+        hem = hem + V((-sign * .10 * (1 - t), 0, 0))
+    return top, held, hem, dragged
+
+
+def open_strand(u, s, sign):
+    """O da etapa 4: do cotovelo ao ombro e por trás do pescoço, e a barra bem mais larga."""
+    _, _, hem, dragged = strand(u, s, sign)
+    elbow, shoulder = REST[f'lowerarm_{s}'] + V((0, -.03, .01)), REST[f'upperarm_{s}'] + V((sign * .02, -.07, .055))
+    nape = V((0, REST['neck_01'].y - .16, REST['neck_01'].z - .03))
+    if u < WAIST:
+        t = u / WAIST
+        top, held = elbow.lerp(shoulder, t), {f'upperarm_{s}': 1 - .6 * t, f'clavicle_{s}': .6 * t}
+    else:
+        t = (u - WAIST) / (1 - WAIST)
+        top = shoulder.lerp(nape, t) - V((0, .05 * math.sin(math.pi * t), 0))
+        held = {f'upperarm_{s}': .4 * (1 - t), f'clavicle_{s}': .6 * (1 - t), 'spine_03': t}
+    out = V((hem.x, hem.y - BACK, 0))
+    return top, held, hem + out * .38, dragged
+
+
 made = bmesh.new()
 layer = made.verts.layers.deform.new()
 uv = made.loops.layers.uv.new('UVMap')
 number = {g.name: g.index for g in body.vertex_groups}
 grids = []
-for lined in (False, True):
+for slot, shaped, lined in [(n, f, l) for n, f in ((1, strand), (3, torn_strand), (4, open_strand)) for l in (False, True)]:
     grid = []
     for k in range(2 * COLUMNS + 1):
         s, sign = SIDES[int(k > COLUMNS)]
         u = 1 - abs(k - COLUMNS) / COLUMNS
-        top, held, hem, dragged = strand(u, s, sign)
+        top, held, hem, dragged = shaped(u, s, sign)
         out = V((top.x + hem.x, top.y + hem.y - 2 * BACK, 0)).normalized()
         line = []
         for row in range(ROWS + 1):
@@ -255,7 +251,7 @@ for lined in (False, True):
             ring = [a[i], a[i + 1], b[i + 1], b[i]]
             face = made.faces.new([c[0] for c in (ring[::-1] if lined else ring)])
             face.smooth = True
-            face.material_index = 1
+            face.material_index = slot
             spot = {c[0]: c[1] for c in ring}
             for loop in face.loops:
                 x, v = spot[loop.vert]
@@ -364,21 +360,104 @@ slit = bpy.data.objects.new('fenda', glow)
 scene.collection.objects.link(slit)
 slit.vertex_groups.new(name='head').add(list(range(len(edge))), 1, 'REPLACE')
 glow.materials.append(ember)
+
+# ---------------------------------------------------------------- o que cresce: chifres e a segunda fenda
+
+# Ossos próprios, para as partes novas brotarem no corte em que a etapa 4 começa. Fora dele ficam no tamanho certo.
+CROWN = V((0, REST['head'].y - .06, 2.34))
+SECOND = V((.056, 0, REST['head'].z + middle + .012))
+SECOND.y = face.ray_cast(V((SECOND.x, 2, SECOND.z)), V((0, -1, 0)))[0].y
+bpy.context.view_layer.objects.active = arm
+bpy.ops.object.mode_set(mode='EDIT')
+for name, spot in (('chifres_novos', CROWN), ('fenda_nova', SECOND)):
+    bone = arm.data.edit_bones.new(name)
+    bone.head, bone.tail, bone.parent = spot, spot + V((0, 0, .1)), arm.data.edit_bones['head']
+bpy.ops.object.mode_set(mode='OBJECT')
+bones_of = [np.unravel_index(np.where(is_bone, np.abs(skin.mean(-1) - want), 9).argmin(), is_bone.shape) for want in (.62, .50, .36)]
+TONES = [((c + .5) / 256, 1 - (r + .5) / 256) for r, c in bones_of]
+
+
+def horn(line, thick, group, sides=6, steps=13):
+    """Um par de chifres anelados ao longo de `line`, do grosso ao fino."""
+    line = [V(p) for p in line]
+    verts, faces, tones = [], [], []
+    for _, sign in SIDES:
+        start = len(verts)
+        for i in range(steps + 1):
+            along = i / steps * (len(line) - 1)
+            a = min(int(along), len(line) - 2)
+            t = along - a
+            p0, p1, p2, p3 = (line[min(max(a + d, 0), len(line) - 1)] for d in (-1, 0, 1, 2))
+            p = .5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)
+            way = ((p2 - p0) * (1 - t) + (p3 - p1) * t).normalized()
+            side = way.cross(V((0, 1, .3))).normalized()
+            up = side.cross(way)
+            far = (thick * (1 - i / steps) ** .8 + .004) * (1.12 if i % 2 else .94)
+            for k in range(sides):
+                c = p + (side * math.cos(math.tau * k / sides) + up * math.sin(math.tau * k / sides)) * far
+                verts.append(V((c.x * sign, c.y, c.z)))
+        for i in range(steps):
+            for k in range(sides):
+                n = (k + 1) % sides
+                ring = [start + i * sides + k, start + i * sides + n, start + (i + 1) * sides + n, start + (i + 1) * sides + k]
+                faces.append(tuple(ring if sign > 0 else ring[::-1]))
+                tones.append(TONES[1 if i % 2 else 0] if i < steps - 3 else TONES[2])
+    stuff = flesh.copy()
+    stuff.name = group[1]
+    made_ = piece(group[1], verts, faces, [(0, 0)] * len(verts), [{group[0]: 1}] * len(verts), stuff)
+    for polygon, tone_ in zip(made_.data.polygons, tones):
+        polygon.use_smooth = False
+        for i in polygon.loop_indices:
+            made_.data.uv_layers['UVMap'].data[i].uv = tone_
+    fixed_ = bmesh.new()
+    fixed_.from_mesh(made_.data)
+    bmesh.ops.recalc_face_normals(fixed_, faces=fixed_.faces)
+    fixed_.to_mesh(made_.data)
+    fixed_.free()
+    return made_
+
+
+# Na 3, a ponta que descia ao lado do ombro continua: vem para a frente e sobe. Na 4, outro par sai da testa para cima.
+longer = horn([(.425, .0, 1.88), (.47, .06, 1.75), (.525, .19, 1.64), (.545, .36, 1.57), (.525, .53, 1.58), (.48, .67, 1.67), (.44, .75, 1.80)],
+              .042, ('head', 'chifres_3'))
+taller = horn([(.085, -.03, 2.29), (.15, -.09, 2.52), (.26, -.18, 2.86), (.37, -.21, 3.20), (.42, -.13, 3.51), (.38, .03, 3.79)],
+              .066, ('chifres_novos', 'chifres_4'))
+edge = []
+for i in range(7):
+    along = i / 3 - 1
+    # torta, e mais curta que a primeira: um rasgo, e não um segundo olho
+    z = SECOND.z + half * .80 * along
+    across = wide * .78 * (1 - along * along)
+    for x in (-across, across):
+        lean = SECOND.x + x + .012 * along
+        edge.append(V((lean, face.ray_cast(V((lean, 2, z)), V((0, -1, 0)))[0].y + .005, z)))
+second = ember.copy()
+second.name = 'fenda_2'
+twin = piece('fenda_2', edge, [(2 * i + 1, 2 * i, 2 * i + 2, 2 * i + 3) for i in range(6)], [(0, 0)] * len(edge), [{'fenda_nova': 1}] * len(edge), second)
+for part_ in (longer, taller, twin):
+    part_.select_set(False)
 sheet_mesh.materials.append(flesh)
 sheet_mesh.materials.append(fabric)
+sheet_mesh.materials.append(ember)
+sheet_mesh.materials.append(ragged)
+sheet_mesh.materials.append(spread_out)
 body.data.materials.append(fabric)
 body.data.materials.append(ember)
+body.data.materials.append(ragged)
+body.data.materials.append(spread_out)
 body.data.uv_layers.active.name = 'UVMap'
 bpy.ops.object.select_all(action='DESELECT')
 cape.select_set(True)
 slit.select_set(True)
 strips.select_set(True)
 toes.select_set(True)
+for part_ in (longer, taller, twin):
+    part_.select_set(True)
 body.select_set(True)
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.join()
 body.data.calc_loop_triangles()
-print('TRIANGULOS', len(body.data.loop_triangles), 'NO_MANTO', sum(t.material_index == 1 for t in body.data.loop_triangles))
+print('TRIANGULOS', *('%s %d' % (m.name, sum(t.material_index == i for t in body.data.loop_triangles)) for i, m in enumerate(body.data.materials)))
 outer = [p for p in body.data.polygons if p.material_index == 1][:2 * COLUMNS * ROWS]
 print('PANO_PARA_FORA', sum(p.normal.dot(V((p.center.x, p.center.y - BACK - .2, 0))) > 0 for p in outer), 'de', len(outer))
 
@@ -386,13 +465,19 @@ print('PANO_PARA_FORA', sum(p.normal.dot(V((p.center.x, p.center.y - BACK - .2, 
 
 X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
 FLESH = [v.index for v in body.data.vertices]
-cloth_verts = {i for p in body.data.polygons if p.material_index == 1 for i in p.vertices}
+CLOTHS = {i for i, m in enumerate(body.data.materials) if m.name.startswith('manto')}
+cloth_verts = {i for p in body.data.polygons if p.material_index in CLOTHS for i in p.vertices}
 FLESH = np.array([i for i in FLESH if i not in cloth_verts])
 part = {g.index: g.name for g in body.vertex_groups}
 heaviest = [part[max(v.groups, key=lambda g: g.weight).group] if v.groups else '' for v in body.data.vertices]
 LEGS = np.array([i for i in FLESH if heaviest[i].startswith(('calf', 'foot', 'ball', 'thigh'))])
 TRUNK = np.array([i for i in FLESH if not heaviest[i].startswith(('head', 'neck'))])
 CAPE = [tuple(p.vertices) for p in body.data.polygons if p.material_index == 1][:2 * COLUMNS * ROWS]
+# Para medir cada animação só com o que se vê na etapa dela.
+SEEN = {1: ('pele', 'manto', 'fenda'), 2: ('pele', 'manto_2', 'fenda'), 3: ('pele', 'manto_2', 'fenda', 'chifres_3'),
+        4: ('pele', 'manto_4', 'fenda', 'fenda_2', 'chifres_3', 'chifres_4')}
+SEEN = {stage: np.array(sorted({i for p in body.data.polygons if body.data.materials[p.material_index].name in names for i in p.vertices}))
+        for stage, names in SEEN.items()}
 low_legs = set(LEGS.tolist())
 SHINS = [tuple(p.vertices) for p in body.data.polygons
          if p.material_index == 0 and all(i in low_legs and not heaviest[i].startswith('thigh') for i in p.vertices)]
@@ -654,7 +739,8 @@ def drape(frames, loops, clear):
     return hems
 
 
-def make(name, frames, loops=False, clear=True, step=1.0):
+def make(name, frames, loops=False, clear=True, step=1.0, stage=1, grown=None):
+    """Grava a animação. `grown` é o tamanho das partes que brotam, por osso e por quadro."""
     hems = drape(frames, loops, clear)
     if name in bpy.data.actions:
         bpy.data.actions.remove(bpy.data.actions[name])
@@ -662,6 +748,7 @@ def make(name, frames, loops=False, clear=True, step=1.0):
     animation.action = action
     before = {}
     boxes, soles, pierced = [], [], []
+    horns = []  # por quadro: o ponto mais baixo do que se vê, e o mais alto se fosse a etapa 4
     for i, ((bones, _, _, _), spots) in enumerate(zip(frames, hems)):
         frame = 1 + i * step
         for n in HUMAN:
@@ -677,22 +764,29 @@ def make(name, frames, loops=False, clear=True, step=1.0):
             bone.keyframe_insert('rotation_quaternion', frame=frame)
             if bone.name in SPOTS or bone.name == 'pelvis':
                 bone.keyframe_insert('location', frame=frame)
+        for n, sizes in (grown or {}).items():
+            pose[n].scale = sizes[i]
+            pose[n].keyframe_insert('scale', frame=frame)
         update()
         at = shown()
-        boxes.append((np.ptp(at[:, 0]), at[:, 1].max(), at[:, 2].max()))
+        own = at[SEEN[stage]]
+        horns.append((own[:, 2].min(), at[SEEN[4]][:, 2].max()))
+        boxes.append((np.ptp(own[:, 0]), own[:, 1].max(), own[:, 2].max()))
         soles.append(at[FLESH, 2].min())
         points = [V(p) for p in at]
         crossed = BVHTree.FromPolygons(points, CAPE).overlap(BVHTree.FromPolygons(points, SHINS))
         pierced.append(len({b for _, b in crossed}))
+    for n in grown or {}:
+        pose[n].scale = (1, 1, 1)
     animation.action = None
     track = animation.nla_tracks.new()
     track.name = name
     track.strips.new(name, 1, action)
     track.mute = True
     wide, far, tall = zip(*boxes)
-    print('CLIP %-18s %3d quadros  LARGO %.2f a %.2f  ALTO %.2f a %.2f  FRENTE %.2f  CHAO %.2f a %.2f  FURA %d em %d quadros' % (
+    print('CLIP %-18s %3d quadros  LARGO %.2f a %.2f  ALTO %.2f a %.2f  FRENTE %.2f  CHAO %.2f a %.2f  FURA %d em %d quadros  BAIXO %.2f  TETO4 %.2f' % (
         name, len(frames), min(wide), max(wide), min(tall), max(tall), max(far), min(soles), max(soles), max(pierced),
-        sum(p > 0 for p in pierced)))
+        sum(p > 0 for p in pierced), min(low for low, _ in horns), max(top for _, top in horns)))
 
 
 # ---------------------------------------------------------------- os passos
@@ -873,6 +967,166 @@ over = key(upright, hip=(0, .86, -.12), lean=26, nod=54, look=7, rf=(.20, .70, .
 bowed = key(over, hip=(0, .84, -.48), lean=46, nod=40, look=0, la=at_hand('l', (-.42, 1.45, .62), (-1, -.4, .2)),
             ra=at_hand('r', (.20, 1.62, .78), (1, -.4, .4)), rf=(.21, .48, .20, 32), flare=.22)
 make('derrota', keyed([(0, stuck), (12, upright), (24, over), (34, over), (52, bowed), (75, bowed)]))
+
+# ---------------------------------------------------------------- etapa 2: só a cabeça vira
+
+slow = key(aside, look=6, nod=8)
+make('encarando_2', keyed([(0, aside), (8, aside), (52, slow), (66, slow), (90, facing), (96, facing)]), stage=2)
+
+# ---------------------------------------------------------------- etapa 3: curvado
+
+
+def stooped(frames, hip, lean, nod, hands, yaw=lambda i: 0, **cloth):
+    """Um andar que já existe com o corpo dobrado para a frente. Os pés ficam onde estavam; `hands(i)` dá o que cada braço
+    faz: duas direções, ou `at_hand`."""
+    done = []
+    for i, frame in enumerate(frames):
+        for n in HUMAN:
+            pose[n].matrix_basis = frame[n]
+        update()
+        feet = {s: pose[f'foot_{s}'].matrix.copy() for s, _ in SIDES}
+        spot = hip(i) if callable(hip) else hip
+        bow = lean(i) if callable(lean) else lean
+        low = nod(i) if callable(nod) else nod
+        hips = pose['pelvis']
+        hips.matrix = Matrix.Translation(V(spot)) @ hips.matrix
+        update()
+        turn('pelvis', X, -bow * .5)
+        for bone in ('spine_01', 'spine_02', 'spine_03'):
+            turn(bone, X, -bow * .5 / 3)
+            turn(bone, Z, yaw(i) / 3)
+        for bone, share in (('neck_01', .5), ('head', 1)):
+            now = pose[bone].matrix.to_quaternion()
+            spin(bone, now.slerp(Quaternion(X, -math.radians(low)) @ AHEAD[bone], share) @ now.inverted())
+        for s, sign in SIDES:
+            bend(f'thigh_{s}', f'calf_{s}', f'foot_{s}', feet[s].translation, V((sign * .25, 1, 0)))
+            now = pose[f'foot_{s}'].matrix.to_quaternion()
+            spin(f'foot_{s}', feet[s].to_quaternion() @ now.inverted())
+        for s, way in zip('lr', hands(i)):
+            if way[0] == 'mao':
+                bend(f'upperarm_{s}', f'lowerarm_{s}', f'hand_{s}', way[2], way[3])
+            else:
+                aim(f'upperarm_{s}', f'lowerarm_{s}', way[0])
+                aim(f'lowerarm_{s}', f'hand_{s}', way[1])
+        done.append(taken({**BASE, **cloth}))
+    return done
+
+
+def landing(frames, foot):
+    """Em que quadro este pé está mais à frente."""
+    far = []
+    for frame in frames[:-1]:
+        for n in HUMAN:
+            pose[n].matrix_basis = frame[n]
+        update()
+        far.append(pose[f'foot_{foot}'].head.y)
+    return int(np.argmax(far))
+
+
+def on_the_floor(i, laps, start, aside_, near=.22, far=1.06):
+    """A mão que corre no chão: fica parada no piso enquanto o corpo passa por ela, e volta pelo ar. Uma volta são 2 m."""
+    held = (far - near) / 2
+    t = ((i - start) / laps) % 1
+    if t < held:
+        return V((aside_, far - 2 * t, .31))
+    back = (t - held) / (1 - held)
+    return V((aside_, near + (far - near) * (back * back * (3 - 2 * back)), .31 + .34 * math.sin(math.pi * back)))
+
+
+bent = key(hip=(0, -.08, -.17), lean=40, nod=2, la=((-.34, .34, -.88), (-.10, .46, -.88)), ra=((.34, .40, -.86), (.10, .50, -.86)),
+           lf=(-.21, .10, .13, 0), rf=(.22, -.12, .14, 6), flare=.18)
+make('parado_3', keyed([(0, bent), (1, bent)]), step=30, stage=3)
+swing = lambda i, laps, s: math.sin(math.tau * (i / laps + (.5 if s == 'l' else 0)))
+make('andando_3', stooped(walk, (0, -.06, -.16), 38, 2, lambda i: [
+    ((sign * .32, .38 + .16 * swing(i, len(walk) - 1, s), -.86), (sign * .10, .52 + .14 * swing(i, len(walk) - 1, s), -.84)) for s, sign in SIDES],
+    flare=.16, trail=.14), True, stage=3)
+laps = len(run) - 1
+lands = landing(run, 'l')
+floor_hand = lambda aside_: (lambda i: at_hand('r', on_the_floor(i, laps, lands, aside_), (1, -.5, .5)))
+free_hand = lambda i: ((-.55, .52 + .22 * math.sin(math.tau * i / laps), -.45), (-.12, .90, .10 + .30 * math.sin(math.tau * i / laps)))
+make('correndo_3', stooped(run, (0, -.14, -.36), 66, -16, lambda i: [free_hand(i), floor_hand(.34)(i)], flare=.22, trail=.70), True, stage=3)
+make('estreito_correndo_3', stooped(run, (0, -.14, -.36), 66, -16, lambda i: [((-.10, .55, -.70), (.06, .86, -.40)), floor_hand(.20)(i)],
+                                    flare=.05, trail=.55), True, stage=3)
+
+# A garra dupla: a direita acerta na segunda pose, como sempre, e a esquerda meio segundo depois, sem recuar.
+turning = key(hits, hip=(0, .90, -.24), lean=18, twist=2, nod=6, la=((-.62, -.05, .72), (-.10, .06, .99)), ra=((.30, .55, -.78), (.05, .55, -.83)), flare=.32)
+wound = key(turning, twist=20, lean=10, la=((-.52, -.34, .78), (-.02, -.10, .99)))
+other = key(hits, hip=(0, .92, -.28), lean=32, twist=-26, la=((-.10, .97, -.12), (.08, .97, -.20)), ra=((.72, -.50, -.45), (.75, -.15, -.62)))
+make('golpeando_3', keyed([(0, mix(going, hits, .55)), (2, hits), (5, mix(hits, turning, .6)), (9, wound), (13, mix(wound, other, .55)), (15, other),
+                           (19, mix(other, stuck, .5)), (24, stuck), (34, stuck)]), stage=3)
+
+# ---------------------------------------------------------------- etapa 4: inteiro
+
+TOWER = both_arms((.66, -.06, -.74), (.52, .30, -.80))
+tower = key(la=TOWER[0], ra=TOWER[1], lean=-2, nod=12, flare=.34, trail=.05)
+make('parado_4', keyed([(0, tower), (1, tower)]), step=30, stage=4)
+
+
+def towering():
+    arms(*both_arms((.62, -.05, -.78), (.48, .26, -.84)), .30)
+    turn('head', X, -5)
+
+
+make('andando_4', gait(walk, towering, flare=.32, trail=.22), True, stage=4)
+SHUT = both_arms((.10, .34, -.93), (-.08, .60, -.80))
+# Na porta, crescido, só passa dobrado, com os chifres novos na frente.
+make('estreito_4', stooped(walk, (0, -.16, -.36), 74, 48, lambda i: SHUT, flare=.02, trail=.10), True, stage=4)
+make('estreito_correndo_4', stooped(run, (0, -.18, -.36), 72, 30, lambda i: [((-.10, .55, -.70), (.06, .86, -.40)), floor_hand(.20)(i)],
+                                    flare=.02, trail=.45), True, stage=4)
+
+
+def swell(i, start, top, end, last):
+    """De 0 a 1 entre `start` e `top`, e de volta a 0 entre `end` e `last`."""
+    up = min(1, max(0, (i - start) / max(top - start, 1)))
+    down = min(1, max(0, (last - i) / max(last - end, 1)))
+    t = min(up, down)
+    return t * t * (3 - 2 * t)
+
+
+def between(a, b, t):
+    return tuple(tuple(V(u).normalized().lerp(V(w).normalized(), t)) for u, w in zip(a, b))
+
+
+# Arromba andando: o ombro direito vai na frente, a porta cede no quadro 12, e o passo não para.
+laps = len(walk) - 1
+many = [walk[i % laps] for i in range(37)]
+ram = lambda i: swell(i, 0, 10, 23, 36)
+OWN = both_arms((.62, -.05, -.78), (.48, .26, -.84))
+make('arrombando', stooped(many, lambda i: (0, .10 * ram(i), -.34 * ram(i)), lambda i: 62 * ram(i), lambda i: 5 + 46 * ram(i), lambda i: [
+    between(OWN[0], ((-.45, -.62, -.64), (-.40, -.20, -.89)), ram(i)), between(OWN[1], ((.30, .80, -.52), (-.92, .30, .25)), ram(i))],
+    yaw=lambda i: 58 * ram(i), flare=.24, trail=.30), stage=4)
+# Refaz-se andando: sai de um monte de manto no chão já no meio do passo.
+rise = lambda i: 1 - swell(i, 0, 26, 99, 100)
+many = [walk[i % laps] for i in range(laps + 1)]
+make('refazendo', stooped(many, lambda i: (0, -.10 * rise(i), -.84 * rise(i)), lambda i: 84 * rise(i), lambda i: 5 - 31 * rise(i), lambda i: [
+    between(OWN[0], ((-.50, .60, -.55), (-.30, .90, -.22)), rise(i)), between(OWN[1], ((.45, .80, -.40), (.10, .97, -.14)), rise(i))],
+    flare=.32, trail=.22), stage=4, grown={'chifres_novos': [(1, 1, 1)] * (laps + 1)})
+
+# O corte de três segundos: para, fecha-se, e então tudo abre. Os chifres e a segunda fenda brotam aqui.
+stopped = key(bent, lean=24, hip=(0, -.02, -.10), nod=14)
+folded = key(hip=(0, -.10, -.34), lean=52, nod=46, la=at_hand('l', (.10, .42, 1.30), (-1, .2, -.4)), ra=at_hand('r', (-.10, .46, 1.22), (1, .2, -.4)),
+             lf=(-.22, .12, .13, 0), rf=(.23, -.14, .15, 8), flare=.04)
+opening = key(folded, hip=(0, -.06, -.20), lean=16, nod=20, la=((-.80, .10, -.40), (-.80, .50, -.10)), ra=((.80, .10, -.40), (.80, .50, -.10)), flare=.40)
+whole = key(hip=(0, 0, 0), lean=-10, arch=-8, nod=-12, la=((-.93, -.12, .20), (-.86, .10, .50)), ra=((.93, -.12, .20), (.86, .10, .50)), flare=.60, trail=.10,
+            lf=(-.24, .06, .13, 0), rf=(.25, -.08, .13, 0))
+settled = key(tower, flare=.42)
+grew = lambda i, a, b: .01 + .99 * swell(i, a, b, 999, 1000)
+make('crescendo', keyed([(0, stopped), (8, stopped), (24, folded), (36, folded), (50, opening), (62, whole), (78, whole), (90, settled)]), stage=4, grown={
+    'chifres_novos': [(grew(i, 34, 64),) * 3 for i in range(91)],
+    # abre de um fio até a largura inteira
+    'fenda_nova': [(grew(i, 54, 74), grew(i, 48, 60), grew(i, 54, 74)) for i in range(91)]})
+
+# ---------------------------------------------------------------- de joelhos, em qualquer etapa
+
+BOTH = dict(lf=(-.21, -.46, .24, 76), rf=(.21, -.50, .24, 76), lk=(-.14, 1, -.4), rk=(.14, 1, -.4))
+giving = key(jerk, hip=(0, -.06, -.34), lean=14, nod=10, lf=(-.20, -.10, .15, 20), rf=(.21, -.26, .20, 40))
+on_knees = key(hip=(0, .0, -.74), lean=20, nod=40, la=HANG[0], ra=HANG[1], flare=.30, **BOTH)
+sagging = key(on_knees, hip=(0, .02, -.78), lean=44, nod=52, la=at_hand('l', (-.36, .56, .31), (-1, -.3, .3)), ra=at_hand('r', (.36, .60, .31), (1, -.3, .3)))
+breathing = key(sagging, lean=38, nod=40)
+make('de_joelhos', keyed([(0, mix(stand, giving, .5)), (5, giving), (12, on_knees), (22, sagging), (40, breathing), (56, sagging), (60, sagging)]))
+looks_up = key(sagging, lean=30, nod=-4)
+one_foot = key(kneeling, nod=2)
+make('levantando_dos_joelhos', keyed([(0, sagging), (10, looks_up), (18, looks_up), (32, one_foot), (46, heavy), (58, stand), (62, stand)]))
 
 for bone in pose:
     bone.matrix_basis = Matrix.Identity(4)
