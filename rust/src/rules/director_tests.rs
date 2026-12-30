@@ -1,4 +1,4 @@
-//! The tension director. Same checks as `tests/verify_rescue_logic.gd`.
+//! The tension director.
 
 use crate::prelude::*;
 

@@ -1,5 +1,4 @@
-//! Menus, options, pause, objective, capture and end, without a window. Same checks as
-//! `tests/verify_options.gd`, `verify_flow.gd` and the capture in `verify_level.gd`.
+//! Menus, options, pause, objective, capture and end, without a window.
 
 use crate::prelude::*;
 

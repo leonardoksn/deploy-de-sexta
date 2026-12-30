@@ -1,6 +1,5 @@
 //! The villain's senses, the doors, the elevator, the inspection, the rhythm and the furniture, on the
-//! real floor. Ported from `tests/verify_level.gd`, `verify_inspection.gd`, `verify_pacing.gd` and
-//! `verify_obstacles.gd`; the noises are in `noise_tests.blood`.
+//! real floor. The noises are in `noise_tests.rs`.
 
 use crate::prelude::*;
 
@@ -350,7 +349,7 @@ fn corners_villain_gets_away_from_every_corner_of_the_desks() {
     assert!(corners >= 20);
 }
 
-/// Four minutes with a noise somewhere now and then, and the limits of `verify_playthrough.gd`.
+/// Four minutes with a noise somewhere now and then.
 pub fn check_patrol(seed: usize) {
     let mut o = new_office(seed);
     o.enter_hiding(6);

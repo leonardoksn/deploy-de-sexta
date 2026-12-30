@@ -120,7 +120,6 @@ pub const BULB: Look = Look { glow: WHITE, energy: 2.4, ..PAINT };
 // These use the coordinates of the panel.
 pub const DIFFUSER: Look = Look { tile: T_DIFFUSER, ..PAINT };
 pub const LEAF: Look = Look { tile: T_LEAF, tint: Vec3 { x: 1.5, y: 1.5, z: 1.5 }, ..PAINT };
-pub const SCREEN: Look = Look { tile: T_SCREEN, energy: 1.7, finish: Finish::Beacon, ..PAINT };
 pub const WHITEBOARD: Look = Look { tile: T_WHITEBOARD, ..PAINT };
 pub const BADGE: Look = Look { tile: T_BADGE, glow: WHITE, energy: 0.03, ..PAINT };
 /// A luz de ligado de uma máquina.

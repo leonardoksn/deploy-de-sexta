@@ -1,4 +1,4 @@
-//! Battery, detection and the balance of the chase. Same checks as `tests/verify_logic.gd`.
+//! Battery, detection and the balance of the chase.
 
 use crate::prelude::*;
 

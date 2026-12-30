@@ -97,15 +97,13 @@ def seamless(s, seconds):
     return out
 
 
-# Falas antigas do Gerente, que o jogo não usa mais (as de hoje vêm de rust/sounds/generate_voices.py).
-# A síntese abaixo ainda roda para gastar o mesmo rng, mas não grava nada.
-MANAGER_VOICE = {"voice_" + n for n in (
-    "minutinho alinhamento online achei rapidinho cade sistema despesas chamada "
-    "sei quem onde saida").split()}
+# Sons que o jogo não usa mais, e todas as falas "voice_*" (as de hoje vêm de rust/sounds/generate_voices.py).
+# A síntese ainda roda para gastar o mesmo rng, e os outros sons saem iguais, mas nada disto é gravado.
+UNUSED = {"reader_alarm", "rollback_done", "totem_busy", "totem_step", "typing"}
 
 
 def save(name, s, peak, loop=False):
-    if name in MANAGER_VOICE:
+    if name in UNUSED or name.startswith("voice_"):
         return
     top = max(1e-9, max(abs(v) for v in s))
     data = b"".join(struct.pack("<h", int(v / top * peak * 32767)) for v in s)

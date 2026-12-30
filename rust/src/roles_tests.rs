@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::Command;
 
 /// Registro histórico, e o próprio arquivo dos nomes.
-const KEPT: [&str; 4] = ["docs/superpowers/", "artifacts/", "rust/docs/design-interacoes.md", "rust/src/names.cfg"];
+const KEPT: [&str; 3] = ["docs/superpowers/", "artifacts/", "rust/src/names.cfg"];
 
 /// As palavras de um texto: separa também `_` e a passagem de minúscula para maiúscula.
 fn words(text: &str) -> Vec<String> {
