@@ -51,6 +51,9 @@ FINGERS = {'thumb': ((.68, .27, 1.50), (.590, .35, 1.38), (.575, .37, 1.31), (.5
            'index': ((.78, .34, 1.46), (.860, .47, 1.31), (.865, .50, 1.22), (.780, .47, 1.06)),
            'middle': ((.80, .28, 1.43), (.885, .36, 1.25), (.875, .37, 1.15), (.790, .37, .95)),
            'ring': ((.785, .21, 1.42), (.860, .25, 1.24), (.850, .26, 1.15), (.765, .26, .96))}
+# As mãos, um pouco menores que as medidas.
+WRIST, SMALLER = V((.690, .19, 1.640)), .90
+FINGERS = {n: tuple(tuple(WRIST.lerp(V(j), SMALLER)) for j in joints) for n, joints in FINGERS.items()}
 RIGHT = {'clavicle': V((.05, -.02, 2.47)), 'upperarm': V((.250, -.03, 2.425)), 'lowerarm': V((.470, -.09, 2.080)),
          'hand': V((.690, .19, 1.640)), 'thigh': at(26, 690, 345), 'calf': at(50, 650, 537), 'foot': at(62, 702, 642),
          'ball': at(66, 688, 757)}
@@ -87,9 +90,11 @@ RAMPS = {
     'pele': ((9, 7, 10), (26, 20, 27), (48, 39, 47), (74, 62, 71), (102, 88, 97)),
     'osso': ((38, 33, 34), (92, 86, 83), (150, 138, 127), (190, 179, 164), (220, 211, 198)),
     'garra': ((52, 44, 40), (92, 81, 71), (130, 118, 102), (166, 153, 134), (196, 185, 165)),
+    'casco': ((22, 19, 19), (38, 33, 32), (56, 49, 46), (74, 65, 60), (92, 82, 75)),
     'breu': ((9, 3, 5), (16, 4, 7), (26, 6, 10), (40, 8, 12), (52, 9, 14)),
 }
-OWN = {'pele': SKIN, 'mao': HAND, 'osso': HORN, 'garra': HAND, 'breu': 0}
+# O rosto e as canelas têm mais luz própria: sem ela a fenda e os cascos pareciam soltos no escuro.
+OWN = {'pele': SKIN, 'rosto': .046, 'canela': .034, 'casco': .016, 'labio': .034, 'mao': HAND, 'osso': HORN, 'garra': HAND, 'breu': 0}
 SUN = V((.18, .62, .76)).normalized()
 rng = np.random.default_rng(29)
 colour = np.zeros((SIZE, SIZE, 3), np.float32)
@@ -140,7 +145,7 @@ def bake():
         value = tone + shade * facing + (mosaic(h, w) - .5) * .44
         if streaks:
             value = value - streaks * (np.sin(p[..., 0] * 118 + p[..., 2] * 7) > .25)
-        ramp = np.array(RAMPS['pele' if stuff == 'mao' else stuff], np.float32) / 255
+        ramp = np.array(RAMPS['pele' if stuff in ('mao', 'rosto', 'canela', 'labio') else stuff], np.float32) / 255
         k = np.clip(value, 0, .999) * (len(ramp) - 1)
         low = k.astype(int)
         colour[y:y + h, x:x + w] = ramp[low] + (ramp[np.minimum(low + 1, len(ramp) - 1)] - ramp[low]) * (k - low)[..., None]
@@ -223,12 +228,12 @@ def both(build):
 TRUNK = [
     (340, 652, 724, 34, {'pelvis': 1}),
     (318, 653, 722, 35, {'pelvis': .7, 'spine_01': .3}),
-    (300, 657, 716, 31, {'pelvis': .3, 'spine_01': .7}),
-    (280, 661, 711, 25, {'spine_01': .5, 'spine_02': .5}),
-    (262, 655, 712, 28, {'spine_02': .8, 'spine_03': .2}),
+    (300, 657, 716, 29, {'pelvis': .3, 'spine_01': .7}),
+    (280, 662, 709, 21, {'spine_01': .5, 'spine_02': .5}),
+    (262, 654, 711, 25, {'spine_02': .8, 'spine_03': .2}),
     (240, 645, 717, 37, {'spine_02': .4, 'spine_03': .6}),
-    (216, 638, 721, 45, {'spine_03': 1}),
-    (194, 637, 722, 50, {'spine_03': 1}),
+    (216, 634, 721, 45, {'spine_03': 1}),
+    (194, 631, 722, 50, {'spine_03': 1}),
     (176, 642, 720, 57, {'spine_03': 1}),
     (162, 649, 716, 56, {'spine_03': 1}),
     (150, 655, 705, 38, {'spine_03': .8, 'neck_01': .2}),
@@ -268,7 +273,7 @@ NECK = [(154, 676, 24, 29, {'spine_03': .6, 'neck_01': .4}), (138, 667, 18, 21, 
         (102, 645, 15, 17, {'neck_01': .2, 'head': .8}), (82, 639, 14, 17, {'head': 1})]
 neck = [[add(at(half * math.sin(math.tau * k / 6), side - deep * math.cos(math.tau * k / 6), y), w) for k in range(6)]
         for y, side, deep, half, w in NECK]
-loft(neck, 'pele', [.34, .22, .16, .14], .22, closed=(False, False))
+loft(neck, 'rosto', [.36, .28, .24, .22], .22, closed=(False, False))
 # --- a cabeça em cunha: (meia largura, lado, altura)
 HEAD = {'top': (0, 624, 36), 'crown': (0, 648, 38), 'top_side': (17, 626, 38), 'crown_side': (16, 650, 42), 'nape': (0, 657, 74), 'under_nape': (0, 650, 104), 'brow': (0, 604, 56), 'ridge': (0, 589, 94),
         'chin': (0, 598, 143), 'throat': (0, 624, 121), 'temple': (30, 630, 55), 'temple_back': (24, 652, 60), 'cheek': (22, 612, 92),
@@ -283,7 +288,7 @@ SKULL = [(('top', 'crown', 'crown_side', 'top_side'), .50), (('top_side', 'crown
 def skull():
     spot = {n: add(at(x, side, y), {'head': 1}) for n, (x, side, y) in HEAD.items()}
     for ring, tone in SKULL:
-        panel([spot[n] for n in ring], 'pele', tone, .20)
+        panel([spot[n] for n in ring], 'rosto', tone, .20)
 
 
 both(skull)
@@ -312,11 +317,11 @@ def arm_and_hand():
         (elbow.lerp(wrist_, .52), .043, .044, fore), (elbow.lerp(wrist_, .92), .031, .031, fore)], 6, fat=1.10)
     loft(rings, ['pele'] * 8, [.50, .48, .46, .36, .28, .27, .30, .38], .24, closed=(False, False))
     palm = tube([
-        (elbow.lerp(wrist_, .90), .032, .032, fore), (wrist_, .046, .036, {'hand_r': 1}), (V((.742, .245, 1.525)), .076, .040, {'hand_r': 1}),
-        (V((.790, .285, 1.425)), .088, .032, {'hand_r': 1})], 6, (1, -.3, .3), fat=1.16)
+        (elbow.lerp(wrist_, .90), .032, .032, fore), (wrist_, .042, .034, {'hand_r': 1}), (WRIST.lerp(V((.742, .245, 1.525)), SMALLER), .068, .036, {'hand_r': 1}),
+        (WRIST.lerp(V((.790, .285, 1.425)), SMALLER), .079, .029, {'hand_r': 1})], 6, (1, -.3, .3), fat=1.16)
     loft(palm, 'mao', [.52, .62, .66], .20, closed=(False, True))
     for finger, joints in FINGERS.items():
-        thick = .030 if finger != 'thumb' else .027
+        thick = .027 if finger != 'thumb' else .024
         names = [f'{finger}_0{i}_r' for i in (1, 2, 3)]
         a, b, c, d = (V(j) for j in joints)
         rings = tube([(a, thick, thick, {'hand_r': 1}), (b, thick * .92, thick * .92, {names[0]: .5, names[1]: .5}), (c, thick * .84, thick * .84, {names[2]: 1}),
@@ -337,18 +342,18 @@ def leg():
         (knee.lerp(hock, .68), .050, .054, shin), (hock + V((0, -.006, .006)), .046, .066, {'calf_r': .5, 'foot_r': .5}),
         (hock.lerp(ball, .22), .048, .060, shank), (hock.lerp(ball, .62), .056, .066, shank), (ball + V((0, -.004, .098)), .070, .080, {'foot_r': .6, 'ball_r': .4}),
         (ball + V((0, -.004, .010)), .060, .068, {'foot_r': .3, 'ball_r': .7})], 6, fat=1.12)
-    loft(rings, 'pele', [.52, .60, .56, .46, .36, .30, .26, .24, .26, .30, .30], .24, closed=(False, False))
+    loft(rings, ['pele'] * 4 + ['canela'] * 7, [.52, .60, .56, .48, .44, .42, .40, .40, .42, .42, .40], .24, closed=(False, False))
     # o esporão do jarrete
     spur = [add(hock + V(d), {'calf_r': .5, 'foot_r': .5}) for d in ((-.034, -.030, .040), (.034, -.030, .040), (0, -.034, -.070), (0, -.098, .006))]
     for ring in ((0, 1, 3), (1, 2, 3), (2, 0, 3)):
-        panel([spur[i] for i in ring[::-1]], 'pele', .22)
+        panel([spur[i] for i in ring[::-1]], 'canela', .34)
     # o bloco do pé e os três dedos de casco
     foot = {'ball_r': 1}
     top = [add(ball + V(d), foot) for d in ((-.070, -.082, .100), (.070, -.082, .100), (.066, .075, .090), (-.066, .075, .090))]
     low = [add(V((ball.x + x, ball.y + y, 0)), foot) for x, y in ((-.078, -.096), (.078, -.096), (.086, .130), (-.086, .130))]
     for k in range(4):
         m = (k + 1) % 4
-        panel((top[k], top[m], low[m], low[k])[::-1], 'pele', .30)
+        panel((top[k], top[m], low[m], low[k])[::-1], 'canela', .36)
     panel(low, 'pele', .05)
     for aside, turned, long, wide in ((-.060, -.22, .165, .034), (0, 0, .195, .038), (.060, .22, .165, .034)):
         way, across = V((math.sin(turned), math.cos(turned), 0)), V((math.cos(turned), -math.sin(turned), 0))
@@ -358,8 +363,8 @@ def leg():
         tip = add(root + way * long + V((0, 0, .004)), foot)
         for k in range(4):
             m = (k + 1) % 4
-            panel((base[k], base[m], middle[m], middle[k])[::-1], 'garra', .52)
-            panel((middle[k], middle[m], tip)[::-1], 'garra', .58)
+            panel((base[k], base[m], middle[m], middle[k])[::-1], 'casco', .52)
+            panel((middle[k], middle[m], tip)[::-1], 'casco', .58)
 
 
 both(leg)
@@ -376,10 +381,21 @@ def on_the_face(x, y, lift):
 
 
 for side in (-1, 1):
-    column = [[add(on_the_face(x * open_ * side, y, 1.0), {'head': 1}) for x in (0, 7.5)] for y, open_ in SLIT_ROWS]
+    column = [[add(on_the_face(x * open_ * side, y, .4), {'head': 1}) for x in (0, 4.0)] for y, open_ in SLIT_ROWS]
     for a, b in zip(column, column[1:]):
         ring = [a[0], a[1], b[1], b[0]]
         panel(ring[::-1] if side < 0 else ring, 'breu', .7, 0)
+    # A pele em volta faz uma beira alta: a luz fica no fundo do corte e, de lado, não salta do rosto.
+    brim = [[add(on_the_face(x * open_ * side, y, lift * min(1, open_ * 2)), {'head': 1}) for x, lift in ((3.4, .4), (4.8, 9.5), (11, -.4))]
+            for y, open_ in SLIT_ROWS]
+    for a, b in zip(brim, brim[1:]):
+        for k, (stuff, tone) in enumerate((('breu', .9), ('labio', .46))):
+            ring = [a[k], a[k + 1], b[k + 1], b[k]]
+            if (points[ring[0]] - points[ring[1]]).length < 1e-5:
+                ring = ring[1:]
+            elif (points[ring[2]] - points[ring[3]]).length < 1e-5:
+                ring = ring[:3]
+            panel(ring[::-1] if side < 0 else ring, stuff, tone, .1)
 
 
 def outwards():
@@ -390,7 +406,7 @@ def outwards():
     before = [f.normal.copy() for f in made if not f.normal_update()]
     bmesh.ops.recalc_face_normals(solid, faces=made)
     for i, (face, was) in enumerate(zip(made, before)):
-        wrong = face.normal.dot(was) < 0 if faces[i][1] != 'breu' else was.y < 0
+        wrong = face.normal.dot(was) < 0 if faces[i][1] not in ('breu', 'labio') else was.y < 0
         if wrong:
             panels[i] = panels[i][::-1]
             faces[i] = ([points[k] for k in panels[i]], *faces[i][1:])
@@ -490,7 +506,7 @@ for s, sign in SIDES:
     SPOTS[f'manto_frente_{s}'] = V((sign * .86, BACK - .02, .02))
     SPOTS[f'manto_lado_{s}'] = V((sign * .55, BACK - .40, .02))
 HUNG = {f'manto_frente_{s}': SPOTS[f'manto_pulso_{s}'] for s, _ in SIDES}
-HUNG |= {f'manto_lado_{s}': V((sign * .195, BACK - .05, HIP + .02)) for s, sign in SIDES}
+HUNG |= {f'manto_lado_{s}': V((sign * .180, BACK - .05, HIP + .02)) for s, sign in SIDES}
 HUNG['manto_costas'] = V((0, BACK - .185, HIP + .02))
 HEMS = list(HUNG)
 for name in HEMS:
@@ -516,7 +532,7 @@ def strand(u, s, sign):
         return top, {wrist: 1 - t, 'pelvis': t}, SPOTS[front].lerp(SPOTS[side], t), {front: 1 - t, side: t}
     t = (u - WAIST) / (1 - WAIST)
     a = t * math.pi / 2
-    top = V((sign * .195 * math.cos(a), BACK - .05 - .135 * math.sin(a), HIP + .02))
+    top = V((sign * .180 * math.cos(a), BACK - .05 - .135 * math.sin(a), HIP + .02))
     return top, {'pelvis': 1}, SPOTS[side].lerp(SPOTS[back], t), {side: 1 - t, back: t}
 
 
@@ -536,8 +552,9 @@ for k, (angle, half, long, by) in enumerate(STRIPS):
         for side in (-1, 0, 1):
             a = math.radians(angle + side * half * (1 - .12 * v))
             # por cima do pano de trás, e à frente das pernas
-            flare = 1 + (.50 if by == 'perna' else .62) * v * long + .03 * (k % 2) + (.02 if side == 0 else 0)
-            x, y = .205 * math.sin(a) * flare, (.195 if math.cos(a) > 0 else .205) * math.cos(a) * flare
+            flare = 1 + (.62 if by == 'perna' else .72) * v * long + .03 * (k % 2) + (.02 if side == 0 else 0)
+            # justa na cintura, e larga embaixo
+            x, y = .180 * math.sin(a) * flare, (.182 if math.cos(a) > 0 else .198) * math.cos(a) * flare
             verts.append(V((x, BACK + .006 + y, HIP + .030 + .045 * abs(math.sin(a)) - long * v)))
             uvs.append((left_edge + (side + 1) * 8.5 / W2, 1 - (.502 + .494 * v)))
             down = long * v
@@ -571,8 +588,8 @@ scrap = piece('trapo', scrap * 2, [(0, 1, 2, 3), (7, 6, 5, 4)], [(.10, .98), (.1
 ember = ember()
 edge = []
 for y, open_ in SLIT_ROWS[1:-1]:
-    edge += [on_the_face(x * open_, y, 2.2) for x in (-3.4, 0, 3.4)]
-edge = [on_the_face(0, SLIT_ROWS[0][0] + 5, 2.0)] + edge + [on_the_face(0, SLIT_ROWS[-1][0] - 5, 2.0)]
+    edge += [on_the_face(x * open_, y, 1.2) for x in (-3.4, 0, 3.4)]
+edge = [on_the_face(0, SLIT_ROWS[0][0] + 5, 1.2)] + edge + [on_the_face(0, SLIT_ROWS[-1][0] - 5, 1.2)]
 lit_faces = [(0, 2, 1), (0, 3, 2)]
 for i in range(len(SLIT_ROWS) - 3):
     a = 1 + i * 3
@@ -588,7 +605,7 @@ for part_ in (cape.data, ):
 mesh.materials.append(fabric)
 mesh.materials.append(ember)
 bpy.ops.object.select_all(action='DESELECT')
-for part_ in (cape, strips, scrap, slit, body):
+for part_ in (cape, strips, scrap, slit, shroud(), body):
     part_.select_set(True)
 bpy.context.view_layer.objects.active = body
 bpy.ops.object.join()

@@ -165,13 +165,17 @@ const IDLE: &str = "parado";
 const FALL: &str = "caindo";
 /// De bruços, puxando-se pelos braços.
 const CRAWL: &str = "arrastando";
+/// A segunda forma, correndo com as mãos no chão.
+const LOPE: &str = "correndo_no_chao";
+/// Quantas voltas dela cabem num passo da perseguição, que tem 1,45 m: a volta anda 3,93 m.
+const LOPE_LAPS: f32 = 1.45 / 3.93;
 /// Imóvel, de frente para quem ele viu: o rosto vira antes do corpo.
 const STARE: &str = "encarando";
 /// O que ele faz no vão de uma porta em vez do que faria fora dela: os braços e o manto fechados. O golpe de lá quem
 /// escolhe é a regra.
 const IN_DOORWAY: [(&str, &str); 2] = [("andando", "estreito"), ("correndo", "estreito_correndo")];
 /// As que vão até a última pose e ficam nela, em vez de recomeçar.
-const ONCE: [&str; 28] = [
+const ONCE: [&str; 27] = [
     "crescendo",
     "de_joelhos",
     "levantando_dos_joelhos",
@@ -195,11 +199,10 @@ const ONCE: [&str; 28] = [
     "varrendo",
     "mirando",
     "lancando",
-    "arrombando",
-    "refazendo",
-    "crescendo",
-    "de_joelhos",
-    "levantando_dos_joelhos",
+    "arrancando_lampada",
+    "cravando",
+    "rasgando",
+    "dobrando_portao",
 ];
 /// Quanto a cintura avança nas animações do golpe, em metros, até que segundo de `presa` ela fica lá, e quando ele já
 /// está de pé outra vez.
@@ -218,15 +221,15 @@ fn phase_of(clip: &str, stride: f32) -> Option<f32> {
         "andando" | "correndo" | "agachado_andando" | "estreito" | "estreito_correndo" | "investindo" | CRAWL => {
             Some((stride * 0.5).rem_euclid(1.0))
         }
+        LOPE => Some((stride * LOPE_LAPS).rem_euclid(1.0)),
         FALL => Some(stride.clamp(0.0, 0.999)),
         _ => None,
     }
 }
 
-/// O segundo da animação que segue o relógio, em degraus de `POSES`. Parado não se mexe: sem respiração.
+/// O segundo da animação que segue o relógio, em degraus de `POSES`.
 fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
     match clip {
-        IDLE => 0.0,
         _ if ONCE.contains(&clip) => held_at(since, seconds),
         _ => ((since * POSES).floor() / POSES).rem_euclid(seconds),
     }
@@ -635,12 +638,13 @@ pub fn direct(
     if let Some(asked) = asked.as_deref()
         && let (name, second) = asked.split_once(':').unwrap_or((asked, ""))
         && let Some(cue) = cues.iter_mut().find(|cue| cue.role == Role::Manager)
-        && cast.ready[&Role::Manager].clips.contains_key(name)
+        && let Some(&(_, seconds)) = [Role::Manager, Role::Grown].iter().find_map(|role| cast.ready.get(role)?.clips.get(name))
     {
         // Uma só por programa: só as fotos passam por aqui.
         static ASKED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         cue.clip = ASKED.get_or_init(|| name.to_string());
-        cue.held = Some(second.parse().unwrap_or(cue.stride));
+        let second = second.parse().unwrap_or(cue.stride);
+        cue.held = Some(if ONCE.contains(&name) { second } else { second.rem_euclid(seconds) });
     }
     if stage.0 == etapas::LAST && cast.ready.contains_key(&Role::Grown) {
         put_the_grown_body(&mut cues)
@@ -936,7 +940,7 @@ pub struct Ember {
 /// metros a fenda é mais fina do que um, e sumia de um quadro para o outro.
 const SLIT_AT: Vec3 = Vec3::new(0.0, 0.146, -0.16);
 const SLIT_HALF: Vec2 = Vec2::new(0.02, 0.098);
-const GROWN_SLIT_AT: Vec3 = Vec3::new(0.0, 0.037, -0.256);
+const GROWN_SLIT_AT: Vec3 = Vec3::new(0.0, 0.037, -0.252);
 const GROWN_SLIT_HALF: Vec2 = Vec2::new(0.02, 0.139);
 const CORE_PIXELS: f32 = 0.75;
 /// A tangente de meia altura do quadro, com a lente de sempre.
@@ -1317,8 +1321,9 @@ mod tests {
     }
 
     #[test]
-    fn the_clock_goes_in_steps_and_standing_does_not_breathe() {
-        assert_eq!(clock_of(IDLE, 7.3, 10.0), 0.0);
+    fn the_clock_goes_in_steps_and_he_breathes_while_standing() {
+        // Parado, ele respira; encarando, não.
+        assert!(clock_of(IDLE, 1.0, 3.2) < clock_of(IDLE, 2.0, 3.2));
         assert_eq!(clock_of("dança", 0.08, 1.0), 0.0);
         assert_eq!(clock_of("dança", 1.55, 1.0), 0.5);
         // O aviso, o golpe e as outras de uma vez só ficam na última pose.
@@ -1388,10 +1393,11 @@ mod tests {
         assert_eq!(through_door("presa"), "presa")
     }
 
-    /// Os nomes das animações dentro do arquivo do vilão.
+    /// Os nomes das animações dentro do arquivo da segunda forma, que tem todas as da primeira: quem confere isso é o
+    /// `etapas.rs`.
     #[test]
     fn his_file_has_every_animation_asked_by_name() {
-        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos/vilao.glb")).unwrap();
+        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos/vilao_2.glb")).unwrap();
         let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
         let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
         let stances = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen]
@@ -1399,7 +1405,7 @@ mod tests {
             .chain([Stance::Raise, Stance::Strike, Stance::Draw, Stance::Thrust, Stance::Missed, Stance::Rise, Stance::Defeat])
             .chain([Stance::Brace, Stance::Rush, Stance::Dazed, Stance::Coil, Stance::Sweep, Stance::Aim, Stance::Hurl]);
         let asked = stances.flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
-        for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL]) {
+        for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL, LOPE]) {
             assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
         }
     }

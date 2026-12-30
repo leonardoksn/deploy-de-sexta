@@ -32,10 +32,12 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
 
 ## Esqueleto e movimentos
 
-- Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
+- Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar, e vinte do casulo em que ele se fecha na
+  troca de forma; fora dela, o casulo é pequeno demais para se ver. O feitio dele é calculado por
+  `gerador/casulo.py` sobre os dois corpos encolhidos e guardado em `gerador/casulo.npy`. `parado`, `andando` e `correndo` são os do
   Mixamo com os braços abertos; todas as outras (o aviso, o golpe, a queda, o rastejar...) são poses chave escritas em
   `gerador/demonio.py`, sem captura de movimento. A lista e os tempos estão em `artifacts/monstro/animacoes/relato.md`.
-  As duas formas têm as mesmas animações: `artifacts/forma2/nota.md`.
+  A segunda forma tem as da primeira e mais cinco, os gestos do mercado: `artifacts/forma2/nota.md`.
 - `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
   passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).

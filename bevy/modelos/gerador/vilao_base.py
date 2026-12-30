@@ -235,3 +235,67 @@ def cape_of(body, strand, back, two_faced=True):
     for group in body.vertex_groups:
         cape.vertex_groups.new(name=group.name)
     return cape
+
+
+# ---------------------------------------------------------------- o casulo
+
+# Na troca de forma o manto se fecha em volta dele e se rasga. É a mesma peça nos dois arquivos, nas medidas da forma 1: no
+# quadro da troca só ela aparece. O feitio é o do pano caído sobre os dois corpos encolhidos: quem o calcula é o casulo.py,
+# que grava em casulo.npy os pontos de cada fileira, de baixo para cima e de trás para a frente, por lado.
+SHEET = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'casulo.npy')
+SMALL = .01
+# No repouso ele é uma miniatura do feitio fechado, dentro da cintura: é dela que sai a luz de cada face.
+NEST = V((0, -.02, .99))
+draped = np.load(SHEET) if os.path.isfile(SHEET) else np.zeros((2, 10, 13, 3))
+FOLDS = draped.shape[1]
+
+
+def fold_name(s, row):
+    return f'casulo_{s}_{row}'
+
+
+def hinge(row):
+    """Onde uma fileira do casulo se prende, atrás dele."""
+    return V(draped[0, row, 0])
+
+
+def shroud():
+    """As duas metades, cada fileira num osso próprio. No repouso são tão pequenas que não se veem."""
+    rng = np.random.default_rng(12)
+    streaks = np.repeat(rng.random(24), 4)[:64] * .6 + np.repeat(rng.random(40), 2)[:64] * .4
+    value = streaks[None, :, None] * .6 + rng.random((32, 64, 1)) * .4
+    outer = np.array([.12, .040, .050]) + value * np.array([.30, .070, .080])
+    inner = np.array([.16, .016, .022]) + value * np.array([.32, .030, .040])
+    rgb = few_colours(np.concatenate([outer, inner]), 32)
+    solid = np.ones((64, 64, 1), np.float32)
+    stuff = painted('manto_casulo', picture('manto_casulo', np.concatenate([rgb, solid], -1)),
+                    picture('manto_casulo_luz', np.concatenate([encoded(linear(rgb) * LINING / GLOW), solid], -1)))
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for s, _ in SIDES:
+        for row in range(FOLDS):
+            bone = arm.data.edit_bones.new(fold_name(s, row))
+            bone.head = NEST + hinge(row) * SMALL
+            bone.tail = bone.head + V((0, 0, .12))
+    bpy.ops.object.mode_set(mode='OBJECT')
+    verts, faces, uvs, weights = [], [], [], []
+    last = draped.shape[2] - 1
+    core = draped[..., :2].mean((0, 1, 2))
+    for inside in (False, True):
+        for k, (s, sign) in enumerate(SIDES):
+            start = len(verts)
+            for row in range(FOLDS):
+                for c in range(last + 1):
+                    p = V(draped[k, row, c])
+                    if inside:
+                        heart = V((*core, min(p.z, 1.15)))
+                        p = heart + (p - heart) * .96
+                    verts.append(NEST + p * SMALL)
+                    uvs.append((.02 + .96 * c / last, (.99 - .48 * row / FOLDS) - (.5 if inside else 0)))
+                    weights.append({fold_name(s, row): 1})
+            for row in range(FOLDS - 1):
+                for c in range(last):
+                    a = start + row * (last + 1) + c
+                    ring = (a, a + 1, a + last + 2, a + last + 1)
+                    faces.append(ring if (sign < 0) == inside else ring[::-1])
+    return piece('casulo', verts, faces, uvs, weights, stuff)
