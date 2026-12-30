@@ -32,7 +32,7 @@ Use fones de ouvido.
 | Ctrl ou C | agachar |
 | E | usar, abrir, ler, guardar na mochila |
 | Ctrl ou C + E | entrar embaixo de uma mesa |
-| E, de novo | largar no meio o que leva tempo; na porta da escada e nas duas esperas do rollback, retoma-se depois |
+| E, de novo | largar no meio o que leva tempo; na porta da escada, retoma-se depois |
 | Espaço ou botão esquerdo | usar o que está na mão |
 | R | arremessar a caneca ou o grampeador |
 | Q | bater a porta ao lado |

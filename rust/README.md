@@ -49,12 +49,12 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
-| E | usar portas, esconderijos, computador, totem, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
+| E | usar portas, esconderijos, ramais e disjuntores; puxar e religar o cabo das máquinas; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
 | Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
-| E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada e as duas esperas do rollback retomam de onde pararam |
+| E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada retoma de onde parou |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
 | Tab | tirar o celular do bolso e guardar. Ele abre na tela inicial, com três ícones: Fazer, Mensagens e Lanterna. Setas escolhem, `E` ou Enter abrem, Esc volta (da tela inicial, guarda); o mouse aponta e clica. O jogo continua: anda-se devagar, sem correr e sem lanterna, e com ele na mão o `E` é da tela |
@@ -96,11 +96,11 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 A noite começa às 21:47, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
 
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
-2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e o computador acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
-3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída e no rollback.
+2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Com ela, as luzes voltam, o leitor da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
+3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída.
 4. **Saída**: encostar o crachá e forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
-O relógio de ponto, o computador da TI e o servidor antigo só se usam em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não os acha, e quem se abaixa com um deles aberto sai dele. O quadro de força e o rack não são de teclado, e continuam valendo agachado.
+O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força, o rack e as máquinas do rollback valem também agachado. O computador da TI é cenário.
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
@@ -110,13 +110,17 @@ O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de
 
 ### O rollback
 
-É opcional, e o jogo não diz que muda o final. Precisa de energia e do crachá:
+É opcional, e o jogo não diz que muda o final. Vale depois da energia: antes disso, as máquinas estão no nobreak.
 
-1. No computador da TI, escolher a versão que estava no ar antes de a tarefa mudar. A hora em que o ritmo mudou está num papel; a hora de cada versão, em outro.
-2. Preparar, com `E` ali: 20 s, que se largam e se retomam.
-3. Confirmar no servidor antigo, com `E`: 10 s, também retomáveis.
+Três máquinas sustentam o monstro. Uma é sempre das cinco com luz da sala dos servidores; as outras duas, a noite sorteia entre a TI, a Sala 5, a copa e o auditório. Um papel nos servidores diz que são três e que, paradas as três, a velha assume; uma foto na TI diz que o chão em volta delas amanhece limpo.
 
-Só a confirmação vale (`Office::rollback_confirmed`), e o ponto de controle a guarda. As regras estão em `src/world/rollback.rs`.
+- **Reconhecer:** quatro sinais, sempre juntos e só nas certas: o chão soprado, com os papéis afastados em volta; quatro sulcos no alto; um fiapo de pano preto; e o zumbido forçado, de perto.
+- **Puxar:** `E` na máquina, cerca de 4 s, até o cabo sair. O cabo range (ouve-se a 9 m) e sai com um estrondo (40 m): ele vem ver. Largar no meio perde só aquele puxão. A ordem não importa, e o cabo certo não volta.
+- **A cada uma:** o zumbido do andar perde uma camada e, na próxima vez que o monstro estiver diante de quem joga, o corpo some por um instante e o manto fica vazio. Dali em diante ele passa mais vezes perto das que sobram.
+- **Errar:** apaga as luzes daquele setor ou, numa das dos servidores, o leitor da escada. Ligar o cabo de novo devolve. O leitor nunca depende de uma das três.
+- **Na terceira:** o andar silencia e a máquina velha recomeça sozinha. É isso que vale (`Office::rollback_confirmed`), e o ponto de controle guarda.
+
+Nada na tela conta quantas faltam. As regras estão em `src/world/rollback.rs`, os sinais em `machine_parts.rs` e os números em `rules/tuning.rs`. Nos servidores, na Sala 5 e no auditório, a câmera parada chega mais perto de quem está diante de uma máquina (`machine_views`, em `bevy/src/planos.rs`).
 
 ### Os finais
 

@@ -119,9 +119,11 @@ Todos gerados pelos scripts do repositório.
 | `phone_vibrate` | Celular vibrando | não há vibração |
 | `phone_call` | Ligação (sem uso hoje no código) | o material só tem discagem |
 | `reader_denied` | Leitor recusando | não há bipe |
-| `rollback_work` | Rollback: o teclado e a ventoinha, no computador da TI e no servidor antigo | pedido: teclado, ventoinha e bipe de PC |
-| `rollback_ready` | O bipe curto de quando a preparação acaba | idem |
-| `rollback_confirmed` | Rollback confirmado: dois bipes e a ventoinha que para | idem |
+| `floor_hum_1` a `floor_hum_3` | As três camadas do zumbido do andar, em laço: uma some a cada cabo certo | pedido. **Ninguém ouviu**: conferidos por duração, volume e espectro |
+| `strained` | O zumbido forçado de cada máquina certa, de perto | idem |
+| `cable_work` | O cabo grosso que range enquanto se puxa | idem |
+| `cable_out` | O cabo arrancado da tomada | idem |
+| `old_server` | A máquina velha que recomeça sozinha, na terceira | idem |
 | `glitch_1` a `glitch_9` | Grunhido do monstro que sai estragado (gagueja, corta, volta no tom errado); do 6 em diante, os mais quebrados | pedido; ele continua sem fala. Entraram no lugar do ronco em laço (`growl`). **Ninguém ouviu**: conferidos por duração, envelope e espectro |
 | `screech` | Guincho de quando ele começa a perseguir | pedido; o susto antigo (`sting_spotted`) ficou por baixo, mais fraco |
 | `panel_key` | Tecla do ponto e do telão | não há tecla de borracha |

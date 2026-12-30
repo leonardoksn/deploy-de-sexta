@@ -177,3 +177,50 @@ Parte da queda de quem bate a porta vem da câmera: a medida antiga era na prime
 4. Usar o computador vindo dos lados: ele pede para ficar de frente.
 
 Pendência antiga, não mexida: nas fotos `n-02-escada-*`, a câmera fixa da escada não mostra o corpo de quem joga. Já era assim nas fotos de `artifacts/partida`.
+
+## Enigma do rollback
+
+A lista de versões saiu. No lugar está a proposta 1, "O que o mantém de pé": achar as três máquinas marcadas, puxar o cabo de cada uma, e a velha recomeça sozinha. As regras estão em `rust/README.md`; as fotos de cada máquina, certa e comum, em `rollback/` (`todas.jpg` junta as principais).
+
+Saíram também o computador da TI como coisa de usar, as duas esperas (preparar e confirmar), os dois papéis da lista e o aviso "Fique em pé para usar". Os papéis continuam 12.
+
+### Diferente da proposta
+
+- **A câmera chega mais perto diante de uma máquina** nos servidores, na Sala 5 e no auditório. Da câmera da sala, duas das cinco dos servidores ficavam de costas, e nas outras duas salas os sinais viravam pontinhos. Um teste confere que a frente de cada máquina se vê.
+- **Salvamento antigo é recusado**, com a frase "é de uma versão anterior do jogo e não serve mais". Converter daria uma noite com o rollback pela metade.
+- **A máquina da copa mudou de parede.** No primeiro lugar ela ficava na ponta do corredor entre as mesas e atrapalhava a passagem: em 72 noites do robô no Bevy, as derrotas subiam de 8 para 13. Onde está agora, são 8, como antes.
+- **O verso da foto da entrega ganhou uma frase**: "O chão em volta delas amanhece limpo." É a ponte entre o papel e o sinal.
+- **Fala "Ainda tem mais."** toca a cada uma das duas primeiras. A proposta a deixava para se fosse preciso.
+
+### Os robôs, em 48 noites
+
+Mesmas sementes, nenhum limite baixado.
+
+| Vitórias | Antes | Agora |
+| --- | --- | --- |
+| Sabe onde tudo está | 41 | 42 |
+| Faz o rollback, direto às três | 35 | 40 |
+| Faz o rollback, procurando pelos sinais | não havia | 39 |
+| Perdido | 36 | 35 |
+| Perdido, sem o monstro | 48 | 48 |
+| Correndo com luz | 0 | 0 |
+
+Quem faz o rollback vence em 849 s (mediana; eram 834); procurando pelos sinais, em 856 s. O robô dos sinais conhece os nove lugares e só confere as marcas: não mede quanto uma pessoa demora a entender. Outro teste percorre os 120 sorteios possíveis: as três sempre se alcançam, e a saída sempre abre.
+
+### Defeito achado no caminho
+
+O grampeador arremessado podia parar onde `E` era sempre de outra coisa: uma máquina nova, uma porta ou a chave na mesa ao lado. Agora a queda usa a mesma regra do `E`. O teste, com 1.500 arremessos, passa. Com 12.000 sobram 3, em vãos de 30 cm atrás de estantes da TI e da sala ao lado; não mexi neles.
+
+### O que olhar jogando
+
+1. **Se dá para entender sem explicação** que são três e que os sulcos marcam as certas.
+2. **Se alguém acha que acabou na primeira.** Seguram isso o papel, o zumbido, a tela velha parada e a fala.
+3. **Os sinais no escuro.** Os sulcos se veem em todas as salas. O fiapo preto se lê nos servidores e quase some na TI, na copa e no auditório. O chão soprado se lê melhor de cima, e nos servidores os papéis das vizinhas ficam colados nele.
+4. **O corte de câmera** ao chegar diante de uma máquina.
+5. **O corpo que some por um instante** depois de cada cabo, na próxima vez que ele estiver à vista.
+
+### O que ninguém viu nem ouviu
+
+- **Os sons:** as três camadas do zumbido, o zumbido forçado, o cabo e a máquina velha foram conferidos por duração, volume e espectro.
+- **As três falas novas:** um transcritor entendeu todas as palavras, mas ninguém as escutou.
+- **O jogo em movimento:** olhei fotos paradas. A falha do corpo só foi conferida por teste, não por foto.
