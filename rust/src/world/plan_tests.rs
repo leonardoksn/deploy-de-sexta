@@ -48,7 +48,7 @@ fn approved() -> Vec<Drawn> {
 fn map_every_area_of_the_approved_plan_is_a_zone_of_the_floor_and_there_is_no_other() {
     let areas: Vec<Drawn> =
         approved().into_iter().filter(|d| ["sala", "corredor", "aberto"].contains(&d.kind.as_str())).collect();
-    assert_eq!(areas.len(), ZONES.len());
+    assert_eq!(areas.len(), GROUND_ZONES);
     let plain = |name: &str| {
         let from = [("JURIDICO", "JURÍDICO"), ("DEPOSITO", "DEPÓSITO"), ("AUDITORIO", "AUDITÓRIO")];
         from.into_iter().fold(name.to_uppercase(), |name, (drawn, real)| name.replace(drawn, real))
@@ -89,7 +89,7 @@ fn map_the_desks_the_doors_and_the_marks_are_where_they_were_drawn() {
     };
     let doors: Vec<&Drawn> = all.iter().filter(|d| d.what == "porta").collect();
     assert_eq!(doors.iter().filter(|d| is_special(d)).count(), 2);
-    assert_eq!(doors.len() - 2, p.doors.len());
+    assert_eq!((doors.len() - 2, p.doors.len()), (APPROVED_DOORS, DOORS.len()));
     for d in doors.into_iter().filter(|d| !is_special(d)) {
         let is_there = |s: &DoorSpot| s.at == v3(d.area.x, 0.0, d.area.z) && (s.yaw == 90.0) == d.vertical;
         assert!(p.doors.iter().any(is_there), "porta em {}, {}", d.area.x, d.area.z);
@@ -210,7 +210,7 @@ fn the_floor_every_zone_has_something_to_use() {
     spots.extend(PHONES.iter().map(|x| x.point(v3(0.0, 0.0, 0.5))));
     // There is nothing to do on the stairs nor inside the elevator, and two corridors are only ways through.
     let ways = [Z_STAIRS, Z_ELEVATOR, Z_MIDDLE_CORRIDOR, Z_NORTH_WEST_CORRIDOR];
-    for (i, z) in ZONES.iter().enumerate().filter(|(i, _)| !ways.contains(i)) {
+    for (i, z) in ZONES[..GROUND_ZONES].iter().enumerate().filter(|(i, _)| !ways.contains(i)) {
         assert!(spots.iter().any(|at| zone_of(*at) == Some(i)), "{} em {}, {}", z.name, z.area.x, z.area.z);
     }
 }

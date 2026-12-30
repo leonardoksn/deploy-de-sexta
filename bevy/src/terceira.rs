@@ -240,9 +240,12 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     let close = chase.special * (1.0 - chase.work) * (1.0 - chase.aim);
     let back = far - AIM_CLOSER * chase.aim - WORK_CLOSER * chase.work - SPECIAL_CLOSER * close;
     let mut wanted = chase.anchor - ahead * back + right * (ASIDE + AIM_ASIDE * chase.aim + WORK_ASIDE * chase.work);
+    // Na escada, tudo se mede do degrau em que se está.
+    let ground = jogo::rise_at(o.player.at);
     // Alta quando dá; por baixo da verga quando é por uma porta que se olha.
-    let high = (head.y + rise - WORK_LOWER * chase.work - flat.pitch * 1.6 * (1.0 - chase.work)).clamp(1.0, jogo::HEIGHT - 0.4);
-    let low = high.min(UNDER_DOORS);
+    let high = (head.y + rise - WORK_LOWER * chase.work - flat.pitch * 1.6 * (1.0 - chase.work))
+        .clamp(ground + 1.0, ground + jogo::HEIGHT - 0.4);
+    let low = high.min(ground + UNDER_DOORS);
     let room = |y: f32| clear(o, head, wanted.with_y(y));
     let best = if room(high) >= room(low) - 0.05 { high } else { low };
     chase.height += (best - chase.height) * (1.0 - (-PULL * delta).exp());
@@ -253,7 +256,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     chase.tight +=
         ((if inside { 1.0 - side } else { 0.0 }) - chase.tight) * if crossed { 1.0 } else { 1.0 - (-PULL * delta).exp() };
     if side < 1.0 {
-        let y = (wanted.y + (1.0 - side) * OVER).min(ROOM_TOP);
+        let y = (wanted.y + (1.0 - side) * OVER).min(ground + ROOM_TOP);
         wanted = head.lerp(wanted, side).with_y(y);
     }
     let free = clear(o, head, wanted);
@@ -361,7 +364,8 @@ const DOWNED_LOOK: f32 = 0.6;
 
 /// De onde e para onde se olha a derrota: do lado em que couber melhor.
 fn defeat_shot(o: &jogo::Office) -> (Vec3, Vec3) {
-    let (body, him) = (vec(o.player.at), vec(o.villain.at));
+    let him = jogo::seen_from(o.player.at, jogo::lifted(o.villain.at));
+    let (body, him) = (vec(jogo::lifted(o.player.at)), vec(him));
     let toward = (him - body).with_y(0.0).normalize_or(Vec3::NEG_Z);
     let from = body + Vec3::Y * DOWNED.y;
     let spot = |side: f32| {
@@ -402,9 +406,10 @@ fn threat(o: &jogo::Office) -> Threat {
     if !d.active || o.showdown.has_fallen() {
         return Threat::default();
     }
-    let distance = jogo::flat_distance(o.player.at, d.at);
-    let chest = d.at.add(jogo::v3(0.0, 1.25, 0.0));
-    let seen = d.sees_player || distance < SIGHT && jogo::line_clear(&o.solids, o.eye(), chest, jogo::BLOCKS_SIGHT);
+    let distance = o.gap_to_him();
+    let chest = jogo::seen_from(o.player.at, jogo::lifted(d.at)).add(jogo::v3(0.0, 1.25, 0.0));
+    let near = distance < SIGHT && !jogo::is_apart(o.player.at, d.at);
+    let seen = d.sees_player || near && jogo::line_clear(&o.solids, o.eye(), chest, jogo::BLOCKS_SIGHT);
     Threat { distance: Some(distance), seen, chasing: d.brain.mood == jogo::Mood::Chase }
 }
 

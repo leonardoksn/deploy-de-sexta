@@ -208,6 +208,7 @@ impl Fixed {
         if wanted != self.held {
             self.held = wanted;
             (self.close, self.views) = match wanted {
+                Some(Held::Room(zone)) if jogo::is_stairwell(zone) => (0, stair_views(zone)),
                 Some(Held::Room(zone)) => {
                     let (close, whole) = (machine_views(o, zone), room_views(o, zone));
                     (close.len(), close.into_iter().chain(whole).collect())
@@ -421,6 +422,31 @@ fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec3) -> f32 {
         }
     }
     hit as f32 / rays as f32
+}
+
+/// Os da escada são escolhidos à mão: as contas das salas supõem um piso só. O corte do patamar para o segundo lance
+/// cai junto da troca de cópia do bloco (`stairs.rs`), e a esconde.
+fn stair_views(zone: usize) -> Vec<(jogo::Area, Still)> {
+    let well = jogo::ZONES[zone].area;
+    let view = |(x, z, to_x, to_z): (f32, f32, f32, f32), (eye_x, height, eye_z): (f32, f32, f32)| {
+        let area = jogo::Area { x: well.x + x, z: well.z + z, width: to_x - x, depth: to_z - z };
+        let eye = jogo::v3(well.x + eye_x, height, well.z + eye_z);
+        (area, Still { eye, look: None, reach: 8.0, keep: None, door: None, half: HALF_FRAME })
+    };
+    if zone == jogo::Z_WELL {
+        vec![
+            // O saguão, o primeiro lance visto do patamar e o patamar visto do canto dele.
+            view((0.0, 0.0, 2.28, 1.5), (3.7, 2.9, 0.35)),
+            view((2.28, 0.0, 4.0, 5.3), (3.6, 4.6, 6.65)),
+            view((0.0, 5.3, 4.0, 7.0), (0.35, 4.7, 6.65)),
+        ]
+    } else {
+        vec![
+            // O saguão, do canto dele, e o segundo lance visto do alto.
+            view((0.0, 0.0, 4.0, 1.5), (3.7, 3.1, 0.35)),
+            view((0.0, 1.5, 4.0, 7.0), (0.6, 2.9, 0.35)),
+        ]
+    }
 }
 
 /// Para cada região da sala, o canto ou a parede de onde mais se vê dela.
@@ -837,6 +863,41 @@ mod tests {
             assert!(cut.blend() < 0.1, "sem corte seco");
             run(&mut cut, middle(shot), calm(), ENTER_SECONDS);
             assert_eq!(cut.blend(), 1.0)
+        }
+    }
+
+    /// Subindo e descendo, quem joga está sempre à vista do plano da vez, e a lente está no andar em que ele está.
+    #[test]
+    fn on_the_stairs_the_player_is_always_in_the_shot() {
+        let mut o = jogo::Office::new(&jogo::Plan::build(jogo::Font { glyphs: Vec::new() }), 5);
+        let up = [
+            (16.6_f32, -14.0_f32),
+            (19.0, -14.0),
+            (19.0, -8.5),
+            (17.7, -8.5),
+            (77.7, -8.5),
+            (77.0, -9.0),
+            (77.0, -14.0),
+            (76.6, -14.0),
+        ];
+        let steps = up.windows(2).filter(|two| (two[0].0 - two[1].0).abs() < 30.0).flat_map(|two| {
+            (0..=20).map(|i| {
+                let t = i as f32 / 20.0;
+                jogo::v3(two[0].0 + (two[1].0 - two[0].0) * t, 0.0, two[0].1 + (two[1].1 - two[0].1) * t)
+            })
+        });
+        let mut way: Vec<jogo::Vec3> = steps.collect();
+        way.extend(way.clone().into_iter().rev());
+        let mut fixed = Fixed::default();
+        for at in way {
+            o.player.at = at;
+            let still = fixed.step(&o).expect("a escada tem os planos dela");
+            assert_eq!(jogo::is_upstairs(still.eye), jogo::is_upstairs(at));
+            let chest = jogo::lifted(at).add(jogo::v3(0.0, 1.3, 0.0));
+            // Um ombro que seja: na troca de um plano para outro, a ponta da parede do meio corta parte do corpo.
+            let body = [0.0, -0.2, 0.2].map(|x| chest.add(jogo::v3(x, 0.0, 0.0)));
+            assert!(body.iter().any(|p| sees(&o.solids, still.eye, *p)), "{at:?} de {:?}", still.eye);
+            assert!(is_free(&o.solids, still.eye), "{:?} dentro de alguma coisa", still.eye)
         }
     }
 

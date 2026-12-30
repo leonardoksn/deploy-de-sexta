@@ -225,10 +225,13 @@ impl Office {
         self.tidy_up();
         self.follow_brain();
         self.walk_villain(delta);
+        self.cross_villain();
         self.villain.occlusion_left -= delta;
         if self.villain.occlusion_left <= 0.0 {
             self.villain.occlusion_left = 0.15;
-            self.villain.is_occluded = !line_clear(&self.solids, self.villain.eye(), self.eye(), BLOCKS_BODY);
+            let him = seen_from(self.player.at, self.his_eye());
+            self.villain.is_occluded =
+                is_apart(self.villain.at, self.player.at) || !line_clear(&self.solids, him, self.eye(), BLOCKS_BODY);
         }
         self.villain.animate(delta, self.stance());
         if let Some(kind) = self.next_blow() {
@@ -244,16 +247,17 @@ impl Office {
         if self.villain.sight.left > delta * 0.5 {
             return false;
         }
-        let eye = self.villain.eye();
+        let eye = self.his_eye();
         let clear = |to: Vec3, mask: u32| line_clear(&self.solids, eye, to, mask);
-        let player = self.eye();
-        let head = self.player_head();
+        let player = self.before_him(self.eye());
+        let head = self.before_him(self.player_head());
+        let waist = self.before_him(self.player_waist());
         self.villain.sight = Sight {
             left: self.villain.tuning.sight_interval,
             // Noticing somebody by proximity is a matter of touch and breath: glass stops it.
             reachable: clear(player, BLOCKS_BODY),
             head: self.shows(head),
-            waist: self.shows(self.player_waist()),
+            waist: self.shows(waist),
         };
         self.villain.glare = self.glare_on_him();
         true
@@ -262,7 +266,7 @@ impl Office {
     /// Whether he has a point of the body before his eyes: nothing between them, and no furniture by the body
     /// higher than the point, on his side of it.
     fn shows(&self, point: Vec3) -> bool {
-        let eye = self.villain.eye();
+        let eye = self.his_eye();
         let toward = v3(eye.x - point.x, 0.0, eye.z - point.z);
         let near = point.add(toward.normalize_or_zero().scale(toward.length().min(COVER_REACH)));
         line_clear(&self.solids, eye, point, BLOCKS_SIGHT) && line_clear(&self.solids, near, point, BLOCKS_SIGHT)
@@ -282,7 +286,7 @@ impl Office {
     }
 
     fn player_waist(&self) -> Vec3 {
-        self.player.at.add(v3(0.0, self.player.height * 0.55, 0.0))
+        self.player.at.add(v3(0.0, rise_at(self.player.at) + self.player.height * 0.55, 0.0))
     }
 
     /// Tudo o que faz quem joga ser visto de mais longe ou de mais perto.
@@ -313,15 +317,16 @@ impl Office {
     /// How the player is seen from the villain's eyes.
     pub fn sense(&mut self) -> Senses {
         let tuning = self.villain.tuning;
-        let eye = self.villain.eye();
-        let player_eye = self.eye();
+        let eye = self.his_eye();
+        let player_eye = self.before_him(self.eye());
+        let prey = self.prey();
         let how = self.exposure();
         let Sight { reachable, head, waist, .. } = self.villain.sight;
         let distance = eye.distance(player_eye);
         let mut seen = false;
         let is_covered = self.player.passage.is_some_and(|way| way.is_covered());
         if self.player.spot.is_none() && !is_covered {
-            for (point, clear) in [(self.player_head(), head), (self.player_waist(), waist)] {
+            for (point, clear) in [(self.player_head(), head), (self.player_waist(), waist)].map(|(p, clear)| (self.before_him(p), clear)) {
                 seen = seen || can_see(tuning, eye, forward_of(self.villain.yaw), point, clear, reachable, how);
             }
         }
@@ -344,7 +349,7 @@ impl Office {
             player_distance: distance,
             sight_range: sight_range(tuning, how),
             at_slammed_door: self.is_at_slammed_door(),
-            too_close: self.player.spot.is_none() && reachable && is_too_close(tuning, eye, self.player.at, how),
+            too_close: self.player.spot.is_none() && reachable && is_too_close(tuning, eye, prey, how),
             flashlight_gave_away: seen && !under_desk && distance > sight_range(tuning, Exposure { flashlight_on: false, ..how }),
             glare: self.villain.glare,
             hears_running: self.is_running_beside_him(distance),
@@ -446,7 +451,7 @@ impl Office {
     pub fn walk_villain(&mut self, delta: f32) {
         let tuning = self.villain.tuning;
         self.update_path(delta);
-        while !self.villain.path.is_empty() && flat_distance(self.villain.at, self.villain.path[self.villain.path.len() - 1]) < 0.15 {
+        while !self.villain.path.is_empty() && flat_distance(self.villain.at, beside(self.villain.at, self.villain.path[self.villain.path.len() - 1])) < 0.15 {
             let _ = self.villain.path.pop();
         }
         let mut direction = Vec3::ZERO;
@@ -455,7 +460,7 @@ impl Office {
             && !self.villain.path.is_empty()
             && flat_distance(self.villain.at, self.villain.brain.target) > tuning.arrive_distance
         {
-            let gap = self.villain.path[self.villain.path.len() - 1].sub(self.villain.at);
+            let gap = beside(self.villain.at, self.villain.path[self.villain.path.len() - 1]).sub(self.villain.at);
             direction = v3(gap.x, 0.0, gap.z).normalize_or_zero();
         }
         let wants_to_move = direction != Vec3::ZERO;
@@ -520,9 +525,9 @@ impl Office {
     pub fn turn_villain(&mut self, delta: f32, direction: Vec3) {
         let brain_mood = self.villain.brain.mood;
         let wanted;
-        let notices = self.villain.sees_player || self.villain.glare.is_some() || self.is_running_beside_him(self.villain.at.distance(self.player.at));
+        let notices = self.villain.sees_player || self.villain.glare.is_some() || self.is_running_beside_him(self.gap_to_him());
         if notices && (brain_mood == Mood::Chase && self.villain.sees_player || self.villain.brain.is_suspicious() || self.villain.brain.glint > 0.0) {
-            wanted = yaw_of(self.player.at.sub(self.villain.at));
+            wanted = yaw_of(self.prey().sub(self.villain.at));
             self.villain.look_yaw = wanted;
         } else if brain_mood == Mood::Inspect
             && self.villain.brain.inspect_step != InspectStep::Warn

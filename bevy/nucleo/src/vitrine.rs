@@ -323,7 +323,9 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     }
     let strike = &o.villain.strike;
     let (has_slit, has_body) = (strike.has_slit(), !strike.is_stalled());
-    let villain = Foe { id: 0, pose: o.villain.pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
+    // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
+    let pose = Pose { at: seen_from(o.player.at, lifted(o.villain.pose.at)), ..o.villain.pose };
+    let villain = Foe { id: 0, pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
     (o.arrived && !o.is_reforming()).then_some(villain).into_iter().collect()
 }
 

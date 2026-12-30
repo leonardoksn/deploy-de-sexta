@@ -260,6 +260,7 @@ impl Office {
         }
         let stance = self.villain.strike.stance();
         self.villain.animate(delta, stance);
+        self.cross_villain();
         true
     }
 
@@ -273,7 +274,7 @@ impl Office {
 
     /// Onde está quem ele vai golpear: o esconderijo, se é lá.
     fn struck_at(&self) -> Vec3 {
-        self.player.spot.map_or(self.player.at, |i| self.hideouts[i].place.at)
+        self.player.spot.map_or(self.prey(), |i| self.hideouts[i].place.at)
     }
 
     fn face_the_struck(&mut self, delta: f32) {
@@ -284,7 +285,7 @@ impl Office {
 
     /// Ainda avança enquanto ergue a garra, sem passar por cima de quem está na frente.
     fn lunge(&mut self, delta: f32) {
-        let gap = flat_distance(self.villain.at, self.player.at) - self.villain.tuning.arrive_distance;
+        let gap = flat_distance(self.villain.at, self.prey()) - self.villain.tuning.arrive_distance;
         if !self.villain.strike.on_the_heels || self.player.spot.is_some() || gap <= 0.0 {
             return;
         }
@@ -302,7 +303,7 @@ impl Office {
             return;
         }
         let step = t.step_of(self.villain.strike.on_the_heels, self.showdown.is_on());
-        let left = (step - flat_distance(planted, at)).min(self.player.at.sub(at).dot(ahead) - t.arm);
+        let left = (step - flat_distance(planted, at)).min(self.prey().sub(at).dot(ahead) - t.arm);
         if left > 0.0 {
             self.villain.at = self.walked(at, ahead, (step / t.lock_seconds * delta).min(left))
         }
@@ -325,7 +326,7 @@ impl Office {
     /// qualquer parte do caminho, ele dá a volta em vez de golpear o ar.
     fn can_step_in(&self) -> bool {
         let t = self.villain.strike.tuning;
-        let way = self.player.at.sub(self.villain.at);
+        let way = self.prey().sub(self.villain.at);
         let way = v3(way.x, 0.0, way.z);
         let needed = way.length() - t.arm - self.player.tuning.radius + SPARE;
         let (heels, fights) = (self.is_player_moving(), self.showdown.is_on());
@@ -354,7 +355,7 @@ impl Office {
         if self.villain.strike.is_thrust || self.player.spot.is_some() {
             return;
         }
-        let (at, to) = (self.villain.at, self.player.at.sub(self.villain.at));
+        let (at, to) = (self.villain.at, self.prey().sub(self.villain.at));
         let long = to.length().min(self.villain.strike.tuning.reach(self.player.tuning.radius));
         let way = to.normalize_or_zero();
         let is_in = |p: Vec3| {
@@ -422,7 +423,7 @@ impl Office {
 
     /// Quanto quem joga está fora da frente dele, em radianos.
     fn off_his_front(&self) -> f32 {
-        angle_difference(self.villain.yaw, yaw_of(self.player.at.sub(self.villain.at))).abs()
+        angle_difference(self.villain.yaw, yaw_of(self.prey().sub(self.villain.at))).abs()
     }
 
     fn may_sweep(&self) -> bool {
@@ -434,14 +435,14 @@ impl Office {
     fn sweep_hits(&self) -> bool {
         self.grace <= 0.0
             && self.player.spot.is_none()
-            && flat_distance(self.villain.at, self.player.at) <= self.villain.strike.tuning.sweep.reach
+            && flat_distance(self.villain.at, self.prey()) <= self.villain.strike.tuning.sweep.reach
             && self.is_way_clear()
     }
 
     /// Longe o bastante para embalar, de frente, e com o chão livre até quem joga.
     fn may_charge(&self) -> bool {
         let t = self.villain.strike.tuning.charge;
-        let way = self.player.at.sub(self.villain.at);
+        let way = self.prey().sub(self.villain.at);
         let way = v3(way.x, 0.0, way.z);
         if self.villain.strike.charge_rest > 0.0
             || !(t.least..=t.most).contains(&way.length())
@@ -473,7 +474,7 @@ impl Office {
         self.villain.path_target = None;
         // Depressa assim, o corpo não pode andar aos pulos.
         self.villain.glide_clock = 1.0;
-        let touches = flat_distance(self.villain.at, self.player.at) <= t.touch && self.player.spot.is_none() && self.is_way_clear();
+        let touches = flat_distance(self.villain.at, self.prey()) <= t.touch && self.player.spot.is_none() && self.is_way_clear();
         if touches && self.grace <= 0.0 {
             self.connect(self.villain.strike.tuning.damage)
         } else if done < step * 0.5 || self.villain.strike.run >= t.farthest {
@@ -494,6 +495,10 @@ impl Office {
         if brain.found_in_hiding {
             return self.player.spot.is_some();
         }
+        // Nos degraus ele não ergue a garra: segue atrás até o saguão ou o patamar.
+        if is_on_steps(self.villain.at) {
+            return false;
+        }
         // Encara antes de tudo.
         if brain.mood != Mood::Chase || brain.is_standing() {
             return false;
@@ -503,8 +508,9 @@ impl Office {
         }
         // Quem vem correndo na direção dele encontra a garra já no alto.
         let p = &self.player;
-        let soon = p.at.add(v3(p.velocity.x, 0.0, p.velocity.z).scale(strike.tuning.foresight_seconds));
-        let gap = flat_distance(self.villain.at, p.at).min(flat_distance(self.villain.at, soon));
+        let prey = self.prey();
+        let soon = prey.add(v3(p.velocity.x, 0.0, p.velocity.z).scale(strike.tuning.foresight_seconds));
+        let gap = flat_distance(self.villain.at, prey).min(flat_distance(self.villain.at, soon));
         gap <= strike.tuning.start_distance && self.is_way_clear() && self.can_step_in()
     }
 
@@ -516,7 +522,7 @@ impl Office {
 
     fn is_clear_from(&self, at: Vec3) -> bool {
         let height = v3(0.0, 1.45, 0.0);
-        line_clear(&self.solids, at.add(height), self.player.at.add(height), BLOCKS_BODY)
+        line_clear(&self.solids, at.add(height), self.prey().add(height), BLOCKS_BODY)
     }
 
     pub fn warn(&mut self, kind: BlowKind) {
@@ -573,10 +579,11 @@ impl Office {
             return self.is_at_known_hideout();
         }
         let t = self.villain.strike.tuning;
-        let gap = flat_distance(self.villain.at, self.player.at);
+        let prey = self.prey();
+        let gap = flat_distance(self.villain.at, prey);
         let from = self.villain.strike.planted.unwrap_or(self.villain.at);
         gap <= t.arm + self.player.tuning.radius
-            && (gap < TOUCHING || in_cone(from, forward_of(self.villain.yaw), self.player.at, t.arc))
+            && (gap < TOUCHING || in_cone(from, forward_of(self.villain.yaw), prey, t.arc))
             && self.is_way_clear()
     }
 
@@ -675,7 +682,7 @@ impl Office {
     /// Quanto quem caiu ergue os olhos: quanto mais perto ele está, mais, para o rosto não sair do quadro.
     fn fallen_pitch(&self) -> f32 {
         let (height, ahead) = BENT_FACE;
-        let gap = (flat_distance(self.villain.at, self.player.at) - ahead).max(0.2);
+        let gap = (flat_distance(self.him(), self.player.at) - ahead).max(0.2);
         ((height - EYES_DOWN).atan2(gap) - FACE_ABOVE).max(FALL_PITCH)
     }
 
@@ -685,12 +692,12 @@ impl Office {
         self.downed = Some(time + delta);
         self.push_back(delta);
         let turn = 1.0 - (-FALL_TURN * delta).exp();
-        let to_him = yaw_of(self.villain.at.sub(self.player.at));
+        let to_him = yaw_of(self.him().sub(self.player.at));
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
         self.player.pitch += (self.fallen_pitch() - self.player.pitch) * turn;
         self.villain.strike.time += delta;
         // Quem caiu de longe o vê vir andando.
-        let is_far = flat_distance(self.villain.at, self.player.at) > COMES_TO && time < LONGEST_WALK;
+        let is_far = flat_distance(self.villain.at, self.prey()) > COMES_TO && time < LONGEST_WALK;
         if is_far {
             self.walk_to_the_fallen(delta);
             self.villain.strike.bent_for = self.villain.strike.tuning.swing_seconds
@@ -734,7 +741,7 @@ impl Office {
         if self.downed.is_some_and(|time| time > t.helpless_seconds) {
             return;
         }
-        let away = self.player.at.sub(self.villain.at);
+        let away = self.player.at.sub(self.him());
         let away = v3(away.x, 0.0, away.z);
         if away.length() < 0.01 {
             return;

@@ -488,7 +488,8 @@ pub fn direct(
         };
         let cue = cues.swap_remove(i);
         let rig = &cast.ready[&cue.role];
-        let walked = at.translation.distance(cue.root.translation);
+        // Trocar de cópia no patamar da escada não é andar.
+        let walked = Some(at.translation.distance(cue.root.translation)).filter(|far| *far < jogo::ACROSS * 0.5).unwrap_or(0.0);
         *at = cue.root;
         if cue.clip == FALL && !rig.clips.contains_key(FALL) {
             // Sem a animação, cai de costas como uma tábua.

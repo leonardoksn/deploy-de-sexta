@@ -211,7 +211,7 @@ impl Office {
     pub fn plan_notes(&self) -> Vec<Note> {
         let flagged = |flags: &[bool]| flags.iter().enumerate().filter(|(_, on)| **on).map(|(i, _)| i).collect::<Vec<_>>();
         // O corredor principal atravessa as três alas: sombreado inteiro, diria que ele já foi até o fim.
-        let been = flagged(&self.visited).into_iter().filter(|zone| *zone != Z_MAIN_CORRIDOR);
+        let been = flagged(&self.visited).into_iter().filter(|zone| *zone != Z_MAIN_CORRIDOR && *zone < GROUND_ZONES);
         let mut all: Vec<Note> = been.map(Note::Been).collect();
         // O palco é parte do auditório: em branco, pareceria um lugar por ver.
         if self.visited[Z_AUDITORIUM] && !self.visited[Z_STAGE] {

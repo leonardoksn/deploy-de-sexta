@@ -149,7 +149,7 @@ fn note(
     let at = o.player.at;
     let room = jogo::zone_of(at).map_or("nenhuma", |zone| jogo::ZONES[zone].name);
     let him = if o.villain.active { format!("{:?}", o.villain.brain.mood) } else { "fora".to_string() };
-    let gap = if o.villain.active { o.villain.at.distance(at) } else { 0.0 };
+    let gap = if o.villain.active { o.gap_to_him() } else { 0.0 };
     let line = format!(
         "{:.1},{:.1},{:.2},{:.2},{:.1},{room},{:.1},{:.1},{:?},{:?},{},{him},{gap:.1},{},{:.3},{:.3},{}",
         log.clock,

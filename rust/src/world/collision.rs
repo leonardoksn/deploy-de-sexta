@@ -6,10 +6,12 @@ use crate::prelude::*;
 /// stops only sight.
 pub const ON_WORLD: u32 = 1;
 pub const ON_DOORS: u32 = 8;
+/// Um guarda-corpo: segura o corpo, e deixa ver.
+pub const ON_RAIL: u32 = 32;
 pub const ON_COVER: u32 = 64;
 pub const BLOCKS_SIGHT: u32 = ON_WORLD | ON_DOORS | ON_COVER;
-pub const BLOCKS_BODY: u32 = ON_WORLD | ON_DOORS;
-pub const BLOCKS_WALKER: u32 = ON_WORLD;
+pub const BLOCKS_BODY: u32 = ON_WORLD | ON_DOORS | ON_RAIL;
+pub const BLOCKS_WALKER: u32 = ON_WORLD | ON_RAIL;
 
 #[derive(Clone, Copy)]
 pub struct Solid {

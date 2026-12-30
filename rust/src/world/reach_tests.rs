@@ -62,6 +62,11 @@ pub fn places_for_the_player(o: &Office) -> Vec<Vec3> {
             }
         }
     }
+    // A metade da escada que é da outra cópia: quem chega lá já trocou.
+    for (cell, is_free) in free.iter_mut().enumerate() {
+        let p = place_at(cell, columns);
+        *is_free &= crossed(p) == p
+    }
     let first = START_AT;
     let start =
         (((first.z - CORNER.z) / PLACE_STEP).round() as usize) * columns + (((first.x - CORNER.x) / PLACE_STEP).round() as usize);

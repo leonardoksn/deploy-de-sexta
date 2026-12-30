@@ -280,6 +280,11 @@ fn is_lamp(light: &jogo::Light) -> bool {
     c.x.min(c.y).min(c.z) > c.x.max(c.y).max(c.z) * 0.3
 }
 
+/// As da escada são todas do teto: a altura delas muda de uma cópia do bloco para a outra.
+fn hangs(light: &jogo::Light) -> bool {
+    light.at.y > HUNG || jogo::is_in_well(light.at)
+}
+
 fn hanging(light: &jogo::Light, point: &PointLight, is_soft: bool) -> (SpotLight, Transform) {
     let cone = SpotLight {
         color: point.color,
@@ -298,9 +303,12 @@ fn hanging(light: &jogo::Light, point: &PointLight, is_soft: bool) -> (SpotLight
 
 /// As luzes deste momento, com as que fazem sombra primeiro.
 fn chosen(lights: &mut Vec<jogo::Light>, eye: Vec3, ahead: Vec3, casters: usize) -> usize {
+    // As do outro andar não atravessam a laje: cada cópia da escada tem as dela, iguais.
+    let above = jogo::is_upstairs(jogo::v3(eye.x, 0.0, eye.z));
+    lights.retain(|l| jogo::is_upstairs(l.at) == above);
     lights.retain(|l| l.color.x.max(l.color.y).max(l.color.z) > 0.0 && vec(l.at).distance(eye) < FAR + l.reach);
     let focus = eye + Vec3::new(ahead.x, 0.0, ahead.z).normalize_or_zero() * 2.2;
-    let casts = |l: &jogo::Light| l.reach > SMALL && l.at.y > 1.0;
+    let casts = |l: &jogo::Light| l.reach > SMALL && (l.at.y > 1.0 || jogo::is_in_well(l.at));
     // Uma lâmpada atrás de quem olha ainda ilumina o que está na frente, mas conta menos.
     let gap = |l: &jogo::Light| vec(l.at).distance(focus);
     lights.sort_by(|a, b| casts(b).cmp(&casts(a)).then(gap(a).total_cmp(&gap(b))));
@@ -327,7 +335,7 @@ pub fn light_up(
     let mut round = 0;
     for (i, light) in lamps.lights.iter().enumerate() {
         let casts = i < casting;
-        let is_hung = casts && light.at.y > HUNG;
+        let is_hung = casts && hangs(light);
         let mut made = point_light(light, casts && !is_hung && round < ROUND, grade.is_soft());
         if is_hung {
             let (cone, at) = hanging(light, &made, grade.is_soft());
@@ -369,7 +377,7 @@ pub fn light_up(
     // Na névoa, uma luz pontual vira uma bola branca no ar: o facho de cada lâmpada é outra luz, que sai do
     // vidro dela. Sem sombra, atravessaria as paredes.
     let shining: Vec<&jogo::Light> =
-        lamps.lights[..casting].iter().filter(|l| l.at.y > HUNG && is_lamp(l)).take(grade.shafts()).collect();
+        lamps.lights[..casting].iter().filter(|l| hangs(l) && is_lamp(l)).take(grade.shafts()).collect();
     for i in 0..grade.shafts().max(lamps.shafts.len()) {
         let shaft = shining.get(i).map(|light| {
             let point = point_light(light, true, false);

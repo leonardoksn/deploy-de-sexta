@@ -35,7 +35,7 @@ impl Growl {
 impl Office {
     /// Se ele está em cima de quem joga sem o ver: revistando ali, ou andando em volta do esconderijo.
     fn is_he_beside(&self) -> bool {
-        let is_near = flat_distance(self.villain.at, self.player.at) < NEAR;
+        let is_near = self.gap_to_him() < NEAR;
         is_near && (self.player.spot.is_some() || self.villain.brain.mood == Mood::Inspect)
     }
 

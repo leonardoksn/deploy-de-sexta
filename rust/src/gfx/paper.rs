@@ -142,7 +142,7 @@ impl PlanLayout {
             all.jobs[job.index()] = all.job_label(letters, job)
         }
         if !view.is_floor() {
-            for zone in 0..ZONES.len() {
+            for zone in 0..GROUND_ZONES {
                 all.name_zone(letters, zone)
             }
         }

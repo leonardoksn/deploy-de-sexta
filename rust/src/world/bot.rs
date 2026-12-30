@@ -33,13 +33,13 @@ impl Bot {
             return Controls::default();
         }
         // Wider than what a step with its swing goes past, or it turns back and loses the door it came through.
-        if flat_distance(o.player.at, self.path[self.path.len() - 1]) < 0.2 {
+        if flat_distance(o.player.at, beside(o.player.at, self.path[self.path.len() - 1])) < 0.2 {
             let _ = self.path.pop();
         }
         if self.path.is_empty() {
             return Controls::default();
         }
-        let next = self.path[self.path.len() - 1];
+        let next = beside(o.player.at, self.path[self.path.len() - 1]);
         let mut c = Bot::look_at(o, v3(next.x, o.eye().y, next.z));
         // A closed door ahead: opens it and gives it time to swing.
         if let Some(Target::Door(i)) = o.target()

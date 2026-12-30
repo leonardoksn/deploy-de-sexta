@@ -449,11 +449,13 @@ impl Office {
         };
         let was = self.player.at;
         self.tick_player(delta, controls);
+        self.cross_player();
         self.tick_stillness(delta);
         self.tick_marks(was, delta);
         if let Some(zone) = zone_of(self.player.at) {
             self.visited[zone] = true;
         }
+        self.open_the_round_upstairs();
         self.tick_his_locks();
         self.tick_messages();
         self.tick_arrival();
@@ -730,7 +732,7 @@ impl Office {
         let mut chasing = false;
         let mut nearness: f32 = 0.0;
         if self.villain.active {
-            distance = self.villain.at.distance(self.player.at);
+            distance = self.gap_to_him();
             chasing = self.villain.brain.mood == Mood::Chase;
             nearness = (1.0 - distance / self.tuning.tension_distance).clamp(0.0, 1.0);
             if self.villain.is_occluded {
@@ -813,7 +815,7 @@ impl Office {
     /// A sign for the player, if it reaches them.
     pub fn give_sign(&mut self, reach: f32) {
         let factor = if self.villain.is_occluded || self.is_in_server_room() { self.director.tuning.muffled_factor } else { 1.0 };
-        if self.villain.at.distance(self.player.at) <= reach * factor {
+        if self.gap_to_him() <= reach * factor {
             self.director.notice_sign()
         }
     }

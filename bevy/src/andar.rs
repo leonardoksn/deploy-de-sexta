@@ -4,16 +4,34 @@
 
 use crate::estoque::{Chunk, Stock};
 use crate::materiais::{Cut, Look, Paint};
+use crate::partida::Match;
 use bevy::camera::visibility::VisibilityRange;
 use bevy::light::NotShadowCaster;
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
+use nucleo::prelude as jogo;
 use nucleo::prelude::{Reach, Shape};
 
 #[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
 #[require(Transform, Visibility)]
 pub struct Floor {
     pub id: usize,
+}
+
+/// O que é de um dos dois andares. Só o de quem olha se desenha.
+#[derive(Component, Clone, Copy, PartialEq, Eq, Debug)]
+#[require(Transform, Visibility)]
+pub struct Storey {
+    pub is_upper: bool,
+}
+
+/// Esconde o andar em que a câmera não está, com tudo o que há nele.
+pub fn show_storey(now: Res<Match>, mut all: Query<(&Storey, &mut Visibility)>) {
+    let above = jogo::is_upstairs(now.camera.eye);
+    for (storey, mut seen) in &mut all {
+        let wanted = if storey.is_upper == above { Visibility::Inherited } else { Visibility::Hidden };
+        seen.set_if_neq(wanted);
+    }
 }
 
 /// Uma parte de um modelo já na placa.
@@ -67,9 +85,10 @@ pub fn raise(
     }
     // A névoa fecha muito antes: o que está longe nem vai para a placa de vídeo.
     let near = VisibilityRange { use_aabb: true, ..VisibilityRange::abrupt(0.0, SEEN) };
-    for Chunk { reach, parts } in std::mem::take(&mut stock.chunks) {
+    let storeys = [false, true].map(|is_upper| commands.spawn((Storey { is_upper }, ChildOf(floor))).id());
+    for Chunk { reach, parts, is_upstairs } in std::mem::take(&mut stock.chunks) {
         for piece in upload(parts, meshes) {
-            let part = part_of(commands, floor, &piece, 1.0, paint, materials);
+            let part = part_of(commands, storeys[usize::from(is_upstairs)], &piece, 1.0, paint, materials);
             // Nada fica atrás do chão nem do teto para a sombra deles cair.
             if matches!(reach, Reach::Slab | Reach::Guide) {
                 commands.entity(part).insert(NotShadowCaster);
@@ -80,8 +99,9 @@ pub fn raise(
             }
         }
     }
-    for piece in upload(std::mem::take(&mut stock.furniture), meshes) {
-        let part = part_of(commands, floor, &piece, 1.0, paint, materials);
+    let (above, furniture): (Vec<bool>, Vec<Cut>) = std::mem::take(&mut stock.furniture).into_iter().unzip();
+    for (is_upstairs, piece) in above.into_iter().zip(upload(furniture, meshes)) {
+        let part = part_of(commands, storeys[usize::from(is_upstairs)], &piece, 1.0, paint, materials);
         commands.entity(part).insert(near.clone());
     }
 }
