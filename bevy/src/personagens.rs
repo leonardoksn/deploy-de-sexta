@@ -1174,7 +1174,7 @@ mod tests {
 
     /// Os protótipos ainda não estão em regra nenhuma: só têm de abrir nas fotos, com as animações e os materiais pedidos.
     #[test]
-    fn the_digital_creatures_have_their_clips_and_stay_small() {
+    fn the_digital_creatures_have_their_clips_and_screens() {
         for (name, screen) in [("glitch", true), ("processo", false), ("janelas", true), ("daemon", true)] {
             let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("modelos/{name}.glb"))).unwrap();
             let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
