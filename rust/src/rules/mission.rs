@@ -1,5 +1,4 @@
-//! A noite, como fatos: religar a rede, religar a energia, refazer o crachá e sair. O rollback não está aqui
-//! porque a saída não pergunta por ele; só o final muda.
+//! A noite, como fatos: religar a rede, religar a energia, refazer o crachá e sair.
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Goal {
@@ -9,14 +8,6 @@ pub enum Goal {
     Badge,
     Exit,
     Done,
-}
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Ending {
-    /// Saiu, e a repetição continua.
-    Fled,
-    /// Saiu com o rollback confirmado.
-    Silenced,
 }
 
 #[derive(Clone, Copy, Default)]

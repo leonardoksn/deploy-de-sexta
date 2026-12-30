@@ -84,6 +84,7 @@ mod light_tests;
 mod look;
 #[cfg(test)]
 mod masking_tests;
+mod marks;
 mod mesh;
 #[cfg(test)]
 mod mesh_tests;
@@ -133,10 +134,6 @@ mod reform_tests;
 mod robot;
 #[cfg(test)]
 mod robot_tests;
-mod machine_parts;
-mod rollback;
-#[cfg(test)]
-mod rollback_tests;
 mod sabotagem;
 #[cfg(test)]
 mod sabotagem_tests;
@@ -216,8 +213,6 @@ pub use reaching::*;
 pub use reform::*;
 pub use robot::*;
 pub use search::*;
-pub use machine_parts::*;
-pub use rollback::*;
 pub use sabotagem::*;
 pub use scenery::*;
 pub use stairs::*;

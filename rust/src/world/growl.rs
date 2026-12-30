@@ -9,7 +9,7 @@ const APART: (f32, f32) = (24.0, 56.0);
 /// Quantas vezes mais depressa essa espera passa: procurando; e revistando, ou perto do esconderijo de quem joga.
 const HUNTING: f32 = 2.4;
 const BESIDE: f32 = 4.0;
-/// E depois do rollback, que o estraga de vez.
+/// E com o corpo falhando, que o estraga de vez.
 const FAILING: f32 = 1.5;
 /// Até onde ele está perto de quem se esconde.
 const NEAR: f32 = 9.0;
@@ -56,16 +56,16 @@ impl Office {
         } else {
             HUNTING
         };
-        growl.left -= delta * pace * if self.rollback_confirmed { FAILING } else { 1.0 };
+        growl.left -= delta * pace * if self.villain.strike.is_failing { FAILING } else { 1.0 };
         if growl.left <= 0.0 && growl.since >= SILENCE {
             growl.left = growl.rng.range_f32(APART.0, APART.1);
             growl.since = 0.0;
-            let is_broken = beside || self.rollback_confirmed || mood != Mood::Patrol && growl.rng.unit_f32() < 0.4;
+            let is_broken = beside || self.villain.strike.is_failing || mood != Mood::Patrol && growl.rng.unit_f32() < 0.4;
             let all: &[usize] = if is_broken { &BROKEN_GROWLS } else { &GROWLS };
             let fresh: Vec<usize> = all.iter().copied().filter(|id| !growl.last.contains(id)).collect();
             let id = fresh[growl.rng.below(fresh.len())];
             growl.last = [id, growl.last[0]];
-            let pitch = growl.rng.range_f32(0.84, 1.14) * if self.rollback_confirmed { growl.rng.range_f32(0.8, 1.0) } else { 1.0 };
+            let pitch = growl.rng.range_f32(0.84, 1.14) * if self.villain.strike.is_failing { growl.rng.range_f32(0.8, 1.0) } else { 1.0 };
             self.cues.push(Cue::Sound { id, at: Some(self.villain.mouth()), db: growl.rng.range_f32(-2.0, 1.0), pitch })
         }
         self.villain.growl = growl
@@ -114,7 +114,7 @@ mod tests {
         let calm = heard(1200.0, |_| {}).len();
         let beside = heard(1200.0, |o| o.player.spot = Some(0));
         assert!(beside.len() > calm * 2 && beside.iter().all(|(_, id)| BROKEN_GROWLS.contains(id)));
-        let worse = heard(1200.0, |o| o.rollback_confirmed = true);
+        let worse = heard(1200.0, |o| o.villain.strike.is_failing = true);
         assert!(worse.len() > calm && worse.iter().all(|(_, id)| BROKEN_GROWLS.contains(id)))
     }
 

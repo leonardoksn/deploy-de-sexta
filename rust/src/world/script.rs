@@ -30,8 +30,6 @@ pub const PLAYER_UNDERSTANDS: Pool = Pool(0, "Entendendo");
 /// Um painel sem energia.
 pub const PLAYER_LACKS: Pool = Pool(0, "Painel apagado");
 pub const PLAYER_AT_THE_EXIT: Pool = Pool(0, "Porta da escada");
-/// A máquina velha de volta; e, nas novas, a bateria, o que ainda falta e a de que o leitor depende.
-pub const PLAYER_ROLLS_BACK: Pool = Pool(0, "Rollback");
 
 pub const FROM_THE_SYSTEM: Pool = Pool(2, "Alertas");
 pub const FROM_THE_DOORMAN: Pool = Pool(2, "Portaria");
@@ -41,7 +39,7 @@ pub const FROM_THE_TASK: Pool = Pool(2, "Agendador");
 pub const OBJECTIVES: Pool = Pool(3, "Objetivos");
 /// O título de cada derrota.
 pub const ENDINGS: Pool = Pool(3, "Finais");
-/// O que se lê no celular e na tela velha, nos dois finais.
+/// O que se lê no celular, no fim.
 pub const AT_HOME: Pool = Pool(3, "Em casa");
 pub const NO_ANSWER: Pool = Pool(3, "Servidor antigo");
 
@@ -126,7 +124,7 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_START, &[0, 1]),
     (PLAYER_READS_THE_PLAN, &[0]),
     (PLAYER_FINDS_NOTHING, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
-    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
+    (PLAYER_READS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
     (PLAYER_FINDS_IT_LOCKED, &[0, 1, 2, 3, 4, 5, 6, 7]),
     (PLAYER_IN_THE_DARK, &[1, 2]),
     (PLAYER_AFRAID, &[0, 1]),
@@ -136,7 +134,6 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_UNDERSTANDS, &[0, 1, 2]),
     (PLAYER_LACKS, &[0]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
-    (PLAYER_ROLLS_BACK, &[0, 1, 2, 3]),
     (FROM_THE_SYSTEM, &[0]),
     (FROM_THE_DOORMAN, &[0]),
     (FROM_THE_TASK, &[0]),

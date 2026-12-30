@@ -270,7 +270,7 @@ impl Office {
         if self.mission.case_open && self.showdown.stage == Stage::Peace {
             all.push(Note::Gun)
         }
-        let is_leaving = self.pockets.has(Find::Card) && self.is_reader_on();
+        let is_leaving = self.pockets.has(Find::Card) && self.has_power();
         if self.visited[Z_RECEPTION] || is_leaving {
             all.push(Note::Exit { next: is_leaving })
         }

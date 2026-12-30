@@ -19,7 +19,7 @@ fn sabotagem_the_floor_starts_dark_and_only_the_power_brings_the_lamps_back() {
         o.finish_job(job);
         stay(&mut o, 3.0);
         assert_eq!(lit_lamps(&o) > 0, job == Job::Power, "{job:?}");
-        assert_eq!(o.is_reader_on(), job == Job::Power, "{job:?}");
+        assert_eq!(o.has_power(), job == Job::Power, "{job:?}");
         assert!(!o.announced, "sem ele na noite ninguém é anunciado");
         assert_eq!(o.find_at(Find::Card).is_some(), job == Job::Mail, "{job:?}");
     }

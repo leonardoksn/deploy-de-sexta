@@ -11,7 +11,7 @@ pub struct Stand {
     pub yaw: f32,
 }
 
-/// The user's own computer, where the rollback is done: the desk drawn with Leonardo's name.
+/// The user's own computer: the desk drawn with Leonardo's name.
 pub const OWN_SLOT: Slot = slot(5, 0, 1);
 /// The place of that slot.
 pub const TERMINAL: Stand = Stand { at: Vec3 { x: -27.25, y: 0.0, z: -25.125 }, yaw: 0.0 };
@@ -48,7 +48,7 @@ impl Stand {
 }
 
 impl Plan {
-    /// The screen of the rollback, the panel and the phones.
+    /// The screen of the computer, the panel and the phones.
     pub fn fixtures(&mut self) {
         self.panel(0.55, 0.32, TERMINAL.point(v3(0.0, 1.07, -0.112)), SCREEN_BLANK, TERMINAL.yaw, L_IT);
         self.light(TERMINAL.point(v3(0.0, 1.2, 0.4)), v3(0.5, 1.0, 0.7), 1.1, 3.2, L_IT);

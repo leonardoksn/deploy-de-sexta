@@ -40,9 +40,8 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
             o.without_villain()
         }
         o.begin();
-        let (rolls_back, reads_signs) = (how.rolls_back, how.reads_signs);
         let tours = how.tours;
-        let mut r = Robot { careless, lost, rolls_back, reads_signs, tours, seed, order: order_for(seed), ..Default::default() };
+        let mut r = Robot { careless, lost, tours, seed, order: order_for(seed), ..Default::default() };
         r.play(&mut o, seconds);
         let ending = if has_won(&o) {
             "venceu".to_string()
@@ -60,7 +59,6 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
             t.nights.push(o.elapsed)
         }
         assert!(o.arrived || careless || !with_villain);
-        assert!(!has_won(&o) || (o.ending() == Ending::Silenced) == rolls_back, "noite {seed}: o final é o de quem fez o rollback");
         assert!(!tours || !has_won(&o) || r.toured == ROUND_UPSTAIRS.len(), "noite {seed}: saiu sem subir");
         assert_eq!(r.mistakes, 0, "quem leu não erra o painel: noite {seed}");
     }
@@ -134,12 +132,6 @@ fn a_player_who_walks_the_whole_floor_above_still_ends_the_night() {
 }
 
 #[test]
-fn a_player_who_does_the_rollback_ends_the_night_the_other_way() {
-    let t = play_as(2, 2, Robot { rolls_back: true, ..Default::default() }, false, 1800.0);
-    assert_eq!(t.wins, 1, "{}", t.times);
-}
-
-#[test]
 fn a_player_who_knows_the_floor_reads_his_way_through_a_night() {
     let t = play_as(2, 2, Robot::default(), false, 1800.0);
     assert_eq!(t.wins, 1, "{}", t.times);
@@ -190,16 +182,13 @@ fn medida_do_ritmo_da_noite() {
     };
     for (name, careless, lost, with_villain) in [
         ("sabe, com ele", false, false, true),
-        ("faz o rollback", false, false, true),
-        ("faz o rollback pelos sinais", false, false, true),
         ("perdido, com ele", false, true, true),
         ("perdido, sem ele", false, true, false),
         ("passeia em cima", false, false, true),
         ("correndo com luz", true, false, true),
     ] {
         let parts: Vec<Tally> = std::thread::scope(|all| {
-            let rolls_back = name.contains("rollback");
-            let how = move || Robot { careless, lost, rolls_back, reads_signs: name.contains("sinais"), tours: name.contains("passeia"), ..Default::default() };
+            let how = move || Robot { careless, lost, tours: name.contains("passeia"), ..Default::default() };
             let parts: Vec<_> =
                 (0..12).map(|i| all.spawn(move || play_as(1 + i * 4, 4 + i * 4, how(), with_villain, 1800.0))).collect();
             parts.into_iter().map(|part| part.join().unwrap()).collect()
@@ -235,7 +224,7 @@ fn medida_dos_grunhidos_de_uma_noite() {
                         }
                     }
                 });
-                let mut r = Robot { rolls_back: seed % 2 == 0, seed, clock: Some(clock), ..Default::default() };
+                let mut r = Robot { seed, clock: Some(clock), ..Default::default() };
                 r.play(&mut o, 1800.0);
                 let heard = heard.lock().unwrap();
                 let near: Vec<_> = heard.iter().filter(|g| g.1 > -24.0).collect();
@@ -296,11 +285,6 @@ fn medida_da_corrida_entre_objetivos() {
         ("rede", Job::Network.stand().at),
         ("quadro geral", Job::Power.stand().at),
         ("ponto", Job::Mail.stand().at),
-        ("máquinas", machine_stand(0).at),
-        ("a da TI", machine_stand(SERVER_MACHINES).at),
-        ("a da Sala 5", machine_stand(SERVER_MACHINES + 1).at),
-        ("a da copa", machine_stand(SERVER_MACHINES + 2).at),
-        ("a do auditório", machine_stand(SERVER_MACHINES + 3).at),
         ("saída", EXIT.point(v3(0.0, 0.0, 0.7))),
     ];
     let seconds = |from: Vec3, to: Vec3| {

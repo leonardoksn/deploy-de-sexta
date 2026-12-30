@@ -255,11 +255,9 @@ fn habits_a_checkpoint_gives_back_the_memories_of_that_moment() {
 }
 
 #[test]
-fn habits_what_is_optional_and_the_badge_teach_him_nothing() {
+fn habits_the_badge_teaches_him_nothing() {
     let mut o = staged(0, AISLE, 0.0);
     o.finish_job(Job::Mail);
-    assert_eq!(o.stage(), 0);
-    o.confirm_rollback();
     assert_eq!(o.stage(), 0);
     o.finish_job(Job::Network);
     assert_eq!(o.stage(), 1);
@@ -301,4 +299,25 @@ fn medida_da_revista() {
     }
     let sum: f32 = all.iter().map(|(_, s)| s).sum();
     eprintln!("MEDIDA revista: {:.1} s em média, {:?}", sum / all.len() as f32, all.iter().map(|(n, _)| *n).max());
+}
+
+/// Um lugar que o puxe entra mais vezes na ronda; sem nenhum, ela é a de sempre.
+#[test]
+fn habits_a_place_that_draws_him_is_passed_by_more_often() {
+    let place = v3(-19.0, 0.0, -67.0);
+    let near = |leans: bool| {
+        let mut o = quiet_office(5);
+        let planner = &mut o.villain.brain.planner;
+        if leans {
+            planner.drawn_to = vec![place]
+        }
+        let (mut at, mut count) = (v3(7.4, 0.0, -30.0), 0);
+        for _ in 0..300 {
+            at = planner.next_point(at, Pull::Free, Some(at));
+            count += usize::from(flat_distance(at, place) < 6.0)
+        }
+        count
+    };
+    let (before, after) = (near(false), near(true));
+    assert!(after > before + 20 && after < 200, "{before} → {after}")
 }

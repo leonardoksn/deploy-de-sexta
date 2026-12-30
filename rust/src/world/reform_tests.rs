@@ -56,13 +56,13 @@ fn reform_is_always_from_twelve_to_fifteen_metres_and_out_of_sight() {
 }
 
 #[test]
-fn reform_never_while_he_knows_of_the_player_nor_nearby_nor_after_the_rollback() {
+fn reform_never_while_he_knows_of_the_player_nor_nearby_nor_while_his_body_fails() {
     type Case = (&'static str, fn(&mut Office));
     let cases: [Case; 4] = [
         ("perseguindo", |o| o.villain.brain.start_chase(Reason::Sight)),
         ("foi ver um barulho", |o| o.villain.noise = Some(o.villain.at.add(v3(0.0, 0.0, 3.0)))),
         ("perto", |o| o.villain.at = o.his_grid.nearest_point(o.player.at.add(v3(0.0, 0.0, 18.0)))),
-        ("depois do rollback", |o| o.rollback_confirmed = true),
+        ("falhando", |o| o.villain.strike.is_failing = true),
     ];
     for (name, change) in cases {
         let mut o = far_apart(v3(7.5, 0.0, -28.0));

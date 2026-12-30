@@ -35,7 +35,7 @@ impl Office {
 
     /// Se os racks já correm como correm hoje.
     pub fn racks_race(&self) -> bool {
-        self.announced && !self.rollback_confirmed
+        self.announced
     }
 
     pub fn tick_arrival(&mut self) {
@@ -81,15 +81,6 @@ impl Office {
         let to = screen.sub(self.eye());
         if to.length() < READS_FROM && self.player.gaze().dot(to.normalize_or_zero()) > 0.6 && self.speech.is_quiet() {
             self.chat(Speaker::Player, PLAYER_UNDERSTANDS, 0)
-        }
-    }
-
-    /// O que a tela velha mostra: parada desde a tarde e, com o rollback, de novo uma linha por segundo.
-    pub fn old_screen(&self) -> Vec<String> {
-        const ROWS: usize = 7;
-        match self.rollback.running_for(self.elapsed).filter(|_| self.rollback_confirmed) {
-            Some(since) => calling_rows(self.elapsed as usize, (since as usize + 1).min(ROWS)),
-            None => stopped_rows(ROWS),
         }
     }
 }

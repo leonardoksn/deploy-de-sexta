@@ -116,8 +116,6 @@ pub enum Target {
     Item(usize),
     /// A porta da escada, com o leitor dela.
     Reader,
-    /// Uma das máquinas do rollback, por `machine_stand`.
-    Machine(usize),
     /// Um papel com pista.
     Clue(Clue),
     /// O painel de uma sabotagem.
@@ -204,11 +202,8 @@ pub struct Office {
     pub breakers: [Breaker; SECTORS.len()],
     pub showdown: Showdown,
     pub exit: Exit,
-    pub rollback: Rollback,
-    /// O monstro que se desfaz diante da porta, no fim de quem fez o rollback.
+    /// O monstro que se desfaz diante de quem joga, em `undoing.rs`. Nada na partida começa a cena por ora.
     pub undoing: Option<Undoing>,
-    /// As três máquinas do rollback opcional pararam. O que isso faz ao monstro é com as regras dele.
-    pub rollback_confirmed: bool,
     pub player: Player,
     pub villain: Villain,
     pub director: TensionDirector,
@@ -361,9 +356,7 @@ impl Office {
             showdown: Showdown::default(),
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
-            rollback: Rollback::draw(seed),
             undoing: None,
-            rollback_confirmed: false,
             // A porta ficou para trás; diante dele, a recepção e a planta no chão.
             player: Player { yaw: yaw_of(PLAN_AT.sub(START_AT)), ..Player::new(START_AT) },
             villain: Villain::new(seed, entrances),
@@ -536,7 +529,7 @@ impl Office {
         self.villain.region_center = self.his_region();
         self.on_villain_step();
         if let Some(noise) = self.pending_noise {
-            self.make_noise(noise, self.tuning.rollback_noise_radius * 2.0);
+            self.make_noise(noise, self.tuning.loud_noise_radius * 2.0);
             self.pending_noise = None;
         }
     }
@@ -544,7 +537,7 @@ impl Office {
     /// If he is not here yet, it is the first thing he looks into.
     pub fn loud_noise(&mut self, at: Vec3) {
         if self.villain.active {
-            self.make_noise(at, self.tuning.rollback_noise_radius)
+            self.make_noise(at, self.tuning.loud_noise_radius)
         } else if self.with_villain {
             self.pending_noise = Some(at)
         }

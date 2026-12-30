@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o grunhido com defeito e o guincho do monstro, o rollback e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o grunhido com defeito e o guincho do monstro e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -459,146 +459,6 @@ def aid_open() -> list[float]:
     return out
 
 
-def fan(out: list[float], rng: random.Random, start: float, long: float, loud: float, spin) -> None:
-    """A ventoinha de um computador velho: o ar, o giro das pás e o rolamento gasto. `spin` vai de 0 a 1."""
-    first, low, phase = int(RATE * start), 0.0, 0.0
-    for i in range(min(int(RATE * long), len(out) - first)):
-        t = i / RATE
-        turn = spin(t / long)
-        low += (rng.uniform(-1, 1) - low) * (0.03 + 0.14 * turn)
-        phase += (28 + 118 * turn) / RATE
-        blades = math.sin(math.tau * phase) + 0.45 * math.sin(math.tau * phase * 3.0) + 0.2 * math.sin(math.tau * phase * 7.02)
-        worn = 1.0 + 0.25 * math.sin(math.tau * phase / 7.0)
-        out[first + i] += loud * turn * worn * (1.3 * low + 0.16 * blades) * min(1.0, t * 12, (long - t) * 12)
-
-
-def beep(out: list[float], start: float, long: float, loud: float, tone: float) -> None:
-    """O alto-falante de dentro do gabinete: onda quadrada, um pouco abafada pela lata."""
-    first, low = int(RATE * start), 0.0
-    for i in range(min(int(RATE * long), len(out) - first)):
-        t = i / RATE
-        low += 0.45 * (math.copysign(1.0, math.sin(math.tau * tone * t)) - low)
-        out[first + i] += loud * low * min(1.0, t * 400, (long - t) * 400)
-
-
-def cable_work() -> list[float]:
-    """Um cabo grosso que não quer sair: a porta de lata, a borracha que geme em quatro trancos e o encaixe que cede aos poucos."""
-    rng, out = random.Random(91), [0.0] * int(RATE * 4.2)
-    thud(out, rng, 0.05, 0.5, (820, 1700), 60, 0.7)
-    rasp(out, rng, 0.12, 0.45, 0.35, 900, 1500, 13)
-    for k, at in enumerate((0.95, 1.8, 2.65, 3.45)):
-        long, tone, phase, held = 0.62 + 0.04 * k, 74 + 9 * k, 0.0, 0.0
-        first = int(RATE * at)
-        for i in range(int(RATE * long)):
-            part = i / (RATE * long)
-            # Prende e escorrega: o tom sobe com a força e treme.
-            phase += tone * (1 + 0.7 * part + 0.08 * math.sin(math.tau * 23 * part)) / RATE
-            grip = (phase % 1.0) ** 3 - 0.25
-            held += 0.22 * (grip + 0.25 * rng.uniform(-1, 1) - held)
-            out[first + i] += (0.9 + 0.2 * k) * held * math.sin(math.pi * part) ** 0.8
-        rasp(out, rng, at + 0.1, long * 0.7, 0.3, 500, 1300, 31)
-        thud(out, rng, at + long, 0.3 + 0.12 * k, (96, 240), 40, 0.4)
-    return out
-
-
-def cable_out() -> list[float]:
-    """Sai de vez: o tranco, o estalo do arco, as ventoinhas que caem até parar e o cabo que bate no chão."""
-    rng, out = random.Random(92), [0.0] * int(RATE * 3.4)
-    thud(out, rng, 0.0, 1.3, (62, 138, 410), 16, 1.0)
-    for at in (0.015, 0.04, 0.052, 0.09):
-        thud(out, rng, at, 0.5, (2300, 4100), 160, 1.6)
-    fan(out, rng, 0.02, 3.3, 1.5, lambda part: math.exp(-3.1 * part))
-    thud(out, rng, 0.34, 0.7, (88, 190), 30, 0.6)
-    thud(out, rng, 0.47, 0.32, (104, 230), 38, 0.6)
-    thud(out, rng, 2.9, 0.1, (740, 1980), 90, 0.4)
-    return out
-
-
-def old_server() -> list[float]:
-    """De longe, por um andar vazio: o relé, o disco que pega giro com esforço, e a primeira, a segunda, a terceira chamada."""
-    rng, dry = random.Random(93), [0.0] * int(RATE * 7.0)
-    thud(dry, rng, 0.9, 1.2, (130, 520), 40, 0.8)
-    thud(dry, rng, 1.05, 0.6, (180, 730), 50, 0.6)
-    phase = low = 0.0
-    for i in range(int(RATE * 1.1), len(dry)):
-        t = i / RATE - 1.1
-        rise = 1 - math.exp(-t * 0.8)
-        phase += (22 + 98 * rise) / RATE
-        low += (rng.uniform(-1, 1) - low) * 0.06
-        dry[i] += rise * (0.34 * math.sin(math.tau * phase) + 0.12 * math.sin(math.tau * phase * 3.01) + 0.5 * low) * min(1.0, (7.0 - i / RATE) / 1.6)
-    for at in (3.2, 4.2, 5.2):
-        beep(dry, at, 0.07, 0.8, 740)
-        thud(dry, rng, at + 0.09, 0.5, (310, 900), 80, 0.6)
-    # As paredes: perde o agudo e volta em ecos tortos.
-    out, one, two = [0.0] * len(dry), 0.0, 0.0
-    for i in range(len(dry)):
-        heard = 0.55 * dry[i]
-        for back, part in ((0.043, 0.4), (0.079, 0.34), (0.131, 0.28), (0.197, 0.22), (0.283, 0.16)):
-            k = i - int(back * RATE)
-            heard += part * dry[k] if k >= 0 else 0.0
-        one += 0.2 * (heard - one)
-        two += 0.2 * (one - two)
-        out[i] = two
-    return out
-
-
-LOOP = 6.0
-
-
-def looped(make) -> list[float]:
-    """Um laço de 6 s sem emenda: a sobra do fim entra por baixo do começo."""
-    tail = int(RATE * 0.8)
-    long = make(int(RATE * LOOP) + tail)
-    for i in range(tail):
-        part = i / tail
-        long[i] = long[i] * math.sin(part * math.pi / 2) + long[int(RATE * LOOP) + i] * math.cos(part * math.pi / 2)
-    return long[:int(RATE * LOOP)]
-
-
-def floor_hum_1() -> list[float]:
-    """A camada de baixo: o transformador, mais sentido do que ouvido, que respira devagar."""
-    def make(count: int) -> list[float]:
-        return [(0.8 + 0.2 * math.sin(math.tau * t / 3)) * (math.sin(math.tau * 60 * t) + 0.6 * math.sin(math.tau * 120 * t) + 0.25 * math.sin(math.tau * 180.5 * t)
-                 + 0.12 * math.sin(math.tau * 300 * t)) for t in (i / RATE for i in range(count))]
-    return looped(make)
-
-
-def floor_hum_2() -> list[float]:
-    """A do meio: as ventoinhas, um acorde sujo que bate contra si mesmo."""
-    def make(count: int) -> list[float]:
-        rng, low, out = random.Random(95), 0.0, []
-        for i in range(count):
-            t = i / RATE
-            low += 0.09 * (rng.uniform(-1, 1) - low)
-            tone = sum(math.sin(math.tau * hz * t + hz) for hz in (232, 233.5, 311, 466.5))
-            out.append(0.9 * low + 0.16 * tone * (0.75 + 0.25 * math.sin(math.tau * t / 2)))
-        return out
-    return looped(make)
-
-
-def floor_hum_3() -> list[float]:
-    """A de cima: a bobina que assobia, fina, e só se percebe quando falta."""
-    def make(count: int) -> list[float]:
-        return [(0.6 + 0.4 * math.sin(math.tau * t / 6) ** 2) * (math.sin(math.tau * 1864 * t) + 0.7 * math.sin(math.tau * 1867 * t) + 0.3 * math.sin(math.tau * 2793 * t))
-                for t in (i / RATE for i in range(count))]
-    return looped(make)
-
-
-def strained() -> list[float]:
-    """Uma das três, de perto: a carga demais, que afunda e volta como quem puxa o ar."""
-    def make(count: int) -> list[float]:
-        rng, low, phase, out = random.Random(97), 0.0, 0.0, []
-        for i in range(count):
-            t = i / RATE
-            pull = 0.5 + 0.5 * math.sin(math.tau * t / 2)
-            phase += (92 - 13 * pull) / RATE
-            low += (0.05 + 0.12 * pull) * (rng.uniform(-1, 1) - low)
-            buzz = math.tanh(3.0 * math.sin(math.tau * phase)) + 0.5 * math.sin(math.tau * phase * 2.01) + 0.3 * math.tanh(4 * math.sin(math.tau * phase * 5.02))
-            out.append((0.5 + 0.5 * pull) * (0.45 * buzz + 1.1 * low))
-        return out
-    return looped(make)
-
-
 def throat(pitches: list[float], formants: tuple, rng: random.Random, breath: float, rattle: float = 0.2) -> list[float]:
     """Uma garganta grande: pulsos irregulares que passam por três cavidades. Um tom por amostra."""
     phase, jitter, loud, pulses = 0.0, 1.0, 1.0, []
@@ -673,7 +533,7 @@ def snarl(seed: int, long: float, low: float, high: float) -> list[float]:
     return out
 
 
-# Os de quem ronda: um defeito ou dois. Os de quem está perto, e de depois do rollback: quebram o tempo todo.
+# Os de quem ronda: um defeito ou dois. Os de quem está perto, e de quando o corpo falha: quebram o tempo todo.
 GLITCHES = (
     (301, 2.0, 30, 44, (("ok", 0.0, 0.7), ("gagueja", 0.62, 0.075, 4), ("ok", 0.7, 0.35), ("cala", 0, 0.12), ("tom", 1.0, 0.5, 0.72))),
     (302, 1.8, 27, 38, (("ok", 0.05, 0.42), ("cala", 0, 0.09), ("ok", 0.4, 0.55), ("crua", 0.95, 0.22, 9), ("ok", 1.17, 0.5))),
@@ -851,15 +711,11 @@ CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
 CLAW = (claw_up, claw_down, claw_back)
 BLOWS = (charge_up, charge, charge_wall, sweep_up, sweep, shard_up, shard, shard_hit, reform, out_of_breath)
 AID = (gauze, aid_open)
-ROLLBACK = (cable_work, cable_out, old_server)
-HUMS = (floor_hum_1, floor_hum_2, floor_hum_3, strained)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + ROLLBACK:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID:
         save(make.__name__, make())
-    for make in HUMS:
-        save(make.__name__, make(), loops=True)
     for i, kind in enumerate(GLITCHES + BROKEN):
         save(f"glitch_{i + 1}", glitch(kind))
     save("screech", screech())

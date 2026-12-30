@@ -1,5 +1,6 @@
-//! O fim de quem fez o rollback: no último tranco o monstro está a um metro, ergue a garra e falha. A fenda apaga, o
-//! corpo some e o manto fica de pé por um instante, sem ninguém dentro, até cair. Desta vez nada volta.
+//! O monstro que se desfaz diante de quem joga: a um metro, ergue a garra e falha. A fenda apaga, o corpo some e o manto
+//! fica de pé por um instante, sem ninguém dentro, até cair. Desta vez nada volta. Nada na partida começa a cena por ora:
+//! quem a quiser chama `undo_him`.
 
 use crate::prelude::*;
 
@@ -59,7 +60,7 @@ impl Undoing {
 
 impl Office {
     /// Tira o monstro das regras e deixa no lugar dele a cena.
-    pub(crate) fn undo_him(&mut self) {
+    pub fn undo_him(&mut self) {
         let at = self.beside_player();
         self.villain.active = false;
         self.villain.velocity = Vec3::ZERO;

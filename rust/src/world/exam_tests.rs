@@ -57,17 +57,17 @@ fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
     assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Email) && exam.from_floor && !exam.shows_back()));
     o.tick(STEP, USE);
     assert!(o.panel.is_none() && o.exam().is_none());
-    o.read_clue(Clue::Setup);
+    o.read_clue(Clue::Minutes);
     o.tick(STEP, USE);
-    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::Setup)]);
+    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::Minutes)]);
     // Quantas vezes quiser: da mochila desce-se até os papéis, e `E` abre o escolhido.
     for _ in 0..3 {
         o.tick(STEP, OPEN);
         o.tick(STEP, Controls { lift: 1, ..NOTHING });
         o.tick(STEP, Controls { step: 1, ..NOTHING });
-        assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Setup)));
+        assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Minutes)));
         o.tick(STEP, USE);
-        assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Setup) && !exam.from_floor));
+        assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Minutes) && !exam.from_floor));
         // Largar o item volta ao inventário, e não ao andar.
         o.tick(STEP, USE);
         assert!(o.exam().is_none() && o.pack.is_open);
@@ -254,8 +254,11 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     assert_eq!(o.chosen_item(), Some(Kept::Pocket(Find::Card)));
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
     assert_eq!(o.chosen_cell(), (Tier::Papers, 0));
-    o.tick(STEP, Controls { lift: 1, ..NOTHING });
-    assert_eq!(o.chosen_cell(), (Tier::Papers, PAPER_COLUMNS));
+    // Com mais papéis do que cabem numa linha, as outras vêm antes de sair deles.
+    for line in 1..CLUES.len().div_ceil(PAPER_COLUMNS) {
+        o.tick(STEP, Controls { lift: 1, ..NOTHING });
+        assert_eq!(o.chosen_cell(), (Tier::Papers, line * PAPER_COLUMNS))
+    }
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
     assert_eq!(o.chosen_cell().0, Tier::Pack);
     // Para os lados, passa de uma fileira à outra pelas pontas.
@@ -336,7 +339,6 @@ fn exam_the_phone_and_the_inventory_do_not_fight_over_the_keys() {
     o.tick(STEP, OPEN);
     assert!(!o.pack.is_open && o.exam().is_none() && !o.wants_cursor())
 }
-
 
 /// Os sons da tela, e não os do andar, que continua em volta: os que não vêm de lugar nenhum.
 fn sounds(o: &Office) -> usize {
@@ -443,7 +445,7 @@ fn exam_turning_flipping_and_zooming_make_no_sound() {
         }
     };
     // Uma coisa da mochila e um papel sem nada atrás: nenhum som, por mais que se mexa.
-    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::Setup)] {
+    for item in [Kept::Carried(Thing::Mug), Kept::Paper(Clue::Email), Kept::Paper(Clue::Minutes)] {
         let mut o = examining(item);
         o.cues.clear();
         fiddle(&mut o);

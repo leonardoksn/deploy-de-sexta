@@ -11,7 +11,7 @@ Sexta, 21:47. Você volta ao escritório para desfazer um deploy, e a porta da e
 3. **Refazer o crachá**, que ficou em casa: o relógio de ponto do RH imprime a segunda via.
 4. **Forçar a porta da escada**, em três trancos que se ouvem de longe.
 
-As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações. Desfazer o deploy é possível, e ninguém obriga: a noite acaba de outro jeito.
+As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações.
 
 O que está no andar vê, ouve, revista esconderijos e golpeia: o corpo dele e o som são o único aviso. Você se defende saindo da frente, com barulho, escuridão e o que couber em quatro espaços de mochila (seis, com a bolsa que ficou na despensa). Nenhuma sala é segura: no depósito e na despensa há uma impressora que salva a partida, e só com ele longe.
 

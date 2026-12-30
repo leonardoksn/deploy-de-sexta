@@ -29,9 +29,6 @@ impl Office {
             marks,
             doors_seen,
             last_throw,
-            rollback_confirmed: self.rollback_confirmed,
-            machines_pulled: self.rollback.pulled,
-            rollback_since: self.rollback.since,
             exit_accepted: self.exit.lock != Lock::Locked,
             tugs: self.exit.tugs,
             seed: self.seed as u64,
@@ -101,10 +98,6 @@ impl Office {
         q.cables = s.cables.map(|port| port.filter(|port| usize::from(*port) < CABLES));
         q.flipped = s.flipped.min(LEVERS);
         o.restore_jobs(s.jobs_done);
-        // Quais são as três sai da semente.
-        (o.rollback.pulled, o.rollback.since) = (s.machines_pulled, s.rollback_since);
-        o.lean_his_round();
-        o.rollback_confirmed = s.rollback_confirmed;
         o.latch_again((if s.exit_accepted { Lock::Stuck } else { Lock::Locked }, s.tugs));
         o.mission.case_open = s.case_open;
         o.elapsed = s.elapsed;

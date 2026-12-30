@@ -81,9 +81,11 @@ pub struct Strike {
     pub planted: Option<Vec3>,
     /// Até poder erguer a garra de novo.
     pub rest_left: f32,
-    /// Depois do rollback: até o próximo tranco e o que falta deste.
+    /// O corpo falha: trava de tempos em tempos e some de dentro do manto. Nada na partida o liga por ora.
+    pub is_failing: bool,
+    /// Falhando: até o próximo tranco e o que falta deste.
     pub stall_clock: f32,
-    /// Falhas que ele deve, uma por cabo certo arrancado, e o que falta da que está à vista.
+    /// Falhas avulsas que ele deve, e o que falta da que está à vista.
     pub falters: u8,
     pub falter_left: f32,
 }
@@ -173,9 +175,9 @@ impl Strike {
 }
 
 impl Office {
-    /// O tranco de depois do rollback: enquanto dura, nada nele anda, nem o tempo do golpe. True se ele está travado.
+    /// O tranco de quem falha: enquanto dura, nada nele anda, nem o tempo do golpe. True se ele está travado.
     pub fn tick_stall(&mut self, delta: f32) -> bool {
-        if !self.rollback_confirmed {
+        if !self.villain.strike.is_failing {
             return self.tick_falter(delta);
         }
         self.villain.strike.falter_left = 0.0;
@@ -192,7 +194,7 @@ impl Office {
         is_stalled
     }
 
-    /// Perdida uma das máquinas, na primeira vez em que quem joga o tem à vista o corpo some no meio de um passo, e o
+    /// Devendo uma falha, na primeira vez em que quem joga o tem à vista o corpo some no meio de um passo, e o
     /// manto fica um instante de pé, vazio.
     fn tick_falter(&mut self, delta: f32) -> bool {
         let strike = &mut self.villain.strike;
@@ -205,7 +207,7 @@ impl Office {
         }
         let to = self.villain.eye().sub(self.eye());
         let is_near = to.length() < FALTER_SEEN && !self.villain.is_occluded && self.player.spot.is_none();
-        // Quem acabou de mexer na máquina olha para baixo: o que conta é para que lado está virado.
+        // Quem olha para as mãos também o vê: o que conta é para que lado está virado.
         let is_seen = is_near && forward_of(self.player.yaw).dot(v3(to.x, 0.0, to.z).normalize_or_zero()) > 0.5;
         if is_seen {
             let strike = &mut self.villain.strike;

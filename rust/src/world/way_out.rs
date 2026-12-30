@@ -43,15 +43,10 @@ impl Office {
         EXIT.case(v3(1.8, 2.0, 0.3), v3(0.2, 1.0, 0.12))
     }
 
-    /// A energia acende o leitor, e uma das máquinas dos servidores o mantém no ar.
-    pub fn is_reader_on(&self) -> bool {
-        self.has_power() && !self.rollback.pulled[self.rollback.reader]
-    }
-
     /// `E` no leitor, ou na porta com o leitor ainda por convencer.
     pub fn use_reader(&mut self) {
         let at = EXIT.point(v3(0.9, 1.2, 0.2));
-        if !self.is_reader_on() {
+        if !self.has_power() {
             self.sound(S_DOOR_LOCKED, EXIT_AT.add(Vec3::Y), 0.0);
             self.chat(Speaker::Player, PLAYER_AT_THE_EXIT, 0);
         } else if !self.pockets.has(Find::Card) {
@@ -67,7 +62,7 @@ impl Office {
     pub fn exit_prompt(&self) -> String {
         match self.exit.lock {
             Lock::Stuck => "[E] Forçar a porta".to_string(),
-            _ if !self.is_reader_on() => "O leitor está apagado".to_string(),
+            _ if !self.has_power() => "O leitor está apagado".to_string(),
             _ if !self.pockets.has(Find::Card) => "O leitor pede um crachá".to_string(),
             _ => "[E] Encostar o crachá".to_string(),
         }
@@ -107,9 +102,6 @@ impl Office {
         self.exit.lock = Lock::Open;
         self.solids[self.exit.solid].layer = 0;
         self.sound(S_EXIT_OPEN, EXIT_AT.add(v3(0.0, 1.2, 0.2)), 2.0);
-        if self.rollback_confirmed && self.villain.active {
-            self.undo_him()
-        }
     }
 
     /// De um salvamento ou do ponto de controle.
@@ -135,9 +127,5 @@ impl Office {
             self.running = false;
             self.cues.push(Cue::Won)
         }
-    }
-
-    pub fn ending(&self) -> Ending {
-        if self.rollback_confirmed { Ending::Silenced } else { Ending::Fled }
     }
 }

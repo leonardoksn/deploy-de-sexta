@@ -46,7 +46,6 @@ DELIVERIES = {
     "understands": (BASE + "low pitch, slow pacing, uneasy, quiet, speaking to himself.", 95),
     "lacks": (BASE + "low pitch, conversational pacing, tense and quiet, speaking to himself.", 95),
     "exit": (BASE + "low pitch, conversational pacing, tense and worried, speaking to himself.", 98),
-    "rollback": (BASE + "low pitch, slow pacing, tired and tense, speaking to himself.", 95),
 }
 
 # Na ordem do roteiro. Só as falas que têm gravação; as outras são murmuradas.
@@ -78,12 +77,6 @@ PLAYER = {
         "The reader is dead. Without power, nobody leaves this floor.",
         "My badge. I left it at home. The time clock in H.R. can print another one.",
         "It took it. It's the latch that's stuck.",
-    ],
-    "rollback": [
-        "One per second. Just like before.",
-        "It's on battery. Until the power is back, pulling the cable does nothing.",
-        "That's not all. There's still more.",
-        "The door to the stairs depends on this one.",
     ],
 }
 

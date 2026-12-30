@@ -18,7 +18,6 @@ pub fn every_pool() -> Vec<Pool> {
         PLAYER_UNDERSTANDS,
         PLAYER_LACKS,
         PLAYER_AT_THE_EXIT,
-        PLAYER_ROLLS_BACK,
         FROM_THE_SYSTEM,
         FROM_THE_DOORMAN,
         FROM_THE_TASK,

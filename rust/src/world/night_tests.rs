@@ -1,5 +1,5 @@
-//! A noite de "O que respondeu": a porta que se força em partes, quem aparece quando a rede volta e o rollback que
-//! se larga e se retoma.
+//! A noite de "O que respondeu": a porta que se força em partes, quem aparece quando a rede volta e o monstro que se
+//! desfaz.
 
 use crate::prelude::*;
 
@@ -88,20 +88,14 @@ fn night_who_stays_in_the_server_room_never_sees_him_form_there() {
     assert!(!SERVERS.holds(o.villain.at));
 }
 
-/// Com o rollback confirmado, o último tranco desfaz o monstro; sem ele, ele continua lá.
+/// O último tranco abre a porta, e ele continua no andar.
 #[test]
-fn night_the_last_tug_unmakes_him_only_after_the_rollback() {
-    for confirmed in [false, true] {
-        let mut o = quiet_office(3);
-        if confirmed {
-            o.confirm_rollback()
-        }
-        o.with_villain = true;
-        o.summon(v3(7.4, 0.0, -12.0), 0.0);
-        force_the_exit(&mut o);
-        assert_eq!(o.villain.active, !confirmed);
-        assert_eq!(o.undoing.is_some(), confirmed);
-    }
+fn night_the_last_tug_leaves_him_where_he_is() {
+    let mut o = quiet_office(3);
+    o.with_villain = true;
+    o.summon(v3(7.4, 0.0, -12.0), 0.0);
+    force_the_exit(&mut o);
+    assert!(o.villain.active && o.undoing.is_none())
 }
 
 /// A um metro, de frente para quem joga: a fenda apaga antes do corpo, o manto cai depois dele, e ninguém é golpeado.
@@ -109,10 +103,10 @@ fn night_the_last_tug_unmakes_him_only_after_the_rollback() {
 #[test]
 fn night_he_raises_the_claw_and_only_the_cloak_is_left() {
     let mut o = quiet_office(3);
-    o.confirm_rollback();
     o.with_villain = true;
     o.summon(v3(7.4, 0.0, -12.0), 0.0);
     force_the_exit(&mut o);
+    o.undo_him();
     let (stood, life) = (o.player.at, o.life.quarters);
     let him = o.undoing.expect("a cena começou");
     assert!((0.8..1.2).contains(&flat_distance(him.at, stood)) && him.at.x > EXIT_AT.x, "{him:?}");

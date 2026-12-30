@@ -88,8 +88,6 @@ pub struct Checkpoint {
     stashes: [bool; STASHES.len()],
     /// As trancas como estavam.
     locked: Vec<bool>,
-    rollback: Rollback,
-    rollback_confirmed: bool,
     latch: (Lock, u8),
 }
 
@@ -183,8 +181,6 @@ impl Office {
             pockets: self.pockets,
             stashes: self.stashes,
             locked: self.doors.iter().map(|d| d.locked).collect(),
-            rollback: self.rollback,
-            rollback_confirmed: self.rollback_confirmed,
             latch: (self.exit.lock, self.exit.tugs),
         })
     }
@@ -202,9 +198,6 @@ impl Office {
             door.locked = *locked;
         }
         o.refresh_his_way();
-        o.rollback = point.rollback;
-        o.rollback_confirmed = point.rollback_confirmed;
-        o.lean_his_round();
         o.latch_again(point.latch);
         o.sabotage = Sabotage { done: point.done, checkpoint: Some(point) };
         (o.player.at, o.player.yaw, o.player.battery) = (at, yaw, battery);

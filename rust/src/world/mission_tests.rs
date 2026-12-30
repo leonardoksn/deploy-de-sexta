@@ -82,7 +82,7 @@ fn servers_the_racks_drown_the_warning_of_the_heartbeat() {
     assert!(tension[0] < tension[1]);
 }
 
-/// On his way to the noise of the rollback, with the player between.
+/// On his way to a loud noise, with the player between.
 #[test]
 fn capture_a_real_one_stops_everything() {
     let mut o = new_office(6);
@@ -214,5 +214,5 @@ fn mission_the_network_the_power_the_badge_and_the_stairs() {
     for e in [Errand::Take(Find::Card), Errand::Reader, Errand::Force, Errand::Leave] {
         assert!(do_it(&mut o, e, 120.0), "{e:?}");
     }
-    assert!(has_won(&o) && o.goal() == Goal::Done && o.ending() == Ending::Fled);
+    assert!(has_won(&o) && o.goal() == Goal::Done);
 }

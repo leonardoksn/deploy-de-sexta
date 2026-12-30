@@ -48,8 +48,6 @@ fn scenery_only_the_computer_and_the_old_server_can_be_read() {
     assert!(o.boards()[0].text.is_empty() && o.boards()[1].text.contains("resposta"));
     o.finish_job(Job::Power);
     assert!(o.boards()[0].text.contains("fora do ar"));
-    o.confirm_rollback();
-    assert!(o.boards()[0].text.ends_with("\nno ar"));
 }
 
 #[test]

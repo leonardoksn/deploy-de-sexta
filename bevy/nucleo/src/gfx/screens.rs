@@ -112,10 +112,7 @@ impl Screens {
                 line(&reason_text(s.reason), 180.0, 296.0, pale);
             }
             Screen::Won => {
-                match s.office.ending() {
-                    Ending::Fled => self.draw_phone_at_home(s),
-                    Ending::Silenced => self.draw_old_screen(s),
-                }
+                self.draw_phone_at_home(s);
                 if s.locked_left <= 0.0 {
                     line(&clock_text(s.play_time), 184.0, 0.0, ink(0.4, 0.4, 0.38, 1.0));
                 }
@@ -133,25 +130,6 @@ impl Screens {
         for (i, (text, is_read)) in log_at_home(s.office.elapsed, s.shown_for).into_iter().enumerate() {
             let color = if is_read { ink(0.93, 0.95, 0.96, 1.0) } else { ink(0.34, 0.42, 0.47, 1.0) };
             ui.text(&text, glass.0 + 8.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, color);
-        }
-    }
-
-    /// A sala dos servidores, sem ninguém: a tela velha, parada desde a tarde, volta a andar, uma linha por segundo.
-    fn draw_old_screen(&self, s: &Session) {
-        let ui = &self.ui;
-        let glass = (58.0, 10.0, 204.0, 164.0);
-        for (grown, light) in [(16.0, 0.012), (10.0, 0.022), (5.0, 0.05)] {
-            let green = ink(light * 0.75, light, light * 0.8, 1.0);
-            ui.fill(glass.0 - grown, glass.1 - grown.min(8.0), glass.2 + grown * 2.0, glass.3 + grown * 2.0, green)
-        }
-        ui.fill(glass.0, glass.1, glass.2, glass.3, ink(0.012, 0.03, 0.018, 1.0));
-        for (i, (text, is_back)) in log_in_the_dark(s.office.rollback.since, s.shown_for).into_iter().enumerate() {
-            let color = if is_back { ink(0.5, 0.9, 0.6, 1.0) } else { ink(0.2, 0.36, 0.25, 1.0) };
-            ui.text(&text, glass.0 + 14.0, glass.1 + 5.0 + 14.0 * i as f32, 0.0, Anchor::Left, 1.0, color);
-        }
-        // As linhas da imagem do tubo.
-        for i in 0..(glass.3 / 3.0) as usize {
-            ui.fill(glass.0, glass.1 + 3.0 * i as f32, glass.2, 1.0, ink(0.0, 0.0, 0.0, 0.28))
         }
     }
 

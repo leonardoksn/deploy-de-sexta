@@ -47,16 +47,10 @@ pub struct Robot {
     pub seen: Vec<(Clue, Vec3)>,
     /// Os pontos de cada marca por onde já passou.
     pub searched: Vec<(Clue, Vec3)>,
-    /// Faz também o rollback, antes de sair.
-    pub rolls_back: bool,
-    /// No rollback, não sabe quais são as três: vai de lugar em lugar e reconhece pelo que vê no chão.
-    pub reads_signs: bool,
     /// Com a rede de volta, anda por todas as salas de cima antes de seguir com a noite.
     pub tours: bool,
     /// Por quantos pontos de `ROUND_UPSTAIRS` já passou.
     pub toured: usize,
-    /// As máquinas que já viu de perto.
-    pub looked: [bool; MACHINES],
     /// Em que segundo da noite religou a primeira coisa.
     pub first_job: Option<f32>,
     /// Quantas vezes errou num painel.
@@ -86,11 +80,8 @@ impl Default for Robot {
             lost: false,
             seen: Vec::new(),
             searched: Vec::new(),
-            rolls_back: false,
-            reads_signs: false,
             tours: false,
             toured: 0,
-            looked: [false; MACHINES],
             first_job: None,
             mistakes: 0,
         }
@@ -267,7 +258,6 @@ impl Robot {
         match o.goal() {
             Goal::Power if self.tours && self.toured < ROUND_UPSTAIRS.len() => self.tour(o),
             Goal::Network | Goal::Power | Goal::Badge => self.restore(o),
-            Goal::Exit if self.rolls_back && !o.rollback_confirmed => self.roll_back(o),
             Goal::Exit => self.leave(o),
             Goal::Done => {}
         }
@@ -281,32 +271,6 @@ impl Robot {
             self.toured += 1
         } else if o.elapsed == began {
             self.step(o)
-        }
-    }
-
-    /// Os três cabos, o mais perto primeiro.
-    pub fn roll_back(&mut self, o: &mut Office) {
-        let here = o.player.at;
-        let near = |a: &usize, b: &usize| {
-            flat_distance(machine_stand(*a).at, here).total_cmp(&flat_distance(machine_stand(*b).at, here))
-        };
-        // O que está à vista e a poucos passos ele já reconhece, sem ir até a frente.
-        for i in 0..MACHINES {
-            let floor = machine_stand(i).point(v3(0.0, 0.05, 0.9));
-            self.looked[i] |= flat_distance(floor, here) < 4.0 && line_clear(&o.solids, o.eye(), floor, BLOCKS_SIGHT)
-        }
-        let known = o.rollback.standing().filter(|i| !self.reads_signs || self.looked[*i]).min_by(near);
-        if let Some(i) = known {
-            self.hold_on(o, Errand::Unplug(i))
-        } else if let Some(i) = (0..MACHINES).filter(|i| !self.looked[*i]).min_by(near) {
-            let began = o.elapsed;
-            if self.travel(o, Errand::Unplug(i).stand(o), 0.5) {
-                self.look(o, machine_stand(i).point(v3(0.0, 0.05, 0.9)));
-                self.looked[i] = true
-            }
-            if o.elapsed == began {
-                self.step(o)
-            }
         }
     }
 

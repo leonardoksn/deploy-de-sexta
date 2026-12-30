@@ -192,11 +192,11 @@ impl Office {
                 local.x.abs() < DOOR_WIDTH * 0.5 + 0.2 && local.z.abs() < 0.35
             })
         };
-        // Beside a closed desk, E would always be for it; on a save printer and before a machine too.
+        // Beside a closed desk, E would always be for it; on a save printer too.
         let taken = |p: Vec3| {
             let closed = (0..self.closed_hideouts).map(|i| self.closed_hideout_box(i));
             let inside = |b: Solid| p.x > b.lo.x && p.x < b.hi.x && p.z > b.lo.z && p.z < b.hi.z;
-            at_a_door(p) || closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).chain((0..MACHINES).map(machine_box)).any(inside)
+            at_a_door(p) || closed.chain((0..SAVE_SPOTS.len()).map(printer_box)).any(inside)
         };
         // And on top of something still waiting to be picked up, for that.
         let is_on_pickup = self.pickups.iter().any(|p| {

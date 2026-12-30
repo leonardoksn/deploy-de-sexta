@@ -2,7 +2,6 @@
 
 use crate::prelude::*;
 
-
 /// Walking with the gun raised, this part of the pace.
 const AIM_PACE: f32 = 0.4;
 
@@ -404,8 +403,6 @@ impl Office {
                 format!("[E] {what}")
             }
             Target::Reader => self.exit_prompt(),
-            Target::Machine(i) if self.machine_act(i) == Some(Act::Plug) => "[E] Ligar o cabo de novo".to_string(),
-            Target::Machine(_) => "[E] Mexer na máquina".to_string(),
             Target::Task(job) => format!("[E] {}", capital(job.verb())),
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Aid(_) => self.aid_prompt(),
@@ -447,7 +444,7 @@ impl Office {
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => !self.is_pack_full(),
             Some(Target::Loose(i)) => !self.is_pack_full() || self.loose[i].thing == Thing::Key,
-            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Machine(_)) => true,
+            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_)) => true,
             _ => false,
         }
     }
@@ -482,11 +479,6 @@ impl Office {
                     _ => v3(0.0, 1.4, 0.1),
                 };
                 boxes.push((Target::Task(job), stand.case(size, center)))
-            }
-        }
-        for i in 0..MACHINES {
-            if flat_distance(self.player.at, machine_stand(i).at) < 5.0 && self.is_machine_for_use(i) {
-                boxes.push((Target::Machine(i), machine_box(i)))
             }
         }
         for clue in CLUES {
@@ -559,7 +551,6 @@ impl Office {
             Target::Loose(i) => self.pick_up(i),
             Target::Breaker(i) => self.use_breaker(i),
             Target::Reader if self.exit.lock == Lock::Locked => self.use_reader(),
-            Target::Machine(i) => self.touch_machine(i),
             Target::Gun => self.take_gun(),
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),

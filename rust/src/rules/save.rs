@@ -5,9 +5,9 @@
 
 use crate::prelude::*;
 
-pub const SAVE_VERSION: u32 = 6;
+pub const SAVE_VERSION: u32 = 7;
 /// The first one of this floor and of this story.
-pub const OLDEST_VERSION: u32 = 6;
+pub const OLDEST_VERSION: u32 = 7;
 
 fn version_of(text: &str) -> Option<u32> {
     text.lines().next()?.strip_prefix("version=")?.parse().ok()
@@ -300,10 +300,6 @@ saved_fields! {
     marks: Vec<SavedMark> = Vec::new(),
     doors_seen: Vec<Option<bool>> = Vec::new(),
     last_throw: Option<f32> = None,
-    /// O rollback opcional: se as três pararam, há quanto tempo, e os cabos arrancados.
-    rollback_confirmed: bool = false,
-    rollback_since: f32 = 0.0,
-    machines_pulled: [bool; MACHINES] = [false; MACHINES],
     /// A porta da escada: se o leitor já aceitou o crachá, e os trancos dados.
     exit_accepted: bool = false,
     tugs: u8 = 0,

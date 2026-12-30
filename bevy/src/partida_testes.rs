@@ -190,18 +190,12 @@ fn the_whole_night_is_played_with_the_keyboard() {
         Errand::Read(Clue::Roster),
         Errand::Task(Job::Mail),
         Errand::Take(jogo::Find::Card),
-        Errand::Read(Clue::Setup),
-        Errand::Read(Clue::Delivery),
     ] {
         desk.do_it(errand, 160.0)
-    }
-    for i in desk.office().rollback.right {
-        desk.do_it(Errand::Unplug(i), 160.0)
     }
     for errand in [Errand::Reader, Errand::Force, Errand::Leave] {
         desk.do_it(errand, 160.0)
     }
-    assert!(desk.office().ending() == jogo::Ending::Silenced);
     desk.frame();
     assert!(desk.session().screen == Screen::Won)
 }

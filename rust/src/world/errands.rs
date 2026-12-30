@@ -17,8 +17,6 @@ pub enum Errand {
     Reader,
     /// Os trancos na porta da escada.
     Force,
-    /// Arrancar o cabo de uma máquina do rollback.
-    Unplug(usize),
     Leave,
 }
 
@@ -50,7 +48,6 @@ impl Errand {
             Errand::Crowbar => o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar),
             Errand::Reader => o.exit.lock != Lock::Locked,
             Errand::Force => o.exit.lock == Lock::Open,
-            Errand::Unplug(i) => o.rollback.pulled[i],
             Errand::Leave => o.mission.won,
             Errand::Gun => o.showdown.stage != Stage::Peace,
         }
@@ -64,7 +61,6 @@ impl Errand {
             Errand::Crowbar => return beside(o, loose_crowbar(o)),
             Errand::Open(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.9)),
             Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if job == Job::Mail { 1.1 } else { 0.9 })),
-            Errand::Unplug(i) => machine_stand(i).point(v3(0.0, 0.0, 0.95)),
             Errand::Read(clue) => o.clue_place(clue).front,
             Errand::Reader | Errand::Force => EXIT.point(v3(0.4, 0.0, 0.9)),
             Errand::Leave => EXIT.point(v3(0.0, 0.0, 0.7)),
@@ -83,7 +79,6 @@ impl Errand {
             Errand::Take(find) => o.find_at(find).unwrap_or(o.player.at),
             Errand::Crowbar => loose_crowbar(o),
             Errand::Gun => GUN_CASE.point(v3(0.0, 1.35, 0.12)),
-            Errand::Unplug(i) => machine_stand(i).point(v3(0.0, 0.9, 0.42)),
             Errand::Task(Job::Mail) => MAIL_DESK.point(v3(0.0, 1.0, 0.0)),
             Errand::Task(job) => job.stand().point(v3(0.0, if job == Job::Screen { 1.45 } else { 1.4 }, 0.1)),
             Errand::Leave => EXIT.point(v3(0.0, 1.5, -4.0)),
@@ -137,7 +132,7 @@ impl Bot {
         }
         self.press_left = 0.5;
         // Nas esperas, um toque a mais larga o que se segurava.
-        let holds = matches!(e, Errand::Force | Errand::Unplug(_));
+        let holds = e == Errand::Force;
         Controls { use_pressed: !holds || o.working.is_none(), use_held: true, ..look }
     }
 }

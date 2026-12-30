@@ -132,13 +132,9 @@ pub enum Clue {
     Minutes,
     /// A sala de cada alavanca.
     Legend,
-    /// Rollback: três máquinas novas, e o que acontece se pararem.
-    Setup,
-    /// As três, no dia em que chegaram.
-    Delivery,
 }
 
-pub const CLUES: [Clue; 12] = [
+pub const CLUES: [Clue; 10] = [
     Clue::Email,
     Clue::Card,
     Clue::Roster,
@@ -149,8 +145,6 @@ pub const CLUES: [Clue; 12] = [
     Clue::WorkOrder,
     Clue::Minutes,
     Clue::Legend,
-    Clue::Setup,
-    Clue::Delivery,
 ];
 
 impl Clue {
@@ -160,8 +154,8 @@ impl Clue {
             Clue::Email | Clue::Card | Clue::Roster => Some(Job::Mail),
             Clue::Tag | Clue::Planner | Clue::Badge => Some(Job::Network),
             Clue::WorkOrder | Clue::Minutes | Clue::Legend => Some(Job::Power),
-            // Não abrem painel nenhum.
-            Clue::Receipt | Clue::Setup | Clue::Delivery => None,
+            // Não abre painel nenhum.
+            Clue::Receipt => None,
         }
     }
 
@@ -178,8 +172,6 @@ impl Clue {
             Clue::Badge | Clue::Tag => &[Clue::Planner],
             Clue::Planner => &[Clue::Tag],
             Clue::WorkOrder => &[Clue::Minutes, Clue::Legend],
-            Clue::Setup => &[Clue::Delivery],
-            Clue::Delivery => &[Clue::Setup],
             _ => &[],
         }
     }

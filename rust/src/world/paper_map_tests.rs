@@ -227,7 +227,7 @@ fn paper_of_the_known_jobs_the_next_one_stands_out() {
         o.finish_job(job);
         assert!(jobs(&o).contains(&(job, true, false)));
     }
-    // Com o crachá no bolso, a saída; o rollback fica à parte, sem ser o próximo.
+    // Com o crachá no bolso, só a saída.
     o.pockets.take(Find::Card);
     assert!(jobs(&o).iter().all(|(.., next)| !next) && !o.plan_notes().contains(&Note::Gun));
     assert!(o.plan_notes().contains(&Note::Exit { next: true }));

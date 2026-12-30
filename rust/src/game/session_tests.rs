@@ -163,11 +163,9 @@ fn objective_shown_at_the_start_and_at_each_change_never_for_what_does_not_chang
     assert!(says(&s, 0), "{}", s.hud.objective);
     run_for(&mut s, 7.0);
     assert!(s.hud.objective_left <= 0.0);
-    // Nem um papel nem o rollback, que não é pedido.
+    // Um papel que não é pedido.
     s.office.read_clue(Clue::Receipt);
     s.office.close_panel();
-    let wrong = (0..MACHINES).find(|i| !s.office.rollback.is_right(*i)).unwrap();
-    s.office.turn_machine(wrong);
     run_for(&mut s, 0.1);
     assert!(s.hud.objective_left <= 0.0);
     for (i, job) in [Job::Network, Job::Power].into_iter().enumerate() {
@@ -247,7 +245,7 @@ fn end_tells_who_left_how_long_it_took_and_goes_back_to_the_title() {
     let mut s = playing_session();
     leave_now(&mut s.office);
     s.advance(TICK, Input::default());
-    assert!(s.screen == Screen::Won && s.office.ending() == Ending::Fled);
+    assert!(s.screen == Screen::Won);
     check_end_waits_for_the_keys(&mut s);
     assert!(clock_text(65.9) == "1:05" && clock_text(605.0) == "10:05");
     s.advance(TICK, Input { confirm: true, ..Default::default() });

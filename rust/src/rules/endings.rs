@@ -1,5 +1,4 @@
-//! O que as últimas telas dizem. Há dois jeitos de sair e nenhum é chamado de melhor; a tela não conta que existe
-//! o outro.
+//! O que as últimas telas dizem. Nenhuma julga quem jogou.
 
 use crate::prelude::*;
 
@@ -41,8 +40,6 @@ pub fn log_at_home(left_at: f32, shown_for: f32) -> Vec<(String, bool)> {
 
 /// A hora em que a tarefa foi levada para as máquinas novas: a última linha que a tela velha tinha.
 const LEFT_AT: usize = RHYTHM_CHANGED as usize * 60;
-/// Quanto a tela do fim fica parada nela antes de voltar.
-pub const OLD_SCREEN_WAITS: f32 = 2.2;
 
 /// Um segundo do dia, sem resposta.
 fn no_answer(second: usize) -> String {
@@ -53,20 +50,4 @@ fn no_answer(second: usize) -> String {
 /// As últimas linhas de antes de a tarefa sair dali.
 pub fn stopped_rows(count: usize) -> Vec<String> {
     (0..count).map(|i| no_answer(LEFT_AT + 1 + i - count)).collect()
-}
-
-/// E tantas das que vieram depois do rollback, até o segundo `last` da noite.
-pub fn calling_rows(last: usize, count: usize) -> Vec<String> {
-    (0..count).map(|i| no_answer(NIGHT_BEGINS * 60 + last + 1 + i - count)).collect()
-}
-
-/// A tela velha na sala vazia: parada na tarde e, da hora do rollback em diante, de novo uma linha por segundo, até
-/// encher e rolar. As que voltaram vêm com `true`.
-pub fn log_in_the_dark(resumed_at: f32, shown_for: f32) -> Vec<(String, bool)> {
-    const STOPPED: usize = 4;
-    let back = if shown_for < OLD_SCREEN_WAITS { 0 } else { 1 + (shown_for - OLD_SCREEN_WAITS) as usize };
-    let mut rows: Vec<(String, bool)> = stopped_rows(STOPPED).into_iter().map(|row| (row, false)).collect();
-    let shown = back.min(LOG_ROWS);
-    rows.extend(calling_rows(resumed_at as usize + back, shown).into_iter().map(|row| (row, true)));
-    rows.split_off(rows.len().saturating_sub(LOG_ROWS))
 }

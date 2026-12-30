@@ -311,11 +311,11 @@ fn strike_in_a_hiding_place_he_opened_comes_after_the_warning_too() {
     assert!(strikes(&o) == 1 && o.player.spot.is_none())
 }
 
-/// Depois do rollback ele trava de tempos em tempos, até com a garra no alto: atrasa, e não perde o golpe.
+/// Com o corpo falhando ele trava de tempos em tempos, até com a garra no alto: atrasa, e não perde o golpe.
 #[test]
-fn strike_after_the_rollback_he_stalls_and_a_raised_claw_waits() {
+fn strike_failing_he_stalls_and_a_raised_claw_waits() {
     let mut o = faced(5);
-    o.rollback_confirmed = true;
+    o.villain.strike.is_failing = true;
     until_warned(&mut o);
     let t = o.villain.strike.tuning;
     o.villain.strike.stall_clock = t.stall_every - t.stall_seconds - 0.05;
@@ -327,10 +327,10 @@ fn strike_after_the_rollback_he_stalls_and_a_raised_claw_waits() {
 
 /// E a falha se vê: a fenda pisca, o corpo some por inteiro enquanto ele está travado e volta.
 #[test]
-fn strike_after_the_rollback_the_failing_shows() {
+fn strike_failing_shows() {
     let mut o = faced(5);
     assert!(o.villain.strike.has_slit());
-    o.rollback_confirmed = true;
+    o.villain.strike.is_failing = true;
     let t = o.villain.strike.tuning;
     let (mut gone, mut dark) = (0.0, 0.0);
     for _ in 0..(t.stall_every / STEP) as usize {
@@ -345,10 +345,10 @@ fn strike_after_the_rollback_the_failing_shows() {
 
 /// Travando, ele persegue em média a uns 3,5 m/s em vez de 3,9.
 #[test]
-fn strike_after_the_rollback_the_chase_is_slower() {
+fn strike_failing_the_chase_is_slower() {
     let run = |stalls: bool| {
         let mut o = quiet_office(5);
-        o.rollback_confirmed = stalls;
+        o.villain.strike.is_failing = stalls;
         o.player.at = v3(7.4, 0.0, -44.0);
         o.summon(v3(7.4, 0.0, -14.0), 0.0);
         o.villain.brain.start_chase(Reason::Sight);
@@ -369,7 +369,7 @@ fn strike_after_the_rollback_the_chase_is_slower() {
     };
     let ((whole, a), (stalled, b)) = (run(false), run(true));
     let (fast, slow) = (whole / (a - 1.0), stalled / (b - 1.0));
-    eprintln!("perseguindo: {fast:.2} m/s; depois do rollback: {slow:.2} m/s");
+    eprintln!("perseguindo: {fast:.2} m/s; falhando: {slow:.2} m/s");
     assert!(slow < fast * 0.93 && slow > fast * 0.84, "{fast} {slow}")
 }
 
@@ -445,4 +445,27 @@ fn strike_the_fallen_keep_his_face_in_the_frame() {
         let to_face = face.sub(o.eye()).normalize_or_zero();
         assert!(o.player.gaze().dot(to_face) > 0.9, "a {gap} m: {}", o.player.gaze().dot(to_face))
     }
+}
+
+/// Uma falha avulsa, na primeira vez em que ele está à vista, e nenhuma pelas costas.
+#[test]
+fn strike_a_falter_is_seen_once_and_never_behind_the_back() {
+    let mut o = quiet_office(5);
+    put(&mut o, v3(7.4, 0.0, -44.0));
+    o.summon(v3(7.4, 0.0, -38.0), 0.0);
+    (o.villain.is_occluded, o.villain.strike.falters) = (false, 1);
+    let empty = |o: &mut Office, yaw: f32| {
+        let mut gone = 0.0;
+        for _ in 0..(3.0 / STEP) as usize {
+            o.player.yaw = yaw;
+            o.tick_stall(STEP);
+            gone += if o.villain.strike.is_stalled() { STEP } else { 0.0 }
+        }
+        gone
+    };
+    let ahead = yaw_of(v3(0.0, 0.0, 6.0));
+    assert_eq!(empty(&mut o, ahead + PI), 0.0, "de costas não se perde a cena");
+    let gone = empty(&mut o, ahead);
+    assert!((0.7..1.1).contains(&gone), "{gone}");
+    assert_eq!(empty(&mut o, ahead), 0.0, "uma só")
 }

@@ -145,7 +145,8 @@ impl Office {
             all.put(P_TREE_STRINGS + string, placed_yaw(TREE_AT, 0.0));
         }
         let leds = P_RACK_STRINGS + usize::from(!is_first_string(self.elapsed, self.rack_swap()));
-        for stand in (0..MACHINES).filter(|i| !self.rollback.pulled[*i]).map(machine_stand) {
+        for (x, z, yaw) in RACKS {
+            let stand = Stand { at: v3(x, 0.0, z), yaw };
             if all.open(stand.at.add(Vec3::Y), 1.2, 21.0) {
                 all.put(leds, stand.place());
             }
@@ -209,13 +210,13 @@ impl Office {
         let tree: f32 = if is_first_string(self.elapsed, TREE_SWAP) { 1.3 } else { 1.066 };
         all.push(glow_at(TREE_AT.add(v3(-0.9, 1.5, 0.5)), v3(1.0, 0.62, 0.28), tree * 0.4, 6.5, L_OPEN));
         let racks: f32 = if is_first_string(self.elapsed, self.rack_swap()) { 0.8 } else { 0.656 };
-        for stand in (0..MACHINES).filter(|i| !self.rollback.pulled[*i]).map(machine_stand) {
-            let at = stand.point(v3(0.0, 0.95, 0.85));
-            all.push(glow_at(at, v3(0.35, 0.75, 1.0), racks, 3.5, zone_of(at).map_or(L_OPEN, layers_of)))
+        for (x, z, yaw) in RACKS {
+            let at = Stand { at: v3(x, 0.0, z), yaw }.point(v3(0.0, 0.95, 0.85));
+            all.push(glow_at(at, v3(0.35, 0.75, 1.0), racks, 3.5, L_SERVERS))
         }
         // A tela do servidor velho nunca apaga.
         all.push(glow_at(OLD_SERVER.point(v3(0.0, 1.4, 0.75)), v3(0.5, 1.0, 0.62), 0.9, 2.8, L_SERVERS));
-        if self.is_reader_on() && self.exit.lock != Lock::Open {
+        if self.has_power() && self.exit.lock != Lock::Open {
             let color = if self.exit.lock == Lock::Locked { v3(1.0, 0.62, 0.25) } else { v3(0.4, 1.0, 0.5) };
             all.push(glow_at(EXIT.point(v3(0.9, 1.3, 0.45)), color, 0.8, 2.6, L_OPEN))
         }
@@ -227,15 +228,14 @@ pub fn glow_at(at: Vec3, color: Vec3, energy: f32, reach: f32, layers: u32) -> L
 }
 
 // --- Texts
+
+/// Quantas linhas cabem na tela velha, parada desde a tarde.
+const OLD_ROWS: usize = 7;
+
 impl Office {
     /// Changes only when some text of the boards does.
-    pub fn board_state(&self) -> [usize; 3] {
-        [
-            usize::from(self.sabotage.is_done(Job::Network)),
-            usize::from(self.has_power()) * 2 + usize::from(self.rollback_confirmed),
-            // A tela velha: parada, ou uma linha por segundo.
-            if self.rollback_confirmed { 1 + self.elapsed as usize } else { 0 },
-        ]
+    pub fn board_state(&self) -> [usize; 2] {
+        [usize::from(self.sabotage.is_done(Job::Network)), usize::from(self.has_power())]
     }
 
     /// As duas únicas telas do andar que se leem, sempre na mesma ordem; um texto vazio é uma tela apagada.
@@ -253,7 +253,7 @@ impl Office {
                     layers: 2,
                 },
                 text: match self.has_power() {
-                    true => format!("{}\n{}", names().deploy_system, if self.rollback_confirmed { "no ar" } else { "fora do ar\ndesde 21:47" }),
+                    true => format!("{}\nfora do ar\ndesde 21:47", names().deploy_system),
                     false => String::new(),
                 },
             },
@@ -267,7 +267,7 @@ impl Office {
                     limit: 0.0,
                     layers: L_SERVERS,
                 },
-                text: self.old_screen().join("\n"),
+                text: stopped_rows(OLD_ROWS).join("\n"),
             },
         ]
     }

@@ -49,7 +49,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
-| E | usar portas, esconderijos, ramais e disjuntores; puxar e religar o cabo das máquinas; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
+| E | usar portas, esconderijos, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
@@ -100,7 +100,7 @@ A noite começa às 21:47, junto da porta da escada, que bateu e não abre por d
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis. Imprime a segunda via do crachá de quem joga, que serve no leitor da saída.
 4. **Saída**: encostar o crachá e forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
 
-O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força, o rack e as máquinas do rollback valem também agachado. O computador da TI é cenário.
+O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força e o rack valem também agachado. O computador da TI é cenário.
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
@@ -108,24 +108,9 @@ Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão 
 
 O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de fora, de um lugar a mais de 6 m e fora da vista; quem está no armário da sala o vê se formar. Se a rede não voltar em 4 minutos, ele vem sozinho. As regras estão em `src/world/answer.rs`.
 
-### O rollback
+### O final
 
-É opcional, e o jogo não diz que muda o final. Vale depois da energia: antes disso, as máquinas estão no nobreak.
-
-Três máquinas sustentam o monstro. Uma é sempre das cinco com luz da sala dos servidores; as outras duas, a noite sorteia entre a TI, a Sala 5, a copa e o auditório. Um papel nos servidores diz que são três e que, paradas as três, a velha assume; uma foto na TI diz que o chão em volta delas amanhece limpo.
-
-- **Reconhecer:** quatro sinais, sempre juntos e só nas certas: o chão soprado, com os papéis afastados em volta; quatro sulcos no alto; um fiapo de pano preto; e o zumbido forçado, de perto.
-- **Puxar:** `E` na máquina, cerca de 4 s, até o cabo sair. O cabo range (ouve-se a 9 m) e sai com um estrondo (40 m): ele vem ver. Largar no meio perde só aquele puxão. A ordem não importa, e o cabo certo não volta.
-- **A cada uma:** o zumbido do andar perde uma camada e, na próxima vez que o monstro estiver diante de quem joga, o corpo some por um instante e o manto fica vazio. Dali em diante ele passa mais vezes perto das que sobram.
-- **Errar:** apaga as luzes daquele setor ou, numa das dos servidores, o leitor da escada. Ligar o cabo de novo devolve. O leitor nunca depende de uma das três.
-- **Na terceira:** o andar silencia e a máquina velha recomeça sozinha. É isso que vale (`Office::rollback_confirmed`), e o ponto de controle guarda.
-
-Nada na tela conta quantas faltam. As regras estão em `src/world/rollback.rs`, os sinais em `machine_parts.rs` e os números em `rules/tuning.rs`. Nos servidores, na Sala 5 e no auditório, a câmera parada chega mais perto de quem está diante de uma máquina (`machine_views`, em `bevy/src/planos.rs`).
-
-### Os finais
-
-- **Só fugir:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
-- **Rollback e fuga:** no último tranco o monstro surge a um metro, ergue a garra e se desfaz: a fenda pisca e apaga, o corpo some, o manto fica de pé vazio e cai (5,8 s sem controle e sem dano, em `src/world/undoing.rs`). Corte para a sala vazia: a tela velha, parada nas 17:12, volta a andar da hora do rollback em diante, uma linha por segundo.
+- **Fuga:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
 - **Derrota:** a lanterna no chão, e o que entra no facho. Volta-se ao último salvamento da partida ou, sem nenhum, ao último ponto de controle.
 
 Nenhuma tela chama um final de ruim nem conta que existe outro.
@@ -158,7 +143,7 @@ São dois andares. A escada interna sai do canto dos armários, ao lado do banhe
 
 ## O vilão por estágios
 
-Ele muda com a rede e com a energia de volta (o crachá e o rollback não contam), e nenhum costume some. Nada anuncia um estágio: percebe-se pelo que ele faz.
+Ele muda com a rede e com a energia de volta (o crachá não conta), e nenhum costume some. Nada anuncia um estágio: percebe-se pelo que ele faz.
 
 | Depois de | Ele passa a |
 | --- | --- |
@@ -207,13 +192,13 @@ As regras estão em `src/world/hunt.rs` e `src/rules/brain.rs`, e os números em
 
 Parado há 0,5 s e com a luz apagada, atrás de um móvel e fora de uma perseguição, o jogador só é achado a 1 m; sem nada na frente, a 3 m. O celular na mão, um painel aberto ou uma ação em andamento contam como movimento.
 
-O monstro não fala nem manda mensagem. De vez em quando ele grunhe, e o grunhido sai estragado, como áudio corrompido: mais vezes e mais quebrado perto de quem está escondido, e sempre assim depois do rollback; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
+O monstro não fala nem manda mensagem. De vez em quando ele grunhe, e o grunhido sai estragado, como áudio corrompido: mais vezes e mais quebrado perto de quem está escondido, e sempre assim se o corpo dele falha; quando começa a perseguir, guincha. Ouvem-se também os passos, o manto, a garra e as portas em que ele bate; antes de revistar um esconderijo, os dedos dele estalam. Ele não carrega luz nenhuma.
 
-Com `rollback_confirmed`, ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Dá para ver: a fenda pisca, apaga com o corpo, e por esse instante o manto fica de pé sem ninguém dentro. Se a garra estiver no alto, o golpe só atrasa.
+O corpo dele pode falhar (`Strike::is_failing`; nada na partida o liga por ora): ele trava por 0,4 s a cada 3,5 s, e a perseguição cai de 3,9 para cerca de 3,5 m/s em média. Dá para ver: a fenda pisca, apaga com o corpo, e por esse instante o manto fica de pé sem ninguém dentro. Se a garra estiver no alto, o golpe só atrasa.
 
 ### Ele se refaz
 
-Se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem depois do rollback. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
+Se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem com o corpo dele falhando. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
 
 As regras do golpe estão em `src/world/strike.rs` e `shard.rs`, e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 

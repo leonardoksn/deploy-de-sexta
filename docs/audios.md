@@ -99,7 +99,7 @@ Em `rust/sounds/voices/`, geradas por `rust/sounds/generate_voices.py` (local, s
 | --- | --- | --- |
 | `player_hidden_0.wav` | o nome do jogador | toca |
 
-As falas do jogador com gravação são as dos momentos `start`, `dark`, `afraid`, `hidden`, `escaped`, `understands`, `lacks`, `exit` e `rollback`. As outras (o que ele diz ao ler, diante das portas e nas salas revistadas) são murmuradas, com a legenda.
+As falas do jogador com gravação são as dos momentos `start`, `dark`, `afraid`, `hidden`, `escaped`, `understands`, `lacks` e `exit`. As outras (o que ele diz ao ler, diante das portas e nas salas revistadas) são murmuradas, com a legenda.
 
 O prefixo `player_` é o nome interno da voz do jogador, a única: o monstro é mudo. Para regravar uma, de `rust/` (usa o Maya1 de `~/.cache/maya1`, docker e a placa de vídeo):
 
@@ -119,11 +119,6 @@ Todos gerados pelos scripts do repositório.
 | `phone_vibrate` | Celular vibrando | não há vibração |
 | `phone_call` | Ligação (sem uso hoje no código) | o material só tem discagem |
 | `reader_denied` | Leitor recusando | não há bipe |
-| `floor_hum_1` a `floor_hum_3` | As três camadas do zumbido do andar, em laço: uma some a cada cabo certo | pedido. **Ninguém ouviu**: conferidos por duração, volume e espectro |
-| `strained` | O zumbido forçado de cada máquina certa, de perto | idem |
-| `cable_work` | O cabo grosso que range enquanto se puxa | idem |
-| `cable_out` | O cabo arrancado da tomada | idem |
-| `old_server` | A máquina velha que recomeça sozinha, na terceira | idem |
 | `glitch_1` a `glitch_9` | Grunhido do monstro que sai estragado (gagueja, corta, volta no tom errado); do 6 em diante, os mais quebrados | pedido; ele continua sem fala. Entraram no lugar do ronco em laço (`growl`). **Ninguém ouviu**: conferidos por duração, envelope e espectro |
 | `screech` | Guincho de quando ele começa a perseguir | pedido; o susto antigo (`sting_spotted`) ficou por baixo, mais fraco |
 | `panel_key` | Tecla do ponto e do telão | não há tecla de borracha |
@@ -133,7 +128,7 @@ Todos gerados pelos scripts do repositório.
 | `network_back` | A rede volta e os racks aceleram | os racks do material têm um zumbido só |
 | `power_back` | A energia volta no quadro geral | precisa do contator e das lâmpadas juntos |
 | `racks_fall` | A fenda do monstro que apaga no final | é o avesso do `network_back` |
-| `cloak_falls` | O manto vazio cai no chão, no final com rollback | nenhum pano pesado no material |
+| `cloak_falls` | O manto vazio cai no chão, na cena em que ele se desfaz (sem uso por ora) | nenhum pano pesado no material |
 | `gauze` | Curativo: o papel que se rasga em dois puxões, a fita que descola, a gaze em três voltas que se aperta e um sopro curto de dor | refeito a pedido. **Ninguém ouviu** |
 | `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |
 | `claw_up`, `claw_down`, `claw_back` | Garra do monstro: o manto que sobe e os dedos que estalam, no aviso; a garra que desce; e ela recolhida depois do erro | feitos para o golpe |

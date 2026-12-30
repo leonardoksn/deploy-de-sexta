@@ -550,49 +550,6 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
             }
-            Clue::Setup => {
-                self.slab((464.0, 360.0), (640.0, 704.0), 0.0, -0.3, tint(0xe2dfd0, 1.0));
-                self.fill(168.0, 34.0, 592.0, 54.0, tint(0x23262c, 1.0));
-                self.write(Type, line(0), (184.0, 64.0), 570.0, 32.0, 30.0, tint(0xe8e6da, 1.0));
-                let y = self.write(Type, line(1), (174.0, 128.0), 580.0, 38.0, 42.0, BLACK);
-                let y = self.write(Type, line(2), (174.0, y + 14.0), 580.0, 32.0, 36.0, BLACK);
-                // O que importa vem na moldura.
-                let top = y + 6.0;
-                self.frame(168.0, top, 592.0, 100.0, 4.0, BLACK);
-                self.write(Type, line(3), (182.0, top + 32.0), 566.0, 36.0, 40.0, BLACK);
-                let y = self.write(Type, line(4), (174.0, top + 134.0), 580.0, 31.0, 36.0, BLACK);
-                self.write(Hand, line(5), (174.0, y + 22.0), 580.0, 46.0, 46.0, PEN);
-                for (x, y, turn) in [(160.0, 30.0, -40.0), (768.0, 30.0, 40.0)] {
-                    self.tape((x, y), (120.0, 44.0), turn)
-                }
-                self.age(1.0)
-            }
-            Clue::Delivery => {
-                self.slab((464.0, 360.0), (900.0, 660.0), 6.0, 0.0, tint(0xf0eee2, 1.0));
-                // A parede, o chão e o clarão da lâmpada de quem fotografou.
-                self.slab((464.0, 300.0), (836.0, 460.0), 2.0, 0.0, tint(0x4b5257, 1.0));
-                self.fill(46.0, 430.0, 836.0, 100.0, tint(0x6d6455, 1.0));
-                self.glaze((464.0, 250.0), (420.0, 260.0), 120.0, 0.0, tint(0xdfe6dc, 0.14));
-                for x in [250.0, 464.0, 678.0] {
-                    self.slab((x, 292.0), (168.0, 320.0), 4.0, 0.0, tint(0x17181b, 1.0));
-                    for k in 0..8 {
-                        self.slab((x, 156.0 + 30.0 * k as f32), (142.0, 22.0), 2.0, 0.0, tint(0x3a3e44, 1.0));
-                        self.fill(x - 60.0, 153.0 + 30.0 * k as f32, 8.0, 6.0, tint(0x8fd0e8, 1.0));
-                        self.fill(x - 44.0, 153.0 + 30.0 * k as f32, 8.0, 6.0, tint(0x74d88a, 1.0))
-                    }
-                    // A porta de baixo, com o trinco.
-                    self.slab((x, 420.0), (142.0, 52.0), 2.0, 0.0, tint(0x26282c, 1.0));
-                    self.fill(x + 50.0, 412.0, 10.0, 16.0, tint(0x9a9a94, 1.0))
-                }
-                // O carrinho.
-                self.slab((464.0, 462.0), (700.0, 20.0), 4.0, 0.0, tint(0xb08a30, 1.0));
-                for x in [160.0, 330.0, 598.0, 768.0] {
-                    self.disc((x, 486.0), 17.0, tint(0x101012, 1.0));
-                    self.disc((x, 486.0), 6.0, tint(0x8a8a86, 1.0))
-                }
-                self.write(Hand, line(0), (90.0, 606.0), 740.0, 70.0, 70.0, PEN);
-                self.age(0.9)
-            }
         }
     }
 
@@ -603,8 +560,6 @@ impl<'a> Easel<'a> {
         use Face::{Hand, Type};
         let paper = match clue {
             Clue::Email => 0xd3d1c6,
-            Clue::Setup => 0xd6d3c4,
-            Clue::Delivery => 0xe6e3d6,
             Clue::Card => 0xe2d5b4,
             Clue::Roster => 0xc2c4b6,
             Clue::Receipt => 0xd6c688,
@@ -695,15 +650,6 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
                 self.glaze((300.0, 330.0), (70.0, 900.0), 0.0, -32.0, tint(0xffffff, 0.07));
-            }
-            Clue::Setup => {
-                for (x, turn) in [(160.0, 40.0), (768.0, -40.0)] {
-                    self.tape((x, 30.0), (120.0, 44.0), turn)
-                }
-                self.mug_ring((420.0, 480.0), 92.0)
-            }
-            Clue::Delivery => {
-                self.write(Hand, line(1), (110.0, 270.0), 700.0, 74.0, 76.0, PEN);
             }
         }
         self.age(1.1)

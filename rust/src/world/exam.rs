@@ -196,7 +196,7 @@ impl Exam {
 /// A linha de `clue_text` em que começa o que está escrito no verso. Quem não tem nada atrás devolve o fim.
 pub fn clue_back_from(clue: Clue) -> usize {
     match clue {
-        Clue::Card | Clue::Delivery => 1,
+        Clue::Card => 1,
         Clue::Receipt | Clue::Badge => 2,
         _ => usize::MAX,
     }
@@ -287,12 +287,6 @@ impl Kept {
             }
             Kept::Paper(Clue::Legend) => {
                 ("O cartão plastificado que fica ao lado do quadro geral.", "O verso, sem nada. O plástico amarelou.")
-            }
-            Kept::Paper(Clue::Setup) => {
-                ("O papel que quem instalou deixou colado na parede dos servidores.", "O verso, com a marca da fita.")
-            }
-            Kept::Paper(Clue::Delivery) => {
-                ("Três armários iguais num carrinho, na porta da TI.", "Atrás da foto, à caneta.")
             }
         }
     }

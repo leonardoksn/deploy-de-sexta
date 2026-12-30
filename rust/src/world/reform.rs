@@ -34,9 +34,9 @@ impl Office {
         self.reform.now.is_some()
     }
 
-    /// Só na noite comum: nem no confronto, nem depois do rollback, nem no fim.
+    /// Só na noite comum: nem no confronto, nem com o corpo falhando, nem no fim.
     fn may_reform(&self) -> bool {
-        self.showdown.stage == Stage::Peace && !self.rollback_confirmed && self.undoing.is_none() && self.downed.is_none()
+        self.showdown.stage == Stage::Peace && !self.villain.strike.is_failing && self.undoing.is_none() && self.downed.is_none()
     }
 
     pub fn tick_reform(&mut self, delta: f32) {
@@ -104,7 +104,7 @@ impl Office {
         self.villain.region_center = self.his_region();
         self.villain.replan();
         if let Some(noise) = self.pending_noise.take() {
-            self.make_noise(noise, self.tuning.rollback_noise_radius)
+            self.make_noise(noise, self.tuning.loud_noise_radius)
         }
     }
 
