@@ -162,10 +162,9 @@ fn phase_of(clip: &str, stride: f32) -> Option<f32> {
     }
 }
 
-/// O segundo da animação que segue o relógio, em degraus de `POSES`. Parado não se mexe: sem respiração.
+/// O segundo da animação que segue o relógio, em degraus de `POSES`.
 fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
     match clip {
-        IDLE => 0.0,
         _ if ONCE.contains(&clip) => held_at(since, seconds),
         _ => ((since * POSES).floor() / POSES).rem_euclid(seconds),
     }
@@ -1118,8 +1117,9 @@ mod tests {
     }
 
     #[test]
-    fn the_clock_goes_in_steps_and_standing_does_not_breathe() {
-        assert_eq!(clock_of(IDLE, 7.3, 10.0), 0.0);
+    fn the_clock_goes_in_steps_and_he_breathes_while_standing() {
+        // Parado, ele respira; encarando, não.
+        assert!(clock_of(IDLE, 1.0, 3.2) < clock_of(IDLE, 2.0, 3.2));
         assert_eq!(clock_of("dança", 0.08, 1.0), 0.0);
         assert_eq!(clock_of("dança", 1.55, 1.0), 0.5);
         // O aviso, o golpe e as outras de uma vez só ficam na última pose.
