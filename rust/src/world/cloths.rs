@@ -4,9 +4,8 @@
 
 use crate::prelude::*;
 
-/// A altura dos olhos, e a caixa em que um tiro acerta.
+/// A altura dos olhos.
 const EYE: f32 = 1.5;
-pub(crate) const CLOTH_BODY: Vec3 = Vec3 { x: 0.55, y: 1.65, z: 0.5 };
 const RADIUS: f32 = 0.25;
 /// Duas não ficam a menos disto uma da outra.
 const APART: f32 = 0.8;
@@ -31,9 +30,20 @@ pub enum ClothState {
 pub const CLOTH_STATES: [ClothState; 6] =
     [ClothState::Away, ClothState::Lying, ClothState::Rising, ClothState::Still, ClothState::Awake, ClothState::Fallen];
 
+/// O que uma criatura menor é. Um tipo novo entra aqui, com os números dele em `Cloths::tunings`, e `ClothSpot::kind` diz
+/// quem é de qual.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ClothKind {
+    /// Anda devagar e bate de perto.
+    Slow,
+}
+
+pub const CLOTH_KINDS: usize = 1;
+
 /// Onde e quando cada uma aparece: a tabela de "As criaturas menores", no roteiro do ato 1.
 #[derive(Clone, Copy)]
 pub struct ClothSpot {
+    pub kind: ClothKind,
     pub at: Vec3,
     pub yaw: f32,
     /// O passo de quem joga que a traz, sempre fora da vista, e como ela chega.
@@ -45,7 +55,7 @@ pub struct ClothSpot {
 }
 
 const fn spot(x: f32, z: f32, yaw: f32, comes: Marco, first: ClothState, wakes: Option<Marco>, moved: Option<Vec3>) -> ClothSpot {
-    ClothSpot { at: Vec3 { x, y: 0.0, z }, yaw, comes, first, wakes, moved }
+    ClothSpot { kind: ClothKind::Slow, at: Vec3 { x, y: 0.0, z }, yaw, comes, first, wakes, moved }
 }
 
 const fn there(x: f32, z: f32) -> Option<Vec3> {
@@ -118,13 +128,19 @@ impl Cloth {
 
 #[derive(Clone, Default)]
 pub struct Cloths {
-    pub tuning: ClothTuning,
+    /// Os números de cada tipo.
+    pub tunings: [ClothTuning; CLOTH_KINDS],
     pub all: [Cloth; CLOTHS.len()],
     /// De onde veio o último golpe, se foi de uma delas: é para longe dali que quem joga é empurrado.
     pub struck_from: Option<Vec3>,
 }
 
 impl Cloths {
+    /// Os números desta, pelo tipo dela.
+    pub fn tuning(&self, i: usize) -> ClothTuning {
+        self.tunings[CLOTHS[i].kind as usize]
+    }
+
     pub fn saved(&self) -> Vec<SavedCloth> {
         let save = |c: &Cloth| SavedCloth {
             state: CLOTH_STATES.iter().position(|state| *state == c.state).unwrap_or(0),
@@ -137,10 +153,11 @@ impl Cloths {
 
     pub fn restored(saved: &[SavedCloth]) -> Cloths {
         let mut cloths = Cloths::default();
-        for (c, s) in cloths.all.iter_mut().zip(saved) {
+        for (i, (c, s)) in cloths.all.iter_mut().zip(saved).enumerate() {
+            let tuning = cloths.tunings[CLOTHS[i].kind as usize];
             let state = CLOTH_STATES.get(s.state).copied().unwrap_or_default();
             // A caída já murchou: não cai de novo ao se abrir a partida.
-            let time = if state == ClothState::Fallen { cloths.tuning.fall_seconds } else { 0.0 };
+            let time = if state == ClothState::Fallen { tuning.fall_seconds } else { 0.0 };
             *c = Cloth { state, time, at: v3(s.at[0], 0.0, s.at[1]), yaw: s.yaw, hits: s.hits, ..Cloth::default() }
         }
         cloths
@@ -160,7 +177,7 @@ impl Office {
                     if self.cloth_feels(i) {
                         self.wake_cloth(i);
                         self.cloths.all[i].is_after = self.may_go_after();
-                        self.cloths.all[i].waking = self.cloths.tuning.wake_seconds;
+                        self.cloths.all[i].waking = self.cloths.tuning(i).wake_seconds;
                         self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0)
                     }
                 }
@@ -217,7 +234,7 @@ impl Office {
         let c = &self.cloths.all[i];
         let gap = flat_distance(c.at, self.player.at);
         let at = c.at.add(v3(0.0, 0.3, 0.0));
-        let is_near = CLOTHS[i].wakes.is_none() && gap < self.cloths.tuning.rises_at;
+        let is_near = CLOTHS[i].wakes.is_none() && gap < self.cloths.tuning(i).rises_at;
         if is_near && line_clear(&self.solids, self.eye(), at, BLOCKS_BODY) {
             self.start_rising(i)
         }
@@ -229,7 +246,7 @@ impl Office {
     }
 
     fn rise(&mut self, i: usize) {
-        if self.cloths.all[i].time >= self.cloths.tuning.rise_seconds {
+        if self.cloths.all[i].time >= self.cloths.tuning(i).rise_seconds {
             self.wake_cloth(i);
             self.cloths.all[i].is_after = self.may_go_after() && self.cloth_sees(i)
         }
@@ -242,7 +259,7 @@ impl Office {
 
     // --- O que elas percebem
     pub(crate) fn may_go_after(&self) -> bool {
-        self.cloths.all.iter().filter(|c| c.is_after && c.state == ClothState::Awake).count() < self.cloths.tuning.together
+        self.cloths.all.iter().filter(|c| c.is_after && c.state == ClothState::Awake).count() < CLOTHS_TOGETHER
     }
 
     fn cloth_eye(&self, i: usize) -> Vec3 {
@@ -257,13 +274,13 @@ impl Office {
     fn cloth_feels(&self, i: usize) -> bool {
         let c = &self.cloths.all[i];
         !self.is_player_hidden()
-            && flat_distance(c.at, self.player.at) < self.cloths.tuning.touch
+            && flat_distance(c.at, self.player.at) < self.cloths.tuning(i).touch
             && line_clear(&self.solids, self.cloth_eye(i), self.eye(), BLOCKS_BODY)
     }
 
     /// Os mesmos olhos do monstro, mais fracos. Atrás de quem joga, elas o seguem de um pouco mais longe.
     fn cloth_sees(&self, i: usize) -> bool {
-        let t = self.cloths.tuning;
+        let t = self.cloths.tuning(i);
         let (c, eye) = (&self.cloths.all[i], self.cloth_eye(i));
         let gap = flat_distance(c.at, self.player.at);
         if self.is_player_hidden() || gap > self.villain.tuning.vision_range * 2.0 {
@@ -285,8 +302,8 @@ impl Office {
 
     /// Um barulho que chega ao monstro a dez metros chega a elas a cinco.
     pub(crate) fn cloths_hear(&mut self, at: Vec3, radius: f32) {
-        let t = self.cloths.tuning;
         for i in 0..CLOTHS.len() {
+            let t = self.cloths.tuning(i);
             let c = &self.cloths.all[i];
             if c.state != ClothState::Awake || c.is_after || is_upstairs(c.at) != is_upstairs(at) {
                 continue;
@@ -301,7 +318,7 @@ impl Office {
 
     // --- O que fazem
     fn tick_awake(&mut self, i: usize, delta: f32) {
-        let t = self.cloths.tuning;
+        let t = self.cloths.tuning(i);
         let c = &mut self.cloths.all[i];
         c.moving = false;
         c.rest = (c.rest - delta).max(0.0);
@@ -354,12 +371,12 @@ impl Office {
 
     fn may_cloth_strike(&self, i: usize) -> bool {
         let c = &self.cloths.all[i];
-        c.is_after && c.rest <= 0.0 && self.grace <= 0.0 && self.cloth_reaches(i, self.cloths.tuning.strikes_at)
+        c.is_after && c.rest <= 0.0 && self.grace <= 0.0 && self.cloth_reaches(i, self.cloths.tuning(i).strikes_at)
     }
 
     /// O braço sobe devagar e desce uma vez: quem sai da frente ou se afasta a tempo não é atingido.
     fn tick_cloth_blow(&mut self, i: usize, delta: f32) {
-        let t = self.cloths.tuning;
+        let t = self.cloths.tuning(i);
         let to = yaw_of(self.player.at.sub(self.cloths.all[i].at));
         let c = &mut self.cloths.all[i];
         let time = c.blow.unwrap_or(0.0) + delta;
@@ -381,7 +398,7 @@ impl Office {
     }
 
     fn walk_cloth(&mut self, i: usize, delta: f32) {
-        let t = self.cloths.tuning;
+        let t = self.cloths.tuning(i);
         let home = CLOTHS[i].moved.filter(|_| CLOTHS[i].wakes.is_some_and(|marco| self.marcos.has(marco))).unwrap_or(CLOTHS[i].at);
         let c = &mut self.cloths.all[i];
         let at = c.at;
@@ -442,7 +459,7 @@ impl Office {
     // --- O que se faz a elas
     /// Um tiro derruba; o pé de cabra precisa de dois golpes.
     pub fn hit_cloth(&mut self, i: usize, hits: usize) {
-        let t = self.cloths.tuning;
+        let t = self.cloths.tuning(i);
         if !self.cloths.all[i].is_up() {
             return;
         }
@@ -474,8 +491,8 @@ impl Office {
     // --- Como aparecem
     /// Cada uma como se vê: quem desenha não olha as regras.
     pub fn cloth_figures(&self) -> Vec<ClothFigure> {
-        let t = self.cloths.tuning;
         let shown = |(id, c): (usize, &Cloth)| {
+            let t = self.cloths.tuning(id);
             let (act, part) = match c.state {
                 ClothState::Away => return None,
                 ClothState::Lying => match c.time % t.stirs_every - (t.stirs_every - t.stir_seconds) {

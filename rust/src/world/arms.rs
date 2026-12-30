@@ -195,7 +195,7 @@ impl Office {
             found.extend(him.into_iter().filter_map(|at| hits(at, v3(BODY.x, FORMS[self.villain.body - 1].tall, BODY.z))).map(|t| (t, Struck::Him)))
         }
         for (i, c) in self.cloths.all.iter().enumerate().filter(|(_, c)| c.is_up()) {
-            found.extend(hits(c.at, CLOTH_BODY).map(|t| (t, Struck::Cloth(i))))
+            found.extend(hits(c.at, self.cloths.tuning(i).body).map(|t| (t, Struck::Cloth(i))))
         }
         let first = found.into_iter().min_by(|a, b| a.0.total_cmp(&b.0));
         (from.lerp(to, first.map_or(wall, |(t, _)| t)), first.map(|(_, who)| who))
@@ -221,7 +221,7 @@ impl Office {
         let (end, struck) = self.aim();
         match struck {
             Some(Struck::Him) => self.shoot_him(end),
-            Some(Struck::Cloth(i)) => self.hit_cloth(i, self.cloths.tuning.hits),
+            Some(Struck::Cloth(i)) => self.hit_cloth(i, self.cloths.tuning(i).hits),
             None => {
                 let at = end.sub(self.player.gaze().scale(0.02));
                 self.arms.drop(Speck { stuff: Stuff::Hole, at, velocity: Vec3::ZERO, size: 0.03, rests: true })

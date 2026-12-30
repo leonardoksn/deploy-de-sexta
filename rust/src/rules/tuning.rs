@@ -3,6 +3,7 @@
 //! except for the chase: his in `ManagerTuning`, set by `escape_tests.rs`.
 
 use super::blows::BlowKind;
+use crate::math::{Vec3, v3};
 
 /// O que muda no monstro em cada etapa do ato 1. Quem joga corre a 4,6 m/s: ele nunca chega lá.
 #[derive(Clone, Copy)]
@@ -596,11 +597,14 @@ impl Default for ArmsTuning {
     }
 }
 
-/// As criaturas menores, de `world/cloths.rs`. Quem joga anda a 2,3 m/s: basta não parar.
+/// Quantas criaturas menores vão atrás de quem joga ao mesmo tempo, somados os tipos.
+pub const CLOTHS_TOGETHER: usize = 2;
+
+/// Um tipo de criatura menor, de `world/cloths.rs`. Quem joga anda a 2,3 m/s: basta não parar.
 #[derive(Clone, Copy)]
 pub struct ClothTuning {
-    /// Quantas vão atrás de quem joga ao mesmo tempo.
-    pub together: usize,
+    /// A caixa em que um tiro acerta.
+    pub body: Vec3,
     /// Atrás dele, e de volta para o lugar.
     pub speed: f32,
     pub drift: f32,
@@ -645,7 +649,7 @@ pub struct ClothTuning {
 impl Default for ClothTuning {
     fn default() -> ClothTuning {
         ClothTuning {
-            together: 2,
+            body: v3(0.55, 1.65, 0.5),
             speed: 1.5,
             drift: 0.7,
             turn: 4.0,

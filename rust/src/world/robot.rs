@@ -152,14 +152,16 @@ fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
         let gap = flat_distance(c.at, p.at);
         c.state == ClothState::Awake && gap < 6.0 && line_clear(&o.solids, o.eye(), c.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY)
     };
-    let cloth = o.cloths.all.iter().filter(near).min_by(|a, b| flat_distance(a.at, p.at).total_cmp(&flat_distance(b.at, p.at)))?;
+    let gap_to = |c: &Cloth| flat_distance(c.at, p.at);
+    let all = o.cloths.all.iter().enumerate().filter(|(_, c)| near(c));
+    let (i, cloth) = all.min_by(|(_, a), (_, b)| gap_to(a).total_cmp(&gap_to(b)))?;
     let gap = flat_distance(cloth.at, p.at);
     let look = Bot::look_at(o, cloth.at.add(v3(0.0, 1.1, 0.0)));
     let facing = Controls { turn: look.turn.clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS), ..look };
     if o.arms.has_gun && o.arms.rounds > 0 && !o.arms.is_reloading() && cloth.is_after {
         return Some(Controls { aim: true, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
     }
-    let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning.warning && time > WARNED_DELAY);
+    let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning(i).warning && time > WARNED_DELAY);
     if o.held() == Some(Thing::Crowbar) && gap < 2.2 && !is_warning {
         let hits = gap < o.arms.tuning.swing_reach - 0.1 && look.turn.abs() < 0.4;
         return Some(Controls { fire_pressed: hits && o.arms.swing.is_none(), ahead: if hits { 0.0 } else { 1.0 }, ..facing });

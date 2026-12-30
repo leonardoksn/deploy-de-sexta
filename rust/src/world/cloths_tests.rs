@@ -76,7 +76,7 @@ fn cloths_with_the_power_they_stand_still_and_only_mind_whoever_comes_too_close(
     put(&mut o, there.add(v3(0.0, 0.0, 1.4)));
     assert!(state(&o, 1) == ClothState::Awake && o.cloths.all[1].is_after);
     // Antes de sair do lugar, dá tempo de se afastar.
-    let wakes = o.cloths.tuning.wake_seconds;
+    let wakes = o.cloths.tuning(0).wake_seconds;
     stay(&mut o, wakes - 0.3);
     assert!(o.cloths.all[1].at == there && o.cloths.all[1].blow.is_none())
 }
@@ -208,7 +208,7 @@ fn cloths_a_shut_door_stops_them_and_a_hiding_place_loses_them() {
     o.player.battery.is_on = true;
     assert!(wait_for(&mut o, 1.0, |o| o.cloths.all[0].is_after));
     o.player.spot = Some(0);
-    let forgets = o.cloths.tuning.forgets;
+    let forgets = o.cloths.tuning(0).forgets;
     assert!(wait_for(&mut o, forgets + 0.5, |o| !o.cloths.all[0].is_after))
 }
 
@@ -229,7 +229,7 @@ fn cloths_hear_and_see_half_of_what_the_monster_does() {
     o.cloths_hear(o.player.at, 12.0);
     assert!(!o.cloths.all[0].is_after);
     let home = flat_distance(from, CLOTHS[0].at);
-    assert!(home < o.cloths.tuning.leash);
+    assert!(home < o.cloths.tuning(0).leash);
     o.make_noise(o.player.at, 40.0);
     stay(&mut o, 2.0);
     assert!(flat_distance(o.cloths.all[0].at, o.player.at) < 8.5)
