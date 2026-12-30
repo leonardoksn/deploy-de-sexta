@@ -63,9 +63,8 @@ Nomes, tempos, alcance do golpe e como acender a tela estão em `nota-para-o-jog
 
 ## Medido
 
-- **Suíte rápida:** 738 testes passaram e nenhum falhou (90 do Bevy e 648 das regras). O clippy passou.
-- **Testes lentos do Bevy:** passaram. Interrompi `medida_de_como_acabam_as_noites_do_robo`, uma medição sem verificação, porque a máquina estava muito carregada.
-- **Testes lentos das regras (31):** ainda rodando. Até aqui, um falhou: `escape_running_out_of_sight_works_without_any_hiding_place`. O relato do ato 2 já registra a falha desse teste (53,4%, e ele pede 55%), e este branch não muda regra nenhuma.
+- **Suíte completa (`./test.sh --tudo`)**, no código já junto com `terceira-pessoa` (14cd62d): 793 testes passaram, 93 do Bevy e 700 das regras. Nenhum falhou, nenhum ficou de fora, e o clippy passou.
+- Os últimos retoques do Glitch Man entraram com ela rodando. Só mudam o modelo, e o teste das criaturas passou com o arquivo final.
 
 ## O que mudou em arquivos de outros
 
