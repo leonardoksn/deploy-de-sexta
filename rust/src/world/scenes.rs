@@ -100,7 +100,11 @@ impl Office {
         }
         self.reading = Reading::Him(0.0);
         self.close_panel();
-        if !self.villain.active || self.is_reforming() {
+        if self.with_villain && (!self.villain.active || self.is_reforming()) {
+            // O corte não espera por ele: já está ali em volta.
+            self.stand_by_the_machine()
+        }
+        if !self.villain.active {
             self.end_reading_scene();
             return;
         }

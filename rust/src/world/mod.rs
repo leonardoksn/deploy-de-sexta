@@ -204,6 +204,7 @@ mod speech_tests;
 mod tricks;
 #[cfg(test)]
 mod tricks_tests;
+mod passos_dele;
 mod visitas;
 #[cfg(test)]
 mod visitas_tests;
@@ -290,6 +291,7 @@ pub use sounds::*;
 pub use speech::*;
 pub use strike::*;
 pub use tricks::*;
+pub use passos_dele::*;
 pub use visitas::*;
 pub use voices::*;
 pub use walls::*;

@@ -5,7 +5,7 @@ use crate::prelude::*;
 /// Com o monstro na partida, mas ainda longe de aparecer.
 fn before_him(seed: usize) -> Office {
     let mut o = new_office(seed);
-    (o.with_villain, o.arrival_time) = (true, f32::MAX);
+    o.with_villain = true;
     o
 }
 
@@ -39,6 +39,8 @@ fn visits_with_the_power_back_nobody_waits_behind_the_glass() {
     put(&mut o, START_AT);
     o.mark(Marco::ServiceOrder);
     o.mark(Marco::Power);
+    // A visita da própria energia tem o teste dela.
+    o.visits.done[3] = true;
     stay(&mut o, 0.2);
     assert!(o.visits.done[0] && o.visor_glow() == 0.0 && !o.is_reforming())
 }
@@ -112,4 +114,113 @@ fn visits_on_the_second_piece_his_steps_stop_behind_the_wall() {
     // Pararam.
     stay(&mut o, 6.0);
     assert!(heard(&o).is_empty())
+}
+
+// --- Cada vez acaba
+
+/// Ele já veio uma vez, e não está no andar nem em trégua.
+fn after_the_first(seed: usize, player: Vec3) -> Office {
+    let mut o = before_him(seed);
+    put(&mut o, player);
+    (o.arrived, o.announced) = (true, true);
+    // Quem fica parado aqui não é quem se mede.
+    o.grace = f32::MAX;
+    o
+}
+
+#[test]
+fn visits_he_never_comes_by_time_nor_by_noise_before_the_first() {
+    let mut o = before_him(2);
+    put(&mut o, v3(7.5, 0.0, -28.0));
+    o.raise_a_din(v3(7.5, 0.0, -50.0), Din::Shot);
+    assert!(o.waves.called.is_none() && !o.heard_steps.are_over());
+    stay(&mut o, 400.0);
+    assert!(!o.arrived && !o.villain.active && !o.is_reforming() && o.heard_steps.are_over())
+}
+
+/// Um tiro: uns 15 s até ele estar no lugar. O resto, uns 30. E some no fim do tempo, sem ninguém o achar.
+#[test]
+fn visits_a_loud_noise_brings_him_to_it_and_he_leaves_when_he_finds_nobody() {
+    for (din, from, to) in [(Din::Shot, 9.0, 21.0), (Din::Forced, 24.0, 37.0)] {
+        let mut o = after_the_first(2, v3(-20.0, 0.0, -12.0));
+        let noise = v3(7.5, 0.0, -50.0);
+        o.raise_a_din(noise, din);
+        let was = o.elapsed;
+        assert!(wait_for(&mut o, 45.0, |o| o.villain.active && flat_distance(o.villain.at, noise) < 2.5), "{din:?}");
+        assert!((from..to).contains(&(o.elapsed - was)), "{din:?}: {}", o.elapsed - was);
+        let gone = wait_for(&mut o, 150.0, |o| !o.villain.active);
+        let him = &o.villain;
+        assert!(gone, "{din:?}: não foi embora: {:?} em {:?}, vê {}, falta {:?}", him.brain.mood, him.at, him.sees_player, o.waves.stays);
+        assert!(!o.is_reforming() && o.waves.stays.is_none() && o.waves.truce_left > 200.0 && !o.heard_steps.are_over());
+        // Na trégua, o mesmo barulho só traz passos.
+        o.raise_a_din(noise, din);
+        stay(&mut o, 60.0);
+        assert!(!o.villain.active && !o.is_reforming() && o.waves.called.is_none())
+    }
+}
+
+#[test]
+fn visits_at_a_panel_no_marked_moment_brings_him_but_a_noise_does() {
+    let mut o = after_the_first(2, v3(-29.0, 0.0, -73.5));
+    o.panel = Some(Panel::Job(Job::Power));
+    o.mark(Marco::Power);
+    stay(&mut o, 30.0);
+    assert!(!o.visits.done[3] && !o.villain.active);
+    let mut heard = after_the_first(2, v3(-29.0, 0.0, -73.5));
+    heard.panel = Some(Panel::Job(Job::Mail));
+    heard.raise_a_din(v3(7.5, 0.0, -60.0), Din::Forced);
+    assert!(wait_for(&mut heard, 40.0, |o| o.villain.active));
+    o.close_panel();
+    assert!(wait_for(&mut o, 8.0, |o| o.villain.active) && o.visits.done[3])
+}
+
+/// Na trégua, o momento marcado o traz assim mesmo.
+#[test]
+fn visits_a_marked_moment_breaks_the_truce() {
+    let mut o = after_the_first(2, v3(-13.6, 0.0, -36.6));
+    o.waves.end();
+    o.mark(Marco::ExitHeld);
+    assert!(wait_for(&mut o, 15.0, |o| o.villain.active) && o.waves.truce_left == 0.0)
+}
+
+/// Salvo com ele no andar, volta com o tempo que faltava; recomeçado depois de pego, em trégua.
+#[test]
+fn visits_the_time_left_is_saved() {
+    let mut o = after_the_first(2, v3(-20.0, 0.0, -12.0));
+    o.summon(v3(7.5, 0.0, -60.0), 0.0);
+    o.waves.stays = Some(40.0);
+    let back = Office::restore(empty_plan(), &o.snapshot(), true);
+    assert!(back.villain.active && back.waves.stays == Some(40.0));
+    o.keep_checkpoint();
+    let again = Office::resume(empty_plan(), 2, o.sabotage.checkpoint.clone().unwrap(), true);
+    assert!(!again.villain.active && again.arrived && again.waves.truce_left > 0.0)
+}
+
+/// Na primeira subida, antes da ordem de serviço: passos até a porta corta-fogo, uma vez, e ninguém.
+#[test]
+fn visits_before_the_first_somebody_walks_behind_the_fire_door() {
+    let mut o = before_him(2);
+    put(&mut o, v3(67.5, 0.0, -66.0));
+    stay(&mut o, 0.1);
+    assert!(!o.heard_steps.are_over());
+    stay(&mut o, 20.0);
+    assert!(o.heard_steps.are_over() && !o.arrived && !o.villain.active)
+}
+
+/// No meio da trégua, a porta que quem joga fechou está aberta, se ele não a vê.
+#[test]
+fn visits_in_the_truce_a_door_that_was_shut_is_found_open() {
+    for (at, opens) in [(v3(7.5, 0.0, -75.0), true), (v3(-19.0, 0.0, -29.0), false)] {
+        let mut o = after_the_first(2, at);
+        o.set_door(D_LEGAL, false);
+        o.visits.shut = Some(D_LEGAL);
+        let door = o.doors[D_LEGAL].spot.at;
+        if !opens {
+            put(&mut o, door.add(v3(0.0, 0.0, 2.0)))
+        }
+        o.waves.end();
+        o.waves.truce_left = o.waves.tuning.truce_seconds * 0.5 + 0.5;
+        stay(&mut o, 1.0);
+        assert_eq!(o.doors[D_LEGAL].is_open, opens, "{at:?}")
+    }
 }

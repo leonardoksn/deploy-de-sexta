@@ -896,7 +896,7 @@ impl Shots<'_> {
                 self.pose(v3(7.5, 0.0, -29.3), at.add(v3(0.0, 1.0, 0.0)), true);
                 self.session().hud = Hud::default();
                 let o = self.office();
-                o.arrived = true;
+                (o.arrived, o.villain.active) = (true, true);
                 o.villain.pose = Pose { at, yaw: radians(yaw), stance, stride, moving: stance != Stance::Reach };
                 self.game.renderer.settle(&mut self.game.session.office);
                 self.save(&format!("12-{name}-{side}"));
@@ -1152,7 +1152,7 @@ impl Shots<'_> {
         for (i, far) in [9.0, 5.0, 2.2].into_iter().enumerate() {
             self.pose(v3(67.9, 0.0, glass.z - far), glass, true);
             let o = self.office();
-            (o.with_villain, o.arrival_time) = (true, f32::MAX);
+            o.with_villain = true;
             o.mark(Marco::ServiceOrder);
             clean(self, &format!("67-visor-{i}"))
         }
@@ -2378,7 +2378,7 @@ impl Shots<'_> {
             self.pose(v3(7.5, 0.0, -13.0), v3(7.5, 1.4, -28.0), torch);
             self.session().hud = Hud::default();
             let o = self.office();
-            o.arrived = true;
+            (o.arrived, o.villain.active) = (true, true);
             let at = v3(7.5, 0.0, -28.0);
             o.villain.pose = Pose { at, yaw: 0.0, stance: Stance::Walk, stride: 0.4, moving: true };
             self.game.renderer.settle(&mut self.game.session.office);

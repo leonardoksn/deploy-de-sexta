@@ -392,12 +392,6 @@ impl Default for MachineTuning {
 /// Pacing of the slice as a whole.
 #[derive(Clone, Copy)]
 pub struct SliceTuning {
-    /// Sem a rede de volta, ele aparece assim mesmo depois disto.
-    pub arrival_delay: f32,
-    /// Quando ele vem sozinho: do barulho nos servidores até aparecer.
-    pub elevator_lead: f32,
-    /// Da rede de volta até ele aparecer.
-    pub answer_slack: f32,
     pub intro_message_delay: f32,
     pub message_seconds: f32,
     /// Quanto o leitor da saída leva para aceitar o crachá.
@@ -458,9 +452,6 @@ pub struct SliceTuning {
 impl Default for SliceTuning {
     fn default() -> SliceTuning {
         SliceTuning {
-            arrival_delay: 240.0,
-            elevator_lead: 4.0,
-            answer_slack: 19.0,
             intro_message_delay: 2.0,
             message_seconds: 7.0,
             reader_seconds: 0.8,
@@ -540,6 +531,39 @@ impl Default for DirectorTuning {
             region_size: 12.0,
             closer_radius: 13.0,
             away_radius: 20.0,
+        }
+    }
+}
+
+/// O ritmo das visitas dele, do roteiro do ato 1: todos (p), medidos por `medida_da_presenca_dele`.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct WaveTuning {
+    /// Que parte da noite ele deve passar no andar. É o alvo da medida, e nenhuma regra o lê.
+    pub target: f32,
+    /// Depois de cada visita, só um momento marcado o traz.
+    pub truce_seconds: f32,
+    /// Quanto dura cada visita marcada, na ordem de `VISITS`. A última vai até o fim.
+    pub marked_seconds: [f32; 5],
+    /// E a que um barulho provoca.
+    pub noise_seconds: f32,
+    /// Do barulho até o som de ele se refazendo, que ainda leva `warning_seconds`, e ele tem de andar até lá: ao todo,
+    /// uns 15 s para um tiro e uns 30 para o resto.
+    pub shot_wait: f32,
+    pub forced_wait: f32,
+    /// Aberto um salvamento, nem um momento marcado o traz antes disto.
+    pub hold_seconds: f32,
+}
+
+impl Default for WaveTuning {
+    fn default() -> WaveTuning {
+        WaveTuning {
+            target: 0.22,
+            truce_seconds: 210.0,
+            marked_seconds: [150.0, 120.0, 150.0, 90.0, f32::MAX],
+            noise_seconds: 90.0,
+            shot_wait: 7.0,
+            forced_wait: 22.0,
+            hold_seconds: 20.0,
         }
     }
 }

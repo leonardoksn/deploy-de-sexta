@@ -239,6 +239,9 @@ pub struct Office {
     pub cloths: Cloths,
     /// As vezes em que o monstro vem por causa de um passo.
     pub visits: Visits,
+    /// Quanto ele ainda fica, e quanto falta da trégua.
+    pub waves: Waves,
+    pub heard_steps: HeardSteps,
     /// The zones the player has been in, for the map.
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
@@ -267,15 +270,12 @@ pub struct Office {
     pub balloons: Vec<Balloons>,
     pub later: Vec<(f32, Later)>,
     pub with_villain: bool,
-    /// A sabotage, heard by the villain as soon as he arrives.
-    pub pending_noise: Option<Vec3>,
     pub rng: Rng,
     pub cues: Vec<Cue>,
     pub elapsed: f32,
     /// 0..1: how close and how dangerous the villain is.
     pub tension: f32,
     pub running: bool,
-    pub arrival_time: f32,
     pub announced: bool,
     pub arrived: bool,
     pub intro_sent: usize,
@@ -333,7 +333,6 @@ impl Office {
             let leaf = ELEVATOR.case(v3(0.7, DOOR_HEIGHT, 0.05), v3(side, DOOR_HEIGHT * 0.5, 0.0));
             solids.push(Solid { layer: ON_DOORS, ..leaf })
         }
-        let tuning = SliceTuning::default();
         let grid = plan.navigation();
         let desks = open_desks(&plan.covers, &grid);
         let places = plan.places.iter().chain(&desks);
@@ -407,7 +406,6 @@ impl Office {
             chore: None,
             balloons: plan.balloons.clone(),
             rng: Rng::seeded((seed + 17).try_into().unwrap()),
-            arrival_time: tuning.arrival_delay,
             intro_sent: 0,
             tuning: SliceTuning::default(),
             director: TensionDirector::default(),
@@ -415,6 +413,8 @@ impl Office {
             marcos: Marcos::default(),
             cloths: Cloths::default(),
             visits: Visits::default(),
+            waves: Waves::default(),
+            heard_steps: HeardSteps::default(),
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
             discovered: [false; JOBS.len()],
@@ -428,7 +428,6 @@ impl Office {
             puzzle_noise: None,
             later: Vec::new(),
             with_villain: true,
-            pending_noise: None,
             cues: Vec::new(),
             elapsed: 0.0,
             tension: 0.0,
@@ -507,7 +506,7 @@ impl Office {
         self.open_the_round_upstairs();
         self.tick_his_locks();
         self.tick_messages();
-        self.tick_arrival();
+        self.tick_old_screen();
         self.tick_later();
         self.tick_doors(delta);
         self.tick_cupboards(delta);
@@ -528,6 +527,7 @@ impl Office {
         if self.running {
             self.tick_growth(delta);
             self.tick_visits(delta);
+            self.tick_waves(delta);
             self.tick_reform(delta);
             self.tick_villain(delta)
         }
@@ -589,20 +589,14 @@ impl Office {
         self.reform.now = None;
         self.villain.appear(at, yaw);
         self.villain.region_center = self.his_region();
-        self.on_villain_step();
-        if let Some(noise) = self.pending_noise {
-            self.make_noise(noise, self.tuning.loud_noise_radius * 2.0);
-            self.pending_noise = None;
-        }
+        // Quem o põe no andar é que diz quando ele sai.
+        self.waves.begin(f32::MAX);
+        self.on_villain_step()
     }
 
-    /// If he is not here yet, it is the first thing he looks into.
+    /// Ouve-se no andar todo. Com ele fora de cena, quem o traz é `raise_a_din`.
     pub fn loud_noise(&mut self, at: Vec3) {
-        if self.villain.active {
-            self.make_noise(at, self.tuning.loud_noise_radius)
-        } else if self.with_villain {
-            self.pending_noise = Some(at)
-        }
+        self.make_noise(at, self.tuning.loud_noise_radius)
     }
 
     pub fn after(&mut self, seconds: f32, what: Later) {
@@ -791,6 +785,7 @@ impl Office {
         }
         self.doors[i].held_left = 0.0;
         self.swing_door(i, !is_open);
+        self.visits.shut = is_open.then_some(i);
         self.make_noise(self.doors[i].spot.at, 4.5)
     }
 
@@ -837,7 +832,7 @@ impl Office {
 
     /// O que o diretor pede da ronda.
     pub fn his_pull(&self) -> Pull {
-        self.director.pull()
+        if self.waves.is_over() { Pull::Away } else { self.director.pull() }
     }
 
     /// A região do andar de que a ronda se aproxima, ou se afasta no descanso.

@@ -36,6 +36,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         marcos,
         cloths,
         visits,
+        waves,
+        // Never saved: é só som.
+        heard_steps: _,
         visited,
         searched,
         discovered,
@@ -46,11 +49,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         // Never saved: é do painel aberto.
         briefing: _,
         hand: _,
-        arrival_time,
         announced,
         arrived,
         intro_sent,
-        pending_noise,
         memory,
         // Never saved: um comentário por fazer.
         later: _,
@@ -126,8 +127,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         #[cfg(not(test))]
         fixed_lights: _,
     } = o;
-    saved!(all, seed, elapsed, arrival_time, announced, arrived, intro_sent, visited, searched, discovered);
-    saved!(all, pending_noise.map(|p| [p.x, p.y, p.z]));
+    saved!(all, seed, elapsed, announced, arrived, intro_sent, visited, searched, discovered);
+    saved!(all, waves.stays, waves.truce_left);
     let (marks, doors_seen, last_throw) = memory.saved();
     saved!(all, marks, doors_seen, last_throw);
     // Da porta da escada ficam o crachá aceito e os trancos dados; o que está em curso se perde.
@@ -268,20 +269,18 @@ fn busy_night() -> Office {
     o.intro_sent = 2;
     o.announced = true;
     o.arrived = true;
-    o.arrival_time = 77.0;
-    o.pending_noise = Some(v3(1.0, 0.0, -2.0));
     o.visited[3] = true;
     o.searched[Z_HR] = true;
     o.discovered[Job::Mail.index()] = true;
     o.summon(v3(7.5, 0.0, -55.0), 0.0);
-    o.pending_noise = Some(v3(1.0, 0.0, -2.0));
+    (o.waves.stays, o.waves.truce_left) = (Some(33.0), 12.0);
     o.set_door(1, true);
     o.doors[KEY_ROOMS[0].0].locked = false;
     o.doors[D_STORAGE].locked = true;
     o.doors[D_FIRE_SOUTH].his_lock = true;
     o.doors[D_LEGAL].tried = true;
     o.bring_down(D_ROOM_1, -1.0);
-    o.visits.done = [true, false, false];
+    o.visits.done = [true, false, false, true, false];
     o.doors[D_HR].crossed = true;
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
@@ -337,10 +336,7 @@ fn snapshot_loading_gives_back_the_same_night() {
     let busy = busy_night();
     let (before, after) = (fingerprint(&busy), fingerprint(&through_the_file(&busy)));
     for ((name, saved), (_, loaded)) in before.iter().zip(&after) {
-        // What he was going to hear is heard when he comes, and he is already here.
-        if *name != "pending_noise.map(|p| [p.x, p.y, p.z])" {
-            assert_eq!(saved, loaded, "{name}");
-        }
+        assert_eq!(saved, loaded, "{name}");
     }
 }
 
@@ -351,14 +347,6 @@ fn snapshot_every_saved_field_is_changed_by_the_busy_night() {
     for ((name, new), (_, busy)) in fingerprint(&fresh).iter().zip(&fingerprint(&busy_night())) {
         assert_ne!(new, busy, "{name} is saved but no test changes it");
     }
-}
-
-#[test]
-fn snapshot_a_noise_waits_for_whoever_has_not_arrived() {
-    let mut o = new_office(2);
-    o.pending_noise = Some(v3(1.0, 0.0, -2.0));
-    let loaded = through_the_file(&o);
-    assert!(!loaded.arrived && loaded.pending_noise.is_some_and(|p| p.z == -2.0) && !loaded.villain.active);
 }
 
 #[test]

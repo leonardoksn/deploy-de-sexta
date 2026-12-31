@@ -292,6 +292,11 @@ saved_fields! {
     marcos: Vec<Option<f32>> = Vec::new(),
     cloths: Vec<SavedCloth> = Vec::new(),
     visits: [bool; 3] = [false; 3],
+    /// A da energia e a do primeiro pendrive, que vieram depois.
+    later_visits: [bool; 2] = [false; 2],
+    /// Quanto ele ainda fica, com ele no andar, e quanto falta da trégua.
+    stays: f32 = WaveTuning::default().noise_seconds,
+    truce_left: f32 = 0.0,
     /// As arrombadas: para que lado cada uma caiu.
     doors_fallen: Vec<f32> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],
@@ -341,8 +346,6 @@ saved_fields! {
     intro_sent: usize = 0,
     announced: bool = false,
     arrived: bool = false,
-    arrival_time: f32 = SliceTuning::default().arrival_delay,
-    pending_noise: Option<[f32; 3]> = None,
     /// What the villain remembers: hiding places, doors as he saw them and when the last thing was thrown.
     marks: Vec<SavedMark> = Vec::new(),
     doors_seen: Vec<Option<bool>> = Vec::new(),

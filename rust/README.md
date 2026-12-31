@@ -96,7 +96,7 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 
 A noite começa às 21:47, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
 
-1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
+1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. Alguém anda no andar de cima; o monstro ainda não vem.
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Um dos três papéis, a ordem de serviço, está na Manutenção, no andar de cima: a chave da escada de serviço fica numa das salas de vidro, por sorteio. Com a energia, as luzes voltam, os leitores das portas de crachá, o da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis: o cartão está na Diretoria, e a escala, no Financeiro, no andar de cima; o e-mail do RH diz isso. Imprime a segunda via do crachá de quem joga, o **crachá 2**, que serve no leitor da saída e no data center antigo.
 4. **A porta que volta**: o leitor da saída aceita o crachá 2, e a trava volta sozinha. O celular diz de onde: a tarefa 0001, na máquina antiga do 2º andar.
@@ -121,10 +121,6 @@ O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado,
 As regras estão em `src/world/machine.rs`; a tela, em `src/gfx/machine_screen.rs`; os números, em `MachineTuning`.
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
-
-### A primeira aparição
-
-O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de fora, de um lugar a mais de 6 m e fora da vista; quem está no armário da sala o vê se formar. Se a rede não voltar em 4 minutos, ele vem sozinho. As regras estão em `src/world/answer.rs`.
 
 ### O final
 
@@ -258,7 +254,7 @@ O corpo dele pode falhar (`Strike::is_failing`; nada na partida o liga por ora):
 
 ### Ele se refaz
 
-Se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem com o corpo dele falhando. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
+No meio de uma visita, se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem com o corpo dele falhando. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
 
 As regras do golpe estão em `src/world/strike.rs` e `shard.rs`, e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 
@@ -360,12 +356,27 @@ O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele 
 
 ### As vezes em que ele vem
 
-- **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. Quem religa a energia sem olhar para lá não a vê mais.
+O monstro não ronda a noite toda. Ele vem num momento marcado ou por um barulho alto, e cada vez acaba: passado o tempo dela, se não vê quem joga, vai embora de verdade, fora da vista, e ouvem-se os passos saindo do andar. Segue uma trégua de 3 min e meio, que só um momento marcado quebra. Ele não chega por tempo.
+
+- **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. É a primeira vez da noite. Quem religa a energia sem olhar para lá não a vê mais.
+- **Quando a luz volta:** ele vem pela copa, vendo mais longe.
 - **Quando a saída volta a trancar:** a recepção se apaga por fileiras (`scenes.rs`), e ele vem pelo corredor principal. As luzes não voltam neste ato.
 - **No segundo pedaço da chave:** só se ouvem os passos dele, pela galeria, que se aproximam e param do outro lado da parede. Ninguém aparece.
 - **No terceiro pedaço da chave:** ele vem até o data center antigo.
+- **No primeiro pendrive:** ele está lá, troca de corpo no corte e fica até o fim.
 
-Sempre se refaz fora da vista, com o aviso de som, e vai aonde quem joga estava. As regras estão em `src/world/visitas.rs`.
+Com um painel, um papel, a planta ou um exame aberto, nenhuma dessas começa; a máquina velha é a exceção. Se ele já está no andar, ler não protege.
+
+| Barulho | O que acontece |
+| --- | --- |
+| tiro | ele chega ao lugar em uns 15 s |
+| disco ou momento errado, alavanca errada, coisa arrombada | vem conferir em uns 30 s, e vai embora se não acha ninguém |
+| porta batida, objeto atirado, corrida, golpe de pé de cabra | só importa com ele no andar |
+| senha ou cabo errado | só importa com ele no andar |
+| qualquer um, na trégua | os passos se aproximam, param e se afastam |
+| qualquer um, antes da primeira vez | os passos no teto param e mudam de rumo |
+
+Ele sempre se refaz fora da vista, com o aviso de som. O tempo está em `src/rules/ondas.rs`, os números em `WaveTuning`, de onde ele vem em `src/world/visitas.rs`, e os passos sem ele em `src/world/passos_dele.rs`. `cargo test --release -p nucleo medida_da_presenca -- --ignored --nocapture` mede quanto da noite ele passa no andar.
 
 ## Onde está cada coisa
 

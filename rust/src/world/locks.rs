@@ -402,7 +402,8 @@ impl Office {
                 return;
             }
             self.sound(S_PRY_DONE, at, 6.0);
-            self.make_noise(at, PRY_NOISE)
+            self.make_noise(at, PRY_NOISE);
+            self.raise_a_din(at, Din::Forced)
         } else {
             self.sound(S_DRAWER_DONE, at, 0.0)
         }

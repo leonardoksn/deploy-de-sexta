@@ -246,6 +246,7 @@ impl Office {
         let pitch = self.rng.range_f32(0.95, 1.06);
         self.cues.push(Cue::Sound { id: S_SHOT, at: None, db: -2.0, pitch });
         self.make_noise(self.player.at, self.arms.tuning.shot_noise);
+        self.raise_a_din(self.player.at, Din::Shot);
         self.face_the_locked();
         let (end, struck) = self.aim();
         match struck {

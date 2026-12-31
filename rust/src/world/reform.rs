@@ -3,6 +3,17 @@
 
 use crate::prelude::*;
 
+/// O que ele faz ao chegar.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Heads {
+    /// Ronda.
+    Round,
+    /// Vai aonde quem joga estiver.
+    Player,
+    /// Vai ver um barulho.
+    Noise(Vec3),
+}
+
 /// Ele se refazendo.
 #[derive(Clone, Copy)]
 pub struct Reforming {
@@ -10,8 +21,7 @@ pub struct Reforming {
     pub yaw: f32,
     /// Há quanto tempo o som começou.
     pub time: f32,
-    /// Vem buscar quem joga, em vez de rondar.
-    pub heads: bool,
+    pub heads: Heads,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -52,7 +62,7 @@ impl Office {
         let notices = self.villain.sees_player || brain.is_suspicious() || brain.mood != Mood::Patrol;
         self.reform.unnoticed = if !self.villain.active || notices { 0.0 } else { self.reform.unnoticed + delta };
         let t = self.villain.tuning.reform;
-        if self.reform.unnoticed < t.after_seconds || self.reform.rest_left > 0.0 || self.reform.look_left > 0.0 || !self.may_reform() {
+        if self.reform.unnoticed < t.after_seconds || self.reform.rest_left > 0.0 || self.reform.look_left > 0.0 || !self.may_reform() || self.waves.is_over() {
             return;
         }
         self.reform.look_left = LOOKS_EVERY;
@@ -64,7 +74,7 @@ impl Office {
             self.villain.active = false;
             self.villain.velocity = Vec3::ZERO;
             self.chore = None;
-            self.announce_reforming(at, yaw, false)
+            self.announce_reforming(at, yaw, Heads::Round)
         }
     }
 
@@ -73,10 +83,35 @@ impl Office {
         self.villain.active = false;
         self.villain.velocity = Vec3::ZERO;
         self.chore = None;
-        self.announce_reforming(at, yaw_of(self.player.at.sub(at)), true)
+        self.announce_reforming(at, yaw_of(self.player.at.sub(at)), Heads::Player)
     }
 
-    fn announce_reforming(&mut self, at: Vec3, yaw: f32, heads: bool) {
+    /// Refaz-se fora da vista, perto de um barulho, e vai até ele. False se por ora não há de onde.
+    pub(crate) fn come_to_noise(&mut self, at: Vec3) -> bool {
+        let Some((from, yaw)) = self.place_near_noise(at) else { return false };
+        self.announce_reforming(from, yaw, Heads::Noise(at));
+        true
+    }
+
+    fn place_near_noise(&mut self, noise: Vec3) -> Option<(Vec3, f32)> {
+        let t = self.villain.tuning.reform;
+        let rings = [0.2, 0.5, 0.8].map(|part| t.nearest.lerp(t.farthest, part));
+        let first = self.rng.below(WAYS);
+        for (i, far) in (0..WAYS).flat_map(|i| rings.map(|far| (i, far))) {
+            let way = turn_y(Vec3::Z, ((first + i * 13) % WAYS) as f32 * TAU / WAYS as f32);
+            let at = self.his_grid.nearest_point(noise.add(way.scale(far)));
+            if flat_distance(at, self.player.at) < t.nearest - t.slack || is_in_well(at) || !self.is_out_of_sight(at) {
+                continue;
+            }
+            let to = self.his_grid.path(at, noise);
+            if to.first().is_some_and(|end| flat_distance(*end, noise) < t.gets_near) {
+                return Some((at, to.last().map_or(0.0, |next| yaw_of(next.sub(at)))));
+            }
+        }
+        None
+    }
+
+    fn announce_reforming(&mut self, at: Vec3, yaw: f32, heads: Heads) {
         self.reform.now = Some(Reforming { at, yaw, time: 0.0, heads });
         self.sound(S_REFORM, at.add(v3(0.0, 1.0, 0.0)), 5.0)
     }
@@ -91,13 +126,17 @@ impl Office {
         if now.time < self.villain.tuning.reform.warning_seconds || self.reform.look_left > 0.0 {
             return;
         }
-        if self.serves_to_reform(now.at) || now.heads && self.is_out_of_sight(now.at) {
+        if self.serves_to_reform(now.at) || now.heads != Heads::Round && self.is_out_of_sight(now.at) {
             self.appear_again(now);
             return;
         }
         // Quem joga andou, e já o veria ali: recomeça em outro lugar, com o aviso inteiro.
         self.reform.look_left = LOOKS_EVERY;
-        if let Some((at, yaw)) = self.reforming_place() {
+        let place = match now.heads {
+            Heads::Noise(at) => self.place_near_noise(at),
+            _ => self.reforming_place(),
+        };
+        if let Some((at, yaw)) = place {
             self.announce_reforming(at, yaw, now.heads)
         }
     }
@@ -114,13 +153,13 @@ impl Office {
         v.remade = (v.grown == GROWTH.len()).then_some(0.0);
         self.villain.region_center = self.his_region();
         self.villain.replan();
-        if now.heads {
-            let at = self.his_grid.nearest_point(self.player.at);
-            self.villain.brain.go_check(at)
-        }
-        if let Some(noise) = self.pending_noise.take() {
-            self.make_noise(noise, self.tuning.loud_noise_radius)
-        }
+        let goal = match now.heads {
+            Heads::Round => return,
+            Heads::Player => self.player.at,
+            Heads::Noise(at) => at,
+        };
+        let at = self.his_grid.nearest_point(goal);
+        self.villain.brain.go_check(at)
     }
 
     /// Fora da vista, e com caminho dali até quem joga. O mais perto do meio da faixa, sorteado entre os que servem.

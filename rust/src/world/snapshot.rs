@@ -47,7 +47,10 @@ impl Office {
             spare: self.arms.spare,
             marcos: self.marcos.saved(),
             cloths: self.cloths.saved(),
-            visits: self.visits.done,
+            visits: std::array::from_fn(|i| self.visits.done[i]),
+            later_visits: std::array::from_fn(|i| self.visits.done[i + 3]),
+            stays: self.waves.stays.unwrap_or(0.0),
+            truce_left: self.waves.truce_left,
             doors_fallen: self.doors.iter().map(|d| d.fallen).collect(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
@@ -91,8 +94,6 @@ impl Office {
             intro_sent: self.intro_sent,
             announced: self.announced,
             arrived: self.arrived,
-            arrival_time: self.arrival_time,
-            pending_noise: self.pending_noise.map(|at| [at.x, at.y, at.z]),
             villain_active: self.villain.active || self.is_reforming(),
             villain: self.reform.now.map_or([self.villain.at.x, self.villain.at.z, self.villain.yaw], |now| [now.at.x, now.at.z, now.yaw]),
         }
@@ -118,7 +119,7 @@ impl Office {
         o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
         o.cloths = Cloths::restored(&s.cloths);
-        o.visits.done = s.visits;
+        o.visits.done = std::array::from_fn(|i| if i < 3 { s.visits[i] } else { s.later_visits[i - 3] });
         o.elapsed = s.elapsed;
         let p = &mut o.player;
         (p.at, p.yaw, p.pitch) = (v3(s.player[0], 0.0, s.player[1]), s.player[2], s.player[3]);
@@ -181,14 +182,16 @@ impl Office {
         flags(&mut o.visited, &s.visited);
         flags(&mut o.searched, &s.searched);
         o.discovered = s.discovered;
-        (o.intro_sent, o.announced, o.arrived, o.arrival_time) = (s.intro_sent, s.announced, s.arrived, s.arrival_time);
+        (o.intro_sent, o.announced, o.arrived) = (s.intro_sent, s.announced, s.arrived);
+        o.waves.hold_left = o.waves.tuning.hold_seconds;
         o.memory = Memory::restore(&s.marks, &s.doors_seen, s.last_throw);
-        o.pending_noise = s.pending_noise.map(|at| v3(at[0], at[1], at[2]));
         // What has happened is not told again.
         o.begin();
         if with_villain && s.arrived && s.villain_active {
-            o.bring_him_back(v3(s.villain[0], 0.0, s.villain[1]), s.villain[2])
+            o.bring_him_back(v3(s.villain[0], 0.0, s.villain[1]), s.villain[2]);
+            o.waves.stays = Some(s.stays)
         }
+        o.waves.truce_left = s.truce_left;
         o
     }
 

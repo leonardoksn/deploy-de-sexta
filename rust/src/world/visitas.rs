@@ -1,7 +1,9 @@
 //! As vezes em que o monstro vem por causa de um passo de quem joga: depois da ordem de serviço, atrás do visor da divisa;
-//! quando a saída volta a trancar, pelo corredor principal, com a recepção apagada; e no terceiro pedaço. No
-//! segundo, só se ouvem os passos dele, que param do outro lado da parede. Ele sempre se
-//! refaz fora da vista, com o aviso de `reform.rs`, e vai direto aonde quem joga estava.
+//! com a energia de volta, pela copa; quando a saída volta a trancar, pelo corredor principal, com a recepção apagada; no
+//! terceiro pedaço; e no primeiro pendrive. No segundo pedaço, só se ouvem os passos dele, que param do outro lado da
+//! parede. Ele sempre se refaz fora da vista, com o aviso de `reform.rs`, e vai direto aonde quem joga estava.
+//!
+//! Fora dessas, só um barulho alto o traz. Cada vez acaba, e ele vai embora: o tempo é de `rules/ondas.rs`.
 
 use crate::prelude::*;
 use crate::world::scenes::{BEFORE_ROWS, ROW, ROW_SECONDS, LIGHT_ROWS};
@@ -18,6 +20,9 @@ const BEHIND_THE_DIVIDE: [Vec3; 3] = [v(67.5, -79.4), v(63.0, -68.5), v(45.0, -6
 /// Por onde ele vem quando a saída tranca de novo.
 const MAIN_CORRIDOR: [Vec3; 4] = [v(7.5, -42.0), v(7.5, -34.0), v(7.5, -52.0), v(7.5, -26.0)];
 
+/// Em volta da copa, quando a luz volta.
+const BY_THE_PANTRY: [Vec3; 5] = [v(7.5, -74.0), v(7.5, -66.0), v(-6.0, -58.0), v(-13.4, -58.0), v(7.5, -55.0)];
+
 /// Em volta do data center antigo.
 const BY_THE_OLD_MACHINES: [Vec3; 3] = [v(67.5, -50.0), v(56.5, -41.5), v(47.0, -41.5)];
 
@@ -27,6 +32,8 @@ const HEARD_TO: Vec3 = v(48.5, -41.8);
 /// O silêncio antes do primeiro, e quanto mais alto soam, por virem de trás de uma parede.
 const HEARD_AFTER: f32 = 1.5;
 const HEARD_DB: f32 = 4.0;
+/// A que distância uma porta fechada aparece aberta.
+const OPENED_FAR: f32 = 10.0;
 /// Com ele mesmo a esta distância, os passos de verdade bastam.
 const HIMSELF_NEAR: f32 = 25.0;
 
@@ -34,10 +41,12 @@ const fn v(x: f32, z: f32) -> Vec3 {
     Vec3 { x, y: 0.0, z }
 }
 
-pub const VISITS: usize = 3;
+pub const VISITS: usize = 5;
 const DIVIDE: usize = 0;
 const RECEPTION: usize = 1;
 const THIRD: usize = 2;
+const POWER: usize = 3;
+const DRIVE: usize = 4;
 
 #[derive(Clone, Copy, Default)]
 pub struct Visits {
@@ -45,6 +54,10 @@ pub struct Visits {
     pub done: [bool; VISITS],
     /// Há quanto tempo quem joga olha para o visor.
     seen: f32,
+    /// Os passos atrás da divisa já se ouviram.
+    behind: bool,
+    /// A última porta que quem joga fechou.
+    pub shut: Option<usize>,
 }
 
 impl Office {
@@ -53,23 +66,41 @@ impl Office {
         if !self.with_villain {
             return;
         }
+        self.tick_behind_the_divide();
         if !self.visits.done[DIVIDE] {
             self.tick_visor(delta)
         }
         self.tick_steps_outside(delta);
         let is_dark = self.since(Marco::ExitHeld).is_some_and(|time| time > BEFORE_ROWS + ROW_SECONDS * LIGHT_ROWS as f32);
         if is_dark && !self.visits.done[RECEPTION] {
-            self.visits.done[RECEPTION] = self.he_comes(&MAIN_CORRIDOR)
+            self.visits.done[RECEPTION] = self.he_comes(RECEPTION, &MAIN_CORRIDOR)
+        }
+        if self.marcos.has(Marco::Power) && !self.visits.done[POWER] {
+            self.visits.done[POWER] = self.he_comes(POWER, &BY_THE_PANTRY)
         }
         if self.marcos.has(Marco::ThirdPiece) && !self.visits.done[THIRD] {
-            self.visits.done[THIRD] = self.he_comes(&BY_THE_OLD_MACHINES)
+            self.visits.done[THIRD] = self.he_comes(THIRD, &BY_THE_OLD_MACHINES)
+        }
+        if self.marcos.has(Marco::FirstDrive) && !self.visits.done[DRIVE] {
+            self.visits.done[DRIVE] = self.he_comes(DRIVE, &BY_THE_OLD_MACHINES)
         }
     }
 
+    /// Lendo, examinando ou num painel, nenhuma visita marcada começa. A máquina velha é a exceção: é ela que o chama.
+    fn is_reading(&self) -> bool {
+        self.panel.is_some() || self.pack.exam.is_some() || self.player.paper.is_open
+    }
+
     /// Ele vem de um destes lugares, o primeiro que não se vê. False se ainda não dá: tenta-se de novo.
-    fn he_comes(&mut self, places: &[Vec3]) -> bool {
+    fn he_comes(&mut self, visit: usize, places: &[Vec3]) -> bool {
+        let is_called_by_the_machine = visit == THIRD || visit == DRIVE;
+        if self.waves.hold_left > 0.0 || self.is_reading() && !is_called_by_the_machine {
+            return false;
+        }
+        let seconds = self.waves.tuning.marked_seconds[visit];
         // Já atrás de quem joga, não há o que anunciar.
         if self.villain.active && self.villain.brain.mood == Mood::Chase {
+            self.waves.begin(seconds);
             return true;
         }
         if self.is_reforming() || self.villain.active && !self.is_out_of_sight(self.villain.at) {
@@ -78,8 +109,69 @@ impl Office {
         let place = places.iter().copied().find(|at| self.is_out_of_sight(*at) && flat_distance(*at, self.player.at) > 5.0);
         let Some(at) = place else { return false };
         (self.announced, self.arrived) = (true, true);
+        self.waves.begin(seconds);
         self.come_to_player(at);
         true
+    }
+
+    /// Para o corte do primeiro pendrive: de um dos lugares em volta, fora da vista se der.
+    pub(crate) fn stand_by_the_machine(&mut self) {
+        let hidden = BY_THE_OLD_MACHINES.into_iter().find(|at| self.is_out_of_sight(*at));
+        let at = hidden.unwrap_or(BY_THE_OLD_MACHINES[0]);
+        self.visits.done[DRIVE] = true;
+        self.summon(at, yaw_of(self.player.at.sub(at)))
+    }
+
+    // --- O barulho
+    /// Um barulho que se ouve de fora do andar. Com ele em cena, é ele quem ouve.
+    pub(crate) fn raise_a_din(&mut self, at: Vec3, din: Din) {
+        if !self.with_villain {
+            return;
+        }
+        match self.waves.hear(at, din, self.arrived) {
+            Reply::Hears | Reply::Comes => {}
+            Reply::Above => self.steps_overhead(),
+            Reply::PassesBy => self.steps_pass_by(at),
+        }
+    }
+
+    // --- O fim de cada vez
+    pub(crate) fn tick_waves(&mut self, delta: f32) {
+        self.waves.tick(delta);
+        self.tick_heard_steps(delta);
+        self.tick_opened_door(delta);
+        if let Some(at) = self.waves.is_due(delta) && self.come_to_noise(at) {
+            self.waves.begin_check()
+        }
+        if self.villain.active && self.is_calm() {
+            self.waves.found_nobody()
+        }
+        if self.waves.is_over() && self.may_leave() {
+            self.he_leaves()
+        }
+    }
+
+    /// Não procura ninguém.
+    fn is_calm(&self) -> bool {
+        let him = &self.villain;
+        him.brain.mood == Mood::Patrol && !him.brain.is_suspicious() && !him.sees_player
+    }
+
+    /// Só assim ele vai embora, e nunca à vista.
+    fn may_leave(&self) -> bool {
+        let him = &self.villain;
+        let is_whole = self.arms.stun_left <= 0.0 && !him.strike.is_failing && him.strike.blow.is_none();
+        him.active && self.is_calm() && is_whole && self.is_out_of_sight(him.at)
+    }
+
+    /// De verdade: ele não está mais no andar, e ouvem-se os passos saindo.
+    fn he_leaves(&mut self) {
+        self.villain.active = false;
+        self.villain.velocity = Vec3::ZERO;
+        self.chore = None;
+        self.reform = Reform::default();
+        self.waves.end();
+        self.steps_leave(self.villain.at)
     }
 
     // --- O segundo pedaço
@@ -101,6 +193,34 @@ impl Office {
             let at = HEARD_FROM.lerp(HEARD_TO, now as f32 / steps as f32);
             let id = self.his_steps() + self.rng.below(3);
             self.sound(id, at, HEARD_DB)
+        }
+    }
+
+    // --- O medo sem ninguém
+    /// No corredor de serviço, antes da ordem: alguém anda do outro lado da porta corta-fogo, até ela.
+    fn tick_behind_the_divide(&mut self) {
+        let is_there = zone_of(self.player.at) == Some(Z_SERVICE_CORRIDOR);
+        if self.visits.behind || !is_there || self.arrived || self.marcos.has(Marco::ServiceOrder) {
+            return;
+        }
+        self.visits.behind = true;
+        let door = self.doors[D_DIVIDE].spot.at;
+        self.steps_come_to(door.add(v3(0.0, 0.0, 11.0)), door.add(v3(0.0, 0.0, 1.0)))
+    }
+
+    /// No meio da trégua, longe e fora da vista, a última porta que quem joga fechou está aberta. Não faz som.
+    fn tick_opened_door(&mut self, delta: f32) {
+        let half = self.waves.tuning.truce_seconds * 0.5;
+        let left = self.waves.truce_left;
+        if left > half || left + delta <= half {
+            return;
+        }
+        let Some(i) = self.visits.shut.take() else { return };
+        let door = &self.doors[i];
+        let is_far = flat_distance(door.spot.at, self.player.at) > OPENED_FAR && self.is_out_of_sight(door.spot.at);
+        if is_far && !door.is_open && !door.locked && door.fallen == 0.0 {
+            self.doors[i].is_open = true;
+            self.doors[i].close_left = 0.0
         }
     }
 
@@ -128,7 +248,7 @@ impl Office {
             self.sound(S_CLOAK_FALLS, glass.add(v3(0.0, -1.0, 1.0)), 2.0)
         }
         if self.visits.seen >= CLOAK_HEARD {
-            self.visits.done[DIVIDE] = self.he_comes(&BEHIND_THE_DIVIDE)
+            self.visits.done[DIVIDE] = self.he_comes(DIVIDE, &BEHIND_THE_DIVIDE)
         }
     }
 

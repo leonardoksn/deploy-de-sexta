@@ -72,36 +72,14 @@ fn night_the_reader_wants_the_power_and_then_the_badge() {
     assert!(o.exit.lock == Lock::Stuck && o.goal() == Goal::Exit && o.exit_prompt().contains("Forçar"));
 }
 
-/// De qualquer lugar em que ele fique parado, o monstro surge longe e fora da vista.
-#[test]
-fn night_he_first_appears_where_nobody_is_looking() {
-    let points = patrol_points();
-    for from in points.iter().step_by(3) {
-        let mut o = new_office(4);
-        put(&mut o, *from);
-        let Some((at, _)) = o.first_place() else { continue };
-        let chest = at.add(v3(0.0, 1.3, 0.0));
-        assert!(flat_distance(at, *from) >= 6.0, "{from:?} → {at:?}");
-        assert!(!line_clear(&o.solids, o.eye(), chest, BLOCKS_SIGHT), "{from:?} → {at:?}");
-    }
-}
-
-#[test]
-fn night_who_stays_in_the_server_room_never_sees_him_form_there() {
-    let mut o = new_office(4);
-    let at = Errand::Task(Job::Network).stand(&o);
-    put(&mut o, at);
-    o.finish_job(Job::Network);
-    assert!(wait_for(&mut o, 60.0, |o| o.villain.active));
-    assert!(!SERVERS.holds(o.villain.at));
-}
-
 /// O último tranco abre a porta, e ele continua no andar.
 #[test]
 fn night_the_last_tug_leaves_him_where_he_is() {
     let mut o = quiet_office(3);
     o.with_villain = true;
     o.summon(v3(7.4, 0.0, -12.0), 0.0);
+    // As visitas da energia e da saída o trariam para perto: aqui só interessa o tranco.
+    o.visits.done = [true; VISITS];
     force_the_exit(&mut o);
     assert!(o.villain.active && o.undoing.is_none())
 }

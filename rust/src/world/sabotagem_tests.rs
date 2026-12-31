@@ -87,7 +87,7 @@ fn sabotagem_before_the_first_one_there_is_nothing_to_go_back_to() {
 }
 
 #[test]
-fn sabotagem_being_caught_goes_back_to_the_last_one_with_him_far() {
+fn sabotagem_being_caught_goes_back_to_the_last_one_with_him_gone() {
     let mut s = playing_session();
     s.with_villain = true;
     s.start_attempt();
@@ -101,7 +101,7 @@ fn sabotagem_being_caught_goes_back_to_the_last_one_with_him_far() {
     assert!(s.screen == Screen::Playing && o.running);
     assert!(o.sabotage.is_done(Job::Network) && o.sabotage.is_done(Job::Power) && o.puzzles.terminal[0] == 0);
     assert!(o.player.at == v3(7.4, 0.0, -36.0));
-    assert!(o.villain.active && o.villain.at.distance(o.player.at) > 30.0);
+    assert!(!o.villain.active && o.waves.truce_left > 0.0 && o.waves.hold_left > 0.0);
 }
 
 #[test]

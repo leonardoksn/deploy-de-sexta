@@ -353,7 +353,7 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     let pose = Pose { at: seen_from(o.player.at, lifted(o.villain.pose.at)), ..o.villain.pose };
     let villain = Foe { id: 0, pose, wounds: o.arms.wounds, undoing: None, has_slit, has_body };
     // Na descida ele ficou do outro lado da porta.
-    (o.arrived && !o.is_reforming() && o.descent.is_none()).then_some(villain).into_iter().collect()
+    (o.villain.active && o.descent.is_none()).then_some(villain).into_iter().collect()
 }
 
 /// O que se mexe ou muda no andar, onde quer que esteja: quem desenha descarta o que não se vê.
