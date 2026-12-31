@@ -14,7 +14,7 @@ rust/src (regras, andar, falas, som)  ←  bevy/nucleo (sem Bevy)  ←  bevy/src
 
 - **`bevy/` é o jogo** (Bevy 0.20.1, versão exata). O ECS só existe em `bevy/src`, e nenhum plugin decide regra.
 - **`rust/src` é a fonte das regras e das telas**, em Rust puro. Não tem `Cargo.toml` e não é código morto: `bevy/nucleo` compila esses arquivos por `#[path]`, sem cópia.
-- Um módulo novo em `rust/src/gfx`, `game` ou `high` precisa ser ligado em `bevy/nucleo/src`: sem isso não compila nem roda os testes dele. `rules`, `world` e `audio` entram inteiros.
+- Um módulo novo em `rust/src/gfx`, `game` ou `high` precisa ser ligado em `bevy/nucleo/src`: sem isso não compila nem roda os testes dele (um teste acusa). `rules`, `world` e `audio` entram inteiros.
 - `bevy/nucleo/src/gfx/rl.rs` é onde as telas desenham: anota o que elas mandam, e `bevy/src/interface.rs` leva à placa.
 
 | Onde | O quê |
@@ -24,7 +24,10 @@ rust/src (regras, andar, falas, som)  ←  bevy/nucleo (sem Bevy)  ←  bevy/src
 | `rust/src/names.cfg` | nomes da empresa, das pessoas e dos sistemas |
 | `rust/docs/roteiro.json` | falas; `SPOKEN`, em `world/script.rs`, escolhe as usadas |
 | `rust/docs/mapa-aprovado.json`, `mapa-aprovado-dois-andares.json`, `mapa-aprovado-mercado.json` | plantas aprovadas; testes comparam os andares com elas |
+| `docs/receitas.md` | os arquivos a mexer em cada tarefa repetida |
 | `docs/superpowers/` | desenhos e planos das funções já feitas (registro histórico) |
+
+Para achar um arquivo, liste os cabeçalhos `//!` por pasta: `grep -m1 -H '^//!' rust/src/world/*.rs`.
 
 ## Comandos
 
@@ -36,7 +39,7 @@ cargo run --release
 cargo fmt -p deploy-de-sexta-bevy      # sempre com -p: sem ele, reformata rust/
 ```
 
-Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-sexta-bevy fotos <pasta> [nomes]`. Olhe as imagens antes de dizer que ficou certo.
+Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-sexta-bevy fotos <pasta> [nomes]`. Olhe as imagens antes de dizer que ficou certo. `fotos --lista [nomes] 2>/dev/null` diz os nomes, por grupo, sem desenhar; `fotos --ajuda` explica as variáveis `DEPLOY_*`.
 
 ## Regras que os testes cobram
 
