@@ -4,7 +4,7 @@ Registro do que cada sessão antiga de agente produziu em cada worktree filho da
 
 Como ler os números: "à frente" são os commits do filho que não estão em `terceira-pessoa`; "atrás" são os commits de `terceira-pessoa` que o filho não tem. À frente 0 quer dizer que tudo já está na integração. Na data deste registro, `terceira-pessoa` está em `b1d4ee6`, 231 commits à frente da `main`. Nenhum worker relatou push.
 
-Todos os caminhos `artifacts/...` são relativos ao worktree do filho, em `/home/leo/orca/workspaces/deploy-de-sexta/<pasta>/`, salvo quando o texto diz outra coisa.
+Todos os caminhos `artifacts/...` são relativos ao worktree do filho, em `~/orca/workspaces/deploy-de-sexta/<pasta>/`, salvo quando o texto diz outra coisa.
 
 ## Índice
 
@@ -13,7 +13,7 @@ Todos os caminhos `artifacts/...` são relativos ao worktree do filho, em `/home
 | `agarrao-par` | `leonardoksn/agarrao-par` | sim | Sem relato na caixa; nada à frente. |
 | `akita` | `leonardoksn/akita` | sim | Ninguém ouviu a fala regravada. |
 | `armarios` | `leonardoksn/armarios` | sim | O robô ainda não fecha a folha aberta no passo do crachá; queda de 66 para 62 vitórias sem causa investigada. |
-| `ato1-combate` | `leonardoksn/ato1-combate` | sim | O caminho não chama `Office::begin_glimpse(sala)`, falta a faixa molhada, e ninguém jogou nem ouviu os sons. |
+| `ato1-combate` | `leonardoksn/ato1-combate` | sim | O vislumbre e a faixa molhada vieram depois pelo `lote2` (`654b31a`); ninguém jogou nem ouviu os sons. |
 | `ato2-mercado` | `leonardoksn/ato2-mercado` | sim | Confirmar a porta x 18 z 57 sem leitor; ninguém jogou com teclado e mouse; medição de quadros sem valer. |
 | `celular` | `leonardoksn/celular` | sim | Ninguém jogou com mouse de verdade. |
 | `criaturas-digitais` | `leonardoksn/arma` | sim | O branch `leonardoksn/pe-de-cabra-ligado` (`8957303`) ficou fora; retoques do Glitch Man só conferidos em fotos. |
@@ -27,7 +27,7 @@ Todos os caminhos `artifacts/...` são relativos ao worktree do filho, em `/home
 | `inventario` | `leonardoksn/inventario` | sim | Ninguém jogou à mão. |
 | `limpeza` | `leonardoksn/limpeza` | sim | Sem relato na caixa; nada à frente. |
 | `lore` | `leonardoksn/lore` | não | 36 commits só de documentos fora da integração; o ato 3 está em aberto com o dono. |
-| `lote2` | `leonardoksn/ato1-caminho` | parcial | Em andamento em 2026-12-31: junção em curso, 397 arquivos sujos, enigmas do crachá 2 e do disco por fazer. |
+| `lote2` | `leonardoksn/ato1-caminho` | sim | Decidir o esconderijo perto do antigo data center e a etapa de uma fala; ninguém jogou. |
 | `mapa-impl` | `mapa-impl` | sim | Sem relato na caixa; nada à frente. |
 | `monstro` | `leonardoksn/arma-atlas` | sim | O dono escolhe entre o revólver de código e o do serviço; os conceitos de demônio e de criaturas ficaram em branches fora da integração. |
 | `partida` | `leonardoksn/partida` | sim | Ninguém jogou, ouviu os sons nem viu o final B em movimento. |
@@ -242,38 +242,29 @@ O worktree está na branch `leonardoksn/arma`. A mesma sessão trabalhou antes n
 
 ## lote2
 
-**Em andamento em 2026-12-31. Não mexa neste worktree sem falar com o coordenador.**
+**Encerrado em 2026-12-31. A investigação do ato 1 está inteira e na integração (junção `8abd050`).**
 
-- **Estado:** branch `leonardoksn/ato1-caminho`, ponta `3eb6b57`, à frente 5, atrás 113, 397 arquivos sujos. Há uma junção em curso: `MERGE_HEAD` é `2892ab1` (a junção do combate na integração), e o git diz "All conflicts fixed but you are still merging". A maior parte dos arquivos está preparada (266 novos, 117 modificados); 11 têm mudanças ainda fora do preparo. O dispatch aberto é o `ctx_e1e6c0c55ebf`, em estado `ready`, no terminal `term_11fb9d37`.
+- **Estado:** branch `leonardoksn/ato1-caminho`, ponta `d6a2e58`, toda dentro de `terceira-pessoa`; worktree limpo, sem push. A sessão antiga foi encerrada.
 - **Histórico da pasta:** a mesma sessão trabalhou em três branches aqui.
-  - `leonardoksn/lote2` (ponta `d7251f3`, na integração): lote 2 em `2b3b843`, `7142272`, `0b1952b` e `9c3a23b` (monstro, defesas, garra consertada, celular consertado); o retorno do lote 2, com 11 itens; o enigma do rollback trocado (`3164207` a `d7251f3`). Relato: `artifacts/lote2/relato.md`. O efeito dos cabos foi cancelado pelo dono antes de qualquer arquivo mudar.
-  - `leonardoksn/expansao` (ponta `d20eeab`, na integração): o andar de cima inteiro e vazio, com as duas escadas e o monstro trocando de andar, e a saída do enigma das três máquinas (`e2fc05e`, `299972e`, `d20eeab`). Relato: `artifacts/expansao/relato.md`.
-  - `leonardoksn/ato1-caminho`: o caminho do ato 1 e, agora, a investigação.
-- **Já entregue e na integração** (até `a482b11`), com relato em `artifacts/ato1-caminho/relato.md` e fotos em `artifacts/ato1-caminho/fotos`:
-  - Marcos em `4d4fa60` (`rust/src/world/marcos.rs`).
-  - Parte 1 em `1feb6c1`: itens, papéis, crachás 1 e 2, gavetas forçadas, foto, pendrive por sorteio, painel das gavetas de discos. O salvamento passou à versão 8.
-  - Partes 1 e 2 até `aaa321f`; parte 3 (cenas 7, 9 e 10) em `d46b827`.
-  - Consertos: outro E não cancela mais o crachá na porta (`9a62ef7`), limite da noite 34 de 1200 para 1800 s (`428af64`), grampeador que caía na escada (`419e71b`). Liberado para juntar em `d7c9add`.
-  - Portas de crachá com leitor à vista (`901d0f4`), planta com uma folha por ala (`5422dd0`), sons das portas de leitor (`ab7eddd`, `973cc6e`), portas que se soltam na cena 9 (`b31d192`).
-- **Já entregue e ainda fora da integração** (investigação, os 5 commits à frente):
-  - `257e5cb`: as seis cenas de exame (26 pontos) e a chegada às 22:40.
-  - `79355ba`: peitoril nas janelas e luz de emergência na porta do estoque.
-  - `fb91629`: caderno na bolsa; a planta não aponta mais o destino; saíram as falas que diziam onde ir.
-  - `f299e42`: enigma da rede refeito para se deduzir.
-  - `3eb6b57`: enigma da energia refeito. Sem relato na caixa; só o git.
-- **Plano que o worker declarou** (5 partes): 1, relógio e cenas; 2, caderno; 3, enigmas, um commit cada (rede, energia, crachá 2, disco); 4, "empacou" (relê uma linha ainda não usada); 5, robôs e medidas. Pelo git e pelos relatos, faltam o crachá 2, o disco e as partes 4 e 5.
-- **Pendente ou sem conferir:**
-  - As partidas simuladas longas não rodaram em nenhuma parte da investigação; só os testes rápidos (89 do Bevy e 684 das regras no último relato).
-  - Limite mudado e medido: o do robô perdido foi de 1.800 para 3.600 s. O teste que o compara com quem sabe o caminho só será medido depois de o combate entrar.
-  - Falta ligar no caderno: passos no teto, primeiro Glitch Man, ele passando pela porta e o vulto no vidro.
-  - Falta chamar `begin_glimpse(sala)` e fazer a faixa molhada no corredor; o worker disse que faria ao juntar o combate.
-  - O corpo na Casa de máquinas (`exame-5-casa-de-maquinas.jpg`) esperava um ok.
-  - O worker listou no relato os textos que escreveu, para o agente de história conferir.
-  - Ninguém ouviu os sons novos (portas de leitor, cena 9, `intercom_ring`).
-  - O worker apontou o Estoque de informática como o ponto que mais precisa de gente jogando: o dono não o achou uma vez, e a investigação tirou a fala e o círculo que o indicavam.
+  - `leonardoksn/lote2` (ponta `d7251f3`, na integração): lote 2 (monstro, defesas, garra e celular consertados), o retorno do lote 2 e o enigma do rollback trocado. Relato: `artifacts/lote2/relato.md`. O efeito dos cabos foi cancelado pelo dono antes de qualquer arquivo mudar.
+  - `leonardoksn/expansao` (ponta `d20eeab`, na integração): o andar de cima inteiro, com as duas escadas e o monstro trocando de andar. Relato: `artifacts/expansao/relato.md`.
+  - `leonardoksn/ato1-caminho`: o caminho do ato 1 e a investigação.
+- **Entregue na investigação** (relato em `artifacts/ato1-caminho/relato.md`, dúvidas em `artifacts/ato1-caminho/duvidas-de-gosto.md`):
+  - `257e5cb`: seis cenas de exame (26 pontos) e a chegada às 22:40. `79355ba`: peitoril nas janelas e luz na porta do estoque.
+  - `fb91629`: caderno na bolsa; a planta não aponta mais o destino.
+  - Os quatro enigmas refeitos para se deduzir: rede (`f299e42`), energia (`3eb6b57`), crachá (`b12c7de`), disco (`84d769d`).
+  - `5078be3`: junção com o combate. `654b31a`: vislumbre com a chave, faixa molhada e as quatro linhas do caderno.
+  - `48fbf67`: quem empaca 4 min relê uma linha do caderno.
+  - `b8d8861`: prazo em todos os laços do robô (`rust/src/world/robot.rs`); havia laço sem fim em "andar até lá". `bd9b184`: o robô fecha o ato pela investigação.
+- **Verificação relatada:** suíte completa em `bd9b184`: Bevy 101, núcleo 792, nenhuma falha, clippy limpo. Em 48 noites: quem sabe, com o monstro, 46; perdido com o monstro, 47; perdido sem ele, 48. Depois da junção na integração, rodaram só os testes rápidos (753 do núcleo, verdes).
+- **Pendente, à espera do dono:**
+  - **Equilíbrio do combate:** a Casa de máquinas agora começa trancada e era a rota de fuga do antigo data center. Quem não a abre fica sem saída depois do pendrive (o robô perdido foi pego ali em 25 de 48 noites antes do conserto do robô). O worker recomenda outro esconderijo perto do antigo data center; não mexeu.
+  - **História:** a fala "Aceitou o crachá. E fechou de novo." está na etapa Saída e quase nunca sai; passar para a etapa da máquina?
+  - Textos escritos pelo worker, para a história conferir: listados no relato.
+  - Ninguém jogou: o robô não diz se quem não programa entende os enigmas. Ninguém ouviu os sons novos.
 - **Avisos:**
-  - Executáveis guardados para o dono: `bevy/target/dono-caderno/deploy-de-sexta-bevy` e `bevy/target/dono-rede/deploy-de-sexta-bevy`. Os dois têm o ritmo antigo do monstro, sem o combate. O de `bevy/target/release` muda a cada compilação do worker.
-  - Ao juntar com o combate, o worker previu conflito no fim da lista `SOUNDS` (`sounds.rs`) e num assert de `mixer_tests.rs`: é só renumerar. Os dois lados também mexem em `office.rs`, `scenes.rs` e `locks.rs`.
+  - Executável para o dono: `bevy/target/dono-investigacao/deploy-de-sexta-bevy`, no worktree `lote2`.
+  - A semente do robô do Bevy passou de 20 para 8 (com as ondas, a 20 é derrota).
   - Testar em jogo novo: num salvo o relógio também muda.
 
 ## mapa-impl
@@ -349,7 +340,7 @@ O worktree está na branch `leonardoksn/arma-atlas`. Três terminais trabalharam
 
 ## Filhos que não existem mais como worktree
 
-A lista de workers cita dispatches em pastas que não estão mais em `/home/leo/orca/workspaces/deploy-de-sexta/`: `acabamento`, `acertos`, `acoes`, `animacoes`, `audios-novos`, `daniel-estagios`, `luz`, `mapa-fechado`, `mapa-papel`, `paineis`, `pistas`, `progresso`, `puzzles`, `rapidos`, `salvar`, `som-ferido`, `sons` e `trancas`. Os relatos deles estão no fim da caixa e não foram resumidos aqui. Quatro dispatches aparecem como abandonados ou falhos (`mapa-fechado`, `puzzles`, `trancas`, `sons`). O worktree `docs` guarda pastas de `artifacts/` com vários desses nomes.
+A lista de workers cita dispatches em pastas que não estão mais em `~/orca/workspaces/deploy-de-sexta/`: `acabamento`, `acertos`, `acoes`, `animacoes`, `audios-novos`, a dos estágios do protagonista, `luz`, `mapa-fechado`, `mapa-papel`, `paineis`, `pistas`, `progresso`, `puzzles`, `rapidos`, `salvar`, `som-ferido`, `sons` e `trancas`. Os relatos deles estão no fim da caixa e não foram resumidos aqui. Quatro dispatches aparecem como abandonados ou falhos (`mapa-fechado`, `puzzles`, `trancas`, `sons`). O worktree `docs` guarda pastas de `artifacts/` com vários desses nomes.
 
 ## Lacunas deste registro
 
