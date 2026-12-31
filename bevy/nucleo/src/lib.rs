@@ -17,6 +17,8 @@ pub mod names;
 #[path = "../../../rust/src/names_tests.rs"]
 mod names_tests;
 #[cfg(test)]
+mod orphan_tests;
+#[cfg(test)]
 #[path = "../../../rust/src/roles_tests.rs"]
 mod roles_tests;
 #[path = "../../../rust/src/rules/mod.rs"]

@@ -74,7 +74,7 @@ pub trait Palco {
     fn run(&mut self, session: &mut Session, pilot: &mut Pilot);
 }
 
-/// O que as fotos e as medições de `tools.rs` precisam conhecer do jogo.
+/// O que as fotos (`tools.rs`) e as medições (`measure.rs`) precisam conhecer do jogo.
 pub struct Game {
     pub session: Session,
     pub renderer: Renderer,

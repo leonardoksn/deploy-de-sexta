@@ -5,6 +5,8 @@
 //!   deploy-de-sexta-bevy robo [semente]           um robô joga a noite inteira em uma janela, até o fim dela
 //!   deploy-de-sexta-bevy janela <cena> <segundos> joga sozinho em uma janela e diz a velocidade
 //!   deploy-de-sexta-bevy fotos [pasta] [nomes]    uma foto de cada situação, sem janela
+//!   deploy-de-sexta-bevy fotos --lista [nomes]    os nomes das fotos, sem desenhar
+//!   deploy-de-sexta-bevy fotos --ajuda            as variáveis `DEPLOY_*` das fotos
 //!   deploy-de-sexta-bevy medir <cena> <segundos>  uma cena sem janela, na velocidade que der
 //!   deploy-de-sexta-bevy planta [arquivo]         o andar construído, visto de cima, para comparar com o aprovado
 //!   deploy-de-sexta-bevy percurso                 uma volta pelo andar, passo a passo
@@ -85,6 +87,15 @@ fn main() -> ExitCode {
         }
         "robo" => by_robot(arg(1).parse().unwrap_or(robo::SEED)),
         "janela" => watched(arg(1), arg(2).parse().unwrap_or(20.0)),
+        "fotos" if arg(1) == "--ajuda" => {
+            print!("{PHOTO_HELP}");
+            ExitCode::SUCCESS
+        }
+        "fotos" if arg(1) == "--lista" => listed(args.get(2..).unwrap_or_default()),
+        "fotos" if arg(1).starts_with("--") => {
+            eprintln!("deploy: não conheço \"{}\"; veja fotos --ajuda", arg(1));
+            ExitCode::FAILURE
+        }
         "fotos" => {
             let folder = PathBuf::from(if args.len() > 1 { arg(1) } else { "." });
             if let Err(why) = std::fs::create_dir_all(&folder) {
@@ -256,6 +267,56 @@ fn unseen(still: bool, what: impl FnOnce(&mut Game) -> bool) -> ExitCode {
     asked_graphics(&mut game.session.settings);
     if what(&mut game) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
+
+/// Sem placa de vídeo: a lista das fotos só precisa da simulação.
+struct Blind;
+
+impl Palco for Blind {
+    fn draw(&mut self, _: &mut Session) -> usize {
+        0
+    }
+
+    fn run(&mut self, _: &mut Session, _: &mut Pilot) {}
+}
+
+fn listed(wanted: &[String]) -> ExitCode {
+    let mut game = Game::new(&mercado::first_plan(), 7, Box::new(Blind));
+    game.session.offers_retro = true;
+    asked_graphics(&mut game.session.settings);
+    game.list_shots(wanted);
+    ExitCode::SUCCESS
+}
+
+const PHOTO_HELP: &str = "\
+deploy-de-sexta-bevy fotos [pasta] [nomes]   grava as fotos cujo nome contém um dos nomes (sem nomes, todas)
+deploy-de-sexta-bevy fotos --lista [nomes]   só escreve os nomes, sob o grupo de cada um, sem desenhar
+
+`escada`, `pisca`, `varredura` e `cintila` só saem se pedidos por um desses nomes.
+Os grupos estão em rust/src/game/tools.rs; as cenas, em rust/src/game/shots_*.rs.
+
+Quais fotos e como:
+  DEPLOY_ATO=2             as do mercado, no lugar das do escritório
+  DEPLOY_FOTOS=4,9         só essas, pela ordem entre as pedidas, a partir de 1
+  DEPLOY_PARTE=1/3         a segunda de cada três (de 0/3 a 2/3), para dividir entre processos; DEPLOY_FOTOS tem precedência
+  DEPLOY_TELA=1920x1080    tamanho das imagens (padrão 1280x720)
+  DEPLOY_GRAFICOS=alta     leve, baixa, media ou alta
+  DEPLOY_QUADROS=1         quadros antes de cada foto (padrão 16); `pisca` e `cintila` pedem 1
+
+O que aparece:
+  DEPLOY_OLHO=x,y,z,x,y,z  câmera num ponto, olhando para outro
+  DEPLOY_GIRO=graus,recuo,subida  câmera ao lado e mais perto
+  DEPLOY_ETAPA=2           prende a forma do vilão
+  DEPLOY_POSE=animação:segundo  põe o vilão nessa pose
+  DEPLOY_MODELO=glitch.glb outro corpo no lugar do monstro
+  DEPLOY_SEM_PARTE=tela    tira os materiais do corpo com esses nomes
+  DEPLOY_SEM=ssao,nevoa    desliga partes da imagem: ssr, ssao, taa, nevoa, contato, final, adiado, retro, facho
+  DEPLOY_FUNDO=1           fundo magenta, para achar buracos
+
+O que se grava ou se conta junto:
+  DEPLOY_PRINTS=<pasta>    o print do F12, com o texto de estado, de cada foto
+  DEPLOY_ALCANCE=1         diz quanto faltou para a mão chegar
+  DEPLOY_ANDAR=1           o que há no mundo, o que se desenha e o que custa
+";
 
 /// O programa todo, menos quem o faz andar.
 fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
