@@ -882,6 +882,52 @@ def machine_run() -> list[float]:
     return [long[i] * (i / over) + long[count + i] * (1 - i / over) if i < over else long[i] for i in range(count)]
 
 
+def buzz(out: list[float], start: float, long: float, loud: float, hz: float) -> None:
+    """A bobina de uma trava elétrica: um zumbido áspero, que entra e sai de uma vez."""
+    first = int(RATE * start)
+    for i in range(min(int(RATE * long), len(out) - first)):
+        t = i / RATE
+        out[first + i] += loud * min(1.0, t * 250, (long - t) * 90) * math.tanh(2.5 * math.sin(math.tau * hz * t) + 1.2 * math.sin(math.tau * hz * 2 * t + 0.5))
+
+
+def door_strike() -> list[float]:
+    """O leitor aceitou: a trava elétrica bate, zumbe um instante e solta."""
+    rng, out = random.Random(401), [0.0] * int(RATE * 0.6)
+    thud(out, rng, 0.0, 1.5, (260, 1480, 2350), 75, 1.3)
+    buzz(out, 0.03, 0.27, 0.34, 118)
+    thud(out, rng, 0.31, 0.7, (420, 1720), 95, 0.8)
+    return out
+
+
+def steel(out: list[float], start: float, loud: float, fall: float) -> None:
+    """A chapa que ressoa: tons que não combinam entre si, os mais agudos morrendo antes."""
+    first = int(RATE * start)
+    for i in range(len(out) - first):
+        t = i / RATE
+        out[first + i] += loud * min(1.0, t * 400) * sum(math.sin(math.tau * hz * t) * math.exp(-t * fall * (1 + k * 0.5)) / (k + 1) for k, hz in enumerate((87, 143, 231, 389, 612)))
+
+
+def steel_open() -> list[float]:
+    """A folha de aço que abre: descola do batente, o peso range nas dobradiças e a chapa fica soando."""
+    rng, out = random.Random(402), [0.0] * int(RATE * 1.1)
+    thud(out, rng, 0.0, 0.7, (150, 340), 40, 0.7)
+    steel(out, 0.0, 0.35, 5.0)
+    rasp(out, rng, 0.05, 0.5, 1.6, 260, 620, 17)
+    thud(out, rng, 0.52, 0.5, (95, 210), 26, 0.4)
+    return out
+
+
+def steel_shut() -> list[float]:
+    """A folha de aço que fecha: o ar, a pancada no batente quando ela chega e a trava que prende de novo."""
+    rng, out = random.Random(403), [0.0] * int(RATE * 1.5)
+    rasp(out, rng, 0.0, 0.44, 0.9, 520, 240, 13)
+    thud(out, rng, 0.45, 1.6, (68, 134, 290), 17, 0.9)
+    steel(out, 0.45, 0.7, 4.5)
+    thud(out, rng, 0.66, 0.9, (380, 1480, 2350), 80, 1.0)
+    return out
+
+
+BADGE_DOORS = (door_strike, steel_open, steel_shut)
 MACHINE = (machine_power, machine_spin, machine_call, machine_restart, machine_throw, machine_copy)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
 CUPBOARDS = (drawer_open, drawer_shut, cupboard_open, cupboard_shut)
@@ -891,7 +937,7 @@ AID = (gauze, aid_open)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + CLOTHS + MACHINE:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + CLOTHS + MACHINE + BADGE_DOORS:
         save(make.__name__, make())
     save("machine_run", machine_run(), loops=True)
     for i, kind in enumerate(GLITCHES + BROKEN):

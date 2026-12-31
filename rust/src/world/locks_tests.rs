@@ -495,3 +495,45 @@ fn every_order(o: &Office) {
     }
     assert_eq!(finals, std::collections::BTreeSet::from([(1_u64 << total) - 1]), "alguma coisa ficou fora de alcance");
 }
+
+/// A porta de leitor tem a trava elétrica e a folha de aço, também quando quem a abre é ele; a comum continua com os sons
+/// de sempre. Nenhum dos sons de uma mesma abertura é pedido duas vezes: o segundo calaria o primeiro.
+#[test]
+fn lock_only_the_doors_with_a_reader_sound_of_steel() {
+    fn heard(o: &mut Office) -> Vec<usize> {
+        let all = o.cues.drain(..).filter_map(|cue| if let Cue::Sound { id, .. } = cue { Some(id) } else { None });
+        all.filter(|id| [S_STRIKE, S_STEEL_OPEN, S_STEEL_SHUT, S_DOOR_OPEN, S_DOOR_CLOSE].contains(id)).collect()
+    }
+    let mut o = locked_office(3);
+    o.cues.clear();
+    o.drop_the_network_locks();
+    assert_eq!(heard(&mut o), [S_STRIKE], "a corta-fogo que a rede solta");
+    o.finish_job(Job::Network);
+    o.finish_job(Job::Power);
+    o.pockets.take(Find::FirstBadge);
+    o.pockets.take(Find::Card);
+    for i in 0..o.doors.len() {
+        let steel = READER_DOORS.contains(&i);
+        o.cues.clear();
+        if let Bolt::Badge(_) = bolt_of(i) {
+            let outside = if o.doors[i].inside == 0.0 { 1.0 } else { -o.doors[i].inside };
+            press_door(&mut o, i, outside);
+            assert_eq!(heard(&mut o), [S_STRIKE, S_STEEL_OPEN], "porta {i}");
+            o.set_door(i, false)
+        }
+        o.unlock_door(i);
+        for open in [true, false] {
+            o.swing_door(i, open);
+            let wanted = match (steel, open) {
+                (true, true) => S_STEEL_OPEN,
+                (true, false) => S_STEEL_SHUT,
+                (false, true) => S_DOOR_OPEN,
+                (false, false) => S_DOOR_CLOSE,
+            };
+            assert_eq!(heard(&mut o), [wanted], "porta {i}")
+        }
+        o.set_door(i, false);
+        o.open_by_itself(i);
+        assert_eq!(heard(&mut o), [if steel { S_STEEL_OPEN } else { S_DOOR_OPEN }], "ele abre a porta {i}")
+    }
+}

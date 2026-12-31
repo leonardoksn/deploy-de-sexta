@@ -162,6 +162,14 @@ pub const S_HOOF: usize = 122;
 pub const S_SCREECH_LOW: usize = 125;
 /// A tela de um Glitch Man que clareia: o aviso do golpe dele.
 pub const S_SCREEN_RISES: usize = 126;
+/// Só das portas de leitor: a trava elétrica que solta, e a folha de aço que abre e que fecha. Feitos por `rust/sounds/generate.py`.
+pub const S_STRIKE: usize = 127;
+pub const S_STEEL_OPEN: usize = 128;
+pub const S_STEEL_SHUT: usize = 129;
+/// As portas que se soltam depois da leitura: cada uma na sua voz, em rodízio, e outra para o que se sente na cabeça. O
+/// mesmo som, pedido de novo, calaria a anterior.
+pub const RELEASES: [usize; 3] = [130, 131, 132];
+pub const S_RELEASE_INSIDE: usize = 133;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -179,7 +187,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 127] = [
+pub const SOUNDS: [SoundSpec; 134] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -309,6 +317,13 @@ pub const SOUNDS: [SoundSpec; 127] = [
     spec("hoof_3", 7.0, 32.0),
     spec("screech_low", 11.0, 48.0),
     spec("screen_rises", 5.0, 20.0),
+    spec("door_strike", 5.0, 24.0),
+    spec("steel_open", 6.0, 30.0),
+    spec("steel_shut", 7.0, 34.0),
+    spec("door_held", 20.0, 130.0),
+    spec("door_held", 20.0, 130.0),
+    spec("door_held", 20.0, 130.0),
+    spec("door_held", 0.0, 0.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -425,6 +440,9 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "machine_throw",
             "machine_run",
             "machine_copy",
+            "door_strike",
+            "steel_open",
+            "steel_shut",
             "network_back",
             "power_back",
             "racks_fall",

@@ -664,7 +664,13 @@ impl Office {
         self.doors[i].is_open = open;
         self.doors[i].speed = if self.doors[i].spot.leaves == Leaves::Rolling { self.roll_speed(i) } else { 96.0 / 0.45 };
         let at = self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0));
-        self.sound(if open { S_DOOR_OPEN } else { S_DOOR_CLOSE }, at, 0.0)
+        let id = match (self.has_reader(i), open) {
+            (true, true) => S_STEEL_OPEN,
+            (true, false) => S_STEEL_SHUT,
+            (false, true) => S_DOOR_OPEN,
+            (false, false) => S_DOOR_CLOSE,
+        };
+        self.sound(id, at, 0.0)
     }
 
     /// The doors of the work rooms, open or shut as the night draws them.

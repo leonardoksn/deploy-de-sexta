@@ -174,12 +174,25 @@ impl Office {
         self.refresh_his_way()
     }
 
+    /// As portas de leitor, de aço e com trava elétrica: só elas têm esses sons.
+    pub fn has_reader(&self, i: usize) -> bool {
+        self.map != Map::Market && READER_DOORS.contains(&i)
+    }
+
+    /// A trava elétrica que solta, por cima do som de quem a soltou.
+    fn sound_the_strike(&mut self, i: usize) {
+        if self.has_reader(i) {
+            self.sound(S_STRIKE, self.doors[i].spot.at.add(Vec3::Y), 3.0)
+        }
+    }
+
     /// A rede voltou: as fechaduras eletrônicas respondem e soltam.
     pub fn drop_the_network_locks(&mut self) {
         for i in 0..self.doors.len() {
             if self.bolt(i) == Bolt::Electronic {
                 self.doors[i].locked = false;
-                self.doors[i].tried = false
+                self.doors[i].tried = false;
+                self.sound_the_strike(i)
             }
         }
         self.refresh_his_way()
@@ -212,6 +225,7 @@ impl Office {
         self.unlock_door(i);
         let done = if matches!(bolt_of(i), Bolt::Badge(_)) { S_CARD_DONE } else { S_LOCK_DONE };
         self.sound(done, at.add(Vec3::Y), 2.0);
+        self.sound_the_strike(i);
         true
     }
 
@@ -261,7 +275,8 @@ impl Office {
             self.unlocking = 0.0;
             self.doors[i].his_lock = false;
             self.doors[i].tried = false;
-            self.sound(S_CARD_DONE, at, 2.0)
+            self.sound(S_CARD_DONE, at, 2.0);
+            self.sound_the_strike(i)
         }
     }
 
