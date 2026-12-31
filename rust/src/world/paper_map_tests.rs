@@ -212,33 +212,29 @@ fn paper_a_job_is_ringed_only_after_it_is_discovered() {
         assert_eq!(rings(&o), [job]);
         // Fica de uma noite para a outra.
         assert_eq!(rings(&Office::restore(empty_plan(), &o.snapshot(), false)), [job]);
-        // Lido.
-        let mut o = with_plan();
-        o.read_clue(CLUES.into_iter().find(|clue| clue.job() == Some(job)).expect("uma pista"));
-        assert_eq!(rings(&o), [job]);
     }
 }
 
-/// Dos que ele conhece, o destaque anda na ordem dos atos.
+/// A planta guarda os painéis que ele viu, feitos ou por fazer, e não diz qual é o da vez.
 #[test]
-fn paper_of_the_known_jobs_the_next_one_stands_out() {
+fn paper_the_known_jobs_are_only_the_seen_ones_and_none_stands_out() {
     let mut o = with_plan();
-    let jobs = |o: &Office| -> Vec<(Job, bool, bool)> {
+    let jobs = |o: &Office| -> Vec<(Job, bool)> {
         let notes = o.plan_notes().into_iter();
-        notes.filter_map(|note| if let Note::Job { job, done, next } = note { Some((job, done, next)) } else { None }).collect()
+        notes.filter_map(|note| if let Note::Job { job, done } = note { Some((job, done)) } else { None }).collect()
     };
+    // Ler tudo não põe nenhum lugar na planta.
+    CLUES.into_iter().for_each(|clue| o.read_clue(clue));
+    assert!(jobs(&o).is_empty());
     o.discovered = [true; JOBS.len()];
     assert_eq!(jobs(&o).len(), JOBS_IN_ORDER.len());
     for job in JOBS_IN_ORDER {
-        let next: Vec<Job> = jobs(&o).into_iter().filter(|(.., next)| *next).map(|(job, ..)| job).collect();
-        assert_eq!(next, [job]);
         o.finish_job(job);
-        assert!(jobs(&o).contains(&(job, true, false)));
+        assert!(jobs(&o).contains(&(job, true)));
     }
-    // Com o crachá no bolso, só a saída.
+    let before = o.plan_notes();
     o.pockets.take(Find::Card);
-    assert!(jobs(&o).iter().all(|(.., next)| !next) && !o.plan_notes().contains(&Note::Gun));
-    assert!(o.plan_notes().contains(&Note::Exit { next: true }));
+    assert_eq!(o.plan_notes(), before)
 }
 
 /// Passar pela porta a marca; chegar perto e voltar, não. Vale sem a planta e volta do arquivo.
@@ -299,15 +295,6 @@ fn paper_a_room_is_struck_when_nothing_is_left_and_player_says_it_once() {
 #[test]
 fn paper_there_is_a_line_for_each_room_that_can_be_struck() {
     assert_eq!(spoken(PLAYER_FINDS_NOTHING).len(), SEARCHED_ROOMS.len());
-}
-
-#[test]
-fn paper_taking_the_plan_player_says_where_to_begin() {
-    let mut o = locked_night();
-    stay(&mut o, 1.0);
-    o.take_find(Find::Plan);
-    stay(&mut o, 12.0);
-    assert!(subtitles(&o).contains(line_of(PLAYER_READS_THE_PLAN, 0)), "{}", subtitles(&o));
 }
 
 /// As alas cobrem o andar inteiro, e cada porta e cada painel está em alguma.

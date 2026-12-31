@@ -492,15 +492,14 @@ impl Office {
         if find == Find::Card {
             self.mark(Marco::SecondBadge)
         }
+        if find == Find::StorageKey {
+            self.jot(Jot::Of(Event::StorageKey))
+        }
         if find == Find::Plan {
             // Pegar já a abre, e diz a tecla.
             self.open_plan();
             self.player.paper.wing = Wing::Floor;
             self.notice(PLAN_FOUND);
-            // Quem a pega antes de tudo ouve por onde começar.
-            if self.sabotage.next() == Some(Job::Network) {
-                self.chat(Speaker::Player, PLAYER_READS_THE_PLAN, 0)
-            }
             return;
         }
         if find == Find::Bag {

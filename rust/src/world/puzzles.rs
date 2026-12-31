@@ -72,7 +72,6 @@ impl Office {
             return;
         }
         self.puzzles.rest_hand();
-        self.puzzles.want(job);
         self.briefing = !self.puzzles.knows(job);
         self.panel = Some(Panel::Job(job));
         self.panel_alarm = 0.0;
@@ -90,16 +89,14 @@ impl Office {
                 Clue::WorkOrder => self.mark(Marco::ServiceOrder),
                 Clue::Card => self.mark(Marco::BoardCard),
                 Clue::Roster => self.mark(Marco::Roster),
-                Clue::Badge => self.pockets.take(Find::FirstBadge),
+                Clue::Badge => {
+                    self.pockets.take(Find::FirstBadge);
+                    self.jot(Jot::Of(Event::ForgottenBadge))
+                }
                 // O que está ao lado dela vai junto, sem pensar.
                 Clue::Planner => self.pockets.take(Find::Adapter),
-                // A noite que ele cita está na foto: a sala dela ganha a marca de quem procura.
-                Clue::Install => self.puzzles.wanted[Clue::Photo as usize] = true,
+                Clue::Photo => self.jot(Jot::Of(Event::Photo)),
                 _ => {}
-            }
-            // O papel que fala de um painel também o põe no mapa.
-            if let Some(job) = clue.job() {
-                self.discovered[job.index()] = true
             }
             self.pack.unturned[clue as usize] = clue_back_from(clue) != usize::MAX;
             self.chat(Speaker::Player, PLAYER_READS, clue as usize)

@@ -60,6 +60,7 @@ impl Office {
             self.chat(Speaker::Player, PLAYER_AT_THE_EXIT, 2);
             if !self.marcos.has(Marco::ExitHeld) {
                 self.mark(Marco::ExitHeld);
+                self.jot(Jot::Of(Event::HeldExit));
                 self.call_him_to(EXIT_AT);
                 self.post(Mail::new(name_of(FROM_THE_TASK), line_of(FROM_THE_TASK, 1), About::Anything).urgent())
             }

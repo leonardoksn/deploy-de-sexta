@@ -462,6 +462,7 @@ impl Office {
             // A porta da escada, que acaba de bater atrás de quem joga.
             self.sound(S_HELD, EXIT_AT.add(Vec3::Y), 6.0);
             self.after(1.2, Later::Say(Speaker::Player, PLAYER_START, 0));
+            self.jot(Jot::Of(Event::Began));
             self.notice("O que você ler pelo andar fica guardado na mochila [B].")
         }
     }

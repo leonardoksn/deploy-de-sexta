@@ -156,3 +156,22 @@ Segue a seção "A investigação" do roteiro. São 26 pontos em seis lugares. O
 - **Textos que escrevi,** para a história conferir: "Travada por dentro." e "Cede um dedo e para. Tem algo pesado atrás." (portas); "Olhar de perto", "Forçar com o pé de cabra", "Arrastar o armário", "Tem algo pesado do outro lado" (legendas da mão).
 
 Testes rápidos: 89 do Bevy e 684 das regras, clippy limpo. **As partidas simuladas longas não rodaram nesta parte;** rodam no fim do lote. Fotos em `fotos/exame-*.jpg`.
+
+## Investigação, parte 2: o caderno, e a planta que não aponta
+
+- **Caderno:** primeira vaga dos papéis, na bolsa. Páginas à mão por assunto, com a hora; abre na linha mais nova. O canto "ANOTADO" dos painéis mostra as linhas do assunto dele.
+- **"Fazer":** as cinco linhas do roteiro, sem lugar. Um teste recusa nome de sala nelas.
+- **Planta:** saíram o círculo de "procure aqui", o marca-texto do próximo passo e o destaque da saída. Um painel só entra nela depois de visto ou aberto; ler um papel não o põe mais lá.
+- **Falas que diziam onde ir:** saíram a da planta na mão, a da foto no estoque e a de quatro minutos sem o disco.
+- **Linhas do caderno que ainda não disparam:** passos no teto, primeiro Glitch Man, ele passando pela porta e o vulto atrás do vidro. Dependem do combate e das criaturas.
+- **Janelas:** ganharam peitoril, montantes e verga. Os pontos coloridos nas paredes eram as luzes da cidade vistas por uma parede toda de vidro. A Casa de máquinas, os depósitos e as salas de concreto ficaram sem janela.
+- **Porta do estoque:** luz de emergência nos dois lados do vão, para ser vista da galeria sem lanterna.
+
+**O robô "perdido" mudou, e o limite dele também.** Ele se guiava pelo círculo da planta. Agora anda de sala em sala, até onde as portas deixam, e olha em volta. Doze noites de cada, com o ritmo **antigo** do monstro:
+
+| Robô | Sozinho no andar | Com o monstro |
+| --- | --- | --- |
+| sabe onde estão os papéis | 12 de 12, 563 a 592 s | ver a tabela da entrega |
+| perdido, sem marcas | 12 de 12, 1.278 a 1.893 s | a mais longa vencida levou 2.306 s |
+
+Com 1.800 s de limite quase nenhuma noite dele cabia, e o robô não estava preso: faltava só chegar à saída. **Limite do perdido: de 1.800 para 3.600 s.** O de quem sabe não mudou. Um robô preso continua a reprovar.

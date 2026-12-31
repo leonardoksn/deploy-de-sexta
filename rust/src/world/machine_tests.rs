@@ -110,7 +110,7 @@ fn machine_only_the_next_moment_of_the_paper_is_copied() {
 
 /// Quem chega sem ter lido o papel sabe onde ele está; quem leu não ouve nada.
 #[test]
-fn machine_who_did_not_read_the_paper_is_sent_to_it() {
+fn machine_who_did_not_read_the_paper_does_not_know_what_to_look_for() {
     for has_read in [false, true] {
         let mut o = quiet_office(9);
         if has_read {
@@ -120,7 +120,8 @@ fn machine_who_did_not_read_the_paper_is_sent_to_it() {
         touch(&mut o);
         stay(&mut o, 5.0);
         assert!(subtitles(&o).contains("disco"));
-        assert_eq!(subtitles(&o).contains("servidores"), !has_read);
+        assert_eq!(subtitles(&o).contains(line_of(PLAYER_AT_THE_MACHINE, 9)), !has_read);
+        assert!(!subtitles(&o).contains("servidores"), "a fala não diz onde está o papel");
     }
     let (_, paper) = clue_text(Clue::Install, &quiet_office(9).puzzles.solutions);
     assert!(MOMENTS.iter().all(|moment| paper.join(" ").contains(moment)), "a tira é um pedaço do papel");
@@ -180,15 +181,4 @@ fn machine_takes_seconds_for_who_knows_and_a_minute_for_who_looks() {
     };
     let (knows, looks) = (time(true), time(false));
     assert!(knows < 30.0 && looks > 25.0 && looks < 120.0, "{knows} {looks}")
-}
-
-#[test]
-fn machine_after_four_minutes_without_the_disc_the_player_remembers_the_photo() {
-    let mut o = quiet_office(2);
-    stay(&mut o, 1.0);
-    assert_eq!(o.machine.puzzled, 0.0, "quem nunca a viu não comenta");
-    o.machine.seen = true;
-    o.machine.puzzled = o.tuning.machine.hint_seconds - 0.05;
-    stay(&mut o, 0.2);
-    assert!(subtitles(&o).contains("foto"))
 }

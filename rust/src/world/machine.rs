@@ -70,8 +70,6 @@ pub struct Machine {
     pub writing: f32,
     /// De 1 a 0: copiou-se fora de hora, e o que ainda não foi copiado se apaga e volta aos poucos.
     pub refused: f32,
-    /// Há quanto tempo ele já viu a gaveta vazia e ainda não achou o disco.
-    pub puzzled: f32,
     pub seen: bool,
     /// Quanto do primeiro terço já virou palavra, em linhas.
     pub decoded: f32,
@@ -188,19 +186,10 @@ impl Office {
         }
     }
 
-    /// Quem chegou aqui sem ler o papel de instalação lembra onde ele deve estar.
+    /// Quem chegou aqui sem ler o papel de instalação não sabe o que procurar.
     fn miss_the_paper(&mut self) {
         if !self.puzzles.has_read(Clue::Install) {
             self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 9)
-        }
-    }
-
-    /// Quem sabe da máquina e não viu a foto diz onde ela deve estar, e a marca na planta.
-    pub(crate) fn miss_the_photo(&mut self) {
-        let knows = self.machine.seen || self.puzzles.has_read(Clue::Install);
-        if knows && !self.puzzles.has_read(Clue::Photo) {
-            self.puzzles.wanted[Clue::Photo as usize] = true;
-            self.chat(Speaker::Player, PLAYER_AT_THE_MACHINE, 2)
         }
     }
 
@@ -365,13 +354,6 @@ impl Office {
             self.machine.settling -= delta;
             if self.machine.settling <= 0.0 {
                 self.weigh_the_disc()
-            }
-        }
-        if self.machine.seen && self.machine.disc.is_none() {
-            let before = self.machine.puzzled;
-            self.machine.puzzled += delta;
-            if before < t.hint_seconds && self.machine.puzzled >= t.hint_seconds {
-                self.miss_the_photo()
             }
         }
         if self.marcos.has(Marco::FirstDrive) {

@@ -64,12 +64,20 @@ impl Office {
         if all.is_empty() { vec![entry("Sem mensagens", "O que chegar fica guardado aqui.", Tone::Plain)] } else { all }
     }
 
-    /// Ao lado do painel aberto, o que ele leu e que fala dele, em poucas palavras.
+    /// Ao lado do painel aberto, o que ele leu e viu do assunto dele, em poucas palavras, sem ordenar nem juntar.
     pub fn clue_card(&self, job: Job) -> Option<Entry> {
         // Só o que já foi visto do lado em que está escrito: o cartão, por exemplo, diz o dia atrás.
         let read = CLUES.into_iter().filter(|clue| clue.job() == Some(job) && self.has_read_whole(*clue));
-        let told: Vec<String> =
+        let subject = match job {
+            Job::Network => Some(Subject::Network),
+            Job::Power => Some(Subject::Power),
+            Job::Mail => Some(Subject::Badge),
+            Job::Screen => None,
+        };
+        let seen = subject.into_iter().flat_map(|subject| self.notebook.about(subject)).map(|(jot, _)| self.jot_text(jot));
+        let mut told: Vec<String> =
             read.map(|clue| clue_jotting(clue, &self.puzzles.solutions)).filter(|text| !text.is_empty()).collect();
+        told.extend(seen);
         (!told.is_empty()).then(|| Entry { job: Some(job), ..entry("ANOTADO", &told.join("\n"), Tone::Plain) })
     }
 

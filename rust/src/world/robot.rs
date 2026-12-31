@@ -41,12 +41,12 @@ pub struct Robot {
     pub seed: usize,
     /// Hurt and with no bandage within reach: it goes on as it is.
     pub no_cure: bool,
-    /// Não sabe onde estão os papéis: segue o lampejo à vista e a marca do mapa.
+    /// Não sabe onde estão os papéis: segue o lampejo à vista e procura de sala em sala.
     pub lost: bool,
     /// Os lampejos de papel que já viu, e onde.
     pub seen: Vec<(Clue, Vec3)>,
-    /// Os pontos de cada marca por onde já passou.
-    pub searched: Vec<(Clue, Vec3)>,
+    /// Os pontos em que já parou para olhar em volta.
+    pub searched: Vec<Vec3>,
     /// Com o crachá 2, que abre todas, anda pelas salas de cima antes de sair.
     pub tours: bool,
     /// Por quantos pontos de `ROUND_UPSTAIRS` já passou.
@@ -399,7 +399,7 @@ impl Robot {
             return;
         }
         if self.lost && (!o.puzzles.knows(job) || self.seen.iter().any(|(clue, _)| !o.puzzles.has_read(*clue))) {
-            self.seek(o, job)
+            self.seek(o)
         } else if let Some(clue) = o.puzzles.missing(job) {
             // O que falta ler, o mais perto primeiro.
             let here = o.player.at;
@@ -1243,8 +1243,8 @@ impl Gunslinger {
 // --- Sem saber onde estão os papéis
 /// Até que ângulo da frente um papel se nota andando.
 const SIGHT_SIDE: f32 = 1.0;
-/// De quanto em quanto, dentro de uma marca, para e olha em volta.
-const SEARCH_GRID: f32 = 3.0;
+/// De quanto em quanto para e olha em volta: a lanterna mostra um papel a oito metros.
+const SEARCH_GRID: f32 = 6.0;
 
 impl Robot {
     /// Guarda os papéis que entram na vista: ao alcance, na frente e sem nada na frente.
@@ -1265,9 +1265,8 @@ impl Robot {
         }
     }
 
-    /// Um passo da procura: lê o que já viu; se não viu nada, abre o painel para saber o que falta e
-    /// vasculha a marca mais perto.
-    pub fn seek(&mut self, o: &mut Office, job: Job) {
+    /// Um passo da procura: lê o que já viu; se não viu nada, anda pelo que ainda não olhou.
+    pub fn seek(&mut self, o: &mut Office) {
         let here = o.player.at;
         let near = |a: &Vec3, b: &Vec3| flat_distance(*a, here).total_cmp(&flat_distance(*b, here));
         let found = self.seen.iter().copied().filter(|(clue, _)| !o.puzzles.has_read(*clue)).min_by(|a, b| near(&a.1, &b.1));
@@ -1275,31 +1274,9 @@ impl Robot {
             self.read_seen(o, clue, at);
             return;
         }
-        let mark = o.marks().into_iter().filter(|(clue, _)| clue.job() == Some(job)).min_by(|a, b| near(&a.1.center, &b.1.center));
-        let Some((clue, region)) = mark else {
-            // Ninguém disse ainda o que esta pede.
-            if self.travel(o, Errand::Task(job).stand(o), 0.35) {
-                self.use_it(o, Errand::Task(job).aim(o));
-                o.close_panel()
-            }
-            return;
-        };
-        let mut points = Vec::new();
-        let (area, mut z) = (region.area, region.area.z + 1.0);
-        while z < area.z + area.depth {
-            let mut x = area.x + 1.0;
-            while x < area.x + area.width {
-                let at = o.grid.nearest_point(v3(x, 0.0, z));
-                if region.holds(at) && !self.searched.iter().any(|(c, p)| *c == clue && flat_distance(*p, at) < 1.5) {
-                    points.push(at)
-                }
-                x += SEARCH_GRID;
-            }
-            z += SEARCH_GRID;
-        }
-        let Some(goal) = points.into_iter().min_by(near) else {
-            // Deu a volta sem ver: de novo.
-            self.searched.retain(|(c, _)| *c != clue);
+        let Some(goal) = self.unsearched(o) else {
+            // Deu a volta em tudo o que abre sem ver: de novo.
+            self.searched.clear();
             self.step(o);
             return;
         };
@@ -1309,11 +1286,31 @@ impl Robot {
         }
         // Interrompido no caminho, volta a ele; parado por um móvel, desiste do ponto.
         if o.running && !self.is_chased(o) && !self.is_in_danger(o) {
-            self.searched.push((clue, goal))
+            self.searched.push(goal)
         }
         if o.elapsed == began {
             self.step(o)
         }
+    }
+
+    /// O ponto mais perto em que ele ainda não olhou em volta, de tudo a que se chega com as portas de agora. Nada lhe diz
+    /// em que sala procurar.
+    fn unsearched(&self, o: &Office) -> Option<Vec3> {
+        let mut points = Vec::new();
+        for zone in &ZONES[Map::Office.zones()] {
+            let a = zone.area;
+            let along = |from: f32, long: f32| {
+                let many = (long / SEARCH_GRID).ceil();
+                (0..many as usize).map(move |i| from + long * (i as f32 + 0.5) / many)
+            };
+            for z in along(a.z, a.depth) {
+                points.extend(along(a.x, a.width).map(|x| o.grid.nearest_point(v3(x, 0.0, z))))
+            }
+        }
+        let here = o.player.at;
+        points.retain(|at| !self.searched.iter().any(|been| flat_distance(*been, *at) < SEARCH_GRID * 0.5));
+        points.sort_by(|a, b| flat_distance(*a, here).total_cmp(&flat_distance(*b, here)));
+        points.into_iter().find(|at| forward_way(o, here, *at).last().is_some_and(|end| flat_distance(*end, *at) < 0.3))
     }
 
     /// Uma volta inteira no lugar, olhando.

@@ -41,3 +41,13 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | Cor das pegadas | Poeira clara, e não sangue: saíram de um lugar empoeirado | `FOOT` |
 | O corpo | Sentado, cabeça baixa, só cabelo à vista; nenhuma ferida nem poça. A câmera fica de lado e não chega perto do rosto | `on_duty` |
 | Arrastar o armário | 3,2 s, com o som da barra que já existia | `act_seconds`, em `world/acts.rs` |
+
+## Da investigação, parte 2: o caderno
+
+| Dúvida | O que escolhi | Onde se muda |
+| --- | --- | --- |
+| Onde fica o caderno | Na bolsa, à frente dos papéis, sem tecla própria | `paper_items`, em `world/exam.rs` |
+| Avisar quando uma linha entra | Não. A fala já disse; quem quiser confere | `jot`, em `world/notebook.rs` |
+| Número da página no pé | Sim, só ele, sem "de quantas" | `page_of`, em `gfx/exam_screen.rs` |
+| A planta circula o painel já visto | Sim: foi quem joga que o achou | `plan_notes`, em `world/paper_map.rs` |
+| Luz de emergência no corredor, diante do estoque | Sim, fraca e fria. Sem ela o vão não se via | `computer_stock`, em `world/furniture/upstairs.rs` |

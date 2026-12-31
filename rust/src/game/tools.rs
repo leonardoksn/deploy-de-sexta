@@ -692,19 +692,62 @@ impl Shots<'_> {
             self.save(&format!("exame-{name}-perto"));
             self.office().close_panel()
         }
-        // O estoque, para quem passa pela galeria: com a luz como a noite começa e com a energia de volta.
-        for (name, power) in [("escuro", false), ("com-energia", true)] {
-            if power {
-                self.office().finish_job(Job::Power)
-            }
+        // O estoque, para quem passa pela galeria: sem a lanterna e com ela.
+        for (name, lit) in [("sem-lanterna", false), ("com-lanterna", true)] {
             for (from, at) in [("leste", v3(62.0, 0.0, -41.5)), ("oeste", v3(51.0, 0.0, -41.5))] {
-                self.pose(at, v3(57.6, 0.4, -40.8), true);
+                self.pose(at, v3(57.6, 0.4, -40.8), lit);
                 self.wait(40);
                 self.session().hud = Hud::default();
                 self.office().cues.clear();
                 self.save(&format!("exame-galeria-{from}-{name}"))
             }
         }
+        self.notebook()
+    }
+
+    /// O caderno: com pouca coisa, na bolsa, cheio, e o canto do painel que ele preenche.
+    fn notebook(&mut self) {
+        self.session().start_attempt();
+        self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
+        self.office().without_villain();
+        for (evidence, at) in [(Evidence::Dinner, 95.0), (Evidence::Intercom, 140.0)] {
+            self.office().elapsed = at;
+            self.office().jot(Jot::Seen(evidence))
+        }
+        for (name, is_full) in [("comeco", false), ("cheio", true)] {
+            if is_full {
+                for (i, evidence) in EVIDENCES.into_iter().enumerate() {
+                    self.office().elapsed = 200.0 + 40.0 * i as f32;
+                    self.office().jot(Jot::Seen(evidence))
+                }
+                EVENTS.into_iter().for_each(|event| self.office().jot(Jot::Of(event)));
+                self.office().puzzles.read_clue(Clue::Planner)
+            }
+            self.office().pack.is_open = true;
+            self.office().pack.row = Tier::Papers;
+            self.wait(10);
+            self.session().hud = Hud::default();
+            self.save(&format!("caderno-bolsa-{name}"));
+            let pages = self.office().notebook_pages().len();
+            for page in 0..pages {
+                self.office().examine(Kept::Notebook, false);
+                if let Some(exam) = &mut self.office().pack.exam {
+                    exam.page = page
+                }
+                self.wait(10);
+                self.save(&format!("caderno-{name}-{}", page + 1))
+            }
+            (self.office().pack.exam, self.office().pack.is_open) = (None, false)
+        }
+        let (front, aim) = (Errand::Task(Job::Network).stand(self.office()), Errand::Task(Job::Network).aim(self.office()));
+        self.pose(front, aim, true);
+        self.office().without_villain();
+        self.office().jot(Jot::Seen(Evidence::Intercom));
+        self.office().open_panel(Job::Network);
+        self.wait(30);
+        self.session().hud = Hud::default();
+        self.save("caderno-painel-cabos");
+        self.office().close_panel();
     }
 
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.
@@ -1948,8 +1991,8 @@ impl Shots<'_> {
             self.office().open_panel(job);
             self.office().close_panel();
         }
+        // Ler um papel não põe lugar nenhum na planta.
         self.office().puzzles.read_clue(Clue::Email);
-        self.office().puzzles.wanted[Clue::Photo as usize] = true;
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
         for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima"), (Wing::UpperCentre, "de-cima-centro")] {

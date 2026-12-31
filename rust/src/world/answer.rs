@@ -26,6 +26,7 @@ impl Office {
     /// A rede voltou: o que estava preso chega, os racks aceleram e ele começa a se formar.
     pub(crate) fn answer(&mut self) {
         self.post(Mail::new(name_of(FROM_THE_TASK), line_of(FROM_THE_TASK, 0), About::Anything).urgent());
+        self.jot(Jot::Of(Event::TaskAnswered));
         self.after(self.tuning.message_seconds, Later::Say(Speaker::Player, PLAYER_UNDERSTANDS, 1));
         if self.with_villain && !self.arrived {
             self.announced = true;

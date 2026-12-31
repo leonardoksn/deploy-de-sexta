@@ -48,7 +48,6 @@ impl Office {
             looked: self.looked.seen.to_vec(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
-            papers_wanted: self.puzzles.wanted.to_vec(),
             terminal: self.puzzles.terminal,
             typed: self.puzzles.typed,
             typed_len: self.puzzles.typed_len,
@@ -103,7 +102,6 @@ impl Office {
         // Um arquivo mexido à mão não pode levar os painéis para fora deles.
         let q = &mut o.puzzles;
         flags(&mut q.read, &s.papers_read);
-        flags(&mut q.wanted, &s.papers_wanted);
         q.terminal = s.terminal.map(|digit| digit % 10);
         q.typed = s.typed.map(|digit| digit % 10);
         q.typed_len = s.typed_len.min(CODE - 1);

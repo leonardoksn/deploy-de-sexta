@@ -30,6 +30,10 @@ pub fn play_seeds(first: usize, last: usize, careless: bool, seconds: f32) -> Ta
 }
 
 /// Uma noite por semente, com um robô feito como `how`.
+/// O tempo de quem não sabe onde estão os papéis e a quem a planta não diz: andando de sala em sala, a noite mais longa
+/// medida em doze levou 2.306 s, e com as marcas na planta cabia em 1.800 s.
+const LOST_SECONDS: f32 = 3600.0;
+
 fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f32) -> Tally {
     let (careless, lost) = (how.careless, how.lost);
     let mut t = Tally::default();
@@ -95,14 +99,15 @@ fn robot_running_with_the_light_on_caught_in_half_or_more() {
 /// Quantas das 48 noites um robô vence.
 fn wins_of_48(lost: bool, with_villain: bool) -> usize {
     let how = move || Robot { lost, ..Default::default() };
+    let limit = if lost { LOST_SECONDS } else { 1800.0 };
     std::thread::scope(|all| {
         let parts: Vec<_> =
-            (0..6).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, how(), with_villain, 1800.0))).collect();
+            (0..6).map(|i| all.spawn(move || play_as(1 + i * 8, 8 + i * 8, how(), with_villain, limit))).collect();
         parts.into_iter().map(|part| part.join().unwrap().wins).sum()
     })
 }
 
-/// Sem saber onde os objetos estão, só com o que o jogo mostra: o lampejo, a marca no mapa.
+/// Sem saber onde os objetos estão, de sala em sala, até dar com eles.
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
 fn robot_lost_with_nobody_around_ends_the_night_in_nearly_all_of_48() {
@@ -157,7 +162,7 @@ fn robot_every_draw_ends_the_act_in_240_seeds() {
                 o.begin();
                 let lost = seed.is_multiple_of(4);
                 let mut r = Robot { lost, seed, order: order_for(seed), ..Default::default() };
-                r.play(&mut o, 1800.0);
+                r.play(&mut o, if lost { LOST_SECONDS } else { 1800.0 });
                 ends.push((seed, has_won(&o), format!("{:?} em {:?}", o.goal(), o.player.at), o.elapsed))
             }
         };
@@ -174,7 +179,7 @@ fn robot_every_draw_ends_the_act_in_240_seeds() {
 /// Uma noite só, para a corrida rápida.
 #[test]
 fn a_lost_player_finds_every_paper_of_a_night() {
-    let t = play_as(2, 2, Robot { lost: true, ..Default::default() }, false, 1800.0);
+    let t = play_as(2, 2, Robot { lost: true, ..Default::default() }, false, LOST_SECONDS);
     assert_eq!(t.wins, 1, "{}", t.times);
 }
 
@@ -199,7 +204,7 @@ fn medida_de_doze_noites_de_cada_robo() {
         for i in 0..4 {
             for (lost, with_villain) in [(false, false), (true, false), (false, true), (true, true)] {
                 let how = Robot { lost, ..Default::default() };
-                all.spawn(move || play_as(1 + i * 3, 3 + i * 3, how, with_villain, 1800.0));
+                all.spawn(move || play_as(1 + i * 3, 3 + i * 3, how, with_villain, if lost { LOST_SECONDS } else { 1800.0 }));
             }
         }
     })

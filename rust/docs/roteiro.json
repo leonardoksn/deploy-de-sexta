@@ -25,17 +25,17 @@
    "Aqui não tem mais nada."
   ],
   "Lendo": [
-   "O aniversário da recepcionista. Eu devia saber isso.",
+   "Quem recebe todo mundo que chega.",
    "O dia eu tenho. De que mês?",
    "Cada um folga no mês em que nasceu.",
-   "A chave ficou no jurídico. Segunda gaveta.",
+   "Alguém assinou por essa chave.",
    "Porta e serviço. Falta saber a cor de cada um.",
    "Cor e serviço. Falta saber a porta.",
-   "A mesa do plantão. Fica na TI.",
+   "O suporte. Era quem estava de plantão.",
    "O resto do andar apagou. Ela foi toda para os servidores.",
    "As salas estão na ordem. As alavancas só têm número.",
-   "Cada alavanca é uma sala. Falta saber a ordem.",
-   "Três momentos, tudo na noite em que ligaram. No estoque de informática, lá em cima, deve ter foto dela.",
+   "Cada alavanca é uma sala.",
+   "Três momentos, tudo na noite em que ligaram.",
    "O primeiro dia dela. E um calendário."
   ],
   "Porta trancada": [
@@ -137,9 +137,21 @@
    "Entrega da máquina: {mês} de {ano}. Ligar em até 6 meses.",
    "Discos: um por mês, na sala de backups."
   ],
+  "Caderno: acontecimentos": [
+   "A porta bateu. Por dentro não abre.",
+   "21:47: resposta recebida. Resposta de quem?",
+   "Tem alguém andando lá em cima.",
+   "Aquilo no corredor tinha um monitor na cabeça.",
+   "Ele passou pela porta. Ela não abriu.",
+   "O crachá serve. A trava volta sozinha.",
+   "Passou alguém do outro lado do vidro. Alto demais.",
+   "Crachá do suporte no balcão. Na foto, óculos.",
+   "Chave do depósito.",
+   "Foto da máquina, primeiro dia: {mês da foto}."
+  ],
   "Porta da escada": [
    "O leitor está apagado. Sem energia, daqui ninguém sai.",
-   "O crachá. Deixei em casa. O ponto do RH imprime outro.",
+   "O crachá. Deixei em casa.",
    "Aceitou. A trava é que está presa."
   ],
   "Máquina velha": [
@@ -152,7 +164,7 @@
    "Nada. Não foi nesse momento.",
    "Esse vem depois. Falta um de antes.",
    "Esse pedaço eu já copiei.",
-   "Procurar o quê? Nos servidores deve ter um papel."
+   "Procurar o quê?"
   ]
  },
  "Vilão": {},
@@ -170,11 +182,11 @@
  },
  "Telas e objetivos": {
   "Objetivos": [
-   "Religar a rede, na sala dos servidores.",
-   "Religar a energia, no quadro geral da copa.",
-   "Tirar a segunda via do crachá, no ponto do RH.",
-   "Sair pela escada da recepção.",
-   "Soltar a saída, na máquina antiga do 2º andar."
+   "Fazer a rede voltar.",
+   "Trazer a luz de volta.",
+   "Arranjar um crachá que abra a saída.",
+   "Sair daqui.",
+   "Descobrir o que segura a porta."
   ],
   "Finais": [
    "A lanterna ficou acesa.",

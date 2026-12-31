@@ -211,27 +211,6 @@ impl Clue {
         self.job() == Some(job) && self != Clue::Badge
     }
 
-    /// Os objetos de que este fala, pelo que está escrito nele.
-    pub fn points_to(self) -> &'static [Clue] {
-        match self {
-            Clue::Email => &[Clue::Card],
-            Clue::Card => &[Clue::Roster],
-            Clue::Badge | Clue::Tag => &[Clue::Planner],
-            Clue::Planner => &[Clue::Tag],
-            Clue::WorkOrder => &[Clue::Minutes, Clue::Legend],
-            _ => &[],
-        }
-    }
-
-    /// Onde começa o percurso de cada painel. O do telão ainda não tem nenhum.
-    pub fn first_of(job: Job) -> Option<Clue> {
-        match job {
-            Job::Mail => Some(Clue::Email),
-            Job::Network => Some(Clue::Badge),
-            Job::Power => Some(Clue::WorkOrder),
-            Job::Screen => None,
-        }
-    }
 }
 
 /// Um toque no painel.
@@ -258,8 +237,6 @@ pub enum Outcome {
 pub struct Puzzles {
     pub solutions: Solutions,
     pub read: [bool; CLUES.len()],
-    /// Aqueles de que ele já sabe: um painel o fez procurar, ou outro objeto falou dele.
-    pub wanted: [bool; CLUES.len()],
     pub terminal: [u8; CODE],
     pub typed: [u8; CODE],
     pub typed_len: usize,
@@ -281,7 +258,6 @@ impl Puzzles {
         Puzzles {
             solutions: Solutions::draw(seed),
             read: [false; CLUES.len()],
-            wanted: [false; CLUES.len()],
             terminal: [0; CODE],
             typed: [0; CODE],
             typed_len: 0,
@@ -302,23 +278,8 @@ impl Puzzles {
         self.read[clue as usize]
     }
 
-    pub fn is_wanted(&self, clue: Clue) -> bool {
-        self.wanted[clue as usize]
-    }
-
-    /// Diante do painel sem saber a resposta: procura-se por onde começar.
-    pub fn want(&mut self, job: Job) {
-        if let Some(first) = Clue::first_of(job) {
-            self.wanted[first as usize] |= !self.has_read(first) && !self.knows(job)
-        }
-    }
-
-    /// Ler um objeto é saber dos outros de que ele fala.
     pub fn read_clue(&mut self, clue: Clue) {
-        self.read[clue as usize] = true;
-        for other in clue.points_to() {
-            self.wanted[*other as usize] |= !self.has_read(*other)
-        }
+        self.read[clue as usize] = true
     }
 
     /// O primeiro objeto que ainda falta para saber esta.
@@ -328,7 +289,7 @@ impl Puzzles {
 
     pub fn knows(&self, job: Job) -> bool {
         // Sem pista nenhuma no andar, a do telão não se sabe.
-        Clue::first_of(job).is_some() && self.missing(job).is_none()
+        job != Job::Screen && self.missing(job).is_none()
     }
 
     pub fn is_up(&self, lever: usize) -> bool {

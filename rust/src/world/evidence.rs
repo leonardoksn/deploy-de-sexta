@@ -218,11 +218,12 @@ impl Office {
             .replace("{sala}", &format!("sala {}", s.rooms[0] + 2))
             .replace("{mês}", MONTHS[month])
             .replace("{ano}", &year.to_string())
+            .replace("{mês da foto}", MONTHS[disc_date(s.first_night).0])
     }
 }
 
 /// O sangue misturado com água suja, já escuro.
-const SMEAR: Look = Look { tint: v3(0.34, 0.03, 0.028), ..BLOOD };
+const SMEAR: Look = Look { tint: v3(0.2, 0.024, 0.02), energy: 0.12, ..BLOOD };
 /// A poeira da mesa, pisada: mais clara do que o piso.
 const FOOT: Look = Look { tint: grey(1.5), glow: WHITE, energy: 0.012, ..stuff(T_PLASTIC, WHITE, 1.0) };
 

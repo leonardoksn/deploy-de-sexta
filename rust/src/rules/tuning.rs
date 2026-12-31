@@ -332,8 +332,6 @@ pub struct MachineTuning {
     pub refuse_seconds: f32,
     /// Quanto uma linha leva para virar palavra.
     pub line_seconds: f32,
-    /// Sem achar o disco por este tempo, quem joga comenta.
-    pub hint_seconds: f32,
 }
 
 impl Default for MachineTuning {
@@ -350,7 +348,6 @@ impl Default for MachineTuning {
             write_seconds: 1.2,
             refuse_seconds: 1.6,
             line_seconds: 0.9,
-            hint_seconds: 240.0,
         }
     }
 }

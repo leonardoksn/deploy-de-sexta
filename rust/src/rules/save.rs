@@ -267,7 +267,6 @@ saved_fields! {
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.
     papers_read: Vec<bool> = Vec::new(),
-    papers_wanted: Vec<bool> = Vec::new(),
     terminal: [u8; CODE] = [0; CODE],
     typed: [u8; CODE] = [0; CODE],
     typed_len: usize = 0,
