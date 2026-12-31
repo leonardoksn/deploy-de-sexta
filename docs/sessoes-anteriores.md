@@ -367,3 +367,16 @@ Pendente ou sem conferir:
 - A porta do RH aparece com guarnição clara, mas a cena é escura.
 - O caderno perde as aspas da linha da ronda (defeito antigo, ninguém mexeu).
 - Exame: sem foto sem lanterna; o caderno da ronda pode ficar difícil de ler no escuro.
+
+## Lote de automação para agentes (2026-12-31)
+
+Análise em `artifacts/automacao/analise.md`; o dono pediu todos os lotes. Cada parte foi de uma sessão nova, já encerrada, num filho com branch `leonardoksn/auto-*`. Tudo está em `terceira-pessoa`; `./bevy/test.sh --tudo` passou (96 no Bevy, 799 no núcleo). As 2069 fotos (escritório e mercado) batem antes e depois da quebra do `tools.rs`.
+
+| Filho | O que entrou | O que ficou de fora |
+| --- | --- | --- |
+| `auto-sons` | `table!` em `world/sounds.rs` | `generate.py` e `docs/audios.md` seguem manuais |
+| `auto-fotos` | cenas em `game/shots_*.rs`, `fotos --lista` e `--ajuda`, `docs/receitas.md`, teste de módulo órfão | `--lista` ainda solta mensagens no stderr |
+| `auto-comparar` | fotos reproduzíveis e `tools/comparar_fotos.py` | resíduo em `90-painel-cabos-*` e `92-papel-install` sem causa; não acusa mudança de até 60 px ou 16/255 |
+| `auto-f12` | F12 grava `.save`; `print <arquivo>` e `fotos --print` | F12 pela tecla numa janela e despausar o print não testados; painéis, mochila e ações no meio se perdem |
+
+A branch `filme`, não juntada, mexe no `tools.rs` antigo: juntá-la pede portar as cenas para `shots_*.rs`.
