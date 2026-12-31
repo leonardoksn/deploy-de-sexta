@@ -336,6 +336,7 @@ impl Office {
         for (i, stand) in STAFF_LOCKERS.iter().enumerate() {
             all.push((LockPart::StashDoor, stash_leaf(stand, q.lockers[i], self.doing_at(Target::Market(Station::Locker(i)))), 1.0))
         }
+        self.pry_marks(&mut all);
         for (i, is_up) in q.levers.into_iter().enumerate() {
             let place = Station::Lever(i).stand(q).place();
             let pulled = self.doing_at(Target::Market(Station::Lever(i))).map_or(0.0, |now| eased(now.done, 0.45, 0.95));

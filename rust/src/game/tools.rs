@@ -69,6 +69,21 @@ impl Shots<'_> {
     }
 
     /// Cada sala do mercado e cada parada da ronda, sem lanterna e com ela.
+    /// Cada lugar que o pé de cabra força, de perto e de longe, como quem chega sem ter tentado.
+    fn pry_places(&mut self) {
+        let place = if self.office().map == Map::Market { "mercado" } else { "escritorio" };
+        for (n, spot) in self.office().pry_spots().into_iter().enumerate() {
+            for (suffix, away) in [("perto", 1.25), ("longe", 2.6)] {
+                let (at, look) = self.office().facing_pry_spot(spot, away);
+                self.pose(at, look, true);
+                self.office().without_villain();
+                self.look(look);
+                self.session().hud = Hud::default();
+                self.save(&format!("marca-{place}-{n:02}-{suffix}"))
+            }
+        }
+    }
+
     fn market(&mut self) {
         let extra = [(22.0, 28.4), (28.0, 36.0), (40.7, 33.0), (57.5, 47.0), (70.4, 37.0), (30.8, 57.0), (66.0, 55.0), (79.8, 10.0), (89.8, 27.0)];
         let stops: Vec<Vec3> = [MARKET_START].into_iter().chain(market_round()).chain(extra.map(|(x, z)| v3(x, 0.0, z))).collect();
@@ -3259,6 +3274,7 @@ impl Game {
         let mut shots = Shots { game: self, folder, wanted, all_saved: true };
         if shots.office().map == Map::Market {
             shots.market();
+            shots.pry_places();
             shots.market_steps();
             shots.change_of_place();
             return shots.all_saved;
@@ -3294,6 +3310,7 @@ impl Game {
         shots.rooms();
         shots.saving();
         shots.locks();
+        shots.pry_places();
         shots.badge_doors();
         shots.evidence();
         shots.finishing();

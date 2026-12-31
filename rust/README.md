@@ -150,7 +150,7 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 
 Toda porta que tem leitor é de chapa de aço, e o leitor é a caixa clara na parede, dos dois lados dela: o visor fica apagado sem energia e aceso, parado, com ela; a etiqueta tem um traço por nível de crachá. Ela tem sons só dela: a trava elétrica que estala e zumbe ao soltar, e a folha de aço que abre e que fecha, prendendo de novo. As de madeira ficam com os de sempre. Nenhuma outra porta fala em leitor. No mercado têm leitor a porta do monitoramento e a da sala do rack, esta de vidro, com o leitor num montante de aço; os visores de lá ficam sempre acesos.
 
-O depósito e a despensa pedem chave. A do depósito está numa gaveta do jurídico; o pé de cabra, que fica lá dentro, força o que está emperrado: o armário dos servidores, o da Vigilância e as duas gavetas de aço de cima. A porta de crachá diz por que não abriu: leitor apagado, falta de crachá ou crachá de nível baixo. Por dentro, sala de crachá sempre deixa sair. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
+O depósito e a despensa pedem chave. A do depósito está numa gaveta do jurídico; o pé de cabra, que fica lá dentro, força o que está preso: a porta da Casa de máquinas, o armário dos servidores (na parede norte, ao lado da porta), o da Vigilância e as duas gavetas de aço de cima. Tudo o que se força se vê antes de tentar, e a marca some quando cede: corrente com cadeado nos armários, corrente atravessada na frente torta das gavetas, e na porta da Casa de máquinas um cano enferrujado no vão, com o batente lascado. No mercado, os armários dos funcionários e a porta do controle têm corrente. A porta de crachá diz por que não abriu: leitor apagado, falta de crachá ou crachá de nível baixo. Por dentro, sala de crachá sempre deixa sair. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
 ### O andar de cima e as duas escadas
 
@@ -160,7 +160,7 @@ São dois andares. A escada interna sai do canto dos armários, ao lado do banhe
 | --- | --- |
 | Manutenção | ordem de serviço |
 | Diretoria, Financeiro | cartão e escala, para o crachá 2 |
-| Vigilância | armário emperrado (o ponto da arma é `WEAPON_AT`) |
+| Vigilância | armário acorrentado (o ponto da arma é `WEAPON_AT`) |
 | Arquivo morto **ou** Almoxarifado, por sorteio | pendrive vazio, numa gaveta de aço que só o pé de cabra abre |
 | Estoque de informática | foto da máquina no primeiro dia, com o calendário atrás: só o mês, sorteado; e a caixa em que ela veio, com a data da entrega |
 | Sala de backups | os discos: uma gaveta por ano, um disco por mês. Leva-se um por vez, e o trocado volta para o lugar |
@@ -284,7 +284,7 @@ São quatro espaços, e seis com a bolsa de ombro, que está em cima de um caixo
 | Fusível | no disjuntor, religa as luzes do setor: você enxerga sem lanterna, e o vilão enxerga você melhor | uma vez |
 | Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; dois no andar e dois nas caixas |
 | Chaves | depósito, despensa e escada de serviço; vão direto para o bolso | não se gastam |
-| Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
+| Pé de cabra | força armário ou gaveta acorrentados e a porta presa por dentro | faz barulho; o vilão ouve |
 | Revólver | atira mirando; mirar já a põe na mão | os tiros que tem; só ao examiná-la se vê quantos |
 | Cartuchos | vão com a arma, sem ocupar espaço. Quem os acha antes dela gasta um espaço por caixa, até pegá-la | quatro por caixa |
 | Caneca e grampeador | arremessar | ver abaixo |
@@ -322,7 +322,7 @@ Nenhuma mata o monstro: elas compram tempo.
 | Arma | Como é |
 | --- | --- |
 | Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 0,75 s, que chega aos 0,3 s, até 1,6 m à frente. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
-| Arma de fogo | na prateleira do armário emperrado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
+| Arma de fogo | na prateleira do armário acorrentado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
 | Recarga | começa sozinha quando a arma esvazia, ou com R mirando; é bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
 | Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
