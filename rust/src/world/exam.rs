@@ -246,6 +246,12 @@ impl Kept {
             Kept::Carried(Thing::Crowbar) => {
                 ("Pé de cabra. Na mão, força o que está emperrado.", "Na outra face, a tinta lascada e um nome riscado a prego.")
             }
+            Kept::Carried(Thing::Gun) => {
+                ("A pistola que estava trancada na Vigilância.", "Na outra face, o número de série raspado.")
+            }
+            Kept::Carried(Thing::Rounds) => {
+                ("Uma caixa de cartuchos. Vão junto com a arma.", "Embaixo, papelão úmido. Quatro ainda servem.")
+            }
             Kept::Carried(Thing::Key) | Kept::Pocket(Find::ServiceKey) => (
                 "Uma chave num chaveiro vermelho. É a da escada de serviço.",
                 "Atrás do chaveiro, nada. Nem nome, nem porta.",
@@ -320,6 +326,14 @@ impl Kept {
 }
 
 impl Office {
+    /// A frase do item diante dos olhos.
+    pub fn exam_told(&self, exam: &Exam) -> String {
+        match exam.item {
+            Kept::Carried(Thing::Gun) if !exam.shows_back() => self.gun_examined(),
+            item => item.told(exam.shows_back()),
+        }
+    }
+
     /// O que está nos bolsos e se pode examinar. A planta tem a tela dela, a bolsa se vê nas vagas, e o crachá esquecido
     /// está entre os papéis lidos.
     pub fn pocket_items(&self) -> Vec<Kept> {

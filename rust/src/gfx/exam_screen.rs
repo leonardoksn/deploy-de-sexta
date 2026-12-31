@@ -86,6 +86,7 @@ fn base_of(thing: Thing) -> Transform {
         // Deitada: o lado de cima vem para a frente, e o comprimento fica de lado a lado.
         Thing::Key => turned(90.0, 0.0, 90.0),
         Thing::Crowbar => turned(-90.0, 0.0, -24.0),
+        Thing::Gun => turned(90.0, 0.0, -90.0),
         Thing::Stapler => turned(0.0, -90.0, 0.0),
         _ => Transform::IDENTITY,
     }
@@ -503,7 +504,7 @@ impl Interface {
                 self.fill(159.0, STAGE.z + (STAGE.depth - tall) * 0.5, 1.0, tall, ink(0.7, 0.68, 0.6, 1.0))
             }
             // O nome e a frase do lado à vista: uma legenda pequena no pé, sem painel, encostada embaixo.
-            let told = exam.item.told(exam.shows_back());
+            let told = o.exam_told(exam);
             let foot = LEGEND_FOOT - self.font.layout(&told, LEGEND_WIDTH, true).height;
             self.text(&exam.item.name(s), 160.0, foot - LINE_HEIGHT, 0.0, Anchor::Middle, 1.0, ink(0.78, 0.64, 0.3, 1.0));
             self.text(&told, 160.0, foot, LEGEND_WIDTH, Anchor::Middle, 1.0, GREY);

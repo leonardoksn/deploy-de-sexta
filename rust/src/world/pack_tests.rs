@@ -168,7 +168,9 @@ fn pack_nothing_essential_is_behind_the_key() {
     // O pé de cabra fica no depósito, e a chave dele, no jurídico, que está aberto.
     assert!(!locked(STASHES[ST_DRAWER].stand.at));
     // One of each kind can be had without it.
-    for thing in THINGS.into_iter().filter(|thing| !matches!(thing, Thing::Key | Thing::Crowbar)) {
+    // A arma está no armário da Vigilância, e os cartuchos, nas caixas deles.
+    let elsewhere = [Thing::Key, Thing::Crowbar, Thing::Gun, Thing::Rounds];
+    for thing in THINGS.into_iter().filter(|thing| !elsewhere.contains(thing)) {
         let kept = o.cupboards.iter().any(|c| c.holds == Holds::Thing(thing) && !locked(c.stand.at));
         assert!(kept || o.loose.iter().any(|l| l.thing == thing && !locked(l.at)), "{thing:?}");
     }

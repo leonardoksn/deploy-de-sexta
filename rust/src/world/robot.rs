@@ -158,7 +158,7 @@ fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
     let gap = flat_distance(cloth.at, p.at);
     let look = Bot::look_at(o, cloth.at.add(v3(0.0, 1.1, 0.0)));
     let facing = Controls { turn: look.turn.clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS), ..look };
-    if o.arms.has_gun && o.arms.rounds > 0 && !o.arms.is_reloading() && cloth.is_after {
+    if o.has_gun() && o.arms.rounds > 0 && !o.arms.is_reloading() && cloth.is_after {
         return Some(Controls { aim: true, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
     }
     let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning(i).warning && time > WARNED_DELAY);
@@ -1212,7 +1212,7 @@ impl Gunslinger {
         let chest = seen_from(o.player.at, lifted(o.villain.at)).add(v3(0.0, 1.2, 0.0));
         let sees = line_clear(&o.solids, o.eye(), chest, BLOCKS_BODY);
         let near = if self.kind == Fighter::Stands { 0.0 } else { 4.5 };
-        let has_shot = o.arms.has_gun && o.arms.rounds > 0 && !o.arms.is_reloading() && !o.arms.kneels;
+        let has_shot = o.has_gun() && o.arms.rounds > 0 && !o.arms.is_reloading() && !o.arms.kneels;
         if has_shot && sees && gap < 16.0 && (gap > near || o.arms.stun_left > 0.25 && gap > 3.0) {
             self.way.clear();
             self.settle -= STEP_SECONDS;

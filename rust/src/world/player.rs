@@ -206,7 +206,7 @@ impl Office {
 
     /// O botão da mira, para quem tem a arma. Sem ele, o clique é da coisa que está na mão.
     pub(crate) fn wants_to_aim(&self, c: &Controls) -> bool {
-        c.aim && self.arms.has_gun
+        c.aim && self.has_gun()
     }
 
     pub fn tick_player(&mut self, delta: f32, c: Controls) {
@@ -224,6 +224,9 @@ impl Office {
         }
         self.player.aiming = self.wants_to_aim(&c) && is_free && !self.pack.is_open && self.arms.swing.is_none();
         if self.player.aiming {
+            // Da mochila para a mão: o que estava nela volta para a vaga dele.
+            self.let_go_of_bandage();
+            self.pack.hand = self.pack.slot_of(Thing::Gun);
             // Aiming is done standing.
             self.player.crouch_latched = false;
             c.crouch = false;
@@ -410,6 +413,7 @@ impl Office {
                     "[E] Esconder no armário".to_string()
                 }
             }
+            Target::Item(i) if !self.can_take(i) => format!("Mochila cheia: {}", Thing::Rounds.name()),
             Target::Item(i) => {
                 let what = item_name(self.pickups[i].spot.item);
                 format!("[E] {what}")
@@ -418,6 +422,7 @@ impl Office {
             Target::Task(job) => format!("[E] {}", capital(job.verb())),
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Aid(_) => self.aid_prompt(),
+            Target::Gun if !self.fits(Thing::Gun) => format!("Mochila cheia: {}", Thing::Gun.name()),
             Target::Gun => "[E] Pegar a arma".to_string(),
             Target::Market(Station::Take(find)) => format!("[E] Pegar {}", find.name()),
             // A placa se lê com a coisa à mão: de cima, a câmera nem sempre a mostra.
@@ -426,7 +431,7 @@ impl Office {
             Target::Market(_) => String::new(),
             Target::Discs => "[E] Abrir as gavetas".to_string(),
             Target::Machine => "[E] Mexer na máquina".to_string(),
-            Target::Loose(i) if self.is_pack_full() => format!("Mochila cheia: {}", self.loose[i].thing.name()),
+            Target::Loose(i) if !self.fits(self.loose[i].thing) => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
             Target::Breaker(i) => {
@@ -462,9 +467,10 @@ impl Office {
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => !self.is_pack_full(),
-            Some(Target::Loose(_)) => !self.is_pack_full(),
+            Some(Target::Loose(i)) => self.fits(self.loose[i].thing),
+            Some(Target::Item(i)) => self.can_take(i),
             Some(Target::Market(station)) => !matches!(station, Station::Locker(_) | Station::Lever(_)),
-            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Discs | Target::Machine) => true,
+            Some(Target::Cupboard(_) | Target::Find(_) | Target::Discs | Target::Machine) => true,
             _ => false,
         }
     }
@@ -593,12 +599,22 @@ impl Office {
         }
     }
 
+    /// A pilha entra na lanterna; a caixa de cartuchos pede lugar.
+    pub fn can_take(&self, i: usize) -> bool {
+        self.pickups[i].spot.item != Item::Rounds || self.fits(Thing::Rounds)
+    }
+
     pub fn take(&mut self, i: usize) {
+        if !self.can_take(i) {
+            return;
+        }
         self.pickups[i].taken = true;
         self.sting(S_PICKUP, 0.0);
         match self.pickups[i].spot.item {
             Item::Batteries => self.player.battery.recharge(self.player.tuning.battery_pickup_ratio),
-            Item::Rounds => self.arms.spare += self.arms.tuning.box_rounds,
+            Item::Rounds => {
+                self.stow(Carried { thing: Thing::Rounds });
+            }
         }
     }
 }

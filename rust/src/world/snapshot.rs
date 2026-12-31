@@ -42,7 +42,7 @@ impl Office {
             battery_charge: p.battery.charge,
             battery_on: p.battery.is_on,
             life: self.life.quarters,
-            gun: self.arms.has_gun,
+            gun: self.has_gun(),
             rounds: self.arms.rounds,
             spare: self.arms.spare,
             marcos: self.marcos.saved(),
@@ -114,7 +114,6 @@ impl Office {
         q.flipped = s.flipped.min(LEVERS);
         o.restore_jobs(s.jobs_done);
         o.latch_again((if s.exit_accepted { Lock::Stuck } else { Lock::Locked }, s.tugs));
-        o.arms.has_gun = s.gun;
         o.arms.rounds = s.rounds.min(o.arms.tuning.magazine);
         o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
@@ -171,6 +170,10 @@ impl Office {
             .collect();
         o.pack.slots = s.pack;
         o.pack.hand = s.hand.filter(|slot| s.pack.get(*slot).is_some_and(Option::is_some));
+        // Um arquivo de antes, em que a arma não era item: ela ganha uma vaga, ou fica no chão, ao lado.
+        if s.gun && !o.has_gun() && o.stow(Carried { thing: Thing::Gun }).is_none() {
+            o.loose.push(LooseSpot { thing: Thing::Gun, at: o.player.at, yaw: 0.0, thrown: false })
+        }
         for (breaker, saved) in o.breakers.iter_mut().zip(&s.breakers) {
             (breaker.dark_left, breaker.rest_left, breaker.is_powered) = (saved.dark_left, saved.rest_left, saved.is_powered)
         }

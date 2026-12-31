@@ -247,8 +247,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Ganha, a partida acabou.
     let Mission { won: _ } = mission;
     // Do que se faz com as armas nada se salva: um golpe, a recarga e o que ele sente duram segundos.
-    let Arms { has_gun, rounds, spare, .. } = arms;
-    saved!(all, has_gun, rounds, spare);
+    let Arms { rounds, spare, .. } = arms;
+    saved!(all, rounds, spare);
     let moments = marcos.saved();
     let creatures = cloths.saved();
     // Há quanto tempo se olha para o visor recomeça.
@@ -320,7 +320,7 @@ fn busy_night() -> Office {
     for job in [Job::Power, Job::Mail] {
         o.finish_job(job);
     }
-    (o.arms.has_gun, o.arms.rounds, o.arms.spare) = (true, 3, 4);
+    (o.arms.rounds, o.arms.spare) = (3, 4);
     o.cloths.all[1] = Cloth { state: ClothState::Fallen, at: v3(47.0, 0.0, -23.0), yaw: 0.4, hits: 2, ..Cloth::default() };
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
@@ -394,7 +394,7 @@ fn snapshot_with_the_gun_one_still_saves_and_finds_it_with_what_it_had() {
     o.use_save_spot();
     assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Save)));
     let loaded = through_the_file(&o);
-    assert_eq!((loaded.arms.has_gun, loaded.arms.rounds, loaded.arms.spare), (true, 1, 8));
+    assert_eq!((loaded.has_gun(), loaded.arms.rounds, loaded.arms.spare), (true, 1, 8));
     assert!(!loaded.is_gun_offered());
 }
 

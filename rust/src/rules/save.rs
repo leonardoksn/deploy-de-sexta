@@ -95,13 +95,15 @@ impl<T: Stored> Stored for Vec<T> {
     }
 }
 
-const THINGS: [(&str, Thing); 6] = [
+const THINGS: [(&str, Thing); 8] = [
     ("mug", Thing::Mug),
     ("stapler", Thing::Stapler),
     ("bandage", Thing::Bandage),
     ("fuse", Thing::Fuse),
     ("key", Thing::Key),
     ("crowbar", Thing::Crowbar),
+    ("gun", Thing::Gun),
+    ("rounds", Thing::Rounds),
 ];
 
 impl Stored for Thing {

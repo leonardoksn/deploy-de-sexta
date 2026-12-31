@@ -2133,7 +2133,7 @@ impl Shots<'_> {
         }
         let pack = &mut self.office().pack;
         *pack = Pack { is_open: true, cursor: 1, ..Pack::default() };
-        for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
+        for thing in [Thing::Crowbar, Thing::Gun, Thing::Bandage, Thing::Rounds] {
             self.office().stow(Carried { thing });
         }
         self.save("87-mochila");
@@ -3185,7 +3185,7 @@ impl Game {
         }
         if name == "mochila" {
             o.pack.is_open = true;
-            for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
+            for thing in [Thing::Crowbar, Thing::Gun, Thing::Bandage, Thing::Rounds] {
                 o.stow(Carried { thing });
             }
         }

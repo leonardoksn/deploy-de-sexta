@@ -285,6 +285,8 @@ São quatro espaços, e seis com a bolsa de ombro, que está em cima de um caixo
 | Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; dois no andar e dois nas caixas |
 | Chaves | depósito, despensa e escada de serviço; vão direto para o bolso | não se gastam |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
+| Pistola | atira mirando; mirar já a põe na mão | os tiros que tem; só ao examiná-la se vê quantos |
+| Cartuchos | vão com a arma, sem ocupar espaço. Quem os acha antes dela gasta um espaço por caixa, até pegá-la | quatro por caixa |
 | Caneca e grampeador | arremessar | ver abaixo |
 
 A mochila aberta é o inventário inteiro: os espaços, o que há de examinável nos bolsos (chaves, crachás, adaptador, pendrive e disco) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
@@ -321,10 +323,10 @@ Nenhuma mata o monstro: elas compram tempo.
 | --- | --- |
 | Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 0,75 s, que chega aos 0,3 s, até 1,6 m à frente. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
 | Arma de fogo | na prateleira do armário emperrado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). 4 tiros na arma e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
-| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; leva 1,8 s e espera quem corre |
+| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; leva 1,8 s e espera quem corre ou está com outra coisa na mão |
 | Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
-Na tela nada conta tiros: a mochila diz só "pistola", "pistola vazia" ou "pistola e cartuchos". Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
+A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na prateleira. Na tela nada conta tiros: só examinando a arma se vê quantos restam. O modelo dela é um só, `Mesh::pistol` (`src/world/arms.rs`), na mão, no chão, na mochila e no exame. Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
 
 ## As criaturas menores
 

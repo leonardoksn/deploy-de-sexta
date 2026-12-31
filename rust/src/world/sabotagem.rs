@@ -89,7 +89,7 @@ pub struct Checkpoint {
     visits: [bool; VISITS],
     fallen: Vec<f32>,
     pockets: Pockets,
-    /// A arma de fogo, os tiros nela, os cartuchos no bolso e as caixas já levadas: elas não voltam cheias.
+    /// A arma de fogo, os tiros nela, os cartuchos e as caixas já levadas: elas não voltam cheias.
     gun: (bool, usize, usize),
     boxes: Vec<bool>,
     stashes: [bool; STASHES.len()],
@@ -191,7 +191,7 @@ impl Office {
             visits: self.visits.done,
             fallen: self.doors.iter().map(|d| d.fallen).collect(),
             pockets: self.pockets,
-            gun: (self.arms.has_gun, self.arms.rounds, self.arms.spare),
+            gun: self.gun_and_rounds(),
             boxes: self.pickups.iter().map(|p| p.taken && p.spot.item == Item::Rounds).collect(),
             stashes: self.stashes,
             locked: self.doors.iter().map(|d| d.locked).collect(),
@@ -213,7 +213,7 @@ impl Office {
         let (at, yaw, battery, elapsed) = (point.at, point.yaw, point.battery, point.elapsed);
         o.puzzles = point.puzzles;
         o.pockets = point.pockets;
-        (o.arms.has_gun, o.arms.rounds, o.arms.spare) = point.gun;
+        o.give_gun_back(point.gun);
         for (pickup, taken) in o.pickups.iter_mut().zip(&point.boxes) {
             pickup.taken = *taken
         }

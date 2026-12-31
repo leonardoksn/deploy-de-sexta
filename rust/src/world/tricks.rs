@@ -18,10 +18,14 @@ pub enum Thing {
     Key,
     /// Força o que está emperrado.
     Crowbar,
+    /// A arma de fogo, com os tiros que tem e os cartuchos que se juntaram a ela.
+    Gun,
+    /// Uma caixa de cartuchos, de quem ainda não tem a arma.
+    Rounds,
 }
 
-pub const THINGS: [Thing; 6] =
-    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar];
+pub const THINGS: [Thing; 8] =
+    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar, Thing::Gun, Thing::Rounds];
 
 impl Thing {
     pub fn name(self) -> &'static str {
@@ -32,6 +36,8 @@ impl Thing {
             Thing::Bandage => "curativo",
             Thing::Key => "chave",
             Thing::Crowbar => "pé de cabra",
+            Thing::Gun => "pistola",
+            Thing::Rounds => "cartuchos",
         }
     }
 }

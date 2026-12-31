@@ -163,14 +163,16 @@ pub fn show(
     let mut flash = None;
     // A pistola vai na mão direita de quem joga: erguida ao mirar, baixa ao lado. O gerente
     // também tem um osso `hand_r`: só vale o que está dentro do corpo de quem joga.
-    let hand =
-        (now.session.screen != jogo::Screen::Title && o.arms.has_gun && o.player.spot.is_none() && o.player.passage.is_none())
-            .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
-            .flatten()
-            .and_then(|(body, _)| {
-                let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
-                bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
-            });
+    let hand = (now.session.screen != jogo::Screen::Title
+        && o.held() == Some(jogo::Thing::Gun)
+        && o.player.spot.is_none()
+        && o.player.passage.is_none())
+    .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
+    .flatten()
+    .and_then(|(body, _)| {
+        let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
+        bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
+    });
     if let Some(hand) = hand {
         let ahead = jogo::forward_of(o.player.yaw);
         let ahead = Vec3::new(ahead.x, 0.0, ahead.z);

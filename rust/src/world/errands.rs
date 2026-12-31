@@ -49,7 +49,7 @@ impl Errand {
             Errand::Read(clue) => o.puzzles.has_read(clue),
             Errand::Open(i) => o.stashes[i],
             Errand::Take(find) => o.pockets.has(find),
-            Errand::Crowbar => o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar),
+            Errand::Crowbar => o.pack.has(Thing::Crowbar),
             Errand::Disc => {
                 let right = Some(o.puzzles.solutions.first_night);
                 o.discs.carried == right || o.machine.disc == right
@@ -58,7 +58,7 @@ impl Errand {
             Errand::Reader => o.exit.lock != Lock::Locked || o.is_exit_held(),
             Errand::Force => o.exit.lock == Lock::Open,
             Errand::Leave => o.mission.won,
-            Errand::Gun => o.arms.has_gun,
+            Errand::Gun => o.owns_gun(),
         }
     }
 

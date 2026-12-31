@@ -51,7 +51,7 @@ impl Region {
 impl Thing {
     /// Das coisas soltas, as que se procuram.
     pub fn is_special(self) -> bool {
-        matches!(self, Thing::Bandage | Thing::Key | Thing::Fuse | Thing::Crowbar)
+        matches!(self, Thing::Bandage | Thing::Key | Thing::Fuse | Thing::Crowbar | Thing::Gun | Thing::Rounds)
     }
 }
 

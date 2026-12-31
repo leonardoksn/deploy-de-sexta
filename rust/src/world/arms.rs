@@ -54,8 +54,7 @@ pub struct Swing {
 #[derive(Default)]
 pub struct Arms {
     pub tuning: ArmsTuning,
-    pub has_gun: bool,
-    /// Os tiros na arma, e os cartuchos no bolso.
+    /// Os tiros na arma, e os cartuchos que vão com ela. A arma mesmo é um item da mochila.
     pub rounds: usize,
     pub spare: usize,
     pub shots: usize,
@@ -112,17 +111,6 @@ impl Arms {
         })
     }
 
-    /// O que se diz da arma no inventário: nunca quantos tiros.
-    pub fn told(&self) -> Option<&'static str> {
-        match (self.has_gun, self.rounds, self.spare) {
-            (false, _, 0) => None,
-            (false, ..) => Some("cartuchos"),
-            (true, 0, 0) => Some("pistola vazia"),
-            (true, _, 0) => Some("pistola"),
-            (true, ..) => Some("pistola e cartuchos"),
-        }
-    }
-
     fn drop(&mut self, speck: Speck) {
         if self.specks.len() >= MAX_SPECKS {
             self.specks.remove(0);
@@ -132,17 +120,56 @@ impl Arms {
 }
 
 impl Office {
-    /// Na prateleira do armário da Vigilância, depois de forçado.
-    pub fn is_gun_offered(&self) -> bool {
-        !self.arms.has_gun && self.stashes[ST_WATCH]
+    pub fn has_gun(&self) -> bool {
+        self.pack.has(Thing::Gun)
     }
 
+    /// Na mochila, ou largada em algum lugar do andar.
+    pub fn owns_gun(&self) -> bool {
+        self.has_gun() || self.loose.iter().any(|l| l.thing == Thing::Gun)
+    }
+
+    /// Na prateleira do armário da Vigilância, depois de forçado.
+    pub fn is_gun_offered(&self) -> bool {
+        self.stashes[ST_WATCH] && !self.owns_gun()
+    }
+
+    /// Da prateleira para a mochila, se couber.
     pub fn take_gun(&mut self) {
-        self.arms.has_gun = true;
+        if self.stow(Carried { thing: Thing::Gun }).is_none() {
+            return;
+        }
         self.arms.rounds = self.arms.tuning.magazine;
         self.sting(S_PICKUP, 0.0);
         self.sting(S_SWITCH, -4.0);
         self.chat(Speaker::Player, PLAYER_FIGHT, 0)
+    }
+
+    /// O que a arma e tudo o que se achou para ela somam: se está com ele, os tiros e os cartuchos.
+    pub fn gun_and_rounds(&self) -> (bool, usize, usize) {
+        let boxes = self.pack.slots.iter().flatten().filter(|c| c.thing == Thing::Rounds).count();
+        let boxes = boxes + self.loose.iter().filter(|l| l.thing == Thing::Rounds).count();
+        (self.owns_gun(), self.arms.rounds, self.arms.spare + boxes * self.arms.tuning.box_rounds)
+    }
+
+    /// De volta à mochila de quem foi pego. Sem a arma, cada caixa ocupa o lugar dela.
+    pub fn give_gun_back(&mut self, (has_gun, rounds, spare): (bool, usize, usize)) {
+        if has_gun {
+            self.pack.slots[0] = self.pack.slots[0].or(Some(Carried { thing: Thing::Gun }));
+            (self.arms.rounds, self.arms.spare) = (rounds, spare);
+            return;
+        }
+        for _ in 0..spare / self.arms.tuning.box_rounds {
+            let _ = self.stow(Carried { thing: Thing::Rounds });
+        }
+    }
+
+    /// O que se vê com ela diante dos olhos: só aqui se diz quantos tiros restam.
+    pub fn gun_examined(&self) -> String {
+        const WORDS: [&str; 13] =
+            ["nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze"];
+        let word = |n: usize| WORDS[n.min(WORDS.len() - 1)];
+        format!("Tiros nela: {}. Cartuchos guardados com ela: {}.", word(self.arms.rounds), word(self.arms.spare))
     }
 
     /// Roda antes do passo do monstro.
@@ -202,7 +229,7 @@ impl Office {
     }
 
     pub fn shoot(&mut self) {
-        if !self.arms.has_gun || self.arms.cooldown > 0.0 || self.arms.is_reloading() {
+        if self.held() != Some(Thing::Gun) || self.arms.cooldown > 0.0 || self.arms.is_reloading() {
             return;
         }
         if self.arms.rounds == 0 {
@@ -234,16 +261,17 @@ impl Office {
 
     /// Começa a recarregar, se há o quê.
     pub fn reload(&mut self) {
+        let is_held = self.held() == Some(Thing::Gun);
         let a = &mut self.arms;
-        if a.has_gun && !a.is_reloading() && a.spare > 0 && a.rounds < a.tuning.magazine {
+        if is_held && !a.is_reloading() && a.spare > 0 && a.rounds < a.tuning.magazine {
             a.reload_left = a.tuning.reload_seconds;
             self.sting(S_PANEL_UNPLUG, -4.0)
         }
     }
 
-    /// Correndo, ou com as mãos em outra coisa, a recarga espera.
+    /// Correndo, ou com outra coisa nas mãos, a recarga espera.
     fn tick_reload(&mut self, delta: f32) {
-        let is_busy = self.player.running || self.helpless_left > 0.0 || self.panel.is_some() || self.working.is_some();
+        let is_busy = self.held() != Some(Thing::Gun) || self.player.running || self.helpless_left > 0.0 || self.panel.is_some() || self.working.is_some();
         if !self.arms.is_reloading() || is_busy {
             return;
         }
@@ -405,7 +433,7 @@ const BRASS: Vec3 = Vec3 { x: 1.0, y: 0.72, z: 0.3 };
 const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
 
 impl Mesh {
-    /// Dark metal, pointing to -Z. Origin at the hand.
+    /// O modelo da arma, o único: na mão, no chão, na mochila e no exame. Aponta para -Z, com a origem na mão.
     pub fn pistol(&mut self, at: Transform) {
         let grip = Look { tint: v3(0.3, 0.27, 0.25), glow: WHITE, energy: 0.05, ..PLASTIC_DARK };
         self.rounded(at.mul(placed(v3(0.0, -0.045, 0.03), v3(-14.0, 0.0, 0.0))), v3(0.036, 0.125, 0.052), 0.012, grip);

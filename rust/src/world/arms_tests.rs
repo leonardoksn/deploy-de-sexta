@@ -59,7 +59,7 @@ fn arms_the_gun_is_only_there_with_the_cupboard_forced_and_taking_it_starts_noth
     let at = Errand::Gun.stand(&o);
     put(&mut o, at);
     use_at(&mut o, WEAPON_AT);
-    assert!(o.arms.has_gun && !o.is_gun_offered() && !o.villain.active);
+    assert!(o.has_gun() && !o.is_gun_offered() && !o.villain.active);
     assert_eq!((o.arms.rounds, o.arms.spare), (4, 0));
     assert!(o.can_save(), "com a arma ainda se salva")
 }
@@ -232,8 +232,14 @@ fn arms_with_the_button_up_the_click_is_of_what_is_in_the_hand() {
     let mut o = armed(3, v3(-9.0, 0.0, -14.1));
     o.pick_up(0);
     go_on(&mut o, STEP, FIRE);
-    assert!(o.held().is_some() && o.arms.shots == 1);
-    go_on(&mut o, STEP, Controls { fire_pressed: true, ..QUIET });
+    assert!(o.held() == Some(Thing::Gun) && o.arms.shots == 1);
+    // Sem mirar, o clique com ela na mão não atira.
+    let click = Controls { fire_pressed: true, ..QUIET };
+    go_on(&mut o, STEP, click);
+    assert_eq!(o.arms.shots, 1);
+    let slot = 1 - o.pack.hand.expect("na mão");
+    o.choose_slot(slot);
+    go_on(&mut o, STEP, click);
     assert!(o.held().is_none() && o.arms.shots == 1);
 }
 
@@ -297,16 +303,81 @@ fn arms_the_blood_is_few_squares_that_settle() {
     assert!(o.arms.specks.iter().all(|s| s.rests && s.at.y >= 0.0));
 }
 
+/// Quantos tiros restam só se vê com ela diante dos olhos, no exame.
 #[test]
-fn arms_nothing_tells_how_many_shots_are_left() {
+fn arms_only_the_exam_tells_how_many_shots_are_left() {
     let mut o = armed(5, FAR);
-    for (rounds, spare, told) in [(4, 0, "pistola"), (1, 0, "pistola"), (0, 0, "pistola vazia"), (2, 8, "pistola e cartuchos")] {
-        (o.arms.rounds, o.arms.spare) = (rounds, spare);
-        assert_eq!(o.arms.told(), Some(told));
-    }
+    let told = |o: &Office, back: bool| {
+        let mut exam = Exam::of(Kept::Carried(Thing::Gun), false);
+        if back {
+            exam.flip()
+        }
+        o.exam_told(&exam)
+    };
+    (o.arms.rounds, o.arms.spare) = (3, 8);
+    assert_eq!(told(&o, false), "Tiros nela: três. Cartuchos guardados com ela: oito.");
+    let same = [told(&o, true), Kept::Carried(Thing::Gun).told(false), crate::gfx::pockets(&o)];
+    (o.arms.rounds, o.arms.spare) = (0, 0);
+    assert_eq!(told(&o, false), "Tiros nela: nenhum. Cartuchos guardados com ela: nenhum.");
+    assert_eq!(same, [told(&o, true), Kept::Carried(Thing::Gun).told(false), crate::gfx::pockets(&o)]);
     let mut mesh = Mesh::default();
     mesh.ammo_box(HERE);
     assert!(mesh.vertices.iter().all(|c| c.glow == Vec3::ZERO));
+}
+
+/// Ocupa uma vaga: com a mochila cheia, fica na prateleira. Os cartuchos vão com ela; antes dela, ocupam a deles.
+#[test]
+fn arms_the_gun_is_an_item_of_the_pack_and_does_not_fit_in_a_full_one() {
+    let mut o = quiet_office(3);
+    o.stashes[ST_WATCH] = true;
+    (0..BARE_SLOTS).for_each(|_| assert!(o.stow(Carried { thing: Thing::Bandage }).is_some()));
+    let at = Errand::Gun.stand(&o);
+    put(&mut o, at);
+    use_at(&mut o, WEAPON_AT);
+    assert!(!o.has_gun() && o.is_gun_offered() && o.arms.rounds == 0);
+    assert_eq!(o.prompt(), "Mochila cheia: pistola");
+    assert!(!o.is_prompt_plain());
+    let ammo = (0..o.pickups.len()).filter(|i| o.pickups[*i].spot.item == Item::Rounds).collect::<Vec<_>>();
+    o.take(ammo[0]);
+    assert!(!o.pickups[ammo[0]].taken && !o.pack.has(Thing::Rounds));
+    // Com uma vaga livre, a caixa entra; a arma toma o lugar dela.
+    o.put_down(1);
+    o.take(ammo[0]);
+    assert!(o.pickups[ammo[0]].taken && o.pack.slot_of(Thing::Rounds) == Some(1) && o.is_pack_full());
+    assert_eq!(o.gun_and_rounds(), (false, 0, 4));
+    o.take_gun();
+    assert!(o.pack.slot_of(Thing::Gun) == Some(1) && !o.pack.has(Thing::Rounds) && o.is_pack_full());
+    // As outras não pedem lugar.
+    o.take(ammo[1]);
+    assert_eq!((o.arms.rounds, o.arms.spare), (4, 8));
+    // Mirar a põe na mão. Largada, não atira, e volta como estava.
+    assert!(o.pack.hand == Some(0));
+    go_on(&mut o, STEP, AIM);
+    assert!(o.held() == Some(Thing::Gun) && o.player.aiming);
+    o.arms.rounds = 2;
+    o.put_down(1);
+    go_on(&mut o, STEP, FIRE);
+    assert!(!o.player.aiming && o.arms.shots == 0 && !o.is_gun_offered());
+    let i = o.loose.iter().position(|l| l.thing == Thing::Gun).expect("largada");
+    o.pick_up(i);
+    assert_eq!((o.has_gun(), o.arms.rounds, o.arms.spare), (true, 2, 8))
+}
+
+/// Com outra coisa na mão, a recarga espera.
+#[test]
+fn arms_reloading_waits_for_the_gun_to_be_in_the_hand() {
+    let mut o = armed(3, FAR);
+    o.without_villain();
+    o.stow(Carried { thing: Thing::Crowbar });
+    (o.arms.rounds, o.arms.spare) = (1, 4);
+    go_on(&mut o, STEP, AIM);
+    o.reload();
+    o.choose_slot(1);
+    let left = o.arms.reload_left;
+    go_on(&mut o, 3.0, QUIET);
+    assert_eq!((o.arms.reload_left, o.arms.rounds), (left, 1));
+    go_on(&mut o, 3.0, AIM);
+    assert_eq!(o.arms.rounds, 4)
 }
 
 // --- Os robôs
