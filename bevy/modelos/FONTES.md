@@ -121,3 +121,12 @@ blender -b --factory-startup --python-exit-code 1 -P gerador/gestos.py -- --dado
 
 O `gestos.py` parte do `jogador.glb` que existe: se a pose `agachado` mudou, rode `personagem.py`, `gestos.py --dados` e `personagem.py`,
 nessa ordem.
+
+## Revólver pelo serviço de modelos (2026-12-30)
+
+`revolver_atlas.glb`, a outra versão do `revolver.glb`, ainda sem uso no jogo.
+
+- Conceito: Nano Banana 2, pela Atlas Cloud, a partir de um render nosso do `revolver.glb` e de texto. Nenhuma imagem de terceiros.
+- Malha: Tripo H3.1, pela Atlas Cloud, a partir desse conceito. A malha crua é `origem/revolver-tripo.glb`.
+- `gerador/revolver_atlas.py`: reduz o corpo, põe o tambor, as balas, o cão e o gatilho feitos por código e grava o `.glb`, a malha em Rust
+  e a textura. Nota, pedidos e fotos em `artifacts/arma-atlas/`.

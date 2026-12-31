@@ -1,0 +1,23 @@
+{
+  "conceito": {
+    "model": "google/nano-banana-2/edit",
+    "images": "(imagem nossa; endereço temporário retirado)",
+    "aspect_ratio": "4:3",
+    "resolution": "1k",
+    "output_format": "png",
+    "prompt": "Turn this rough low-poly model into a realistic, well-designed worn .38 caliber six-shot double-action revolver, the kind an underpaid night security guard carried for decades. Keep exactly the same camera angle, the same pose, the same overall proportions and the same parts: medium-length round barrel with a top rib and a ramp front sight, ejector rod under the barrel, solid frame, fluted six-chamber cylinder closed inside its frame window, exposed hammer with a curved spur, thin open trigger guard with a visible trigger and clear empty space inside the guard, curved dark walnut grip. Correct believable gun mechanics and smooth machined curves instead of facets. Materials: old blued steel worn to bare grey metal on the edges, brown rust in the corners and near the muzzle, greasy fingerprints, dark dented wood grip with a dull screw. Late-1990s survival horror inventory item render, matte, muted colours. Even soft lighting, no harsh reflections, no cast shadow, plain flat light grey background, the whole gun fully visible and centred. No text, no numbers, no engraving, no logo, no brand, no maker's mark, no hand, no holster, no loose bullets, no other object."
+  },
+  "malha": {
+    "model": "tripo-h3.1/image-to-3d",
+    "image_url": "(imagem nossa; endereço temporário retirado)",
+    "face_limit": 20000,
+    "texture": true,
+    "pbr": false,
+    "texture_quality": "standard",
+    "geometry_quality": "standard",
+    "texture_alignment": "original_image",
+    "orientation": "default",
+    "model_seed": 7,
+    "texture_seed": 7
+  }
+}
