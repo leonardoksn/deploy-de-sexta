@@ -289,7 +289,7 @@ impl Office {
     }
 }
 
-const EMERGENCY: Look = Look { glow: v3(0.8, 0.95, 0.88), energy: 1.2, ..PAINT };
+pub(crate) const EMERGENCY: Look = Look { glow: v3(0.8, 0.95, 0.88), energy: 1.2, ..PAINT };
 const RAILING: Look = Look { tint: v3(0.3, 0.24, 0.12), ..IRON };
 
 impl Plan {

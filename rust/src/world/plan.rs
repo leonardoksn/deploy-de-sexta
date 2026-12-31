@@ -420,6 +420,11 @@ pub struct WallRun {
 impl Plan {
     /// Long walls come in pieces, because each chunk has a limit of lights.
     pub fn wall(&mut self, w: WallRun, look: Look, layers: u32) {
+        self.wall_in_bands(w, &[(w.bottom, w.top, look)], layers)
+    }
+
+    /// A mesma parede com mais de um material, de baixo para cima. Para quem bate nela é uma só.
+    pub(crate) fn wall_in_bands(&mut self, w: WallRun, bands: &[(f32, f32, Look)], layers: u32) {
         let pieces = ((w.to - w.from) / CHUNK).ceil().max(1.0) as usize;
         let length = (w.to - w.from) / (pieces as f32);
         if length <= 0.001 {
@@ -428,11 +433,16 @@ impl Plan {
         let height = w.top - w.bottom;
         for i in 0..pieces {
             let along = w.from + length * ((i as f32) + 0.5);
-            let y = (w.bottom + w.top) * 0.5;
-            let center = if w.vertical { v3(w.line, y, along) } else { v3(along, y, w.line) };
+            let at = |bottom: f32, top: f32| {
+                let y = (bottom + top) * 0.5;
+                if w.vertical { v3(w.line, y, along) } else { v3(along, y, w.line) }
+            };
+            for (bottom, top, look) in bands {
+                let height = top - bottom;
+                self.leaves.push(Leaf { vertical: w.vertical, center: at(*bottom, *top), length, height, look: *look, layers })
+            }
             let size = if w.vertical { v3(WALL, height, length) } else { v3(length, height, WALL) };
-            self.leaves.push(Leaf { vertical: w.vertical, center, length, height, look, layers });
-            self.solid(center, size)
+            self.solid(at(w.bottom, w.top), size)
         }
     }
 

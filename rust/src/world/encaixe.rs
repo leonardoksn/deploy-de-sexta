@@ -34,7 +34,8 @@ pub fn wall_behind(at: Vec3, out: Vec3) -> Option<Behind> {
         if gaps_in(vertical, line, from, to).iter().any(|g| along > g.from && along < g.to) {
             continue;
         }
-        let beyond = if vertical { v3(line - side * 0.2, 0.0, along) } else { v3(along, 0.0, line - side * 0.2) };
+        let by = |off: f32| if vertical { v3(line + side * off, 0.0, along) } else { v3(along, 0.0, line + side * off) };
+        let (beyond, here) = (by(-0.2), by(0.2));
         let is_outside = zone_of(beyond).is_none();
         // Sem nada do outro lado, a folha da parede fica toda para fora: ver `Plan::raise`.
         let thick = match kind {
@@ -43,7 +44,7 @@ pub fn wall_behind(at: Vec3, out: Vec3) -> Option<Behind> {
         };
         let gap = gap_to_line - thick;
         if gap.abs() <= REACH && best.is_none_or(|b| gap.abs() < b.gap.abs()) {
-            best = Some(Behind { gap, needs_pier: kind == Kind::Blind || (kind == Kind::Window && is_outside) })
+            best = Some(Behind { gap, needs_pier: kind == Kind::Blind || (kind == Kind::Window && is_outside && zone_of(here).is_none_or(has_view)) })
         }
     }
     best
