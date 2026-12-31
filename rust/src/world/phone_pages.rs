@@ -25,7 +25,7 @@ fn entry(heading: &str, text: &str, tone: Tone) -> Entry {
     Entry { heading: heading.to_string(), text: text.to_string(), tone, ..Entry::default() }
 }
 
-/// O relógio do celular: a noite começa às 21:47, e dá a volta à meia-noite.
+/// O relógio do celular: quem joga chega às 22:40, e dá a volta à meia-noite.
 pub fn phone_clock(elapsed: f32) -> String {
     let minutes = NIGHT_BEGINS + (elapsed / 60.0) as usize;
     format!("{:02}:{:02}", minutes / 60 % 24, minutes % 60)

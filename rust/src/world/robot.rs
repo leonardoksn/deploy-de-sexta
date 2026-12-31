@@ -268,7 +268,9 @@ impl Robot {
     fn tour(&mut self, o: &mut Office) {
         let (x, z) = ROUND_UPSTAIRS[self.toured];
         let began = o.elapsed;
-        if self.travel(o, v3(x, 0.0, z), 0.6) {
+        // Sem o pé de cabra na mão, a Casa de máquinas não abre: a volta segue sem ela.
+        let is_shut = zone_of(v3(x, 0.0, z)) == Some(Z_ENGINE_ROOM) && !o.opens_for_player(D_ENGINE);
+        if is_shut || self.travel(o, v3(x, 0.0, z), 0.6) {
             self.toured += 1
         } else if o.elapsed == began {
             self.step(o)

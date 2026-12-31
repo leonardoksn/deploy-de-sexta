@@ -137,6 +137,8 @@ pub enum Target {
     Market(Station),
     /// O arquivo de discos da sala de backups.
     Discs,
+    /// Um ponto do cenário que se olha de perto.
+    Evidence(Evidence),
     /// A máquina velha.
     Machine,
 }
@@ -201,6 +203,11 @@ pub struct Office {
     /// Em que ponto está a cena do primeiro pendrive, e a câmera de uma cena, se há uma: veja `scenes.rs`.
     pub reading: Reading,
     pub scene_shot: Option<Shot>,
+    /// O caderno de quem joga, e os pontos que ele já olhou.
+    pub notebook: Notebook,
+    /// O primeiro dos dois lugares do armário da Casa de máquinas, em `solids`.
+    pub(crate) wardrobe: usize,
+    pub looked: Looked,
     /// Depois da porta da saída: veja `descent.rs`.
     pub descent: Option<Descent>,
     /// Os armários e as gavetas do cenário, e como está cada um.
@@ -318,6 +325,11 @@ impl Office {
             let leaf = ELEVATOR.case(v3(0.7, DOOR_HEIGHT, 0.05), v3(side, DOOR_HEIGHT * 0.5, 0.0));
             solids.push(Solid { layer: ON_DOORS, ..leaf })
         }
+        // O armário da Casa de máquinas, nos dois lugares em que pode estar: ver `stand_the_wardrobe`.
+        let wardrobe = solids.len();
+        for x in [0.0, WARDROBE_ASIDE] {
+            solids.push(Solid { layer: 0, ..WARDROBE.case(WARDROBE_SIZE, v3(x, WARDROBE_SIZE.y * 0.5, 0.0)) })
+        }
         let tuning = SliceTuning::default();
         let grid = plan.navigation();
         let desks = open_desks(&plan.covers, &grid);
@@ -369,6 +381,9 @@ impl Office {
             machine: Machine::default(),
             reading: Reading::None,
             scene_shot: None,
+            notebook: Notebook::default(),
+            wardrobe,
+            looked: Looked::default(),
             descent: None,
             cupboards: plan.cupboards.clone(),
             shuts: Vec::new(),
@@ -687,7 +702,7 @@ impl Office {
 
     /// As que ele não abre nunca: trancadas à chave ou barradas.
     pub fn is_shut_to_him(&self, i: usize) -> bool {
-        self.doors[i].locked && matches!(self.bolt(i), Bolt::Key(_) | Bolt::Bar)
+        self.doors[i].locked && matches!(self.bolt(i), Bolt::Key(_) | Bolt::Bar | Bolt::Piped | Bolt::Blocked)
     }
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
@@ -747,7 +762,7 @@ impl Office {
                 self.doors[i].tried = true;
                 return;
             }
-        } else if self.doors[i].locked && self.bolt(i) == Bolt::Bar {
+        } else if self.doors[i].locked && matches!(self.bolt(i), Bolt::Bar | Bolt::Blocked) {
             // A barra sai de vez.
             self.unlock_door(i);
             self.sound(S_BAR_DONE, self.doors[i].spot.at.add(Vec3::Y), 2.0)

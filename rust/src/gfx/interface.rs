@@ -250,8 +250,8 @@ impl Interface {
         if o.showdown.is_on() {
             self.draw_fight(o, sway)
         }
-        // Nas gavetas e na máquina, a fala é a resposta ao que se fez: fica embaixo das teclas.
-        if matches!(o.panel, Some(Panel::Discs | Panel::Machine)) && h.subtitle_left > 0.0 {
+        // Nas gavetas, na máquina e diante de um ponto, a fala é a resposta ao que se fez: fica embaixo das teclas.
+        if matches!(o.panel, Some(Panel::Discs | Panel::Machine | Panel::Evidence(_))) && h.subtitle_left > 0.0 {
             self.in_middle(|| {
                 let top = 238.0 - self.font.layout(&h.subtitle, PANEL_SUBTITLE_WIDTH, true).height;
                 self.line(&h.subtitle, 160.0, top, PANEL_SUBTITLE_WIDTH, ink(0.95, 0.72, 0.6, 1.0))

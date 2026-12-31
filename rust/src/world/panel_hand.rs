@@ -202,7 +202,7 @@ impl Office {
     pub fn shown_job(&self) -> Option<Job> {
         match self.panel {
             Some(Panel::Job(job)) => Some(job),
-            Some(Panel::Clue(_) | Panel::Sheet(_) | Panel::Discs | Panel::Machine) => None,
+            Some(Panel::Clue(_) | Panel::Sheet(_) | Panel::Discs | Panel::Machine | Panel::Evidence(_)) => None,
             None => self.hand.farewell.map(|(job, _)| job),
         }
     }

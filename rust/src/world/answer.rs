@@ -19,8 +19,8 @@ const NOT_BESIDE: f32 = 6.0;
 /// Desta distância já se lê a tela velha.
 const READS_FROM: f32 = 2.6;
 
-/// Os minutos do relógio do celular em que a noite começa.
-pub const NIGHT_BEGINS: usize = 21 * 60 + 47;
+/// Os minutos do relógio do celular em que quem joga chega: quase uma hora depois de o sistema cair, às 21:47.
+pub const NIGHT_BEGINS: usize = 22 * 60 + 40;
 
 impl Office {
     /// A rede voltou: o que estava preso chega, os racks aceleram e ele começa a se formar.

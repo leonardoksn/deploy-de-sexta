@@ -15,6 +15,11 @@ pub enum Shape {
     /// A das portas com leitor de crachá, e o visor dele aceso.
     SteelLeaf,
     ReaderLight,
+    /// O armário da Casa de máquinas.
+    Wardrobe,
+    Scratches,
+    /// O interfone da recepção, pela cor do fio.
+    Intercom(usize),
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -145,6 +150,8 @@ impl Shape {
             ServiceLeaf,
             SteelLeaf,
             ReaderLight,
+            Wardrobe,
+            Scratches,
             SwingLeaf,
             SlidingLeaf,
             GlassLeaf,
@@ -179,6 +186,7 @@ impl Shape {
             Shred,
         ];
         all.extend([BarDoor(false), BarDoor(true), DoorBar]);
+        all.extend((0..CABLES).map(Intercom));
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
@@ -197,10 +205,13 @@ impl Shape {
             Shape::ServiceLeaf => m.service_leaf(here),
             Shape::SteelLeaf => m.steel_leaf(here),
             Shape::ReaderLight => m.reader_light(),
+            Shape::Wardrobe => m.wardrobe(),
+            Shape::Scratches => m.lock_scratches(),
+            Shape::Intercom(cable) => m.intercom(cable),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
-            Shape::Exit => m.exit_leaf(here),
+            Shape::Exit => m.marked_exit_leaf(here),
             Shape::ElevatorLeaf => m.elevator_leaf(here),
             Shape::LockerFront => m.locker_front(here),
             Shape::Badge => m.badge(here),
@@ -375,6 +386,9 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Lever => Shape::BreakerLever,
             LockPart::Handle => Shape::DoorHandle,
             LockPart::ReaderLight => Shape::ReaderLight,
+            LockPart::Wardrobe => Shape::Wardrobe,
+            LockPart::Scratches => Shape::Scratches,
+            LockPart::Intercom(cable) => Shape::Intercom(usize::from(cable)),
             LockPart::AidLid => Shape::AidLid,
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,

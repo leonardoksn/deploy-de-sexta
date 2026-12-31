@@ -23,6 +23,8 @@ pub const RHYTHM_CHANGED: u16 = 17 * 60 + 12;
 
 /// O que passa em cada cabo da rede.
 pub const SERVICES: [&str; CABLES] = ["câmeras", "ramais", "ponto", "wi-fi"];
+/// O dos ramais, em `SERVICES`.
+pub const PHONE_SERVICE: u8 = 1;
 /// As salas que se reservam, uma para cada alavanca.
 pub const BOOKED: [&str; LEVERS] = ["Sala 1", "Sala 2", "Sala 3", "Sala 4", "Sala 5", "Auditório"];
 pub const MONTHS: [&str; 12] = [
@@ -65,6 +67,8 @@ pub struct Solutions {
     pub drive_in_supplies: bool,
     /// Quando foi cada momento daquela noite, em quartos de segundo, na ordem de `BEATS`.
     pub beats: [u8; 5],
+    /// O mês em que a máquina velha foi entregue, contado como `first_night`: de 1 a 4 meses antes dela.
+    pub delivered: u8,
 }
 
 /// O mês e o ano de um disco.
@@ -106,6 +110,7 @@ impl Solutions {
             first_night,
             drive_in_supplies: rng.below(2) == 1,
             beats: draw_beats(&mut rng),
+            delivered: first_night - (1 + rng.below(4)) as u8,
         }
     }
 
@@ -120,6 +125,11 @@ impl Solutions {
             let cable = self.cables.iter().position(|p| *p as usize == port).unwrap_or(0);
             self.services[cable] as usize
         })
+    }
+
+    /// O cabo em que passam os ramais: é a cor do fio do interfone da recepção.
+    pub fn phone_cable(&self) -> u8 {
+        self.services.iter().position(|service| *service == PHONE_SERVICE).unwrap_or(0) as u8
     }
 
     /// As salas, na ordem em que foram reservadas.

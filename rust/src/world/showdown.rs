@@ -510,7 +510,7 @@ impl Office {
 /// With a trace of its own light: in the hand, the office is dark.
 const GUNMETAL: Look = Look { tint: Vec3 { x: 0.62, y: 0.62, z: 0.68 }, glow: WHITE, energy: 0.07, ..METAL };
 const BRASS: Vec3 = Vec3 { x: 1.0, y: 0.72, z: 0.3 };
-const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
+pub(crate) const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
 
 impl Mesh {
     /// Dark metal, pointing to -Z. Origin at the hand.

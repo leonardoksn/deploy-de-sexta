@@ -39,12 +39,12 @@ impl Plan {
     /// O que sobrou de cada troca de máquinas.
     fn computer_stock(&mut self) {
         let layers = layers_of(Z_IT_STOCK);
-        self.shelf(v3(56.6, 0.0, -30.95), 0.0, 4.0, UPSTAIRS_SHELF, layers);
         self.bulk(v3(1.8, 0.76, 0.7), v3(56.0, 0.0, -39.4), Bulk::Table, layers);
         for (x, turn) in [(55.4_f32, 184.0_f32), (55.95, 171.0), (56.5, 178.0)] {
             self.thing("computador", 0, placed_yaw(v3(x, 0.76, -39.4), turn), layers, Mesh::old_computer)
         }
-        self.bulk(v3(0.7, 0.8, 0.7), v3(53.6, 0.0, -38.9), Bulk::Carton, layers)
+        // A prateleira dos monitores e a tampa desta são de `evidence.rs`.
+        self.bulk(v3(0.7, 0.6, 0.7), v3(53.6, 0.0, -38.9), Bulk::Crate, layers)
     }
 
     /// Fileiras de caixas de papel, e a gaveta que emperrou.

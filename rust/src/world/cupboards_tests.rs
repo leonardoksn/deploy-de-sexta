@@ -271,7 +271,8 @@ fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
     o.set_locks();
     use_it(&mut o);
     assert!(o.doors[D_STORAGE].tried && o.shown_prompt() == "Porta trancada à chave", "{}", o.shown_prompt());
-    // O armário emperrado diz que está emperrado.
+    // O armário emperrado diz que está emperrado, depois de olhado.
+    o.looked.seen[Evidence::ScratchedLocker as usize] = true;
     o.stashes[ST_WATCH] = false;
     o.player.at = STASHES[ST_WATCH].stand.point(v3(0.0, 0.0, 0.9));
     let to = STASHES[ST_WATCH].stand.point(v3(0.0, 0.95, 0.3)).sub(o.eye());

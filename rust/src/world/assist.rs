@@ -43,6 +43,19 @@ impl Office {
             hand.retain(|(target, ..)| !is_read(target))
         }
         let turn = |at: Vec3| angle_difference(self.player.yaw, self.yaw_to(at)).abs();
+        // Um ponto do cenário só passa à frente de outra coisa uma vez, e nunca do que se usa com pressa.
+        let points: Vec<_> = hand.iter().copied().filter(|(target, ..)| matches!(target, Target::Evidence(_))).collect();
+        hand.retain(|(target, ..)| !matches!(target, Target::Evidence(_)));
+        // Os por olhar, antes dos já olhados.
+        let rank = |(target, _, at): &(Target, f32, Vec3)| {
+            let is_old = matches!(target, Target::Evidence(evidence) if self.looked.has(*evidence));
+            turn(*at) + if is_old { 10.0 } else { 0.0 }
+        };
+        let front = points.iter().min_by(|a, b| rank(a).total_cmp(&rank(b)));
+        let is_first = |point, at| hand.is_empty() || turn(at) <= AHEAD && self.comes_first(point, &hand);
+        if let Some((point, ..)) = front.copied().filter(|(point, _, at)| is_first(*point, *at)) {
+            return Some(point);
+        }
         // Dos que estão quase tão perto quanto o mais perto, o que está à frente.
         let ahead = |all: &[(Target, f32, Vec3)]| {
             let least = all.iter().map(|(_, gap, _)| *gap).fold(f32::MAX, f32::min);
@@ -90,6 +103,22 @@ impl Office {
         Some(ahead(&in_sight).map_or(Target::Cupboard(i), |(target, _)| target))
     }
 
+    /// Se um ponto por olhar vem antes do que mais a mão alcança. Um papel por ler, uma porta e um esconderijo vêm antes
+    /// dele; a saída também, para quem já tem o que a abre.
+    fn comes_first(&self, point: Target, others: &[(Target, f32, Vec3)]) -> bool {
+        let Target::Evidence(evidence) = point else { return false };
+        let yields = |target: &Target| match target {
+            Target::Cupboard(_) | Target::Loose(_) | Target::Item(_) => true,
+            // Por fora, antes de abrir.
+            Target::Task(Job::Power) => matches!(evidence, Evidence::MainBoard | Evidence::WallClock),
+            Target::Stash(ST_WATCH) => evidence == Evidence::ScratchedLocker && self.held() != Some(Thing::Crowbar),
+            Target::Door(D_ENGINE_SIDE) => evidence == Evidence::BlockedDoor,
+            Target::Reader => evidence == Evidence::HandMarks && !self.pockets.has(Find::Card),
+            _ => false,
+        };
+        !self.looked.has(evidence) && !self.villain.active && others.iter().all(|(target, ..)| yields(target))
+    }
+
     /// O que a mão alcança, e quanto falta andar até cada coisa.
     #[cfg(test)]
     pub(crate) fn within_hand(&self) -> Vec<(Target, f32)> {
@@ -110,7 +139,10 @@ impl Office {
     pub(crate) fn usable(&self) -> Vec<(Target, Solid)> {
         let mut found: Vec<(Target, Solid)> = self.fixtures_to_use();
         for (i, door) in self.doors.iter().enumerate().filter(|(i, _)| self.is_door_for_hand(*i)) {
-            found.push((Target::Door(i), door.box_to_use()));
+            // Por dentro, a porta tapada se usa pelo armário.
+            let is_behind = i == D_ENGINE_SIDE && self.map == Map::Office && door.locked && !self.is_locked_to_player(i);
+            let front = if is_behind { WARDROBE.case(WARDROBE_SIZE, v3(0.0, WARDROBE_SIZE.y * 0.5, 0.0)) } else { door.box_to_use() };
+            found.push((Target::Door(i), front));
         }
         for i in 0..self.closed_hideouts {
             found.push((Target::Place(i), self.closed_hideout_box(i)));

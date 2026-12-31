@@ -23,6 +23,10 @@ mod collision;
 mod collision_tests;
 mod cupboards;
 mod discs;
+mod evidence;
+#[cfg(test)]
+mod evidence_tests;
+mod notebook;
 #[cfg(test)]
 mod discs_tests;
 mod machine;
@@ -210,6 +214,8 @@ pub use exam::*;
 pub use fixtures::*;
 pub use cupboards::*;
 pub use discs::*;
+pub use evidence::*;
+pub use notebook::*;
 pub use machine::*;
 pub use descent::*;
 pub use scenes::*;

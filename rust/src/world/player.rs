@@ -416,6 +416,7 @@ impl Office {
             Target::Market(Station::Lever(i)) => capital(&LEVER_NAMES[i].to_lowercase()),
             Target::Market(_) => String::new(),
             Target::Discs => "[E] Abrir as gavetas".to_string(),
+            Target::Evidence(_) => "[E] Olhar de perto".to_string(),
             Target::Machine => "[E] Mexer na máquina".to_string(),
             Target::Loose(i) if self.is_pack_full() => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
@@ -455,7 +456,7 @@ impl Office {
             Some(Target::Aid(_)) => !self.is_pack_full(),
             Some(Target::Loose(_)) => !self.is_pack_full(),
             Some(Target::Market(station)) => !matches!(station, Station::Locker(_) | Station::Lever(_)),
-            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Discs | Target::Machine) => true,
+            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Discs | Target::Machine | Target::Evidence(_)) => true,
             _ => false,
         }
     }
@@ -499,6 +500,12 @@ impl Office {
         }
         if flat_distance(self.player.at, DISC_BANK.at) < 5.0 {
             boxes.push((Target::Discs, Office::disc_box()))
+        }
+        for evidence in EVIDENCES {
+            let is_there = evidence != Evidence::BlockedDoor || self.map == Map::Office && self.doors[D_ENGINE_SIDE].locked;
+            if self.map == Map::Office && is_there && flat_distance(self.player.at, evidence.spot().at) < 4.0 {
+                boxes.push((Target::Evidence(evidence), Office::evidence_box(evidence)))
+            }
         }
         if flat_distance(self.player.at, MACHINE.at) < 5.0 {
             boxes.push((Target::Machine, Office::machine_box()))
@@ -570,6 +577,7 @@ impl Office {
             Target::Reader if self.exit.lock == Lock::Locked => self.use_reader(),
             Target::Gun => self.take_gun(),
             Target::Discs => self.open_discs(),
+            Target::Evidence(evidence) => self.look_at_evidence(evidence),
             Target::Machine => self.open_machine(),
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),

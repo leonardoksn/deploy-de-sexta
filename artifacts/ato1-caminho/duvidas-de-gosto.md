@@ -30,3 +30,14 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | Som do pedaço gravado | Um baque, seis batidas secas e um fecho. Gerado aqui; ninguém ouviu | `6817e9f` | `machine_copy`, em `sounds/generate.py` |
 | Onde a foto está dito com todas as letras ("No estoque de informática, lá em cima") | Sim: sem isso achá-la dependia de sorte. Nenhum texto diz qual disco | `5422dd0` | `roteiro.json`, "Lendo" e "Máquina velha" |
 | Folha de aço nas portas com leitor, e a luz do visor branca e morna | Sim: nem verde nem vermelha, para não ser lida como aberta ou trancada | `901d0f4` | `steel_leaf` e `reader_light` |
+
+## Da investigação, parte 1: as cenas de exame
+
+| Dúvida | O que escolhi | Onde se muda |
+| --- | --- | --- |
+| O que `E` faz diante da saída no começo | Mostra as marcas de mão. Com o crachá 2 no bolso, é sempre o leitor | `comes_first`, em `world/assist.rs` |
+| Legenda da mão ("Olhar de perto") | Só depois de quem joga já estar diante do ponto, como nas gavetas e nos papéis. Nada pisca nem brilha | `prompt`, em `world/player.rs` |
+| Como o estoque chama a atenção sem ninguém dizer | A porta da galeria fica aberta, e as pegadas compridas saem dela para o corredor | `STOCK_PATH`, em `world/evidence.rs` |
+| Cor das pegadas | Poeira clara, e não sangue: saíram de um lugar empoeirado | `FOOT` |
+| O corpo | Sentado, cabeça baixa, só cabelo à vista; nenhuma ferida nem poça. A câmera fica de lado e não chega perto do rosto | `on_duty` |
+| Arrastar o armário | 3,2 s, com o som da barra que já existia | `act_seconds`, em `world/acts.rs` |

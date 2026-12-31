@@ -70,6 +70,12 @@ impl Plan {
         self.kitchen_props();
         self.pantry_props();
         self.props_upstairs();
+        self.reception_evidence();
+        self.legal_evidence();
+        self.canteen_evidence();
+        self.watch_evidence();
+        self.engine_room_evidence();
+        self.stock_evidence();
         self.hiding_marks();
         self.spare_batteries();
     }
@@ -118,6 +124,10 @@ impl Plan {
         // Those with something on the screen have it straight.
         let is_lit = slot == OWN_SLOT || LIT_SLOTS.contains(&slot);
         let variant = if is_lit { 0 } else { (slot.bank * 8 + slot.desk * 2 + usize::from(slot.side > 0)) as u64 * 5 % 6 + 1 };
+        if slot == BARE_DESK {
+            self.thing("esconderijo", 0, place, layers, Mesh::bare_desk);
+            return;
+        }
         self.thing("mesa", variant, place, layers, Mesh::desk);
         if let Some((_, holds)) = OPEN_DRAWERS.iter().find(|(of, _)| *of == slot) {
             self.pedestal(Stand { at, yaw: if slot.side > 0 { 0.0 } else { 180.0 } }, *holds)

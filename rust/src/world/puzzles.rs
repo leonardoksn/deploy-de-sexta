@@ -17,6 +17,8 @@ pub enum Panel {
     Discs,
     /// A máquina velha.
     Machine,
+    /// Um ponto do cenário, num plano de perto.
+    Evidence(Evidence),
 }
 
 /// Os controles de um toque.
@@ -124,6 +126,9 @@ impl Office {
             if matches!(panel, Panel::Clue(_) | Panel::Sheet(_)) {
                 self.pack.exam = None
             }
+            if matches!(panel, Panel::Evidence(_)) {
+                self.scene_shot = None
+            }
         }
     }
 
@@ -178,6 +183,7 @@ impl Office {
                 }
             }
             Panel::Machine => self.tick_machine_panel(delta, c),
+            Panel::Evidence(_) => self.tick_evidence(c),
             // A lista do que falta: `E` fecha e vai procurar; uma seta mostra o painel.
             Panel::Job(_) if self.briefing => {
                 if c.use_pressed {

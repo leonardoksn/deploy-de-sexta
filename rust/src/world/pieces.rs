@@ -684,6 +684,12 @@ impl Mesh {
         }
     }
 
+    /// As mãos de quem quis sair, por dentro da folha.
+    pub fn marked_exit_leaf(&mut self, at: Transform) {
+        self.exit_leaf(at);
+        self.hand_marks(at_point(at, DOOR_WIDTH * 0.5, DOOR_HEIGHT * 0.5 + 0.12, 0.0465))
+    }
+
     pub fn elevator_leaf(&mut self, at: Transform) {
         let middle = at_point(at, 0.0, DOOR_HEIGHT * 0.5, 0.0);
         self.rounded(middle, v3(0.7, DOOR_HEIGHT, 0.05), 0.0, METAL);

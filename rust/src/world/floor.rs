@@ -327,7 +327,12 @@ pub const D_WELL_ABOVE: usize = 24;
 pub const D_SERVICE: usize = 25;
 pub const D_SERVICE_ABOVE: usize = 26;
 pub const D_DIVIDE: usize = 27;
+/// A do estoque de informática para a galeria, entreaberta desde o começo.
+pub const D_STOCK: usize = 44;
 pub const D_OLD_DATA_CENTER: usize = 48;
+/// As da Casa de máquinas: a do corredor do fundo e a do almoxarifado.
+pub const D_ENGINE: usize = 52;
+pub const D_ENGINE_SIDE: usize = 55;
 /// Quantas de `DOORS` são do andar de baixo, sem as escadas internas.
 pub const APPROVED_DOORS: usize = 23;
 
@@ -386,7 +391,7 @@ pub const DOORS: [(f32, f32, bool, f32, bool); 58] = [
     (61.5, -30.5, false, 1.0, false),
     (47.0, -40.0, false, 1.0, false),
     (53.0, -32.0, true, 1.0, false),
-    (58.0, -40.0, false, 1.0, false),
+    (58.0, -40.0, false, 1.0, true),
     (60.0, -32.0, true, -1.0, false),
     (63.0, -43.0, false, -1.0, false),
     (66.0, -54.0, true, -1.0, false),

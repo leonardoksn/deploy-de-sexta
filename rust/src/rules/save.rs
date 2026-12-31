@@ -259,6 +259,10 @@ saved_fields! {
     case_open: bool = false,
     /// Quando quem joga deu cada passo de `MARCOS`.
     marcos: Vec<Option<f32>> = Vec::new(),
+    /// O caderno: em que segundo da noite se escreveu cada linha, pelo número dela.
+    notes: Vec<Option<f32>> = Vec::new(),
+    /// Os pontos já examinados.
+    looked: Vec<bool> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.

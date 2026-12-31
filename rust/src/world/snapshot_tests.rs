@@ -34,6 +34,9 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         villain,
         mission,
         marcos,
+        notebook,
+        looked,
+        wardrobe: _,
         visited,
         searched,
         discovered,
@@ -168,6 +171,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Em que ponto da noite dela se estava, e o que só dura um instante, recomeçam.
     let machine = machine.saved();
     saved!(all, machine);
+    let (notes, Looked { seen: looked }) = (notebook.saved(), looked);
+    saved!(all, notes, looked);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
@@ -270,6 +275,8 @@ fn busy_night() -> Office {
     o.doors[D_FIRE_SOUTH].his_lock = true;
     o.doors[D_LEGAL].tried = true;
     o.doors[D_HR].crossed = true;
+    o.look_at_evidence(Evidence::Coat);
+    o.close_panel();
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.pockets.take(Find::Bag);

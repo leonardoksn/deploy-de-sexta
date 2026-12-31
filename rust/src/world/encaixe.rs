@@ -88,7 +88,7 @@ impl Plan {
     }
 
     /// Do chão ao forro, só onde a parede é de vidro: sem ele o que se pendura parece solto na noite.
-    fn pier(&mut self, stand: Stand, width: f32, layers: u32) {
+    pub(crate) fn pier(&mut self, stand: Stand, width: f32, layers: u32) {
         let out = stand.out();
         if !wall_behind(stand.at, out).is_some_and(|b| b.needs_pier) {
             return;

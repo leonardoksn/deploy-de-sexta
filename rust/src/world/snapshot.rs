@@ -44,6 +44,8 @@ impl Office {
             life: self.life.quarters,
             case_open: self.mission.case_open,
             marcos: self.marcos.saved(),
+            notes: self.notebook.saved(),
+            looked: self.looked.seen.to_vec(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
             papers_wanted: self.puzzles.wanted.to_vec(),
@@ -111,6 +113,8 @@ impl Office {
         o.latch_again((if s.exit_accepted { Lock::Stuck } else { Lock::Locked }, s.tugs));
         o.mission.case_open = s.case_open;
         o.marcos = Marcos::restored(&s.marcos);
+        o.notebook = Notebook::restored(&s.notes);
+        flags(&mut o.looked.seen, &s.looked);
         o.elapsed = s.elapsed;
         let p = &mut o.player;
         (p.at, p.yaw, p.pitch) = (v3(s.player[0], 0.0, s.player[1]), s.player[2], s.player[3]);

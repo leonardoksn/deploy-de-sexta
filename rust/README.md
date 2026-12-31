@@ -93,7 +93,9 @@ A planta aprovada está em `docs/mapa-aprovado.json`, em metros, com o norte par
 
 ## A missão
 
-A noite começa às 21:47, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
+O sistema caiu às 21:47; quem joga chega às 22:40, junto da porta da escada, que bateu e não abre por dentro. O andar está sem energia: só as lâmpadas de emergência, as telas e a lanterna. A ordem é uma só, e o celular diz o próximo passo sem dizer onde estão as respostas.
+
+**Exame de perto.** Seis lugares contam o que houve antes: a recepção, o jurídico, a copa, a vigilância, a Casa de máquinas e o estoque de informática. Diante de um ponto, `E` corta para um plano próximo dele; a fala diz o que se vê, e a linha entra no caderno. Usar de novo ou andar volta à sala. Nada marca os pontos na tela. Um papel por ler, uma porta e um esconderijo vêm antes de um ponto, e com o monstro no andar só se examina quando não há mais nada à mão. A Casa de máquinas está travada por dentro: a porta do corredor do fundo se força com o pé de cabra, e a do almoxarifado só depois de arrastar o armário, pelo lado de dentro. Os pontos são `EVIDENCES`, em `world/evidence.rs`.
 
 1. **Rede** (servidores): ligar os quatro cabos. A cor dá o serviço, num papel, e o serviço dá a porta, em outro. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas na ordem em que as salas foram reservadas. Um dos três papéis, a ordem de serviço, está na Manutenção, no andar de cima: a chave da escada de serviço fica numa das salas de vidro, por sorteio. Com a energia, as luzes voltam, os leitores das portas de crachá, o da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).

@@ -12,7 +12,7 @@ fn locked_office(seed: usize) -> Office {
 }
 
 /// Diante da porta, do lado dado, e um `E`.
-fn press_door(o: &mut Office, i: usize, side: f32) {
+pub(crate) fn press_door(o: &mut Office, i: usize, side: f32) {
     let d = o.doors[i].spot;
     let normal = turn_y(v3(0.0, 0.0, 0.8), radians(d.yaw));
     let at = [normal, normal.scale(-1.0)].map(|n| d.at.add(n));
@@ -464,7 +464,8 @@ fn every_order(o: &Office) {
                     && match bolt_of(*i) {
                         // A eletrônica solta com a rede, sem ninguém nela.
                         Bolt::Electronic => network,
-                        Bolt::Bar => from_inside,
+                        Bolt::Bar | Bolt::Blocked => from_inside,
+                        Bolt::Piped => from_inside || has(done, Act::Crowbar),
                         bolt @ Bolt::Badge(_) => from_inside || power && pockets.opens(bolt),
                         bolt => from_inside || pockets.opens(bolt),
                     }

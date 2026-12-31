@@ -96,10 +96,14 @@ impl Office {
             Target::Door(i) if self.map == Map::Market => self.market_door_act(i),
             Target::Market(station) => self.station_act(station),
             Target::Door(i) if self.is_locked_to_player(i) => {
-                let act = if matches!(bolt_of(i), Bolt::Badge(_)) { Act::Card } else { Act::Key };
+                let act = match bolt_of(i) {
+                    Bolt::Badge(_) => Act::Card,
+                    Bolt::Piped => Act::Pry,
+                    _ => Act::Key,
+                };
                 self.can_unlock(i).then_some(act)
             }
-            Target::Door(i) => (self.doors[i].locked && bolt_of(i) == Bolt::Bar).then_some(Act::Bar),
+            Target::Door(i) => (self.doors[i].locked && matches!(bolt_of(i), Bolt::Bar | Bolt::Blocked)).then_some(Act::Bar),
             Target::Breaker(i) if self.takes_fuse(i) => Some(Act::Fuse),
             Target::Breaker(i) => {
                 let is_ready = self.breakers[i].dark_left <= 0.0 && self.breakers[i].rest_left <= 0.0;
@@ -127,6 +131,8 @@ impl Office {
                 _ => self.tuning.badge_seconds,
             },
             Act::Key => 1.6,
+            // Um armário de aço, e não uma barra.
+            Act::Bar if target == Target::Door(D_ENGINE_SIDE) => 3.2,
             Act::Bar => 1.5,
             Act::Lever => 0.9,
             Act::Fuse => 1.4,

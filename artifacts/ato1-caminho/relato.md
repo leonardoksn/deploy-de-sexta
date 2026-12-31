@@ -70,7 +70,7 @@ Base `14cd62d`. Um commit por ponto. Fotos em `fotos/enigma-*.png`.
 
 `./test.sh --tudo` em `b31d192`: **92 testes do Bevy e 708 das regras passaram, nenhum falhou.** O clippy, rodado à parte no mesmo commit, ficou limpo.
 
-**Robôs antes e depois dos consertos dos enigmas** (`14cd62d` contra `2bfabb1`): o que sabe o caminho jogou as mesmas 48 noites com o mesmo fim em todas, 34 vencidas e 14 pegas. O perdido, nas 40 comparadas, também: 26 e 14. Faltam as 8 últimas dele. Os tempos do vídeo da noite 12 são de antes disto.
+**Robôs antes e depois dos consertos dos enigmas** (`14cd62d` contra `2bfabb1`): o que sabe o caminho jogou as mesmas 48 noites com o mesmo fim em todas, 34 vencidas e 14 pegas. O perdido também, nas 48: 32 e 16. Os tempos são iguais ao segundo. Os tempos do vídeo da noite 12 são de antes disto.
 
 **Arquivos comuns que mexi:** `interface.rs`, `scenery.rs`, `sheets.rs`, `tools.rs`, `tuning.rs`, `sounds.rs`, `script.rs`, `locks.rs`, `office.rs`, `scenes.rs`, `floor.rs`, `market_rooms.rs`, `paper_map.rs`, `vitrine.rs`, `encaixe.rs`, `paper.rs`, `entrada.rs`, `session.rs`.
 
@@ -142,3 +142,17 @@ O monstro e o limite do teste não mudaram. A porta que ele tranca continua demo
 - **Planta aprovada:** a "Sala de fitas" virou "Sala de backups" no JSON, como no roteiro. A agenda está na mesa de quem joga, como no roteiro, e não onde a planta a punha.
 - **Salvamento** na versão 8.
 - **Arquivos comuns:** `office.rs`, `floor.rs`, `stairs.rs`, `breakers.rs`, `way_out.rs`, `robot.rs`, `errands.rs`, e no Bevy `terceira.rs`, `luzes.rs`, `vitrine.rs`, `window.rs`.
+
+## Investigação, parte 1: as cenas de exame
+
+Segue a seção "A investigação" do roteiro. São 26 pontos em seis lugares. O relógio do celular começa às 22:40.
+
+- **Como funciona:** `E` corta para um plano próximo, com a fala embaixo; usar de novo ou andar volta. O caderno já guarda as linhas e é salvo com a partida, mas **ainda não aparece na tela**: é a parte 2.
+- **O que vem antes de um ponto:** papel por ler, porta, esconderijo, painel e, para quem tem o crachá 2, o leitor da saída. A primeira versão tapava o leitor e prendia o robô na saída; há teste para isso.
+- **Casa de máquinas:** o cano só cede ao pé de cabra, com barulho; o armário se arrasta por dentro e fica ao lado da porta. O monstro não entra enquanto as duas estão travadas.
+- **Estoque:** a porta da galeria fica aberta e as pegadas saem para o corredor. Só se veem com a lanterna.
+- **Data da entrega:** sorteada de 1 a 4 meses antes da primeira noite. Um teste confere, em 2000 sorteios, que ela e o mês da foto dão um disco só. O papel da foto ainda mostra mês e ano: muda na parte 3.
+- **Mudança num robô de teste:** o que dá a volta por cima pula a Casa de máquinas se não tem o pé de cabra na mão, porque ela agora não abre. Nenhum limite de tempo mudou.
+- **Textos que escrevi,** para a história conferir: "Travada por dentro." e "Cede um dedo e para. Tem algo pesado atrás." (portas); "Olhar de perto", "Forçar com o pé de cabra", "Arrastar o armário", "Tem algo pesado do outro lado" (legendas da mão).
+
+Testes rápidos: 89 do Bevy e 684 das regras, clippy limpo. **As partidas simuladas longas não rodaram nesta parte;** rodam no fim do lote. Fotos em `fotos/exame-*.jpg`.
