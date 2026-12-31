@@ -73,6 +73,7 @@ tiles! {
     T_ROOF = metal_roof;
     T_STAFF_WALL = staff_wall;
     T_VINYL = worn_vinyl;
+    T_REVOLVER = revolver;
     T_FONT = letters;
 }
 
@@ -193,6 +194,11 @@ impl Art {
             p.lerp(color, (1.0 - step(thick * 0.5, thick * 0.5 + 1.0, gap)) * strength)
         })
     }
+}
+
+/// Não é pintada aqui: vem pronta de `bevy/modelos/gerador/revolver_atlas.py`.
+fn revolver(a: &mut Art) {
+    a.each(|x, y, _| revolver_skin(x, y))
 }
 
 fn carpet(a: &mut Art) {
