@@ -694,9 +694,7 @@ impl Mesh {
 
     /// Deitado, com a unha virada para o lado.
     pub fn crowbar(&mut self) {
-        let bar = [(0.0, 0.014, -0.34), (0.0, 0.014, 0.26), (0.02, 0.014, 0.33), (0.075, 0.014, 0.35), (0.11, 0.014, 0.31)];
-        self.wire(HERE, &bar, 0.014, 6, RUST_RED);
-        self.block(HERE, v3(0.035, 0.008, 0.08), v3(0.0, 0.012, -0.37), WHITE, IRON, v3(0.0, 0.0, 0.0))
+        self.pry_bar(HERE)
     }
 }
 

@@ -7,6 +7,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector as V
 
+import pe_de_cabra
+import pecas
+
 # No eixo da mão: ao longo dos dedos, para fora da palma e na direção do polegar.
 PHONE_AT = (.085, .030, .045)
 MUG_AT = (.085, .050, .010)
@@ -60,6 +63,22 @@ def thing(arm, name, bone, parts):
     for mat, _ in parts:
         mesh.materials.append(mat)
     made = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(made)
+    made.vertex_groups.new(name=bone).add(range(len(mesh.vertices)), 1.0, 'REPLACE')
+    made.parent = arm
+    made.modifiers.new('a', 'ARMATURE').object = arm
+    return made
+
+
+def painted(arm, part, bone, place):
+    """Uma peça de `pecas.py`, com a cor em cada canto, inteira presa ao osso. `place` põe cada ponto dela no corpo."""
+    mesh = bpy.data.meshes.new(part.name)
+    mesh.from_pydata([place(p) for p in part.points], [], part.faces)
+    layer = mesh.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
+    for loop in mesh.loops:
+        layer.data[loop.index].color = (*(pecas.linear(c) for c in part.colours[loop.vertex_index]), 1)
+    mesh.materials.append(pecas.coloured(part.name))
+    made = bpy.data.objects.new(part.name, mesh)
     bpy.context.scene.collection.objects.link(made)
     made.vertex_groups.new(name=bone).add(range(len(mesh.vertices)), 1.0, 'REPLACE')
     made.parent = arm
@@ -163,11 +182,5 @@ def make(arm):
     # o pé de cabra: a mão direita no meio dele, a unha para o lado do polegar
     _, fingers, palm, thumb = grip(head, 'r')
     centre = held(head, 'r', BAR_AT)
-    axes = (fingers, palm, thumb)
-    iron = material('ferro', (.30, .05, .03))
-    thing(arm, 'pe_de_cabra', 'hand_r', [
-        (iron, tube(centre + thumb * .05, axes, .014, .62, 6)),
-        (iron, box(centre + thumb * .375 + fingers * .012, axes, (.030, .032, .05))),
-        (metal, box(centre + thumb * .405 + fingers * .022, axes, (.010, .036, .06))),
-        (iron, box(centre - thumb * .27 + fingers * .03, axes, (.08, .024, .024))),
-    ])
+    # A garra fica na ponta do polegar e vira para onde vão os dedos: para a porta, quando ele força.
+    painted(arm, pe_de_cabra.bar(), 'hand_r', lambda p: centre + fingers * p.x + palm * p.y - thumb * p.z)
