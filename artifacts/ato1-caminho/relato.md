@@ -283,3 +283,6 @@ máquinas, foram 21. O "sabe" foi medido antes da regra de largar a sala, que s�
 **Aviso para o equilíbrio:** quem joga e nunca abre a Casa de máquinas fica sem essa saída quando o monstro vem depois do
 pendrive. O robô perdido, assim, foi pego ali em 25 de 48 noites. O recurso existe (o pé de cabra, que a gaveta já exige), mas
 nada obriga a usá-lo. A decidir com o combate: outro esconderijo ali, ou deixar como prêmio de quem investiga.
+
+**Suíte completa em `bd9b184`:** Bevy 101 passaram; núcleo 781 mais as 11 medidas; nenhuma falha, nenhum teste ignorado.
+Clippy limpo. Os três testes lentos que falhavam passam, com os limites de antes, inclusive o dos 240 sorteios.
