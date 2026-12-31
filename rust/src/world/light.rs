@@ -11,6 +11,9 @@ const POWER_GAIN: f32 = 1.7;
 const EMERGENCY_APART: f32 = 19.0;
 /// Every lamp of a sector with a new fuse.
 const FUSED_GAIN: f32 = 1.1;
+/// As de uma sala religada no quadro, enquanto o resto do andar está apagado: a sala inteira se vê.
+const ROOM_GAIN: f32 = 15.0;
+const ROOM_REACH: f32 = 13.0;
 /// The lights that never go out by themselves: vending machine, screens, exit.
 pub const FIXED_GAIN: f32 = 0.6;
 /// This near, a hand finds a locker or a desk without any light: whoever hides from him does not have to
@@ -46,7 +49,7 @@ impl Office {
 
     /// As que nem a energia acende. Das que estavam apagadas, só uma em cada três queimou de vez.
     pub(crate) fn is_burnt(&self, lamp: usize) -> bool {
-        self.lamps[lamp].spot.condition == Condition::Dead && (lamp.is_multiple_of(3) || !self.has_power())
+        self.lamps[lamp].spot.condition == Condition::Dead && (lamp.is_multiple_of(3) || !self.is_supplied(self.lamps[lamp].spot.at))
     }
 
     /// The lights that are on at this moment.
@@ -54,9 +57,12 @@ impl Office {
         lights.extend(self.fixed_lights.iter().filter(|l| !self.is_light_out(l)));
         self.scenery_lights(lights);
         for lamp in self.lamps.iter().filter(|lamp| lamp.level >= 0.01) {
-            let gain = if self.is_powered_at(lamp.spot.at) {
+            let is_alone = self.is_lit_by_a_lever(lamp.spot.at) && (!self.has_power() || self.hand.showing > 0.0);
+            let gain = if is_alone {
+                ROOM_GAIN
+            } else if self.is_powered_at(lamp.spot.at) || self.is_lit_by_a_lever(lamp.spot.at) {
                 FUSED_GAIN
-            } else if self.has_power() {
+            } else if self.is_supplied(lamp.spot.at) {
                 lamp.spot.energy * POWER_GAIN
             } else {
                 lamp.spot.energy * LAMP_GAIN
@@ -64,7 +70,13 @@ impl Office {
             lights.push(Light {
                 at: lamp.spot.at.sub(v3(0.0, 0.45, 0.0)),
                 color: to_linear(v3(0.78, 0.92, 0.9)).scale(lamp.level * gain),
-                reach: if lamp.spot.strip { 6.0 } else { 5.5 },
+                reach: if is_alone {
+                    ROOM_REACH
+                } else if lamp.spot.strip {
+                    6.0
+                } else {
+                    5.5
+                },
                 layers: lamp.spot.layers,
                 decay: 1.1,
             });

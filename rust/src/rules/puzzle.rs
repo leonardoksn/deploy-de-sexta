@@ -27,6 +27,8 @@ pub const SERVICES: [&str; CABLES] = ["câmeras", "ramais", "ponto", "wi-fi"];
 pub const PHONE_SERVICE: u8 = 1;
 /// As salas que se reservam, uma para cada alavanca.
 pub const BOOKED: [&str; LEVERS] = ["Sala 1", "Sala 2", "Sala 3", "Sala 4", "Sala 5", "Auditório"];
+/// A que horas se reservou cada sala, da primeira à última.
+pub const BOOKED_AT: [&str; LEVERS] = ["07:50", "08:05", "08:20", "08:40", "09:15", "09:30"];
 pub const MONTHS: [&str; 12] = [
     "janeiro",
     "fevereiro",
@@ -56,7 +58,7 @@ pub struct Solutions {
     pub services: [u8; CABLES],
     /// As alavancas, na ordem de subir.
     pub breakers: [u8; LEVERS],
-    /// A sala de cada alavanca, em `BOOKED`: o cartão diz isto, e a ata diz a ordem das salas.
+    /// A sala de cada alavanca, em `BOOKED`: o cartão diz isto; o quadro branco e o papel na porta, a hora de cada sala.
     pub lever_rooms: [u8; LEVERS],
     /// Em quais salas ficaram a chave da escada de serviço e a ata.
     pub rooms: [u8; 2],
@@ -72,6 +74,8 @@ pub struct Solutions {
     pub delivered: u8,
     /// O cabo que o suporte trocou hoje com o dos ramais.
     pub swapped: u8,
+    /// A sala de vidro cujo horário se apagou do quadro branco: está num papel na porta dela. Contada como `rooms`.
+    pub erased: u8,
 }
 
 /// O mês e o ano de um disco.
@@ -118,6 +122,8 @@ impl Solutions {
                 let phones = services.iter().position(|service| *service == PHONE_SERVICE).unwrap_or(0);
                 ((phones + 1 + rng.below(CABLES - 1)) % CABLES) as u8
             },
+            // Nunca a sala em que o quadro está.
+            erased: ((usize::from(rooms[1]) + 1 + rng.below(ROOMS_FOR_PIECES - 1)) % ROOMS_FOR_PIECES) as u8,
         }
     }
 
@@ -144,6 +150,16 @@ impl Solutions {
         let mut before = self.services;
         before.swap(usize::from(self.phone_cable()), usize::from(self.swapped));
         before
+    }
+
+    /// A que horas uma sala, em `BOOKED`, foi reservada.
+    pub fn booked_at(&self, room: usize) -> &'static str {
+        BOOKED_AT[self.bookings().iter().position(|other| *other == room).unwrap_or(0)]
+    }
+
+    /// A sala do horário apagado, em `BOOKED`: a sala 1 não conta entre as de vidro que se sorteiam.
+    pub fn erased_room(&self) -> usize {
+        usize::from(self.erased) + 1
     }
 
     /// As salas, na ordem em que foram reservadas.

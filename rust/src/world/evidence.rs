@@ -38,9 +38,11 @@ pub enum Evidence {
     StockFeet,
     Crate,
     LidSheet,
+    /// O papel na porta da sala cujo horário se apagou do quadro branco. O lugar é do sorteio.
+    DoorSheet,
 }
 
-pub const EVIDENCES: [Evidence; 26] = [
+pub const EVIDENCES: [Evidence; 27] = [
     Evidence::Intercom,
     Evidence::HandMarks,
     Evidence::DragMark,
@@ -67,6 +69,7 @@ pub const EVIDENCES: [Evidence; 26] = [
     Evidence::StockFeet,
     Evidence::Crate,
     Evidence::LidSheet,
+    Evidence::DoorSheet,
 ];
 
 /// A mesa do jurídico que ficou sem monitor.
@@ -123,7 +126,7 @@ const CRATE_AT: Vec3 = v3(53.6, 0.0, -38.9);
 const LID_AT: Vec3 = v3(53.1, 0.0, -37.9);
 
 impl Evidence {
-    pub fn spot(self) -> EvidenceSpot {
+    pub fn spot(self, o: &Office) -> EvidenceSpot {
         let desk = slot_place(BARE_DESK);
         let by_desk = |x: f32, y: f32, z: f32| desk.transform_point3(v3(x, y, z));
         match self {
@@ -166,6 +169,11 @@ impl Evidence {
             Evidence::StockFeet => spot(v3(57.2, 0.05, -35.6), v3(1.0, 0.14, 2.2), v3(56.95, 0.0, -34.2), v3(57.9, 1.5, -36.8)),
             Evidence::Crate => spot(CRATE_AT.add(v3(0.1, 0.6, 0.5)), v3(0.7, 0.6, 0.3), CRATE_AT.add(v3(0.1, 0.36, 0.3)), CRATE_AT.add(v3(0.75, 0.95, 1.15))),
             Evidence::LidSheet => spot(LID_AT.add(v3(0.0, 0.4, 0.0)), v3(0.5, 0.8, 0.5), LID_AT.add(v3(0.0, 0.5, 0.0)), LID_AT.add(v3(0.85, 0.95, 0.15))),
+            Evidence::DoorSheet => {
+                let sheet = o.door_sheet();
+                let out = |y: f32, z: f32| sheet.transform_point3(v3(0.0, y, z));
+                spot(out(0.0, 0.1), v3(0.36, 0.4, 0.36), out(0.03, 0.0), out(0.06, 0.42))
+            }
             Evidence::DeskFeet => spot(v3(-18.6, 0.05, -11.2), v3(1.8, 0.14, 1.0), v3(-18.9, 0.0, -11.35), v3(-17.0, 1.35, -9.5)),
         }
     }
@@ -185,14 +193,14 @@ impl Looked {
 
 impl Office {
     /// A caixa que `E` pega.
-    pub fn evidence_box(evidence: Evidence) -> Solid {
-        let spot = evidence.spot();
+    pub fn evidence_box(&self, evidence: Evidence) -> Solid {
+        let spot = evidence.spot(self);
         Solid::centered(spot.at, spot.size, 0)
     }
 
     /// Um corte para perto do ponto. A fala é a mesma toda vez que se olha; a linha do caderno entra uma vez só.
     pub fn look_at_evidence(&mut self, evidence: Evidence) {
-        let spot = evidence.spot();
+        let spot = evidence.spot(self);
         self.panel = Some(Panel::Evidence(evidence));
         // A luz vem de onde se olha: a da lanterna, ou a pouca que resta sem ela.
         let torch = 0.25 + 0.75 * self.player.light_level();
@@ -201,6 +209,24 @@ impl Office {
         self.drop_act();
         self.say_again(PLAYER_EXAMINES, evidence as usize);
         self.jot(Jot::Seen(evidence))
+    }
+
+    /// O papel preso embaixo da plaquinha da sala, do lado do corredor. Fora da parede, como ela.
+    pub fn door_sheet(&self) -> Transform {
+        let doors: Vec<DoorSpot> = self.doors.iter().map(|door| door.spot).collect();
+        let zone = piece_zone(self.puzzles.solutions.erased);
+        let plate = room_plates(&doors).into_iter().find(|plate| plate.zone == zone);
+        plate.map_or(Transform::IDENTITY, |plate| placed_yaw(plate.at, plate.yaw).mul(placed(v3(0.0, -0.115, 0.007), v3(0.0, 0.0, -2.0))))
+    }
+
+    /// O ponto que ainda falta olhar para saber a resposta de um painel.
+    pub fn unseen_point(&self, job: Job) -> Option<Evidence> {
+        let point = match job {
+            Job::Network => Evidence::Intercom,
+            Job::Power => Evidence::DoorSheet,
+            Job::Mail | Job::Screen => return None,
+        };
+        (!self.looked.has(point)).then_some(point)
     }
 
     /// Usar de novo, ou andar, volta à sala.
@@ -216,6 +242,8 @@ impl Office {
         let (month, year) = disc_date(s.delivered);
         text.replace("{cor}", CABLE_NAMES[usize::from(s.phone_cable())])
             .replace("{sala}", &format!("sala {}", s.rooms[0] + 2))
+            .replace("{hora}", s.booked_at(s.erased_room()))
+            .replace("{sala da hora}", &BOOKED[s.erased_room()].to_lowercase())
             .replace("{mês}", MONTHS[month])
             .replace("{ano}", &year.to_string())
             .replace("{mês da foto}", MONTHS[disc_date(s.first_night).0])
@@ -711,6 +739,22 @@ impl Mesh {
         self.box_of(tag, v3(0.1, 0.045, 0.002), Vec3::ZERO, SHEET);
         for (y, w) in [(0.008, 0.07), (-0.008, 0.046)] {
             self.box_of(tag, v3(w, 0.006, 0.0008), v3(-0.004, y, 0.0014), Look { tint: grey(0.12), ..SHEET })
+        }
+    }
+}
+
+impl Mesh {
+    /// Uma folha com a hora de uma reserva, com fita em cima.
+    pub fn door_sheet(&mut self, booked: usize) {
+        self.box_of(HERE, v3(0.17, 0.13, 0.002), Vec3::ZERO, SHEET);
+        let tape = Look { tint: v3(0.78, 0.72, 0.5), ..SHEET };
+        self.box_of(placed(v3(0.004, 0.062, 0.0018), v3(0.0, 0.0, 4.0)), v3(0.06, 0.022, 0.0012), Vec3::ZERO, tape);
+        let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
+        let blue = v3(0.03, 0.05, 0.16);
+        for (text, y, pixel) in [("Reservada:", 0.026, 0.0022), (BOOKED_AT[booked], -0.022, 0.0044)] {
+            let at = v3(0.0, y, 0.0022);
+            let how = Lettering { at, yaw: 0.0, pixel, color: blue, centered: true, limit: 0.0, layers: L_OPEN };
+            self.write(&font, text, how, PLATE_INK)
         }
     }
 }

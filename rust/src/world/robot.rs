@@ -410,9 +410,10 @@ impl Robot {
                 .min_by(|a, b| gap(a).total_cmp(&gap(b)))
                 .unwrap_or(clue);
             self.read(o, clue)
-        } else if !o.knows_the_answer(job) {
-            // O fio do interfone, na recepção, por onde todo mundo passa.
-            self.examine(o, Evidence::Intercom)
+        } else if let Some(point) = o.unseen_point(job) {
+            // O fio do interfone, na recepção, por onde todo mundo passa; ou a porta da sala que o quadro branco deixou
+            // sem hora.
+            self.examine(o, point)
         } else if self.travel(o, Errand::Task(job).stand(o), 0.35) {
             self.solve(o, job)
         }

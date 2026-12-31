@@ -50,11 +50,38 @@ impl Plan {
     }
 }
 
+/// A zona de cada sala de `BOOKED`.
+pub const BOOKED_ZONES: [usize; LEVERS] = [Z_ROOM_1, Z_ROOM_2, Z_ROOM_3, Z_ROOM_4, Z_ROOM_5, Z_AUDITORIUM];
+
 impl Office {
+    /// Se há luz da rua ali: no andar todo, com a energia de volta, ou só na sala de uma alavanca que já subiu.
+    pub fn is_supplied(&self, at: Vec3) -> bool {
+        self.has_power() || self.is_lit_by_a_lever(at)
+    }
+
+    /// Se é uma sala cuja alavanca subiu: ali todas as lâmpadas acendem, até as que estavam apagadas, e continuam assim.
+    pub fn is_lit_by_a_lever(&self, at: Vec3) -> bool {
+        // A do corte só acende depois de se ver a sala escura.
+        let up = self.puzzles.flipped.min(LEVERS).saturating_sub(usize::from(self.hand.showing > ROOM_LIT_AT));
+        self.map == Map::Office
+            && self.puzzles.solutions.bookings()[..up]
+                .iter()
+                .any(|room| ZONES[BOOKED_ZONES[*room]].area.holds(v3(at.x, 0.0, at.z)))
+    }
+
+    /// As lâmpadas das salas que as alavancas acenderam, sem esperar a vez delas.
+    pub(crate) fn light_the_rooms(&mut self) {
+        for i in 0..self.lamps.len() {
+            if self.is_lit_by_a_lever(self.lamps[i].spot.at) {
+                self.lamps[i].level = 1.0
+            }
+        }
+    }
+
     /// Sem as luzes do teto: enquanto a energia não volta ou onde um disjuntor as apagou. É onde se é visto de mais
     /// perto.
     pub fn is_dark_at(&self, at: Vec3) -> bool {
-        !self.has_power() || self.is_blacked_out(at)
+        !self.is_supplied(at) || self.is_blacked_out(at)
     }
 
     /// Um disjuntor apagou tudo ali, até o que é de emergência; ou a saída, ao travar, apagou a recepção.

@@ -84,7 +84,7 @@ impl Jot {
         match self {
             Jot::Of(Event::Began | Event::HeldExit | Event::StorageKey) | Jot::Seen(HandMarks) => Subject::Exit,
             Jot::Seen(Intercom) => Subject::Network,
-            Jot::Seen(WallClock | MainBoard | KeyRack) => Subject::Power,
+            Jot::Seen(WallClock | MainBoard | KeyRack | DoorSheet) => Subject::Power,
             Jot::Of(Event::TaskAnswered | Event::Photo) | Jot::Seen(HeldNote | Crate | LidSheet) => Subject::Machine,
             Jot::Of(Event::ForgottenBadge)
             | Jot::Seen(
@@ -143,7 +143,7 @@ pub enum Written {
 
 /// Quantas linhas escritas cabem numa página, e quantas letras numa linha. Folgado: a letra à mão varia de largura, e
 /// um teste em `gfx/scrap_tests.rs` confere que a página cheia cabe.
-pub const PAGE_ROWS: usize = 10;
+pub const PAGE_ROWS: usize = 9;
 pub const ROW_LETTERS: usize = 40;
 
 impl Written {

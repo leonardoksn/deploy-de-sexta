@@ -75,7 +75,7 @@ impl Errand {
             Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if job == Job::Mail { 1.1 } else { 0.9 })),
             Errand::Read(clue) => o.clue_place(clue).front,
             Errand::Examine(evidence) => {
-                let spot = evidence.spot();
+                let spot = evidence.spot(o);
                 let away = v3(spot.eye.x - spot.at.x, 0.0, spot.eye.z - spot.at.z).normalize_or_zero();
                 v3(spot.at.x, 0.0, spot.at.z).add(away.scale(1.1))
             }
@@ -91,7 +91,7 @@ impl Errand {
     pub fn aim(&self, o: &Office) -> Vec3 {
         match *self {
             Errand::Read(clue) => o.clue_place(clue).at,
-            Errand::Examine(evidence) => evidence.spot().at,
+            Errand::Examine(evidence) => evidence.spot(o).at,
             Errand::Open(i) => {
                 let b = stash_box(i);
                 b.lo.add(b.hi).scale(0.5)

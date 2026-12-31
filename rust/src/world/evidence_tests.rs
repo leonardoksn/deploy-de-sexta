@@ -3,7 +3,7 @@ use crate::prelude::*;
 
 /// Diante do ponto, de onde se pode ficar em pé, com a mira nele.
 fn facing(o: &mut Office, evidence: Evidence) {
-    let spot = evidence.spot();
+    let spot = evidence.spot(o);
     let away = v3(spot.eye.x - spot.at.x, 0.0, spot.eye.z - spot.at.z).normalize_or_zero();
     let stand = o.grid.nearest_point(v3(spot.at.x, 0.0, spot.at.z).add(away.scale(1.1)));
     put(o, stand);
@@ -43,7 +43,7 @@ fn evidence_each_point_is_reached_and_says_its_line_once_in_the_notebook() {
 fn evidence_the_close_shots_see_what_they_show() {
     let o = quiet_office(7);
     for evidence in EVIDENCES {
-        let spot = evidence.spot();
+        let spot = evidence.spot(&o);
         let near = spot.look.add(spot.eye.sub(spot.look).scale(0.4));
         let is_clear = line_clear(&o.solids, spot.eye, near, BLOCKS_SIGHT);
         let blocks: Vec<_> = o.solids.iter().filter(|s| !line_clear(std::slice::from_ref(s), spot.eye, near, BLOCKS_SIGHT)).map(|s| (s.lo, s.hi)).collect();

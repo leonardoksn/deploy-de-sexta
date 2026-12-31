@@ -58,3 +58,6 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | --- | --- | --- |
 | Rede: o cabo errado cai sozinho? | Não: fica na porta, apagado, até quem joga tirar | `press_cables`, em `rules/puzzle.rs` |
 | Rede: cor da luz da porta | O mesmo verde das luzinhas do rack, firme | `port_lamp`, em `gfx/objects.rs` |
+| Energia: onde fica o papel | Preso embaixo da plaquinha com o número, e não na folha da porta, que se abre: número e hora se leem juntos | `door_sheet`, em `world/evidence.rs` |
+| Energia: o corte não diz qual sala é | Deixei assim: vê-se uma sala acender, e quem subiu a alavanca sabe qual queria. Se confundir, a câmera pode começar na plaquinha | `cut_to_the_room`, em `world/panel_hand.rs` |
+| Energia: a sala começa escura no corte | 0,3 s no escuro, 0,7 s acesa | `ROOM_LIT_AT`, em `world/panel_hand.rs` |

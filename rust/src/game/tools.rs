@@ -678,7 +678,7 @@ impl Shots<'_> {
     fn evidence(&mut self) {
         self.session().start_attempt();
         for evidence in EVIDENCES {
-            let spot = evidence.spot();
+            let spot = evidence.spot(self.office());
             let away = v3(spot.eye.x - spot.at.x, 0.0, spot.eye.z - spot.at.z).normalize_or_zero();
             let floor = v3(spot.at.x, 0.0, spot.at.z);
             self.pose(floor.add(away.scale(1.9)), spot.at, true);
@@ -1595,7 +1595,8 @@ impl Shots<'_> {
         }
         if knows {
             self.office().looked.seen = [true; EVIDENCES.len()];
-            self.office().jot(Jot::Seen(Evidence::Intercom))
+            self.office().jot(Jot::Seen(Evidence::Intercom));
+            self.office().jot(Jot::Seen(Evidence::DoorSheet))
         }
         if self.office().lacks(job).is_some() {
             self.office().finish_job(Job::Power);
@@ -1630,6 +1631,8 @@ impl Shots<'_> {
                 self.known_touch(job);
                 self.wait(6);
             }
+            self.office().end_room_cut();
+            self.wait(20);
             self.panel_photo(name, "teclado");
             // O mesmo com o mouse, que segura ou aperta alguma coisa.
             let (part, grip) = match job {
@@ -1669,6 +1672,17 @@ impl Shots<'_> {
                 self.wait(3);
             }
             self.panel_photo(name, "erro");
+            // Cada alavanca e a sala que ela acende.
+            if job == Job::Power {
+                self.at_panel(job, true);
+                for lever in self.office().puzzles.solutions.breakers {
+                    self.office().puzzles.cursor = usize::from(lever);
+                    self.office().press_panel(job, Press::Use);
+                    self.wait(28);
+                    let room = self.office().puzzles.solutions.lever_rooms[usize::from(lever)];
+                    self.panel_photo(name, &format!("sala-{}", room + 1))
+                }
+            }
             // E o acerto, que fica um instante à vista.
             self.at_panel(job, true);
             for _ in 0..200 {
@@ -1678,6 +1692,7 @@ impl Shots<'_> {
                 self.known_touch(job);
                 self.wait(3);
             }
+            self.office().end_room_cut();
             self.wait(12);
             self.panel_photo(name, "acerto");
         }

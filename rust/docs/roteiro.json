@@ -33,7 +33,7 @@
    "Trocou dois. Não disse qual foi o outro.",
    "O suporte. Era quem estava de plantão.",
    "O resto do andar apagou. Ela foi toda para os servidores.",
-   "As salas estão na ordem. As alavancas só têm número.",
+   "Falta o horário de uma.",
    "Cada alavanca é uma sala.",
    "Três momentos, tudo na noite em que ligaram.",
    "O primeiro dia dela. E um calendário."
@@ -107,7 +107,8 @@
    "Faltam três.",
    "Os mesmos pés. Começam na prateleira.",
    "Foi nisso que ela veio.",
-   "Um disco por mês."
+   "Um disco por mês.",
+   "Reservada: {hora}."
   ],
   "Caderno: pontos": [
    "Interfone mudo. Ramais: fio {cor}.",
@@ -135,7 +136,8 @@
    "Estoque. Faltam três monitores.",
    "As marcas começam na prateleira.",
    "Entrega da máquina: {mês} de {ano}. Ligar em até 6 meses.",
-   "Discos: um por mês, na sala de backups."
+   "Discos: um por mês, na sala de backups.",
+   "Porta da {sala da hora}: {hora}."
   ],
   "Caderno: acontecimentos": [
    "A porta bateu. Por dentro não abre.",

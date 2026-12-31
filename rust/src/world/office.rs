@@ -921,9 +921,9 @@ impl Office {
                 continue;
             }
             // Sem energia, as que não são de emergência estão como as queimadas.
-            let works = self.lamps[i].emergency || self.has_power();
+            let works = self.lamps[i].emergency || self.is_supplied(at);
             // With a fuse in its breaker, a sector has all its lights.
-            if near < 0.4 && self.is_powered_at(at) {
+            if near < 0.4 && (self.is_powered_at(at) || self.is_lit_by_a_lever(at)) {
                 self.lamps[i].level = 1.0;
                 continue;
             }

@@ -20,6 +20,7 @@ pub enum Shape {
     Scratches,
     /// O interfone da recepção, pela cor do fio.
     Intercom(usize),
+    DoorSheet(usize),
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -187,6 +188,7 @@ impl Shape {
         ];
         all.extend([BarDoor(false), BarDoor(true), DoorBar]);
         all.extend((0..CABLES).map(Intercom));
+        all.extend((0..LEVERS).map(DoorSheet));
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..CLUES.len()).map(Paperwork));
@@ -208,6 +210,7 @@ impl Shape {
             Shape::Wardrobe => m.wardrobe(),
             Shape::Scratches => m.lock_scratches(),
             Shape::Intercom(cable) => m.intercom(cable),
+            Shape::DoorSheet(booked) => m.door_sheet(booked),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
@@ -389,6 +392,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Wardrobe => Shape::Wardrobe,
             LockPart::Scratches => Shape::Scratches,
             LockPart::Intercom(cable) => Shape::Intercom(usize::from(cable)),
+            LockPart::DoorSheet(booked) => Shape::DoorSheet(usize::from(booked)),
             LockPart::AidLid => Shape::AidLid,
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,

@@ -572,6 +572,8 @@ pub enum LockPart {
     Wardrobe,
     /// O interfone da recepção, com o fio da cor do cabo dos ramais.
     Intercom(u8),
+    /// O papel na porta de uma sala reservada, com a hora, em `BOOKED_AT`.
+    DoorSheet(u8),
     /// O visor de um leitor de crachá, aceso.
     ReaderLight,
     /// A tampa de uma caixa de primeiros socorros.
@@ -670,6 +672,10 @@ impl Office {
         let aside = v3(WARDROBE_ASIDE * self.wardrobe_moved(), 0.0, 0.0);
         all.push((LockPart::Wardrobe, WARDROBE.place().mul(placed_yaw(aside, 0.0)), 1.0));
         all.push((LockPart::Intercom(self.puzzles.solutions.phone_cable()), intercom_place(), 1.0));
+        let s = &self.puzzles.solutions;
+        if let Some(booked) = s.bookings().iter().position(|room| *room == s.erased_room()) {
+            all.push((LockPart::DoorSheet(booked as u8), self.door_sheet(), 1.0))
+        }
         if self.has_power() {
             let exit = EXIT.place();
             let places = READER_DOORS.iter().flat_map(|door| reader_places(&self.doors[*door].spot)).chain([exit]);

@@ -126,6 +126,7 @@ impl Office {
             if matches!(panel, Panel::Evidence(_)) {
                 self.scene_shot = None
             }
+            self.end_room_cut()
         }
     }
 
@@ -151,6 +152,9 @@ impl Office {
         self.panel_alarm = (self.panel_alarm - delta).max(0.0);
         self.tick_hand(delta);
         let Some(panel) = self.panel else {
+            if c.ahead != 0.0 || c.right != 0.0 {
+                self.end_room_cut()
+            }
             return c;
         };
         // O celular, a planta e a mochila tomam o lugar dele.
@@ -189,6 +193,12 @@ impl Office {
                     self.briefing = false
                 }
             }
+            // No corte para a sala, um toque só volta ao quadro.
+            Panel::Job(_) if self.hand.showing > 0.0 => {
+                if presses_of(c).next().is_some() {
+                    self.end_room_cut()
+                }
+            }
             Panel::Job(job) => {
                 for press in presses_of(c) {
                     // Quem usa as setas largou o mouse.
@@ -218,9 +228,9 @@ impl Office {
         }
     }
 
-    /// Se já viu tudo de que se tira a resposta deste painel: os papéis e, na rede, o fio do interfone.
+    /// Se já viu tudo de que se tira a resposta deste painel: os papéis e, na rede e na energia, um ponto do cenário.
     pub fn knows_the_answer(&self, job: Job) -> bool {
-        self.puzzles.knows(job) && (job != Job::Network || self.looked.has(Evidence::Intercom))
+        self.puzzles.knows(job) && self.unseen_point(job).is_none()
     }
 
     /// O toque que daria quem leu os objetos e juntou as partes, para quem joga sozinho.

@@ -188,3 +188,13 @@ Com 1.800 s de limite quase nenhuma noite dele cabia, e o robô não estava pres
 - **Som novo:** `intercom_ring`, gerado aqui. Ninguém ouviu.
 - **Texto meu, para quem cuida da história conferir:** no papel ao lado do painel, "Hoje trocou dois. O dos ramais era um."
 - **Teste que mudou de sentido:** o painel de rede saiu dos dois testes que exigem barulho no erro, porque o roteiro tirou o castigo.
+
+### A energia
+
+- **O que se liga:** a ordem de serviço pede uma sala por vez, na ordem de uso. O quadro branco traz as horas pela ordem das salas, com uma apagada. A hora que falta está num papel na porta daquela sala. O cartão diz a sala de cada alavanca.
+- **Efeito:** cada alavanca certa corta por 1 s para a sala dela: escura, e então a luz entra. Ela fica acesa. Um toque encurta o corte. A errada derruba todas, com um estalo e barulho alto.
+- **Só com os papéis:** o teste que resolve os painéis só com o que está escrito passou a usar a hora do papel da porta, em 300 sorteios. Outro confere, em 400, que o quadro não traz a hora que falta e que a sala nunca é a do próprio quadro.
+- **Luz:** algumas salas só tinham lâmpadas queimadas. Pela alavanca acendem todas. Enquanto o resto do andar está apagado a luz é mais forte; com a energia toda de volta, fica como a de um setor com fusível.
+- **Esconderijo:** numa sala acesa, o monstro vê de mais longe, como em qualquer lugar com energia.
+- **Robôs:** quem joga sozinho lê os três papéis e depois vai à porta da sala sem hora.
+- **Textos meus, para quem cuida da história conferir:** ao olhar o papel, "Reservada: {hora}."; no caderno, "Porta da sala {n}: {hora}."; anotado, "Na ordem de hoje".

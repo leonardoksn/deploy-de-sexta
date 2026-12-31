@@ -188,7 +188,7 @@ fn scrap_of(o: &Office, job: Job) -> Scrap {
 impl Interface {
     /// O painel aberto, ou o que acabou de ser resolvido e está saindo da vista.
     pub(super) fn draw_close_up(&self, o: &Office) {
-        let Some(job) = o.shown_job() else {
+        let Some(job) = o.shown_job().filter(|_| o.hand.showing <= 0.0) else {
             return;
         };
         let mut bench = self.bench.borrow_mut();

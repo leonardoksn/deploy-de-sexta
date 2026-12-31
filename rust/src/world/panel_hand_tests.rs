@@ -28,6 +28,7 @@ fn at((pointer_x, pointer_y): (f32, f32)) -> Input {
 /// Um clique inteiro, pela mesma entrada que a janela preenche.
 fn click(s: &mut Session, part: Part) {
     let job = s.office.shown_job().expect("há um painel");
+    s.office.end_room_cut();
     let here = at(middle(job, part));
     s.advance(STEP, Input { pointer_moved: true, click: true, drag: true, ..here });
     s.advance(STEP, here)
@@ -53,7 +54,7 @@ fn hand_the_mouse_alone_solves_every_panel() {
         }
         assert!(s.office.panel.is_none() && s.office.sabotage.is_done(job), "{job:?}");
         assert_eq!(s.office.shown_job(), Some(job), "o acerto fica à vista");
-        for _ in 0..(FAREWELL_SECONDS / STEP) as usize + 3 {
+        for _ in 0..((FAREWELL_SECONDS + ROOM_CUT_SECONDS) / STEP) as usize + 3 {
             s.advance(STEP, Input::default())
         }
         assert_eq!(s.office.shown_job(), None)

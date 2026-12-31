@@ -520,6 +520,12 @@ impl<'a> Easel<'a> {
                 for (i, booked) in text[1..].iter().enumerate() {
                     let (when, room) = booked.split_once(' ').unwrap_or(("", ""));
                     let y = 200.0 + 80.0 * i as f32;
+                    if when.is_empty() {
+                        // Passaram a mão no que estava escrito.
+                        for (dy, w) in [(-14.0, 120.0), (0.0, 150.0), (13.0, 104.0)] {
+                            self.slab((164.0, y + dy), (w, 15.0), 7.0, -5.0, tint(0x3a4048, 0.2))
+                        }
+                    }
                     self.write(Hand, when, (92.0, y), 190.0, 66.0, 40.0, tint(0x3a4048, 1.0));
                     self.write(Hand, room, (300.0, y), 400.0, 78.0, 40.0, BLACK);
                 }

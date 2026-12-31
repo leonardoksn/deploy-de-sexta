@@ -113,8 +113,6 @@ pub fn clue_verb(clue: Clue) -> &'static str {
 
 /// O nome dos cabos, na agenda e no painel.
 pub const CABLE_NAMES: [&str; CABLES] = ["vermelho", "amarelo", "azul", "branco"];
-/// A que horas se reservou cada sala.
-const BOOKED_AT: [&str; LEVERS] = ["07:50", "08:05", "08:20", "08:40", "09:15", "09:30"];
 
 /// De quem é o aniversário, e os outros da escala com a distância, em meses, até o dele. Ninguém tem nome.
 pub const BIRTHDAY_OF: &str = "Recepção";
@@ -174,14 +172,18 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             "Ordem de serviço",
             lines(&[
                 "Quadro geral da copa",
-                "Religar: subir as alavancas na ordem em que as salas foram reservadas hoje.",
-                "Reservas: quadro branco da reunião. Alavancas: cartão ao lado do quadro.",
+                "Religar uma sala por vez, na ordem em que foram usadas hoje.",
+                "Todas juntas derrubam o quadro.",
                 "Consumo dos servidores triplicou às 21:47. O resto do andar apagou.",
             ]),
         ),
         Clue::Minutes => {
             let mut all = lines(&["Reservas de hoje"]);
-            all.extend(s.bookings().iter().zip(BOOKED_AT).map(|(room, when)| format!("{when} {}", BOOKED[*room])));
+            // Pela ordem das salas, e não das horas; a que se apagou fica em branco.
+            all.extend((0..LEVERS).map(|room| {
+                let when = if room == s.erased_room() { "" } else { s.booked_at(room) };
+                format!("{when} {}", BOOKED[room])
+            }));
             ("Ata no quadro branco", all)
         }
         Clue::Legend => {
@@ -214,8 +216,14 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
         Clue::Roster => lines[2].clone(),
         Clue::Tag => lines[1..=CABLES].iter().map(|line| line.replace("Porta ", "")).collect::<Vec<_>>().join("\n"),
         Clue::Planner => format!("{}\nHoje trocou dois. O dos ramais era um.", middle(1, CABLES)),
-        Clue::WorkOrder => "Ordem das reservas".into(),
-        Clue::Minutes => s.bookings().map(|room| BOOKED[room].replace("Sala ", "").replace("Auditório", "Aud")).join(" "),
+        Clue::WorkOrder => "Na ordem de hoje".into(),
+        Clue::Minutes => {
+            let short = |line: &String| {
+                let (when, room) = line.split_once(' ').unwrap_or(("", ""));
+                format!("{} {}", room.replace("Auditório", "Audit."), if when.is_empty() { "apagado" } else { when })
+            };
+            lines[1..].iter().map(short).collect::<Vec<_>>().join("\n")
+        }
         Clue::Legend => middle(0, LEVERS),
         Clue::Photo => lines[..2].join(" de "),
         _ => String::new(),

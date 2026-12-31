@@ -30,6 +30,10 @@ pub const LEAVE: Area = Area { x: 262.0, z: 211.0, width: 56.0, depth: 14.0 };
 pub const FAREWELL_SECONDS: f32 = 1.3;
 /// Quanto uma tecla fica no fundo.
 const PUSH_SECONDS: f32 = 0.13;
+/// O corte para a sala que uma alavanca acendeu.
+pub const ROOM_CUT_SECONDS: f32 = 1.0;
+/// Quanto falta do corte quando a luz dela entra.
+pub const ROOM_LIT_AT: f32 = 0.7;
 
 const fn area(x: f32, z: f32, width: f32, depth: f32) -> Area {
     Area { x, z, width, depth }
@@ -124,6 +128,8 @@ pub struct PanelHand {
     pub plugs: [(f32, f32); CABLES],
     /// O painel que acabou de ser resolvido, e quanto ainda fica à vista.
     pub farewell: Option<(Job, f32)>,
+    /// Quanto ainda dura o corte para a sala que acabou de acender.
+    pub showing: f32,
     /// A peça em que o botão desceu, enquanto não sobe.
     grabbed: Option<Part>,
 }
@@ -234,6 +240,19 @@ impl Office {
         // Atingido, ou com outra coisa nas mãos, não há despedida.
         let is_busy =
             self.helpless_left > 0.0 || self.shows_plan() || self.shows_phone() || self.pack.is_open;
+        // A tela é da sala: o quadro espera.
+        if self.hand.showing > 0.0 {
+            let was_dark = self.hand.showing > ROOM_LIT_AT;
+            self.hand.showing -= delta;
+            if was_dark && self.hand.showing <= ROOM_LIT_AT {
+                self.light_the_rooms();
+                self.sting(S_FUSE_DONE, -9.0)
+            }
+            if self.hand.showing > 0.0 && !is_busy {
+                return;
+            }
+            self.end_room_cut()
+        }
         self.hand.farewell =
             self.hand.farewell.map(|(job, left)| (job, left - delta)).filter(|(_, left)| *left > 0.0 && !is_busy);
         self.hand.pushed = self.hand.pushed.map(|(part, left)| (part, left - delta)).filter(|(_, left)| *left > 0.0);
@@ -263,6 +282,12 @@ impl Office {
         let Some(Panel::Job(job)) = self.panel else {
             return;
         };
+        if self.hand.showing > 0.0 {
+            if t.click {
+                self.end_room_cut()
+            }
+            return;
+        }
         if let Some(digit) = t.digit {
             self.press_part(job, Part::Digit(digit))
         } else if t.erase {
@@ -301,6 +326,27 @@ impl Office {
         self.settle_press(job, Some(part), before, outcome)
     }
 
+    /// A sala da última alavanca que subiu, vista de um canto dela, já acesa.
+    fn cut_to_the_room(&mut self) {
+        let s = &self.puzzles.solutions;
+        let Some(room) = self.puzzles.flipped.checked_sub(1).map(|last| s.bookings()[last]) else { return };
+        let a = ZONES[BOOKED_ZONES[room]].area;
+        let look = v3(a.x + a.width * 0.55, 0.7, a.z + a.depth * 0.45);
+        // Nas salas grandes, mais para dentro: o canto fica longe da lâmpada.
+        let eye = v3((look.x - 4.6).max(a.x + 0.8), 2.35, (look.z + 4.2).min(a.z + a.depth - 0.8));
+        self.hand.showing = ROOM_CUT_SECONDS;
+        self.scene_shot = Some(Shot { eye, look, is_apart: true, torch: 0.0 })
+    }
+
+    /// De volta ao quadro, ou ao andar.
+    pub(crate) fn end_room_cut(&mut self) {
+        if self.hand.showing != 0.0 {
+            self.hand.showing = 0.0;
+            self.scene_shot = None;
+            self.light_the_rooms()
+        }
+    }
+
     /// O que cada cabo que acabou de acertar faz no andar: o interfone da recepção toca uma vez, e o celular vibra.
     fn wake_the_services(&mut self, before: Puzzles) {
         let (was, live) = (before.live_ports(), self.puzzles.live_ports());
@@ -333,14 +379,20 @@ impl Office {
                     Job::Network => S_PANEL_PLUG,
                 };
                 self.sound(sound, at, 0.0);
-                self.wake_the_services(before)
+                self.wake_the_services(before);
+                if job == Job::Power {
+                    self.cut_to_the_room()
+                }
             }
             Outcome::Solved => {
                 self.wake_the_services(before);
                 self.close_panel();
                 self.hand.farewell = Some((job, FAREWELL_SECONDS));
                 self.sound(S_PANEL_RIGHT, at, 2.0);
-                self.finish_job(job)
+                self.finish_job(job);
+                if job == Job::Power {
+                    self.cut_to_the_room()
+                }
             }
             Outcome::Wrong => {
                 // A peça que errou chega ao lugar antes de cair com as outras.
@@ -348,6 +400,10 @@ impl Office {
                     (Some(Part::Lever(lever)), _) => self.hand.levers[lever] = 1.0,
                     (Some(Part::Port(port)), Some(cable)) => self.hand.plugs[cable] = (port_x(port), PLUG_IN),
                     _ => {}
+                }
+                if job == Job::Power && before.flipped > 0 {
+                    // As que estavam acesas caem todas.
+                    self.sound(S_LEVER_DONE, at, 6.0)
                 }
                 self.fail_panel(job)
             }

@@ -503,8 +503,8 @@ impl Office {
         }
         for evidence in EVIDENCES {
             let is_there = evidence != Evidence::BlockedDoor || self.map == Map::Office && self.doors[D_ENGINE_SIDE].locked;
-            if self.map == Map::Office && is_there && flat_distance(self.player.at, evidence.spot().at) < 4.0 {
-                boxes.push((Target::Evidence(evidence), Office::evidence_box(evidence)))
+            if self.map == Map::Office && is_there && flat_distance(self.player.at, evidence.spot(self).at) < 4.0 {
+                boxes.push((Target::Evidence(evidence), self.evidence_box(evidence)))
             }
         }
         if flat_distance(self.player.at, MACHINE.at) < 5.0 {

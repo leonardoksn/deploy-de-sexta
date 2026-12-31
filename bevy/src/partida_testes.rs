@@ -174,6 +174,7 @@ fn the_whole_night_is_played_with_the_keyboard() {
         Errand::Take(jogo::Find::ServiceKey),
         Errand::Read(Clue::WorkOrder),
         Errand::Read(Clue::Minutes),
+        Errand::Examine(jogo::Evidence::DoorSheet),
         Errand::Read(Clue::Legend),
         Errand::Task(Job::Power),
     ] {
