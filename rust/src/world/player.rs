@@ -467,7 +467,7 @@ impl Office {
                 !knows_it_locked && !has_bar
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
-            Some(Target::Aid(_)) => !self.is_pack_full(),
+            Some(Target::Aid(_)) => self.fits(Thing::Bandage),
             Some(Target::Loose(i)) => self.fits(self.loose[i].thing),
             Some(Target::Item(i)) => self.can_take(i),
             Some(Target::Market(station)) => !matches!(station, Station::Locker(_) | Station::Lever(_)),

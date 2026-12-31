@@ -41,7 +41,7 @@ fn give(o: &mut Office, thing: Thing) -> Option<usize> {
 #[test]
 fn pack_takes_four_things_and_the_fifth_stays_on_the_floor() {
     let mut o = quiet_office(3);
-    let spare = LooseSpot { thing: Thing::Bandage, at: START_AT, yaw: 0.0, thrown: false };
+    let spare = LooseSpot { thing: Thing::Mug, at: START_AT, yaw: 0.0, thrown: false };
     o.loose = vec![spare; BARE_SLOTS + 1];
     let left = o.loose.len();
     for i in 0..BARE_SLOTS {
@@ -240,4 +240,49 @@ fn pack_the_hand_goes_down_and_up_from_one_thing_to_the_other() {
         last = now;
     }
     assert!(shown == [Some(Thing::Bandage), None, Some(Thing::Stapler)], "{shown:?}");
+}
+
+#[test]
+fn pack_bandages_stack_three_to_a_slot() {
+    let mut o = Office::new(empty_plan(), 1);
+    o.begin();
+    o.pack = Pack::default();
+    for _ in 0..3 {
+        assert_eq!(o.stow(Carried { thing: Thing::Bandage }), Some(0));
+    }
+    assert_eq!((o.pack.count(), o.pack.amount(0)), (1, 3));
+    // O quarto pede outra vaga.
+    assert_eq!(o.stow(Carried { thing: Thing::Bandage }), Some(1));
+    assert_eq!((o.pack.count(), o.pack.items()), (2, 4));
+}
+
+#[test]
+fn pack_a_full_bag_still_takes_a_bandage_onto_a_stack() {
+    let mut o = Office::new(empty_plan(), 1);
+    o.begin();
+    o.pack = Pack::default();
+    for thing in [Thing::Bandage, Thing::Mug, Thing::Stapler, Thing::Fuse] {
+        o.stow(Carried { thing });
+    }
+    assert!(o.is_pack_full() && o.fits(Thing::Bandage) && !o.fits(Thing::Mug));
+    assert_eq!(o.stow(Carried { thing: Thing::Bandage }), Some(0));
+    assert_eq!(o.stow(Carried { thing: Thing::Bandage }), Some(0));
+    assert!(!o.fits(Thing::Bandage));
+}
+
+#[test]
+fn pack_a_stack_gives_one_at_a_time() {
+    let mut o = Office::new(empty_plan(), 1);
+    o.begin();
+    o.pack = Pack::default();
+    o.stow(Carried { thing: Thing::Bandage });
+    o.stow(Carried { thing: Thing::Bandage });
+    o.spend_held();
+    assert_eq!((o.pack.amount(0), o.held()), (1, Some(Thing::Bandage)));
+    o.stow(Carried { thing: Thing::Bandage });
+    let loose = o.loose.len();
+    o.put_down(0);
+    assert_eq!((o.pack.amount(0), o.loose.len()), (1, loose + 1));
+    o.spend_held();
+    assert_eq!((o.pack.items(), o.held()), (0, None));
 }

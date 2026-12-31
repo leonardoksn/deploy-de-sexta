@@ -69,6 +69,11 @@ impl Interface {
                     continue;
                 }
                 self.text(&(i + 1).to_string(), a.x + 2.0, a.z, 0.0, Anchor::Left, 1.0, GREY);
+                if pack.amount(i) > 1 {
+                    let amount = format!("x{}", pack.amount(i));
+                    let x = a.x + a.width - 2.0 - self.width_of(&amount);
+                    self.text(&amount, x, a.z + a.depth - 10.0, 0.0, Anchor::Left, 1.0, YELLOW);
+                }
                 if pack.hand == Some(i) {
                     // Um canto aceso: é o que está na mão.
                     self.fill(a.x + a.width - 7.0, a.z + 2.0, 5.0, 5.0, ink(0.45, 0.78, 0.5, 1.0))
@@ -142,7 +147,10 @@ impl Interface {
             Some(Carried { thing: thing @ (Thing::Mug | Thing::Stapler), .. }) => {
                 format!("{}: [R] arremessa", capital(thing.name()))
             }
-            Some(Carried { thing: Thing::Bandage, .. }) => "Curativo: Espaço enfaixa".to_string(),
+            Some(Carried { thing: Thing::Bandage, .. }) => match pack.hand.map_or(1, |slot| pack.amount(slot)) {
+                1 => "Curativo: Espaço enfaixa".to_string(),
+                n => format!("Curativo ({n}): Espaço enfaixa"),
+            },
             Some(Carried { thing: Thing::Fuse, .. }) => "Fusível: [E] no disjuntor".to_string(),
             Some(Carried { thing: Thing::Key, .. }) => "Chave: [E] na porta".to_string(),
             Some(Carried { thing: Thing::Crowbar, .. }) => "Pé de cabra: [E] força".to_string(),

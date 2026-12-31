@@ -82,6 +82,7 @@ impl Office {
             pickups_taken: self.pickups.iter().map(|p| p.taken).collect(),
             loose,
             pack: self.pack.slots,
+            pack_extra: self.pack.extra,
             hand: self.pack.hand,
             breakers: self
                 .breakers
@@ -172,6 +173,8 @@ impl Office {
             .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, thrown: l.thrown })
             .collect();
         o.pack.slots = s.pack;
+        // Numa vaga vazia não sobra pilha.
+        o.pack.extra = std::array::from_fn(|i| if s.pack[i].is_some() { s.pack_extra[i] } else { 0 });
         o.pack.hand = s.hand.filter(|slot| s.pack.get(*slot).is_some_and(Option::is_some));
         // Um arquivo de antes, em que a arma não era item: ela ganha uma vaga, ou fica no chão, ao lado.
         if s.gun && !o.has_gun() && o.stow(Carried { thing: Thing::Gun }).is_none() {

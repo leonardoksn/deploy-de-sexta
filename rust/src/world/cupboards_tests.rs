@@ -277,7 +277,7 @@ fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
     o.player.at = STASHES[ST_WATCH].stand.point(v3(0.0, 0.0, 0.9));
     let to = STASHES[ST_WATCH].stand.point(v3(0.0, 0.95, 0.3)).sub(o.eye());
     (o.player.yaw, o.player.pitch) = (yaw_of(to), to.y.atan2(to.x.hypot(to.z)));
-    assert_eq!(o.shown_prompt(), "Armário emperrado");
+    assert_eq!(o.shown_prompt(), "Armário acorrentado");
 }
 
 #[test]

@@ -410,10 +410,10 @@ impl Robot {
             self.no_cure = true;
             return;
         };
-        let had = o.pack.count();
+        let had = o.pack.items();
         if self.travel(o, stand, 0.35) {
             self.use_it(o, at);
-            self.no_cure = o.running && o.pack.count() == had
+            self.no_cure = o.running && o.pack.items() == had
         }
     }
 

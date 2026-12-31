@@ -91,7 +91,7 @@ pub const STASHES: [Stash; 5] = [
     // Um dos gaveteiros do jurídico.
     stash(-20.0, -8.0, 180.0, false, true),
     stash(65.66, -77.0, -90.0, true, false),
-    stash(-2.84, -45.7, -90.0, true, false),
+    stash(-4.15, -43.3, 180.0, true, false),
     stash(53.62, -73.5, -90.0, true, true),
     stash(49.0, -56.88, 180.0, true, true),
 ];
@@ -441,8 +441,8 @@ impl Office {
         match STASHES[i].is_jammed {
             false => "[E] Abrir a gaveta".to_string(),
             true if self.held() == Some(Thing::Crowbar) => "[E] Forçar com o pé de cabra".to_string(),
-            true if STASHES[i].is_drawer => "Gaveta emperrada".to_string(),
-            true => "Armário emperrado".to_string(),
+            true if STASHES[i].is_drawer => "Gaveta acorrentada".to_string(),
+            true => "Armário acorrentado".to_string(),
         }
     }
 
@@ -454,7 +454,7 @@ impl Office {
         if STASHES[i].is_jammed {
             if self.held() != Some(Thing::Crowbar) {
                 self.sound(S_DOOR_LOCKED, at, 0.0);
-                self.notice("Emperrado. Falta uma alavanca.");
+                self.notice(if STASHES[i].is_drawer { "Gaveta acorrentada. Falta uma alavanca." } else { "Corrente com cadeado. Falta uma alavanca." });
                 return;
             }
             self.sound(S_PRY_DONE, at, 6.0);
@@ -584,6 +584,8 @@ pub enum LockPart {
     Scratches,
     /// O armário encostado na porta da Casa de máquinas.
     Wardrobe,
+    /// O que distingue um lugar que se força: `pry.rs`.
+    PryMark(PryMark),
     /// O interfone da recepção, com o fio da cor do cabo dos ramais.
     Intercom(u8),
     /// O papel na porta de uma sala reservada, com a hora, em `BOOKED_AT`.
@@ -629,6 +631,20 @@ pub fn reader_places(door: &DoorSpot) -> [Transform; 2] {
 }
 
 impl Office {
+    /// A frente da gaveta de aço: presa, ela fica torta e um palmo para fora.
+    pub(crate) fn drawer_at(&self, i: usize) -> Transform {
+        let stash = &STASHES[i];
+        let is_stuck = stash.is_jammed && !self.stashes[i];
+        let pulled = self.doing_at(Target::Stash(i)).map_or(0.0, |now| match stash.is_jammed {
+            false => eased(now.done, 0.4, 1.0),
+            // Cede um palmo a cada tranco, e só no último sai.
+            true => 0.12 * eased((now.done * 3.0).fract(), 0.35, 0.6) + 0.7 * eased(now.done, 0.9, 1.0),
+        });
+        let out = if self.stashes[i] { DRAWER_OUT } else { DRAWER_OUT * pulled };
+        let (out, tilt) = if is_stuck { (out + STUCK_OUT, STUCK_TILT) } else { (out, 0.0) };
+        stash.stand.place().mul(placed(v3(0.0, DRAWER_HEIGHT, 0.315 + out), v3(0.0, 0.0, tilt)))
+    }
+
     /// Barras das portas, gavetas, portas de armário e o que se pega para os bolsos.
     pub fn lock_parts(&self) -> Vec<(LockPart, Transform, f32)> {
         if self.map == Map::Market {
@@ -648,15 +664,8 @@ impl Office {
         }
         for (i, stash) in STASHES.iter().enumerate() {
             let is_open = self.stashes[i];
-            let front = stash.stand.place();
             if stash.is_drawer {
-                let pulled = self.doing_at(Target::Stash(i)).map_or(0.0, |now| match stash.is_jammed {
-                    false => eased(now.done, 0.4, 1.0),
-                    // Cede um palmo a cada tranco, e só no último sai.
-                    true => 0.12 * eased((now.done * 3.0).fract(), 0.35, 0.6) + 0.7 * eased(now.done, 0.9, 1.0),
-                });
-                let out = if is_open { DRAWER_OUT } else { DRAWER_OUT * pulled };
-                all.push((LockPart::Drawer, front.mul(placed_yaw(v3(0.0, DRAWER_HEIGHT, 0.315 + out), 0.0)), 1.0))
+                all.push((LockPart::Drawer, self.drawer_at(i), 1.0))
             } else {
                 let hinge = stash_leaf(&stash.stand, is_open, self.doing_at(Target::Stash(i)));
                 all.push((LockPart::StashDoor, hinge, 1.0));
@@ -704,6 +713,7 @@ impl Office {
             all.push((LockPart::Handle, door.leaf().mul(placed(axis, v3(0.0, 0.0, self.handle_turn(i)))), 1.0))
         }
         self.cupboard_parts(&mut all);
+        self.pry_marks(&mut all);
         all.extend(self.act_parts());
         all
     }

@@ -18,6 +18,7 @@ pub enum Shape {
     /// O armário da Casa de máquinas.
     Wardrobe,
     Scratches,
+    PryMark(PryMark),
     /// O interfone da recepção, pela cor do fio.
     Intercom(usize),
     DoorSheet(usize),
@@ -205,6 +206,7 @@ impl Shape {
         ];
         all.extend([BarDoor(false), BarDoor(true), DoorBar]);
         all.extend((0..CABLES).map(Intercom));
+        all.extend(PRY_MARKS.map(PryMark));
         all.extend((0..LEVERS).map(DoorSheet));
         all.extend((0..DISCS).map(CrateLabel));
         all.extend((0..ROOMS_FOR_PIECES).map(KeyNote));
@@ -231,6 +233,7 @@ impl Shape {
             Shape::ReaderLight => m.reader_light(),
             Shape::Wardrobe => m.wardrobe(),
             Shape::Scratches => m.lock_scratches(),
+            Shape::PryMark(mark) => m.pry_mark(mark),
             Shape::Intercom(cable) => m.intercom(cable),
             Shape::DoorSheet(booked) => m.door_sheet(booked),
             Shape::CrateLabel(disc) => m.crate_label(disc as u8),
@@ -424,6 +427,7 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::ReaderLight => Shape::ReaderLight,
             LockPart::Wardrobe => Shape::Wardrobe,
             LockPart::Scratches => Shape::Scratches,
+            LockPart::PryMark(mark) => Shape::PryMark(mark),
             LockPart::Intercom(cable) => Shape::Intercom(usize::from(cable)),
             LockPart::DoorSheet(booked) => Shape::DoorSheet(usize::from(booked)),
             LockPart::CrateLabel(disc) => Shape::CrateLabel(usize::from(disc)),

@@ -344,7 +344,7 @@ fn arms_only_the_exam_tells_how_many_shots_are_left() {
 fn arms_the_gun_is_an_item_of_the_pack_and_does_not_fit_in_a_full_one() {
     let mut o = quiet_office(3);
     o.stashes[ST_WATCH] = true;
-    (0..BARE_SLOTS).for_each(|_| assert!(o.stow(Carried { thing: Thing::Bandage }).is_some()));
+    (0..BARE_SLOTS).for_each(|_| assert!(o.stow(Carried { thing: Thing::Mug }).is_some()));
     let at = Errand::Gun.stand(&o);
     put(&mut o, at);
     use_at(&mut o, WEAPON_AT);
