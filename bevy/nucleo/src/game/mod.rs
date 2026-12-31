@@ -5,6 +5,7 @@ mod blueprint;
 #[path = "../../../../rust/src/game/preferences.rs"]
 mod preferences;
 mod print;
+mod print_file;
 #[path = "../../../../rust/src/game/save_file.rs"]
 mod save_file;
 #[cfg(test)]
@@ -50,6 +51,7 @@ pub use blueprint::*;
 pub use measure::*;
 pub use preferences::*;
 pub use print::*;
+pub use print_file::*;
 pub use save_file::*;
 pub use session::*;
 pub use window::*;

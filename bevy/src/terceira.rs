@@ -119,6 +119,8 @@ pub struct Chase {
     pub own: Option<Own>,
     /// Nas fotos, o plano entra de uma vez.
     pub instant: bool,
+    /// Nas fotos de um print, a lente que ele gravou.
+    pub forced: Option<jogo::Lens>,
     /// Dentro de um esconderijo, ou entrando e saindo dele.
     pub hiding: bool,
     /// Num plano fixo, até onde ele precisa ver; fora dele, zero.
@@ -165,6 +167,7 @@ impl Default for Chase {
             view: View::Behind,
             own: None,
             instant: false,
+            forced: None,
             hiding: false,
             reach_of_shot: 0.0,
             half_of_shot: 0.0,
@@ -197,7 +200,26 @@ fn asked_eye() -> Option<(Vec3, Vec3)> {
     Some((Vec3::new(a, b, c), Vec3::new(d, e, f)))
 }
 
+impl Chase {
+    /// A lente que está na tela; nada no título e nos finais.
+    pub fn lens(&self) -> Option<jogo::Lens> {
+        self.active.then(|| jogo::Lens {
+            eye: self.eye.to_array(),
+            ahead: self.ahead.to_array(),
+            zoom: self.lens,
+            reach: self.reach_of_shot,
+            half: self.half_of_shot,
+            door: self.door_of_shot.map(|door| door.to_array()),
+        })
+    }
+}
+
 pub fn watch_from(mut chase: ResMut<Chase>) {
+    if let Some(lens) = chase.forced.filter(|_| chase.instant && chase.active) {
+        (chase.eye, chase.ahead) = (lens.eye.into(), lens.ahead.into());
+        (chase.lens, chase.reach_of_shot, chase.half_of_shot) = (lens.zoom, lens.reach, lens.half);
+        chase.door_of_shot = lens.door.map(Vec3::from)
+    }
     if let Some((eye, look)) = asked_eye().filter(|_| chase.instant && chase.active) {
         chase.eye = eye;
         chase.ahead = (look - eye).normalize_or(Vec3::NEG_Z)

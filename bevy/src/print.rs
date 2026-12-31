@@ -1,9 +1,12 @@
-//! F12 grava a tela num PNG e, ao lado dele, um texto com o estado da partida. Não pausa nem mexe nela.
+//! F12 grava a tela num PNG e, ao lado dele, um texto com o estado da partida e um `.save` que a reabre (`print_file.rs`,
+//! no núcleo). Não pausa nem mexe nela.
 
 use crate::camera::Onto;
 use crate::partida::Match;
+use crate::terceira::Chase;
 use bevy::prelude::*;
 use bevy::render::view::screenshot::{Screenshot, ScreenshotCaptured};
+use bevy::window::PrimaryWindow;
 use nucleo::prelude as jogo;
 use std::path::{Path, PathBuf};
 
@@ -26,8 +29,8 @@ pub fn folder_beside(settings: &Path) -> PathBuf {
     settings.with_file_name("prints")
 }
 
-/// Grava o texto e diz onde o PNG vai, sem passar por cima de um print do mesmo segundo.
-fn write_report(folder: &Path, name: &str, report: &str) -> std::io::Result<PathBuf> {
+/// Grava o texto e o salvamento, e diz onde o PNG vai, sem passar por cima de um print do mesmo segundo.
+fn write_report(folder: &Path, name: &str, report: &str, save: &str) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(folder)?;
     let free = (1..)
         .map(|n| if n == 1 { name.to_string() } else { format!("{name}_{n}") })
@@ -35,6 +38,7 @@ fn write_report(folder: &Path, name: &str, report: &str) -> std::io::Result<Path
         .unwrap_or_default();
     let path = folder.join(free);
     std::fs::write(path.with_extension("txt"), report)?;
+    std::fs::write(path.with_extension(jogo::PRINT_SAVE), save)?;
     Ok(path.with_extension("png"))
 }
 
@@ -47,6 +51,8 @@ pub fn take(
     onto: Res<Onto>,
     mut notice: ResMut<Notice>,
     mut pace: Local<f32>,
+    chase: Option<Res<Chase>>,
+    window: Query<&Window, With<PrimaryWindow>>,
 ) {
     let delta = time.delta_secs();
     // A média do último meio segundo, mais ou menos.
@@ -57,7 +63,13 @@ pub fn take(
     }
     notice.left = 0.0;
     let report = jogo::state_report(&now.session, if *pace > 0.0 { pace.recip() } else { 0.0 });
-    let written = folder.0.as_deref().map(|f| write_report(f, &jogo::print_name(jogo::local_time()), &report));
+    let seen = jogo::Seen {
+        lens: chase.as_deref().and_then(Chase::lens),
+        own: chase.as_deref().and_then(|chase| chase.own).map(|own| [own.yaw, own.pitch]),
+        window: window.iter().next().map(|w| [w.physical_width() as usize, w.physical_height() as usize]),
+    };
+    let save = jogo::print_save(&now.session, &seen);
+    let written = folder.0.as_deref().map(|f| write_report(f, &jogo::print_name(jogo::local_time()), &report, &save));
     let path = match written {
         Some(Ok(path)) => path,
         other => {
@@ -92,9 +104,10 @@ mod tests {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/prints-do-teste");
         let _ = std::fs::remove_dir_all(&folder);
         for expected in ["print-x.png", "print-x_2.png"] {
-            let png = write_report(&folder, "print-x", "zona: depósito\n").unwrap();
+            let png = write_report(&folder, "print-x", "zona: depósito\n", "version=8\n").unwrap();
             assert_eq!(png, folder.join(expected));
             assert_eq!(std::fs::read_to_string(png.with_extension("txt")).unwrap(), "zona: depósito\n");
+            assert_eq!(std::fs::read_to_string(png.with_extension("save")).unwrap(), "version=8\n");
         }
         std::fs::remove_dir_all(&folder).unwrap();
     }
