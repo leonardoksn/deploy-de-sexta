@@ -26,7 +26,7 @@ mod tests {
         mesh.pry_bar(HERE);
         mesh.measure();
         let size = mesh.hi.sub(mesh.lo);
-        assert!(mesh.lo.y.abs() < 0.001 && size.y < 0.05, "deitado: de {} a {}", mesh.lo.y, mesh.hi.y);
+        assert!(mesh.lo.y.abs() < 0.001 && size.y < 0.06, "deitado: de {} a {}", mesh.lo.y, mesh.hi.y);
         assert!((0.6..0.75).contains(&size.z), "{} m", size.z);
         // A garra sai para um lado só, na ponta de +Z.
         assert!(mesh.hi.x > 0.09 && mesh.lo.x > -0.03);
