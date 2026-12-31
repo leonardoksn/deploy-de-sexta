@@ -176,8 +176,8 @@ fn scrap_of(o: &Office, job: Job) -> Scrap {
         let (title, hints) = o.briefing_text(job);
         said.push(Said::Title(title.to_lowercase()));
         said.extend(hints.into_iter().map(|hint| Said::Doubt(hint.to_string())));
-        // No de rede, o cabo errado só não acende a porta.
-        if job != Job::Network {
+        // No de rede, o cabo errado só não acende a porta; o ponto só recusa.
+        if !matches!(job, Job::Network | Job::Mail) {
             said.push(Said::Warning("Errar aqui faz barulho.".to_string()))
         }
     }

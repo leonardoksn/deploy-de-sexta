@@ -151,7 +151,7 @@ fn hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor() {
         for part in wrong {
             click(&mut s, part)
         }
-        assert!(s.office.panel.is_some() && s.office.panel_alarm > 0.0 && s.office.puzzle_noise.is_some(), "{job:?}")
+        assert!(s.office.panel.is_some() && s.office.panel_alarm > 0.0 && s.office.puzzle_noise.is_some() == (job != Job::Mail), "{job:?}")
     }
 }
 
@@ -197,10 +197,9 @@ fn hand_his_steps_arrive_while_the_panel_is_open() {
     let (mut steps, far) = (0, o.villain.pose.at.distance(front));
     for _ in 0..(12.0 / STEP) as usize {
         o.cues.clear();
-        // Um erro o chama; daí em diante é só esperar de cara no painel.
-        if steps == 0 && o.panel_alarm == 0.0 {
-            o.puzzles.terminal[0] = (o.puzzles.solutions.terminal[0] + 1) % 10;
-            o.press_panel(Job::Mail, Press::Use)
+        // Um barulho o chama; daí em diante é só esperar de cara no painel. A senha errada não o chamaria.
+        if steps == 0 && o.villain.noise.is_none() {
+            o.call_him_to(front)
         }
         o.tick(STEP, Controls::default());
         if o.panel.is_none() {

@@ -753,6 +753,18 @@ impl Shots<'_> {
         self.session().hud = Hud::default();
         self.save("caderno-painel-cabos");
         self.office().close_panel();
+        let (front, aim) = (Errand::Task(Job::Mail).stand(self.office()), Errand::Task(Job::Mail).aim(self.office()));
+        self.pose(front, aim, true);
+        let o = self.office();
+        o.without_villain();
+        o.finish_job(Job::Power);
+        [Clue::Email, Clue::Card, Clue::Roster].into_iter().for_each(|clue| o.puzzles.read_clue(clue));
+        o.pack.unturned = Default::default();
+        o.open_panel(Job::Mail);
+        self.wait(30);
+        self.session().hud = Hud::default();
+        self.save("caderno-painel-ponto");
+        self.office().close_panel();
     }
 
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.

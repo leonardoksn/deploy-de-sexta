@@ -664,9 +664,8 @@ impl<'a> Easel<'a> {
             Clue::Card => {
                 // O lado em que todos escreveram.
                 self.center(Hand, line(1), (464.0, 128.0), 380.0, 116.0, tint(0x9c1f3a, 1.0));
-                let y = self.write(Hand, line(2), (294.0, 236.0), 350.0, 70.0, 70.0, PEN);
-                let y = self.write(Hand, line(3), (294.0, y + 14.0), 350.0, 52.0, 56.0, tint(0x1f6a33, 1.0));
-                self.write(Hand, line(4), (302.0, y + 20.0), 340.0, 48.0, 52.0, tint(0x5a2a7a, 1.0));
+                let y = self.write(Hand, line(2), (294.0, 250.0), 350.0, 76.0, 78.0, PEN);
+                self.write(Hand, line(3), (302.0, y + 20.0), 340.0, 48.0, 52.0, tint(0x5a2a7a, 1.0));
             }
             Clue::Roster => {
                 for (x, y) in [(40.0, 54.0), (888.0, 54.0), (42.0, 664.0), (886.0, 664.0)] {

@@ -296,7 +296,7 @@ impl Kept {
             }
             Kept::Paper(Clue::Card) => (
                 "Um cartão vermelho, com a frente impressa. Falta ver o que escreveram do outro lado.",
-                "Do outro lado: o dia, e onde procurar o mês.",
+                "Do outro lado, à caneta: um dia, e quem assina.",
             ),
             Kept::Paper(Clue::Roster) => {
                 ("A escala de plantão, com as folgas marcadas.", "Atrás, quatro furos de tachinha e mais nada.")

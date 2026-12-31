@@ -127,7 +127,7 @@ fn get_it_wrong(o: &mut Office, job: Job) {
     for _ in 0..200 {
         let press = o.puzzles.next_press(job, &answer).expect("há o que tocar");
         o.press_panel(job, press);
-        if o.cues.iter().any(|c| matches!(c, Cue::Mistake { .. })) {
+        if o.panel_alarm > 0.0 {
             return;
         }
     }
@@ -136,8 +136,8 @@ fn get_it_wrong(o: &mut Office, job: Job) {
 
 /// Em qualquer um deles, por mais longe que ele esteja.
 #[test]
-fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
-    for job in JOBS.into_iter().filter(|job| *job != Job::Network) {
+fn puzzle_a_mistake_in_a_loud_panel_calls_him_there() {
+    for job in [Job::Power, Job::Screen] {
         let mut o = at_panel(6, job);
         let stand = job.stand().at;
         let far = if stand.z < -45.0 { v3(-3.0, 0.0, -12.0) } else { v3(-3.0, 0.0, -72.0) };
@@ -157,6 +157,46 @@ fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
             flat_distance(o.villain.at, stand) < before - 12.0
         });
         assert!(came, "{job:?}: ele não veio, está em {:?}", o.villain.at);
+    }
+}
+
+/// O ponto recusa a senha errada sem chamar ninguém, e com a certa o crachá já está na bandeja.
+#[test]
+fn puzzle_the_time_clock_refuses_quietly_and_prints_at_once() {
+    let mut o = new_office(6);
+    o.finish_job(Job::Power);
+    let front = Errand::Task(Job::Mail).stand(&o);
+    put(&mut o, front);
+    o.open_panel(Job::Mail);
+    o.summon(v3(-3.0, 0.0, -72.0), 0.0);
+    o.villain.noise = None;
+    get_it_wrong(&mut o, Job::Mail);
+    assert!(o.panel_alarm > 0.0 && o.panel.is_some());
+    assert!(o.puzzle_noise.is_none() && o.villain.noise.is_none() && o.waves.called.is_none());
+    assert!(o.find_at(Find::Card).is_none());
+    o.puzzles.terminal = o.puzzles.solutions.terminal;
+    o.press_panel(Job::Mail, Press::Use);
+    assert!(o.sabotage.is_done(Job::Mail) && o.find_at(Find::Card).is_some())
+}
+
+/// Quem lê tudo tem uma resposta só; e nenhum papel diz de quem é o aniversário nem onde está outro.
+#[test]
+fn puzzle_the_birthday_is_worked_out_and_never_told() {
+    for seed in 0..60 {
+        let s = Solutions::draw(seed);
+        let email = clue_text(Clue::Email, &s).1.join(" ").to_lowercase();
+        assert!(!email.contains("recep") && !clue_jotting(Clue::Email, &s).to_lowercase().contains("recep"));
+        for clue in [Clue::Email, Clue::Card, Clue::Roster] {
+            let text = clue_text(clue, &s).1.join(" ").to_lowercase();
+            assert!(!["diretoria", "financeiro", "escala", "cartão"].iter().any(|place| text.contains(place)), "{clue:?}: {text}")
+        }
+        // Na escala, a recepção aparece uma vez, e o mês dela também: não há outra data possível.
+        let roster = clue_text(Clue::Roster, &s).1;
+        let month = MONTHS[s.birthday().1 - 1];
+        assert_eq!(roster.iter().filter(|line| line.contains(BIRTHDAY_OF)).count(), 1);
+        assert_eq!(roster.iter().filter(|line| line.ends_with(month)).count(), 1);
+        // O que se anota leva a escala inteira: juntar é de quem joga.
+        assert_eq!(clue_jotting(Clue::Roster, &s).lines().count(), roster.len())
     }
 }
 
@@ -237,7 +277,7 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>, wire: &str, door: &str) -> ([u
     };
     // O e-mail diz de quem; o cartão, o dia; a escala, o mês.
     let who = BIRTHDAY_OF;
-    assert!(said(Clue::Email).iter().any(|l| l.contains(&format!("aniversário da {}", "recepcionista"))));
+    assert!(said(Clue::Email).iter().any(|l| l.contains("aniversário de quem recebe todo mundo")));
     let card = said(Clue::Card);
     // A frente é impressa; o nome e o dia estão escritos atrás.
     assert!(card[clue_back_from(Clue::Card)].starts_with(who));

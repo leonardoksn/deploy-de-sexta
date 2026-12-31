@@ -229,3 +229,16 @@ faixa molhada, que vale do caderno e por isso se salva. As quatro linhas do cade
 - **Laço sem fim no robô, consertado:** o limite de tempo só valia entre uma tarefa e outra. Em volta de uma criatura, o robô
   andava para sempre sem chegar nem ficar parado, e uma medida rodou quase seis horas. Agora todo laço dele respeita o prazo.
 - **A semente do robô do Bevy** passou de 20 para 8: com as ondas, a noite 20 virou derrota. A 8 vence em três ritmos de quadro.
+
+## Enigma do crachá 2
+
+O e-mail não diz mais o cargo, nem onde está o cartão; o cartão não diz mais onde está a escala. Quem recebe todo mundo que
+chega, o dia e o mês se juntam na cabeça de quem joga. O anotado do painel leva a escala inteira, e não só a linha certa.
+A senha errada é recusada com um toque baixo, e não chama ninguém; a certa põe o crachá na bandeja no mesmo instante.
+Testes: uma data só em 60 sorteios, e nenhum dos três papéis fala em diretoria, financeiro, escala ou cartão.
+
+**Teste mudado, com o motivo:** "um erro em qualquer painel é alto" passou a valer só para a energia e o telão, porque o roteiro
+pede que o ponto recuse sem barulho. O que mede os passos dele com o painel aberto agora o chama com um barulho qualquer.
+
+**Texto meu, para conferir:** "Dia e mês: aniversário de quem recebe todo mundo", "Folga no mês em que nasceu" (anotado) e
+"Do outro lado, à caneta: um dia, e quem assina." (legenda do cartão).

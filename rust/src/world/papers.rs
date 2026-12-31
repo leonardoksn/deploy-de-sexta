@@ -129,7 +129,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             lines(&[
                 "De: TI. Para: RH.",
                 "O ponto agora pede uma senha de 4 números para imprimir segunda via: dia e mês de uma data que a equipe saiba.",
-                "Pus o aniversário da recepcionista. O cartão dela está na diretoria, falta assinar.",
+                "Pus o aniversário de quem recebe todo mundo que chega.",
             ]),
         ),
         Clue::Card => (
@@ -139,7 +139,6 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
                 "Parabéns!".into(),
                 format!("{BIRTHDAY_OF},"),
                 format!("no dia {day} a gente comemora."),
-                "A folga do mês já está na escala, no financeiro.".into(),
                 "Todos do RH".into(),
             ],
         ),
@@ -211,9 +210,10 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
     let (_, lines) = clue_text(clue, s);
     let middle = |from: usize, many: usize| lines[from..from + many].join("\n");
     match clue {
-        Clue::Email => "Dia e mês: aniversário da recepcionista".into(),
+        Clue::Email => "Dia e mês: aniversário de quem recebe todo mundo".into(),
         Clue::Card => format!("Recepção: dia {}", s.birthday().0),
-        Clue::Roster => lines[2].clone(),
+        // A escala inteira: dizer de quem é a linha seria dar a resposta.
+        Clue::Roster => format!("Folga no mês em que nasceu\n{}", lines[1..].join("\n")),
         Clue::Tag => lines[1..=CABLES].iter().map(|line| line.replace("Porta ", "")).collect::<Vec<_>>().join("\n"),
         Clue::Planner => format!("{}\nHoje trocou dois. O dos ramais era um.", middle(1, CABLES)),
         Clue::WorkOrder => "Na ordem de hoje".into(),

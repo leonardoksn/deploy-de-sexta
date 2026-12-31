@@ -45,6 +45,9 @@ fn presses_of(c: Controls) -> impl Iterator<Item = Press> {
     presses.into_iter().filter(|(is_pressed, _)| *is_pressed).map(|(_, press)| press)
 }
 
+/// O toque com que o ponto recusa uma senha.
+const REFUSED_DB: f32 = -6.0;
+
 impl Office {
     pub fn clue_place(&self, clue: Clue) -> CluePlace {
         let hung = self.papers.iter().find(|(other, _)| *other == clue).map(|(_, place)| *place);
@@ -142,11 +145,16 @@ impl Office {
     /// O que um erro provoca no andar. O objeto treme e fica vermelho enquanto `panel_alarm` dura.
     pub(crate) fn fail_panel(&mut self, job: Job) {
         self.panel_alarm = ALARM_SECONDS;
+        if job == Job::Mail {
+            // O ponto só recusa: um toque curto, que não passa da sala.
+            self.sound(S_PANEL_WRONG, job.stand().at, REFUSED_DB);
+            return;
+        }
         self.puzzle_noise = Some(job.stand().at);
         self.cues.push(Cue::Mistake { job, at: job.stand().point(v3(0.0, 1.4, 0.1)) });
         let at = job.stand().at;
         self.call_him_to(at);
-        // A alavanca errada se ouve de longe. O cabo e a senha errados, não.
+        // A alavanca errada se ouve de longe.
         if job == Job::Power {
             self.raise_a_din(at, Din::Forced)
         }
