@@ -62,6 +62,8 @@ Em 1,2 o revólver fica mais próximo do real, mas some mais cedo no escuro; por
 
 ## O pé de cabra
 
+**Atualização:** foi refeito depois desta nota; veja `pe-de-cabra.md`. O que segue é sobre o velho.
+
 **Está fraco.** É um cano reto de seis lados, de um vermelho só, com três caixas nas pontas: não tem a curva nem a unha rachada, e de
 longe parece um cabo de vassoura pintado. Não o refiz. Fotos: `fotos/pe-de-cabra-lado.jpg` e `fotos/pe-de-cabra-frente.jpg`.
 
