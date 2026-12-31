@@ -3,6 +3,9 @@
 # Sai com 0 se tudo passar. Aceita os argumentos de `cargo test`.
 set -eu
 cd "$(dirname "$0")"
+# O jogo procura `modelos/` ao lado do programa: sem o atalho, as fotos de um worktree novo saem sem os personagens.
+mkdir -p target/release
+[ -e target/release/modelos ] || ln -s ../../modelos target/release/modelos
 if [ "${1:-}" = "--tudo" ]; then
     shift
     # O `--` separa os argumentos do cargo dos argumentos dos testes e só pode aparecer uma vez.
