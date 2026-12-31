@@ -83,3 +83,44 @@ fn scene_without_him_there_is_no_cut() {
     }
     assert!(o.reading == Reading::Over && o.doors.iter().all(|door| !door.locked));
 }
+
+/// Cada porta que se solta se ouve inteira no lugar dela, do fundo até a recepção: nenhuma cala a anterior, nem o que se
+/// sente na cabeça, e da máquina todas chegam ao ouvido.
+#[test]
+fn scene_each_door_that_lets_go_is_heard_from_its_own_place() {
+    let lasts = |id: usize| sound_file(SOUNDS[id].file).unwrap().len() as f32 / 2.0 / SAMPLE_RATE as f32;
+    let mut o = quiet_office(3);
+    let shut = [D_FIRE_NORTH, D_FIRE_SOUTH, D_HR, D_AUDITORIUM, D_WELL, D_DIVIDE, D_OLD_DATA_CENTER];
+    for i in shut {
+        o.set_door(i, false);
+        o.doors[i].locked = true
+    }
+    let at = Errand::Machine.stand(&o);
+    put(&mut o, at);
+    o.cues.clear();
+    o.reading = Reading::Doors(0.0);
+    let (mut now, mut heard) = (0.0_f32, Vec::<(f32, usize, Vec3)>::new());
+    while let Reading::Doors(_) = o.reading {
+        o.tick_reading_scene(STEP);
+        for cue in o.cues.drain(..) {
+            if let Cue::Sound { id, at: Some(at), .. } = cue
+                && RELEASES.contains(&id)
+            {
+                let is_cut = heard.iter().any(|(then, other, _)| *other == id && now - then < lasts(id));
+                assert!(!is_cut, "aos {now} s a voz {id} ainda tocava");
+                heard.push((now, id, at))
+            }
+            assert!(!matches!(cue, Cue::Sound { id: S_HELD, .. }))
+        }
+        now += STEP;
+        assert!(now < 20.0)
+    }
+    assert_eq!(heard.len(), shut.len());
+    for (_, id, at) in &heard {
+        assert!(shut.iter().any(|i| o.doors[*i].spot.at.add(Vec3::Y) == *at));
+        let far = stacked(o.player.at, lifted(*at)).distance(o.player.at);
+        assert!(SOUNDS[*id].loudness(far) > 0.1, "a {far} m não se ouve")
+    }
+    assert!(heard.windows(2).all(|two| gap_between(two[0].2, EXIT_AT) >= gap_between(two[1].2, EXIT_AT)));
+    assert!(!RELEASES.contains(&S_RELEASE_INSIDE) && SOUNDS[S_RELEASE_INSIDE].reach == 0.0)
+}

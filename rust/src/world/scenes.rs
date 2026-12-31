@@ -75,14 +75,15 @@ impl Office {
             return;
         }
         let shut = (0..self.doors.len()).filter(|i| self.doors[*i].locked || self.doors[*i].his_lock);
+        let voice = RELEASES[shut.clone().count() % RELEASES.len()];
         let far = |i: &usize| gap_between(self.doors[*i].spot.at, EXIT_AT);
         if let Some(i) = shut.max_by(|a, b| far(a).total_cmp(&far(b))) {
             self.unlock_door(i);
             let at = self.doors[i].spot.at.add(Vec3::Y);
             self.sound(S_LOCK_DONE, at, 6.0);
-            self.sound(S_HELD, at, 8.0);
+            self.sound(voice, at, 6.0);
             // Longe ou perto, sente-se na cabeça.
-            self.sting(S_HELD, -16.0);
+            self.sting(S_RELEASE_INSIDE, -16.0);
             self.reading = Reading::Doors(NEXT_DOOR);
             return;
         }

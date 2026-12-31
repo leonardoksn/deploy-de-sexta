@@ -153,6 +153,10 @@ pub const S_MACHINE_COPY: usize = 115;
 pub const S_STRIKE: usize = 116;
 pub const S_STEEL_OPEN: usize = 117;
 pub const S_STEEL_SHUT: usize = 118;
+/// As portas que se soltam depois da leitura: cada uma na sua voz, em rodízio, e outra para o que se sente na cabeça. O
+/// mesmo som, pedido de novo, calaria a anterior.
+pub const RELEASES: [usize; 3] = [119, 120, 121];
+pub const S_RELEASE_INSIDE: usize = 122;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -170,7 +174,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 119] = [
+pub const SOUNDS: [SoundSpec; 123] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -292,6 +296,10 @@ pub const SOUNDS: [SoundSpec; 119] = [
     spec("door_strike", 5.0, 24.0),
     spec("steel_open", 6.0, 30.0),
     spec("steel_shut", 7.0, 34.0),
+    spec("door_held", 20.0, 130.0),
+    spec("door_held", 20.0, 130.0),
+    spec("door_held", 20.0, 130.0),
+    spec("door_held", 0.0, 0.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
