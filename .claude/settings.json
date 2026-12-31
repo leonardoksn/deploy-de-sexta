@@ -1,0 +1,20 @@
+{
+  "enabledPlugins": {
+    "42crunch-api-security-testing@claude-plugins-official": false,
+    "oracledb@claude-plugins-official": false,
+    "claude-code-setup@claude-plugins-official": false,
+    "ecc@ecc": false,
+    "frontend-design@claude-plugins-official": false,
+    "context7@claude-plugins-official": false,
+    "claude-obsidian@agricidaniel-claude-obsidian": false,
+    "microsoft-docs@claude-plugins-official": false,
+    "claude-md-management@claude-plugins-official": false,
+    "pr-review-toolkit@claude-plugins-official": false,
+    "copilot@grupokochsa": false,
+    "conventions@grupokochsa": false,
+    "brand@grupokochsa": false,
+    "flyway@grupokochsa": false,
+    "docker-secrets@grupokochsa": false,
+    "traefik@grupokochsa": false
+  }
+}
