@@ -207,7 +207,7 @@ fn in_window(plan: Plan, session: Session, present_mode: PresentMode, with_sound
         .init_resource::<entrada::Entered>()
         .insert_non_send(som::Sound::new(with_sound))
         .add_systems(Update, (entrada::read.in_set(Turn::Read), partida::play.in_set(Turn::Play)))
-        .add_systems(Update, terceira::steer.after(Turn::Read).before(Turn::Play))
+        .add_systems(Update, (terceira::turn_own, terceira::steer).chain().after(Turn::Read).before(Turn::Play))
         .add_systems(Update, entrada::set_window.after(Turn::Play).run_if(robo::is_away))
         .add_systems(Last, (partida::save_on_exit, partida::pace).chain());
     ritmo::watch(&mut app);

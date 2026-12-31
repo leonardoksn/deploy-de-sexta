@@ -1166,6 +1166,27 @@ impl Shots<'_> {
             clean(self, &format!("68-recepcao-{i}"));
             (0..120).for_each(|_| self.session().play(TICK, Controls::default()))
         }
+        // A câmera de ombro: no corredor, sem recuo, numa sala, no vão de uma porta, na escada e mirando.
+        self.session().settings.own_camera = Some(true);
+        let places = [
+            (v3(7.5, 0.0, -24.0), v3(7.5, 1.5, -40.0)),
+            (v3(8.6, 0.0, -22.0), v3(0.0, 1.5, -22.0)),
+            (v3(12.0, 0.0, -30.0), v3(16.0, 1.2, -34.0)),
+            (v3(7.5, 0.0, -36.3), v3(7.5, 1.5, -50.0)),
+            (v3(18.9, 0.0, -10.5), v3(18.9, 1.5, -5.0)),
+            (v3(-2.0, 0.0, -12.0), v3(4.0, 1.5, -12.0)),
+        ];
+        for (i, (at, look)) in places.into_iter().enumerate() {
+            self.pose(at, look, true);
+            clean(self, &format!("71-ombro-{i}"))
+        }
+        self.pose(v3(7.5, 0.0, -26.0), v3(7.5, 1.3, -30.0), true);
+        let o = self.office();
+        o.take_gun();
+        (o.cloths.all[0].state, o.cloths.all[0].at) = (ClothState::Awake, v3(7.3, 0.0, -29.0));
+        (o.player.aiming, o.grace) = (true, 9.0);
+        clean(self, "71-ombro-mira");
+        self.session().settings.own_camera = Some(false);
     }
 
     /// As criaturas menores: onde aparecem, como andam, como batem e como caem, jogadas de verdade.

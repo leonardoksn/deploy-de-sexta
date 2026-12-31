@@ -44,8 +44,9 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 | Tecla | Ação |
 | --- | --- |
-| WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas. O mouse não mexe na câmera |
-| X | recentrar a câmera atrás do personagem |
+| WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas. O mouse só mexe na câmera de ombro |
+| V | ligar e desligar a câmera de ombro, a qualquer hora, até correndo; o jogo lembra a escolha. Ligada, não há corte: quem joga a gira com o mouse ou com as setas, ela encurta contra as paredes, e o corpo parado se vira para onde ela olha. Desligada, valem os planos fixos. O jogo diz a tecla uma vez só; depois, ela está nas opções |
+| X | recentrar a câmera atrás do personagem. Nenhuma ameaça troca de plano nem gira a câmera |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |

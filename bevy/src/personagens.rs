@@ -693,7 +693,8 @@ pub fn direct(
         if actor.role == Role::Player {
             // Com a câmera encostada numa parede, o corpo taparia a tela inteira.
             // Na derrota ela fica rente a quem caiu de propósito: é ele que se quer ver.
-            let close = now.office().downed.is_none() && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < 0.9;
+            let close = now.office().downed.is_none()
+                && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < crate::terceira::HIDES_BODY;
             commands.entity(entity).insert(if close { Visibility::Hidden } else { Visibility::Inherited });
             let p = &now.office().player;
             let figure = now.office().figure();

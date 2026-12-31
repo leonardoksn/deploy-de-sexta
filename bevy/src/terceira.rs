@@ -8,6 +8,7 @@ use crate::materiais::vec;
 use crate::partida::Match;
 use crate::planos::{Cut, Fixed, SHOTS, Still, WALLS, framing, lens_at};
 use crate::porta;
+use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
 use nucleo::prelude as jogo;
 use std::ops::Add;
@@ -58,20 +59,54 @@ const SNAP_SECONDS: f32 = 0.5;
 const HALF_TALL: f32 = 0.7265;
 const WIDE: f32 = 4.0 / 3.0;
 const EDGE: f32 = 0.1;
+/// Mais perto dos olhos de quem joga do que isto, a lente entraria no corpo, e ele não se desenha.
+pub const HIDES_BODY: f32 = 0.5;
 /// O que não pode sair do quadro: o peito de quem joga, tanto abaixo dos olhos.
 const BODY: f32 = 0.35;
+
+/// A câmera de ombro: o recuo, o lado e a altura acima dos olhos, e quanto ela chega perto de quem mira.
+const OWN_BACK: f32 = 2.3;
+const OWN_ASIDE: f32 = 0.5;
+const OWN_RISE: f32 = 0.2;
+const OWN_AIM_CLOSER: f32 = 1.0;
+/// Mais perto da cabeça do que isto, a lente abre, até tanto.
+const OWN_ROOMY: f32 = 1.3;
+/// Sem recuo nenhum, quanto ela sobe acima dos olhos.
+const OWN_OVER: f32 = 0.85;
+/// E o mais perto dos olhos de quem joga que ela chega.
+const OWN_NEAREST: f32 = 0.75;
+const OWN_OPENEST: f32 = 1.4;
+/// Para onde ela olha ao entrar, um pouco para baixo, e até onde sobe e desce, em radianos.
+const OWN_PITCH: f32 = -0.16;
+const OWN_LOWEST: f32 = -1.0;
+const OWN_HIGHEST: f32 = 0.6;
+/// Radianos por ponto do mouse e, com as setas, por segundo. Um salto maior do que isto num quadro não é da mão.
+const MOUSE: f32 = 0.0024;
+const ARROWS: f32 = 2.4;
+const MOST: f32 = 250.0;
+/// Com que pressa o corpo parado se vira para onde ela olha.
+const OWN_TURN: f32 = 8.0;
 
 /// De onde se está vendo. Passar de um a outro é um corte, ou um giro tão rápido que dá no mesmo.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum View {
     #[default]
     Behind,
+    /// A de ombro, que quem joga gira.
+    Own,
     /// Um plano fixo: o de número tal da sala.
     Fixed(Option<usize>, usize),
     /// Um dos planos encenados de `SHOTS`.
     Staged(usize),
     /// O de uma cena, o de dentro de um móvel ou o da derrota.
     Special,
+}
+
+/// Para onde quem joga aponta a câmera de ombro.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Own {
+    pub yaw: f32,
+    pub pitch: f32,
 }
 
 #[derive(Resource)]
@@ -82,6 +117,8 @@ pub struct Chase {
     pub ahead: Vec3,
     /// O plano que está na tela, para o andar saber que houve corte.
     pub view: View,
+    /// Com a câmera de ombro ligada.
+    pub own: Option<Own>,
     /// Nas fotos, o plano entra de uma vez.
     pub instant: bool,
     /// Dentro de um esconderijo, ou entrando e saindo dele.
@@ -131,6 +168,7 @@ impl Default for Chase {
             eye: Vec3::ZERO,
             ahead: Vec3::NEG_Z,
             view: View::Behind,
+            own: None,
             instant: false,
             hiding: false,
             reach_of_shot: 0.0,
@@ -173,6 +211,80 @@ pub fn watch_from(mut chase: ResMut<Chase>) {
     }
 }
 
+/// O mouse e as setas giram a câmera de ombro, a qualquer hora, e nada mais a gira. Ela entra atrás de quem joga.
+pub fn turn_own(
+    mut chase: ResMut<Chase>,
+    now: Res<Match>,
+    keys: Res<ButtonInput<KeyCode>>,
+    moved: Res<AccumulatedMouseMotion>,
+    time: Res<Time<Real>>,
+) {
+    let s = &now.session;
+    if s.settings.own_camera != Some(true) || !matches!(s.screen, jogo::Screen::Playing | jogo::Screen::Paused) {
+        chase.own = None;
+        return;
+    }
+    let behind = Own { yaw: now.office().player.yaw, pitch: OWN_PITCH };
+    let turns = s.turns_camera();
+    let recentre = turns && keys.just_pressed(KeyCode::KeyX);
+    let mut own = chase.own.filter(|_| !recentre).unwrap_or(behind);
+    if turns {
+        let axis = |more, less| f32::from(keys.pressed(more)) - f32::from(keys.pressed(less));
+        let hand = moved.delta.clamp(Vec2::splat(-MOST), Vec2::splat(MOST)) * MOUSE;
+        let arrows = ARROWS * time.delta_secs().min(0.1);
+        own.yaw -= hand.x + axis(KeyCode::ArrowRight, KeyCode::ArrowLeft) * arrows;
+        own.pitch -= hand.y + axis(KeyCode::ArrowDown, KeyCode::ArrowUp) * arrows * 0.6;
+        own.pitch = own.pitch.clamp(OWN_LOWEST, OWN_HIGHEST)
+    }
+    chase.own = Some(own)
+}
+
+/// A câmera de ombro: atrás de quem joga, para onde ele a apontou, e mais perto quando mira. Encurta contra o que não
+/// atravessa, e quem joga nunca sai do quadro.
+fn over_the_shoulder(chase: &mut Chase, o: &jogo::Office, own: Own, head: Vec3, starts: bool, delta: f32) {
+    if starts || chase.anchor.distance(head) > JUMP {
+        (chase.anchor, chase.reach) = (head, 1.0)
+    }
+    chase.anchor = chase.anchor.lerp(head, 1.0 - (-FOLLOW * 2.0 * delta).exp());
+    let aiming = if o.player.aiming { 1.0 } else { 0.0 };
+    chase.aim += (aiming - chase.aim) * if starts { 1.0 } else { 1.0 - (-PULL * 2.0 * delta).exp() };
+    let flat = vec(jogo::forward_of(own.yaw));
+    let right = flat.cross(Vec3::Y);
+    let ahead = flat * own.pitch.cos() + Vec3::Y * own.pitch.sin();
+    let back = OWN_BACK - OWN_AIM_CLOSER * chase.aim;
+    // Primeiro para o lado do ombro, e dali para trás: com uma parede nas costas, ainda se vê o corpo.
+    let shoulder = chase.anchor + right * OWN_ASIDE;
+    let shoulder = head.lerp(shoulder, clear_with_gap(o, head, shoulder));
+    let mut wanted = shoulder + Vec3::Y * OWN_RISE - ahead * back;
+    // Na escada, o chão é o do degrau.
+    let ground = jogo::rise_at(o.player.at);
+    let floor = ground.max(jogo::rise_at(point(wanted.with_y(o.player.at.y))));
+    let top = (ground + jogo::HEIGHT - 0.35).max(floor + 0.4);
+    wanted.y = wanted.y.clamp(floor + 0.4, top);
+    let free = clear_with_gap(o, shoulder, wanted);
+    chase.reach = if free < chase.reach { free } else { chase.reach + (free - chase.reach) * (1.0 - (-PULL * delta).exp()) };
+    let mut eye = shoulder.lerp(wanted, chase.reach) + Vec3::Y * OWN_OVER * (1.0 - chase.reach);
+    eye.y = eye.y.min(top);
+    eye = head.lerp(eye, clear_with_gap(o, head, eye));
+    // Num canto, o que falta de distância vira altura.
+    let aside = eye.xz().distance(head.xz());
+    let least = (OWN_NEAREST * OWN_NEAREST - aside * aside).max(0.0).sqrt();
+    if eye.distance(head) < OWN_NEAREST {
+        eye.y = head.y + least
+    }
+    chase.eye = eye;
+    // Sem recuo, a lente abre: o corpo embaixo e o que está em frente em cima.
+    let squeezed = 1.0 - (chase.eye.xz().distance(head.xz()) / OWN_ROOMY).min(1.0);
+    chase.lens = 1.0 + (OWN_OPENEST - 1.0) * squeezed;
+    chase.ahead = keep_in_frame(chase.eye, ahead, head - Vec3::Y * BODY, chase.lens);
+    // Desligada, a que segue sai daqui.
+    (chase.yaw, chase.height) = (own.yaw, chase.eye.y);
+    (chase.view, chase.interior) = (View::Own, false);
+    (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
+    (chase.room_of_shot, chase.staged) = (None, 1.0);
+    chase.cut.rest()
+}
+
 pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<ButtonInput<KeyCode>>>, time: Res<Time<Real>>) {
     // No inventário e no exame de um item, `X` o afasta.
     let examines = now.session.screen == jogo::Screen::Playing && now.office().wants_cursor();
@@ -186,6 +298,10 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         chase.cut.rest();
         (chase.room_of_shot, chase.lens, chase.interior) = (None, 1.0, false);
         return;
+    }
+    // Nas fotos não há mão que a gire: ela fica atrás.
+    if chase.instant && now.session.settings.own_camera == Some(true) {
+        chase.own = Some(Own { yaw: o.player.yaw, pitch: OWN_PITCH })
     }
     let delta = time.delta_secs();
     // Com a planta aberta, `X` é dela.
@@ -206,6 +322,11 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         Some(place) => vec(place.entrance) + Vec3::Y * (t.stand_height - t.eye_offset),
         None => vec(now.camera.eye) + Vec3::Y * (t.stand_height - o.player.height) * 0.75,
     };
+    if let Some(own) = chase.own.filter(|_| o.downed.is_none() && o.scene_shot.is_none()) {
+        let starts = !was || chase.instant || chase.view != View::Own;
+        over_the_shoulder(&mut chase, o, own, head, starts, delta);
+        return;
+    }
     let still = chase.fixed.step(o, delta);
     // Entrar numa sala fechada e sair dela é um corte: nada da câmera de lá vale mais.
     let room = chase.fixed.room();
@@ -353,7 +474,7 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     let Some(shot) = chase.cut.shot().filter(|_| blend > 0.0) else {
         chase.staged = 1.0;
         let looks = (at - chase.eye).normalize_or(ahead);
-        chase.ahead = keep_in_frame(chase.eye, looks, head - Vec3::Y * BODY);
+        chase.ahead = keep_in_frame(chase.eye, looks, head - Vec3::Y * BODY, 1.0);
         return;
     };
     // O plano só gira: olha para o peito de quem joga.
@@ -372,8 +493,8 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
 
 /// O olhar vira o que falta para este ponto caber no quadro. Encostada numa parede, a câmera fica por cima de quem joga, e
 /// olhando em frente o perderia por baixo.
-fn keep_in_frame(eye: Vec3, ahead: Vec3, at: Vec3) -> Vec3 {
-    let (tall, wide) = (HALF_TALL.atan() - EDGE, (HALF_TALL * WIDE).atan() - EDGE);
+fn keep_in_frame(eye: Vec3, ahead: Vec3, at: Vec3, lens: f32) -> Vec3 {
+    let (tall, wide) = ((HALF_TALL * lens).atan() - EDGE, (HALF_TALL * WIDE * lens).atan() - EDGE);
     let way = at - eye;
     let mut ahead = ahead;
     // Um giro mexe no outro.
@@ -433,6 +554,13 @@ fn point(at: Vec3) -> jogo::Vec3 {
     jogo::v3(at.x, at.y, at.z)
 }
 
+/// O mesmo que `clear`, contando também com a parede que está logo depois de `to`.
+fn clear_with_gap(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
+    let way = to - from;
+    let long = way.length();
+    if long < 1e-3 { 1.0 } else { (clear(o, from, to + way * (GAP / long)) * (long + GAP) / long).min(1.0) }
+}
+
 /// Que parte do caminho de `from` até `to` a lente percorre sem tocar em nada.
 fn clear(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
     let way = to - from;
@@ -464,6 +592,8 @@ pub struct Heading {
     view: View,
     /// Houve um corte desde que se começou a andar.
     cut: bool,
+    /// Para onde a câmera de ombro apontava.
+    own: Option<f32>,
 }
 
 /// Sem mouse, como no modo "2D" do Silent Hill: `WASD` valem em relação à tela, e o corpo vira para onde vai.
@@ -484,19 +614,34 @@ pub fn steer(
         *held = None;
         return;
     }
+    let own = chase.own.filter(|_| chase.view == View::Own).map(|own| own.yaw);
+    // Mirando sem alvo com ela, o corpo aponta para onde ela olha; parado e de mãos livres, também, e a lanterna vai junto.
+    let is_free = !o.pack.is_open && o.doing().is_none() && o.reaching.is_none();
+    let faces = |yaw: f32, haste: f32| jogo::angle_difference(o.player.yaw, yaw) * (1.0 - (-haste * time.delta_secs()).exp());
     let push = Vec2::new(c.right, c.ahead);
     if push == Vec2::ZERO || o.pack.is_open {
         *held = None;
+        if let Some(yaw) = own.filter(|_| is_free && !(o.player.aiming && o.lockable().is_some())) {
+            c.turn = faces(yaw, if o.player.aiming { STEER } else { OWN_TURN })
+        }
         return;
     }
-    let seen = jogo::yaw_of(jogo::v3(chase.ahead.x, 0.0, chase.ahead.z));
+    let seen = own.unwrap_or_else(|| jogo::yaw_of(jogo::v3(chase.ahead.x, 0.0, chase.ahead.z)));
     let cut = held.is_some_and(|was| was.cut || was.view != chase.view);
-    let base = held.filter(|was| cut || was.push == push).map_or(seen, |was| was.base);
-    *held = Some(Heading { push, base, view: chase.view, cut });
+    // A de ombro é de quem joga: girá-la vira o rumo, mesmo o guardado.
+    let turned = |was: &Heading| own.zip(was.own).map_or(0.0, |(now, then)| now - then);
+    let base = held.filter(|was| cut || own.is_none() && was.push == push).map_or(seen, |was| was.base + turned(&was));
+    *held = Some(Heading { push, base, view: chase.view, cut, own });
     let ahead = jogo::forward_of(base);
     let way = ahead.scale(push.y).add(jogo::v3(-ahead.z, 0.0, ahead.x).scale(push.x));
     // Mirando sem alvo (no escuro, ou sem o ver), `A` e `D` viram o corpo: sem mouse, é o que o aponta.
     if o.player.aiming && o.lockable().is_none() {
+        if let Some(yaw) = own {
+            c.turn = faces(yaw, STEER);
+            let front = jogo::forward_of(o.player.yaw);
+            (c.ahead, c.right) = (way.x * front.x + way.z * front.z, way.z * front.x - way.x * front.z);
+            return;
+        }
         (c.turn, c.ahead, c.right) = (-push.x * AIM_TURN * time.delta_secs(), push.y, 0.0);
         return;
     }
@@ -607,6 +752,7 @@ mod tests {
                 };
                 let (chase, body) = seen(false);
                 assert!(is_in_frame(&chase, body), "fora do quadro: z {z}, giro {turn}: {:?}", on_screen(&chase, body));
+                assert!(chase.eye.distance(body + Vec3::Y * 0.3) > HIDES_BODY + 0.05, "corpo escondido: z {z}, giro {turn}");
                 close += usize::from(chase.eye.xz().distance(body.xz()) < 1.0);
                 let (with, _) = seen(true);
                 assert!(with.eye.distance(chase.eye) < 1e-3 && with.ahead.distance(chase.ahead) < 1e-3, "z {z}, giro {turn}");
@@ -775,5 +921,133 @@ mod tests {
             }
             assert!(jogo::is_upstairs(point(walk.at())) && eyes.len() == 2, "{} planos: {eyes:?}", eyes.len())
         }
+    }
+
+    /// Liga a de ombro, apontada para `yaw`.
+    fn point_own(app: &mut App, yaw: f32, pitch: f32) {
+        app.world_mut().resource_mut::<Chase>().own = Some(Own { yaw, pitch })
+    }
+
+    /// Em qualquer lugar dos dois andares e do mercado, para qualquer lado e em qualquer altura: quem joga está no quadro, nada
+    /// há entre ele e a lente, ela nunca está na cabeça dele, e uma ameaça não a mexe.
+    #[test]
+    fn the_own_camera_always_shows_whoever_plays_and_no_threat_moves_it() {
+        let font = || jogo::Font { glyphs: Vec::new() };
+        let office = Match::new(jogo::Session::new(&jogo::Plan::build(font()), 3));
+        let mut market = Match::new(jogo::Session::new(&jogo::Plan::build(font()), 3));
+        market.session.office = jogo::Office::new(&jogo::Plan::market(font()), 3);
+        for now in [office, market] {
+            let zones = if now.office().map == jogo::Map::Market {
+                jogo::Z_SALES_FLOOR..jogo::ZONES.len()
+            } else {
+                0..jogo::Z_SALES_FLOOR
+            };
+            let mut walk = Walk::new(now, jogo::v3(7.5, 0.0, -30.0), 0.0);
+            let mut seen = 0;
+            for zone in zones {
+                let area = jogo::ZONES[zone].area;
+                for (i, k) in [(0.5, 0.5), (0.03, 0.5), (0.97, 0.3), (0.4, 0.03), (0.6, 0.97)] {
+                    let o = walk.app.world().resource::<Match>().office();
+                    let at = o.grid.nearest_point(jogo::v3(area.x + area.width * i, 0.0, area.z + area.depth * k));
+                    for turn in 0..8 {
+                        let yaw = turn as f32 * std::f32::consts::FRAC_PI_4;
+                        let pitch = [OWN_LOWEST, OWN_PITCH, OWN_HIGHEST][(turn + seen) % 3];
+                        let mut eyes = Vec::new();
+                        for threat in [false, true] {
+                            let mut now = walk.app.world_mut().resource_mut::<Match>();
+                            let o = &mut now.session.office;
+                            (o.player.at, o.grace) = (at, 9.0);
+                            o.villain.active = threat;
+                            o.villain.at = at.add(jogo::forward_of(yaw).scale(1.5));
+                            o.villain.brain.mood = if threat { jogo::Mood::Chase } else { jogo::Mood::Patrol };
+                            now.look();
+                            walk.app.world_mut().resource_mut::<Chase>().active = false;
+                            point_own(&mut walk.app, yaw, pitch);
+                            walk.app.world_mut().run_system_cached(follow).expect("segue");
+                            let chase = walk.app.world().resource::<Chase>();
+                            let o = walk.app.world().resource::<Match>().office();
+                            let head = vec(walk.app.world().resource::<Match>().camera.eye);
+                            assert_eq!(chase.view, View::Own);
+                            assert!(is_in_frame(chase, head - Vec3::Y * 0.3), "fora do quadro em {at:?}, {yaw} {pitch}");
+                            assert!(chase.eye.distance(head) > HIDES_BODY, "dentro da cabeça em {at:?}, {yaw} {pitch}");
+                            assert!(
+                                jogo::line_clear(&o.solids, point(head), point(chase.eye), WALLS),
+                                "atrás de algo em {at:?}, {yaw} {pitch}"
+                            );
+                            eyes.push((chase.eye, chase.ahead))
+                        }
+                        assert_eq!(eyes[0], eyes[1], "a ameaça a mexeu em {at:?}");
+                        seen += 1
+                    }
+                }
+            }
+            assert!(seen > 200, "{seen}")
+        }
+    }
+
+    /// Correndo com `W` e o monstro atrás, o rumo não muda sozinho; o mouse o vira; e ligar e desligar a câmera no meio da
+    /// corrida o guarda.
+    #[test]
+    fn with_the_own_camera_only_the_hand_turns_whoever_runs() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        let north = jogo::yaw_of(jogo::v3(0.0, 0.0, -1.0));
+        let mut walk = Walk::new(Match::new(jogo::Session::new(&plan, 3)), jogo::v3(7.5, 0.0, -14.0), north);
+        point_own(&mut walk.app, north, OWN_PITCH);
+        walk.steps(Vec2::ZERO, 3);
+        walk.steps(Vec2::Y, 10);
+        let mut now = walk.app.world_mut().resource_mut::<Match>();
+        let o = &mut now.session.office;
+        (o.villain.active, o.villain.at, o.villain.brain.mood, o.grace) =
+            (true, jogo::v3(7.5, 0.0, -11.0), jogo::Mood::Chase, 60.0);
+        for _ in 0..180 {
+            walk.step(Vec2::Y);
+            assert!(walk.front().dot(Vec3::NEG_Z) > 0.999, "{}", walk.front())
+        }
+        // Meia virada da mão é meia virada do corpo.
+        point_own(&mut walk.app, north + 0.5, OWN_PITCH);
+        walk.steps(Vec2::Y, 40);
+        let turned = walk.front();
+        assert!(turned.dot(vec(jogo::forward_of(north + 0.5))) > 0.999, "{turned}");
+        // Desligar e ligar com a tecla apertada.
+        walk.app.world_mut().resource_mut::<Chase>().own = None;
+        walk.steps(Vec2::Y, 30);
+        assert!(walk.front().dot(turned) > 0.999, "desligar virou: {}", walk.front());
+        point_own(&mut walk.app, north + 0.5, OWN_PITCH);
+        walk.steps(Vec2::Y, 30);
+        assert!(walk.front().dot(turned) > 0.999, "ligar virou: {}", walk.front());
+        // Parado, o corpo se vira para onde ela olha.
+        point_own(&mut walk.app, north - 1.5, OWN_PITCH);
+        walk.steps(Vec2::ZERO, 60);
+        assert!(walk.front().dot(vec(jogo::forward_of(north - 1.5))) > 0.99)
+    }
+
+    /// O mouse e as setas a giram, até correndo; sem ela ligada, nada; e as costas da planta aberta não são dela.
+    #[test]
+    fn mouse_and_arrows_turn_the_own_camera_only_when_it_is_on() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        let turned = |on: bool, reads: bool, mouse: Vec2, key: Option<KeyCode>| {
+            let mut now = Match::new(jogo::Session::new(&plan, 3));
+            now.session.screen = jogo::Screen::Playing;
+            now.session.settings.own_camera = Some(on);
+            now.session.office.player.yaw = 0.0;
+            now.session.office.player.paper.is_open = reads;
+            let mut keys = ButtonInput::<KeyCode>::default();
+            key.into_iter().for_each(|key| keys.press(key));
+            let mut time = Time::<Real>::default();
+            time.advance_by(std::time::Duration::from_millis(16));
+            let mut app = App::new();
+            app.init_resource::<Chase>().insert_resource(now).insert_resource(keys).insert_resource(time);
+            app.insert_resource(AccumulatedMouseMotion { delta: mouse }).add_systems(Update, turn_own);
+            app.update();
+            app.world().resource::<Chase>().own
+        };
+        let still = Some(Own { yaw: 0.0, pitch: OWN_PITCH });
+        assert_eq!(turned(false, false, Vec2::X * 50.0, None), None);
+        assert_eq!(turned(true, false, Vec2::ZERO, None), still);
+        assert_eq!(turned(true, true, Vec2::X * 50.0, Some(KeyCode::ArrowLeft)), still);
+        // Para a direita, como `D`, e para cima.
+        assert!(turned(true, false, Vec2::new(50.0, -50.0), None).is_some_and(|own| own.yaw < -0.1 && own.pitch > OWN_PITCH));
+        assert!(turned(true, false, Vec2::ZERO, Some(KeyCode::ArrowRight)).is_some_and(|own| own.yaw < 0.0));
+        assert!(turned(true, false, Vec2::Y * 9999.0, None).is_some_and(|own| own.pitch >= OWN_LOWEST))
     }
 }

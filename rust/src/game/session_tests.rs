@@ -463,3 +463,37 @@ fn pack_open_still_tells_the_messages_and_the_notices() {
     h.is_urgent = true;
     assert!(message_over_pack(&h).is_some());
 }
+
+/// `V` liga e desliga a câmera de ombro, guarda a escolha, e o jogo só fala dela uma vez a quem nunca escolheu.
+#[test]
+fn session_v_gives_the_camera_to_whoever_plays_and_it_is_told_once() {
+    let press = Input { view_pressed: true, ..Default::default() };
+    let mut s = playing_session();
+    s.advance(TICK, press);
+    assert!(s.settings.own_camera == Some(true) && s.must_save);
+    s.advance(TICK, press);
+    assert_eq!(s.settings.own_camera, Some(false));
+    // No inventário, `V` vira o item.
+    s.office.pack.is_open = true;
+    s.advance(TICK, press);
+    assert_eq!(s.settings.own_camera, Some(false));
+    // Quem já escolheu não ouve falar dela; quem nunca escolheu ouve uma vez.
+    let times = |s: &mut Session| {
+        let (mut told, mut was) = (0, false);
+        for _ in 0..60 * 60 {
+            // Quem toca os sons os leva a cada quadro.
+            s.office.cues.clear();
+            s.advance(TICK, Input::default());
+            let is = s.hud.notice.contains("[V]") && s.hud.notice_left > 0.0;
+            told += usize::from(is && !was);
+            was = is
+        }
+        told
+    };
+    let mut knows = playing_session();
+    knows.settings.own_camera = Some(true);
+    assert_eq!(times(&mut knows), 0);
+    let mut new = playing_session();
+    assert_eq!(times(&mut new), 1);
+    assert!(new.settings.own_camera == Some(false) && new.must_save)
+}

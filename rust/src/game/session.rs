@@ -40,6 +40,7 @@ pub enum Action {
     Quality,
     Retro,
     CrouchMode,
+    CameraMode,
     Back,
     Retry,
     Again,
@@ -82,8 +83,14 @@ pub struct Input {
     pub side: i32,
     /// Quanto de imagem sobra de cada lado do bloco de 320 por 240: diz onde o celular está.
     pub margin: (f32, f32),
+    /// Troca entre os planos fixos e a câmera de ombro.
+    pub view_pressed: bool,
     pub focused: bool,
 }
+
+/// Segundos de partida até dizer que a câmera de ombro existe.
+const CAMERA_TOLD_AT: f32 = 15.0;
+const CAMERA_NOTICE: &str = "[V] A câmera fica no seu ombro: gire com o mouse ou as setas.";
 
 impl Default for Input {
     fn default() -> Input {
@@ -109,6 +116,7 @@ impl Default for Input {
             spin: (0, 0),
             side: 0,
             margin: (0.0, 0.0),
+            view_pressed: false,
             focused: true,
         }
     }
@@ -332,7 +340,9 @@ impl Session {
             if let Some(back) = rows.pop() {
                 let hold = if set.crouch_toggle { "alternar" } else { "segurar" };
                 rows.push(row(Action::CrouchMode, format!("Agachar: {hold}"), back.y));
-                rows.push(Row { y: back.y + 14.0, ..back });
+                let camera = if set.own_camera == Some(true) { "no ombro" } else { "planos fixos" };
+                rows.push(row(Action::CameraMode, format!("Câmera [V]: {camera}"), back.y + 14.0));
+                rows.push(Row { y: back.y + 28.0, ..back });
             }
             return rows;
         }
@@ -388,6 +398,9 @@ impl Session {
             } else if input.escape || !input.focused {
                 self.go(Screen::Paused)
             } else {
+                if input.view_pressed && self.turns_camera() {
+                    self.change_camera()
+                }
                 let controls = self.hand_on_panel(input);
                 let controls = self.hand_on_phone(input, controls);
                 self.play(delta, controls)
@@ -417,6 +430,26 @@ impl Session {
         self.screen == Screen::Playing && !self.office.wants_pointer()
             && !self.office.wants_cursor()
             && !self.office.phone_takes_pointer()
+    }
+
+    /// Se o mouse e as setas são da câmera de ombro: com a planta aberta, as teclas são dela.
+    pub fn turns_camera(&self) -> bool {
+        self.catches_pointer() && !self.office.player.paper.is_open
+    }
+
+    fn change_camera(&mut self) {
+        self.settings.own_camera = Some(self.settings.own_camera != Some(true));
+        self.must_save = true
+    }
+
+    /// Uma vez só, com as primeiras falas já ditas: depois, a tecla está nas opções.
+    fn tell_of_the_camera(&mut self) {
+        let is_time = self.play_time > CAMERA_TOLD_AT && self.hud.notice_left <= 0.0 && self.turns_camera();
+        if self.settings.own_camera.is_none() && is_time {
+            self.office.notice(CAMERA_NOTICE);
+            self.settings.own_camera = Some(false);
+            self.must_save = true
+        }
     }
 
     /// Com o celular diante dos olhos, o mouse, o Enter e as setas para os lados são dele.
@@ -560,6 +593,7 @@ impl Session {
             }
             Action::Retro => self.settings.retro = !self.settings.retro,
             Action::CrouchMode => self.settings.crouch_toggle = !self.settings.crouch_toggle,
+            Action::CameraMode => self.change_camera(),
             Action::Back => self.close_options(),
             Action::Again => self.show_title(),
             Action::Quit => {
@@ -602,6 +636,7 @@ impl Session {
         };
         self.office.crouch_toggle = self.settings.crouch_toggle;
         self.play_time += delta;
+        self.tell_of_the_camera();
         // After a hitch the game slows down instead of jumping.
         self.left_over += delta.min(0.1);
         while self.left_over >= TICK {
