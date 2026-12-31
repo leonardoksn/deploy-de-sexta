@@ -1,0 +1,44 @@
+# Fim do ato 1: armadilha, chefe e fuga
+
+Decidido com o dono em 2026-12-31, depois de ele jogar o ato 1. "Assumido" marca escolha feita pelo agente, que o dono
+pode mudar jogando.
+
+## 1. Golpe do jogador com o pé de cabra
+
+O dono reprova o movimento, a falta de impacto e a velocidade. Refazer: preparo visível, peso no corpo, golpe mais
+lento, parada curta no acerto, reação do alvo, som e tremor no acerto. Assumido: golpe de cerca de 1,1 s (hoje 0,75),
+com o acerto perto de 0,5 s; a câmera não muda de plano.
+
+## 2. Munição como item que empilha
+
+Cartuchos são um item da mochila, em pilha, com a quantidade escrita no espaço. A recarga tira da pilha. Assumido:
+uma pilha ocupa um espaço e vai até 24; pegar mais soma na pilha que já existe.
+
+## 3. Jumpscare no crachá do RH
+
+Ao pegar o crachá impresso no RH: susto e perseguição do demônio. Assumido: a perseguição acaba quando o jogador o
+despista, e depois há trégua (o ato continua sendo de investigação).
+
+## 4. Armadilha e chefe (sala da máquina velha, no data center antigo)
+
+1. O jogador copia os três momentos e pega o pendrive.
+2. É armadilha: o demônio tranca a porta e lacra a sala com a tecnologia dele.
+3. Luta, com as duas coisas juntas: o demônio tem vida, que o pé de cabra e a arma gastam; a cada terço ele cai de
+   joelhos, e o jogador arranca um cabo da máquina. No terceiro cabo ele cai de vez. Tem de dar para vencer sem a arma.
+4. Morrer na luta volta ao momento em que o jogador entrou pela porta do data center.
+5. Vencida a luta, os sistemas voltam e todas as portas destrancam sozinhas, a saída inclusive. Some a etapa de forçar
+   a porta final (os três trancos com `E`).
+6. O pendrive fica com o jogador.
+
+**O demônio não morreu, e o jogador não pode saber.** Para ele, matou de verdade: a queda é própria e definitiva,
+diferente de quando ele é só derrubado, e nada depois (fala, texto, som, aviso) sugere que volta.
+
+## 5. Fuga
+
+Vencida a luta, todos os Glitch Man são soltos e perseguem o jogador, mais rápidos e raivosos. A fuga é correr.
+Assumido: voltam também os que tinham sido derrubados.
+
+## 6. Glitch Man
+
+Derrubar pede 6 golpes de pé de cabra ou 3 tiros (hoje 2 e 1). Há poucos hoje (oito): aumentar, depois do golpe novo.
+Assumido: 16.
