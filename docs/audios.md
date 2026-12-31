@@ -2,7 +2,7 @@
 
 Os sons trocados estão em `assets/sounds_novos/`, gerados por `python3 tools/audios_novos.py <pasta audios>` (corte, emenda dos loops e nível próximo do som anterior). Os arquivos originais dessa pasta não estão no repositório.
 
-Para voltar um som ao antigo, mova o nome dele, em `rust/src/world/sounds.rs` (`sound_file`), da lista `assets/sounds_novos` para a lista `assets/sounds` ou `rust/sounds`. Os antigos também servem de referência de volume para os scripts.
+Para voltar um som ao antigo, em `rust/src/world/sounds.rs`, na tabela `table!`, troque a pasta `novos` por `godot` (`assets/sounds`) ou `jogo` (`rust/sounds`) em todas as linhas com o nome dele. Os antigos também servem de referência de volume para os scripts.
 
 **Antes de publicar:**
 
