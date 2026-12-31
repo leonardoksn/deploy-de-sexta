@@ -207,12 +207,8 @@ pub fn show(
         // Um pouco maior do que de verdade, como no PS1, e com luz própria: tem de se ler no escuro.
         let gun = jogo::stretched(jogo::Vec3::ZERO, jogo::v3(1.35, 1.35, 1.35));
         let here = jogo::placed(jogo::v3(at.x, at.y, at.z), turn);
-        // Ao lado da lanterna acesa, a luz dela basta: com mais, a arma vira uma mancha.
-        let glow = match (raised, light) {
-            (true, true) => 2.0,
-            (true, false) => 7.0,
-            _ => 11.0,
-        };
+        // Mirando, a luz da lanterna nasce à frente da mão (`luzes.rs`), e não ajuda a arma.
+        let glow = if raised { 7.0 } else { 11.0 };
         let shape = Shape::Gun(o.arms.rounds.min(6), is_open);
         armed.push(jogo::Shown { shape, at: std::ops::Mul::mul(here, gun), glow });
         if o.arms.recoil() > 0.45 {
