@@ -1168,7 +1168,8 @@ impl Shots<'_> {
                 let o = self.office();
                 o.with_villain = true;
                 o.begin_glimpse(room);
-                self.session().play(seconds, Controls::default());
+                (0..(seconds / TICK) as usize).for_each(|_| self.session().play(TICK, Controls::default()));
+                self.session().hud = Hud::default();
                 self.save(&format!("67-vislumbre-{room}-{i}"));
                 self.office().glimpse = None
             }
@@ -1220,6 +1221,24 @@ impl Shots<'_> {
             clean(self, &format!("71-ombro-{name}"))
         }
         self.office().arms.reload_left = 0.0;
+        for (name, light) in [("na-luz", true), ("no-escuro", false)] {
+            self.office().hold_only(Thing::Crowbar);
+            self.office().player.battery.is_on = light;
+            self.office().player.aiming = false;
+            clean(self, &format!("71-pe-de-cabra-{name}"))
+        }
+        for i in (0..STASHES.len()).filter(|i| STASHES[*i].is_jammed) {
+            let stand = STASHES[i].stand;
+            self.pose(stand.point(v3(0.0, 0.0, 1.0)), stand.point(v3(0.0, 1.1, 0.0)), true);
+            self.office().hold_only(Thing::Crowbar);
+            for (step, done) in [0.25, 0.55, 0.85].into_iter().enumerate() {
+                self.office().acting.now = Some(Doing { act: Act::Pry, target: Target::Stash(i), done });
+                clean(self, &format!("71-forca-{i}-{step}"))
+            }
+            self.office().acting.now = None
+        }
+        self.pose(v3(7.5, 0.0, -26.0), v3(7.5, 1.3, -30.0), false);
+        self.office().take_gun();
         self.office().pack.is_open = true;
         self.office().examine(Kept::Carried(Thing::Gun), false);
         clean(self, "71-exame-da-arma");
@@ -2811,7 +2830,7 @@ impl Shots<'_> {
             o.pickups.truncate(1);
             o.pickups[0].spot.at = at_head.add(item.unwrap_or(v3(0.0, 0.0, 40.0)));
             if let Some(villain) = villain {
-                o.arrived = true;
+                (o.arrived, o.villain.active) = (true, true);
                 o.villain.pose.at = at_head.add(villain);
             }
             eprintln!("{name}: {:?}", o.interest(None));

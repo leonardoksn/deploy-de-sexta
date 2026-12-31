@@ -166,7 +166,13 @@ pub fn show(
     let is_seen = now.session.screen != jogo::Screen::Title && o.player.spot.is_none() && o.player.passage.is_none();
     let light = o.player.battery.is_on;
     let in_left = !o.player.aiming && (light || o.player.handset.raise > 0.0);
-    let palm = (is_seen && o.held() == Some(jogo::Thing::Gun))
+    // O pé de cabra vai na mesma mão; no golpe e ao forçar, é o do próprio boneco que se vê.
+    let is_working = o.arms.swung().is_some() || o.doing().is_some();
+    let carried = match o.held() {
+        Some(jogo::Thing::Crowbar) if is_working => None,
+        held => held.filter(|thing| matches!(thing, jogo::Thing::Gun | jogo::Thing::Crowbar)),
+    };
+    let palm = (is_seen && carried.is_some())
         .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
         .flatten()
         .and_then(|(body, _)| {
@@ -176,7 +182,15 @@ pub fn show(
             let (elbow, wrist) = (bone(elbow)?, bone(wrist)?);
             Some(wrist + (wrist - elbow).normalize_or_zero() * PALM)
         });
-    if let Some(at) = palm {
+    if let Some(at) = palm.filter(|_| carried == Some(jogo::Thing::Crowbar)) {
+        // A garra para a frente e para baixo, meio de lado: de trás se vê a barra, e não a ponta dela.
+        let aside = if in_left { -BAR_ASIDE } else { BAR_ASIDE };
+        let turn = jogo::v3(BAR_TILT, o.player.yaw.to_degrees() + 180.0 + aside, 0.0);
+        let glow = if light { 1.0 } else { BAR_GLOW };
+        let shape = Shape::Thing(jogo::Thing::Crowbar as usize);
+        armed.push(jogo::Shown { shape, at: jogo::placed(jogo::v3(at.x, at.y, at.z), turn), glow })
+    }
+    if let Some(at) = palm.filter(|_| carried == Some(jogo::Thing::Gun)) {
         let ahead = jogo::forward_of(o.player.yaw);
         let ahead = Vec3::new(ahead.x, 0.0, ahead.z);
         let is_open = o.arms.is_reloading();
@@ -218,6 +232,10 @@ pub fn show(
 
 /// Do pulso ao meio da palma, no rumo do antebraço.
 const PALM: f32 = 0.075;
+/// O pé de cabra na mão: quanto a garra desce e sai para o lado, em graus, e a luz própria dele no escuro.
+const BAR_TILT: f32 = 35.0;
+const BAR_ASIDE: f32 = 30.0;
+const BAR_GLOW: f32 = 6.0;
 
 /// Uma estrela de luz na boca do cano e o que ela clareia em volta.
 fn muzzle_flash(
