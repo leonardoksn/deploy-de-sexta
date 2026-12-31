@@ -258,3 +258,28 @@ agora, tal como está lá; mais 4, outra. Sem linha do assunto, diz a do roteiro
 "Aceitou o crachá. E fechou de novo." só cabe depois de a saída se fechar de novo, e aí o objetivo já é a máquina e o caderno
 tem as linhas da saída. Por isso, no jogo, ela só sairia com o caderno vazio. **Pergunta para a história:** ela deve ser dita na
 etapa da máquina?
+
+## Os robôs
+
+**A suspeita, provada:** quem sabia perdia mais porque a Casa de máquinas agora começa trancada, e ela era a rota de fuga do
+antigo data center. As mesmas 48 noites, mudando só isso: trancada, 40; com as duas portas abertas, 46, o número do combate
+sozinho. As oito derrotas da sala trancada são todas logo depois do pendrive.
+
+**O que mudou foi só o robô;** nem o monstro, nem uma criatura, nem um limite de teste:
+
+- com o pé de cabra que abriu a gaveta, abre a Casa de máquinas e empurra o armário antes de usar a máquina velha;
+- perdido, olha a data da caixa, que o disco passou a exigir;
+- perdido e desarmado, larga uma sala que uma criatura guarda e volta a ela depois. Antes, andava em volta dela até morrer.
+
+| 48 noites | antes | depois |
+| --- | --- | --- |
+| sabe, com o monstro | 40 | 46 |
+| perdido, com o monstro | 27 | 47 (1489 a 2323 s, em geral 2108) |
+| perdido, sem o monstro | 44 | 48 |
+
+A coluna "antes" do perdido com o monstro é de antes do crachá e do disco novos. Com eles, e o robô ainda sem ir à Casa de
+máquinas, foram 21. O "sabe" foi medido antes da regra de largar a sala, que só vale para quem procura.
+
+**Aviso para o equilíbrio:** quem joga e nunca abre a Casa de máquinas fica sem essa saída quando o monstro vem depois do
+pendrive. O robô perdido, assim, foi pego ali em 25 de 48 noites. O recurso existe (o pé de cabra, que a gaveta já exige), mas
+nada obriga a usá-lo. A decidir com o combate: outro esconderijo ali, ou deixar como prêmio de quem investiga.

@@ -55,6 +55,8 @@ pub struct Robot {
     pub first_job: Option<f32>,
     /// Quantas vezes errou num painel.
     pub mistakes: usize,
+    /// Só procurando: larga um ponto que uma criatura guarda, em vez de andar em volta dela.
+    pub gives_way: bool,
 }
 
 impl Default for Robot {
@@ -84,6 +86,7 @@ impl Default for Robot {
             toured: 0,
             first_job: None,
             mistakes: 0,
+            gives_way: false,
         }
     }
 }
@@ -143,6 +146,14 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
 /// Uma criatura menor já quase ao alcance de quem está debruçado na máquina velha: larga a máquina e se defende.
 fn is_cloth_upon(o: &Office) -> bool {
     o.cloths.all.iter().any(|c| c.state == ClothState::Awake && c.is_after && flat_distance(c.at, o.player.at) < 2.6)
+}
+
+/// Sem com que se defender, e com uma criatura atrás dele na sala aonde ia.
+fn is_guarded(o: &Office, goal: Vec3) -> bool {
+    let is_armed = o.has_gun() && o.arms.rounds > 0 || o.held() == Some(Thing::Crowbar);
+    let room = zone_of(goal);
+    let is_there = |c: &Cloth| c.state == ClothState::Awake && c.is_after && zone_of(c.at) == room && flat_distance(c.at, o.player.at) < 4.0;
+    !is_armed && room.is_some() && o.cloths.all.iter().any(is_there)
 }
 
 /// Diante de uma criatura menor: bate com o pé de cabra ou atira, se tem com quê, e senão dá a volta sem parar.
@@ -499,17 +510,41 @@ impl Robot {
             }
             return;
         }
-        if o.held() != Some(Thing::Crowbar) {
-            let slot = o.pack.slots.iter().position(|c| c.is_some_and(|c| c.thing == Thing::Crowbar));
-            self.keys.slot_pressed = slot;
-            self.step(o);
-            self.keys.slot_pressed = None;
-            for _ in 0..40 {
+        if self.holds_the_bar(o) {
+            self.open_up(o, stash)
+        }
+    }
+
+    /// Com o pé de cabra na mão; se está na mochila, tira.
+    fn holds_the_bar(&mut self, o: &mut Office) -> bool {
+        if o.held() == Some(Thing::Crowbar) {
+            return true;
+        }
+        self.keys.slot_pressed = o.pack.slots.iter().position(|c| c.is_some_and(|c| c.thing == Thing::Crowbar));
+        self.step(o);
+        self.keys.slot_pressed = None;
+        for _ in 0..40 {
+            self.step(o)
+        }
+        false
+    }
+
+    /// A Casa de máquinas, com o pé de cabra que abriu a gaveta: força a porta do cano, olha a do armário e o empurra. É a
+    /// outra saída do antigo data center, para quando ele vier.
+    fn open_the_way_back(&mut self, o: &mut Office) {
+        if o.doors[D_ENGINE].locked {
+            if self.holds_the_bar(o) {
+                let inside = o.grid.nearest_point(WARDROBE.point(v3(0.0, 0.0, 0.8)));
+                self.travel(o, inside, 0.35);
+            }
+        } else if !o.looked.has(Evidence::BlockedDoor) {
+            self.examine(o, Evidence::BlockedDoor)
+        } else if self.travel(o, o.grid.nearest_point(WARDROBE.point(v3(0.0, 0.0, 0.8))), 0.35) {
+            self.use_it(o, WARDROBE.point(v3(0.0, 1.0, 0.2)));
+            while self.goes_on(o) && o.working.is_some() && !self.is_in_danger(o) && !self.is_chased(o) {
                 self.step(o)
             }
-            return;
         }
-        self.open_up(o, stash)
     }
 
     /// Vai até a gaveta ou o armário e usa.
@@ -555,7 +590,7 @@ impl Robot {
     }
 
     /// O pendrive da gaveta de aço, o disco da primeira noite e a máquina velha. Quem está perdido abre as duas gavetas, lê
-    /// o papel e a foto antes, e procura os momentos devagar.
+    /// o papel, a foto e a data da caixa antes, e procura os momentos devagar.
     fn first_drive(&mut self, o: &mut Office) {
         let right = o.puzzles.solutions.first_night;
         if !o.pockets.has(Find::Drive) {
@@ -569,6 +604,16 @@ impl Robot {
         }
         if self.lost && let Some(clue) = [Clue::Install, Clue::Photo].into_iter().find(|clue| !o.puzzles.has_read(*clue)) {
             self.read(o, clue);
+            return;
+        }
+        let has_bar = o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar);
+        if !self.careless && has_bar && o.doors[D_ENGINE_SIDE].locked {
+            self.open_the_way_back(o);
+            return;
+        }
+        // A foto só tem o mês: o ano está na caixa em que a máquina veio.
+        if self.lost && !o.looked.has(Evidence::Crate) {
+            self.examine(o, Evidence::Crate);
             return;
         }
         let errand = if Errand::Disc.is_done(o) { Errand::Machine } else { Errand::Disc };
@@ -667,6 +712,10 @@ impl Robot {
             if flat_distance(o.player.at, target) <= tolerance {
                 self.release();
                 return true;
+            }
+            if self.gives_way && is_guarded(o, target) {
+                self.release();
+                return false;
             }
             if self.careless {
                 self.light(o, true);
@@ -1334,7 +1383,10 @@ impl Robot {
             return;
         };
         let began = o.elapsed;
-        if self.travel(o, goal, 0.5) {
+        self.gives_way = true;
+        let is_there = self.travel(o, goal, 0.5);
+        self.gives_way = false;
+        if is_there {
             self.look_around(o)
         }
         // Interrompido no caminho, volta a ele; parado por um móvel, desiste do ponto.
