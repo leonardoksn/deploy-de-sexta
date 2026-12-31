@@ -199,17 +199,26 @@ fn visits_the_time_left_is_saved() {
 /// O vislumbre passa e some: ninguém entra no andar, nada se gasta, e quem joga continua andando.
 #[test]
 fn glimpse_is_only_a_scene_behind_the_glass_of_each_key_room() {
+    let p = empty_plan();
     for room in [Z_ROOM_2, Z_ROOM_3, Z_ROOM_4, Z_ROOM_5] {
         let mut o = before_him(2);
         let a = ZONES[room].area;
         put(&mut o, v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5));
         o.begin_glimpse(room);
         let (mut shown, mut was) = (0, None::<Vec3>);
+        let scenery: Vec<Vec3> = p.chunks.iter().flat_map(|c| &c.mesh.vertices).map(|v| v.at).filter(|at| at.y < 2.4).collect();
         while let Some(now) = o.glimpse {
             let at = now.pose().at;
             assert!(zone_of(at) != Some(room) && zone_of(at).is_some(), "{room}: {at:?}");
             assert!(was.is_none_or(|was| flat_distance(was, at) < 0.1));
-            shown += usize::from(o.glimpse_on_glass().is_some());
+            if let Some((glass, yaw)) = o.glimpse_on_glass() {
+                shown += 1;
+                // A persiana é grossa: a sombra fica à frente dela, e não dentro da parede.
+                let inward = forward_of(yaw + PI);
+                let ahead = |v: &Vec3| v.sub(glass).dot(inward);
+                let near = scenery.iter().filter(|v| flat_distance(**v, glass) < 0.4 && ahead(v) < 0.1);
+                assert!(near.clone().count() > 0 && near.map(ahead).all(|deep| deep < 0.0), "{room}: a parede tapa a sombra")
+            }
             was = Some(at);
             assert!(!o.villain.active && !o.life.is_hurt());
             o.tick(STEP, Controls::default())

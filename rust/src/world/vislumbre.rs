@@ -6,9 +6,10 @@ use crate::prelude::*;
 
 /// Quanto leva de uma ponta à outra (p).
 pub const GLIMPSE_SECONDS: f32 = 4.0;
-/// A que distância do vidro ele anda, no corredor, e quanto a sombra fica à frente do vidro, na sala.
+/// A que distância do vidro ele anda, no corredor, e quanto a sombra fica à frente do meio da parede, na sala:
+/// rente à persiana, que sai 14 cm dele.
 const BEYOND: f32 = 0.9;
-const BEFORE: f32 = 0.05;
+const BEFORE: f32 = 0.15;
 /// Nas pontas, a forma não passa da parede.
 const HALF_WIDE: f32 = 0.55;
 /// O tempo de um passo dele, andando assim.
