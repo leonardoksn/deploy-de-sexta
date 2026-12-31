@@ -190,10 +190,25 @@ def drum_steel(p):
     return skin((far * math.cos(a), min(max(p[1], .0215), .0620), AXIS + .0006 + far * math.sin(a)))
 
 
+def grip_or_steel(p):
+    """A madeira do serviço é clara e malhada, e sob a lanterna parece osso: fica de um castanho só, com o claro e o escuro dela."""
+    colour = skin(p)
+    x, f, y = abs(p[0]), p[1], p[2]
+    if y > .024 or f > .024 or x < .0062 or math.hypot(f + .0160, y + .0165) < .0030:
+        return colour
+    warm = (colour[0] - colour[2]) / max(colour[0], .01) * 5 - .25
+    # A tala sobe em cunha por cima da armação.
+    in_panel = y < .005 or (-.0150 + (y - .004) * .64 < f < .0060 + (y - .004) * .08 and y < .0218)
+    side = (x - .0078) / .0008 if in_panel else 0
+    wood = np.clip(max(warm, side), 0, 1)
+    grain = .13 + .75 * colour.mean()
+    return colour * (1 - wood) + wood * grain * np.array((.90, .60, .43))
+
+
 frame = Part('corpo')
 for p in body.data.polygons:
     frame.tris.append(tuple(body.data.vertices[i].co.copy() for i in p.vertices))
-    frame.paints.append(skin)
+    frame.paints.append(grip_or_steel)
 # As paredes de dentro da janela, que no serviço não existem.
 inner = plain((.17, .165, .17), .5)
 for f, half, way in ((WALL_BACK, .0092, -1), (WALL_FRONT, .0080, 1)):
