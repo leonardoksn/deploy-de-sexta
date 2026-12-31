@@ -122,6 +122,10 @@ pub const WARDROBE_SIZE: Vec3 = v3(1.2, 1.9, 0.5);
 /// A prateleira dos monitores, encostada na parede do norte do estoque.
 const STOCK_SHELF: Vec3 = v3(56.6, 0.0, -30.95);
 const CRATE_AT: Vec3 = v3(53.6, 0.0, -38.9);
+/// O meio da etiqueta na frente dela, a partir do pé.
+const CRATE_LABEL: Vec3 = v3(0.02, 0.26, 0.3735);
+/// O claviculário, na parede do quadro geral.
+const KEY_RACK: Stand = Stand { at: v3(-29.95, 1.5, -77.0), yaw: 90.0 };
 /// A tampa dela, de pé contra a parede.
 const LID_AT: Vec3 = v3(53.1, 0.0, -37.9);
 
@@ -130,7 +134,7 @@ impl Evidence {
         let desk = slot_place(BARE_DESK);
         let by_desk = |x: f32, y: f32, z: f32| desk.transform_point3(v3(x, y, z));
         match self {
-            Evidence::Intercom => spot(INTERCOM_AT, v3(0.5, 0.9, 0.5), v3(1.35, 0.9, -38.2), v3(0.55, 1.22, -37.72)),
+            Evidence::Intercom => spot(INTERCOM_AT, v3(0.5, 0.9, 0.5), v3(1.33, 0.93, -38.17), v3(0.78, 1.12, -37.96)),
             Evidence::HandMarks => {
                 spot(EXIT.point(v3(0.0, 1.3, 0.1)), v3(0.2, 0.9, 0.9), EXIT.point(v3(0.0, 1.42, 0.0)), EXIT.point(v3(0.35, 1.5, 1.05)))
             }
@@ -146,10 +150,10 @@ impl Evidence {
                 spot(by_desk(0.1, 0.25, 1.25), v3(0.9, 0.5, 1.0), by_desk(0.1, 0.2, 1.2), by_desk(1.25, 1.25, 2.1))
             }
             Evidence::Dinner => spot(DINNER_AT.add(v3(0.0, 0.1, 0.1)), v3(0.8, 0.4, 0.8), DINNER_AT, v3(-14.55, 1.2, -74.72)),
-            Evidence::WallClock => spot(v3(-29.8, 2.2, -75.5), v3(0.4, 0.8, 0.6), v3(-29.95, 2.38, -75.0), v3(-28.85, 1.95, -75.25)),
+            Evidence::WallClock => spot(v3(-29.8, 2.2, -75.5), v3(0.4, 0.8, 0.6), v3(-29.95, 2.42, -75.0), v3(-29.2, 2.62, -75.08)),
             Evidence::MainBoard => spot(v3(-29.8, 1.4, -75.0), v3(0.4, 0.8, 0.7), v3(-29.9, 1.45, -75.0), v3(-28.75, 1.6, -74.6)),
-            Evidence::KeyRack => spot(v3(-29.8, 1.4, -77.0), v3(0.4, 0.8, 0.7), v3(-29.95, 1.5, -77.0), v3(-29.05, 1.55, -76.8)),
-            Evidence::WatchLog => spot(LOG_AT, v3(0.7, 0.4, 0.8), LOG_AT, LOG_AT.add(v3(0.05, 0.5, 0.33))),
+            Evidence::KeyRack => spot(v3(-29.8, 1.4, -77.0), v3(0.4, 0.8, 0.7), v3(-29.95, 1.3, -77.0), v3(-29.38, 1.38, -76.96)),
+            Evidence::WatchLog => spot(LOG_AT, v3(0.7, 0.4, 0.8), LOG_AT, LOG_AT.add(v3(0.02, 0.36, 0.17))),
             Evidence::ScratchedLocker => {
                 let locker = STASHES[ST_WATCH].stand;
                 spot(locker.point(v3(0.0, 1.0, 0.3)), v3(0.7, 1.6, 0.9), locker.point(v3(0.18, 1.05, 0.3)), locker.point(v3(0.5, 1.35, 1.2)))
@@ -162,13 +166,13 @@ impl Evidence {
             // De lado e de longe: nunca o rosto.
             Evidence::OnDuty => spot(ON_DUTY_AT.add(v3(0.62, 0.6, -0.62)), v3(0.5, 0.8, 0.5), ON_DUTY_AT.add(v3(0.1, 0.45, -0.1)), v3(33.5, 1.75, -58.3)),
             Evidence::SmearInside => spot(v3(36.6, 0.05, -61.2), v3(1.6, 0.14, 1.4), v3(35.6, 0.0, -60.5), v3(38.3, 1.6, -62.3)),
-            Evidence::HeldNote => spot(NOTE_AT, v3(0.4, 0.5, 0.4), NOTE_AT, NOTE_AT.add(v3(0.3, 0.5, -0.38))),
+            Evidence::HeldNote => spot(NOTE_AT, v3(0.4, 0.5, 0.4), NOTE_AT, NOTE_AT.add(v3(0.13, 0.31, -0.16))),
             Evidence::ShelfGap => {
                 spot(STOCK_SHELF.add(v3(0.0, 1.0, -0.4)), v3(1.6, 1.2, 0.3), STOCK_SHELF.add(v3(0.0, 0.98, 0.0)), STOCK_SHELF.add(v3(0.55, 1.5, -1.9)))
             }
             Evidence::StockFeet => spot(v3(57.2, 0.05, -35.6), v3(1.0, 0.14, 2.2), v3(56.95, 0.0, -34.2), v3(57.9, 1.5, -36.8)),
-            Evidence::Crate => spot(CRATE_AT.add(v3(0.1, 0.6, 0.5)), v3(0.7, 0.6, 0.3), CRATE_AT.add(v3(0.1, 0.36, 0.3)), CRATE_AT.add(v3(0.75, 0.95, 1.15))),
-            Evidence::LidSheet => spot(LID_AT.add(v3(0.0, 0.4, 0.0)), v3(0.5, 0.8, 0.5), LID_AT.add(v3(0.0, 0.5, 0.0)), LID_AT.add(v3(0.85, 0.95, 0.15))),
+            Evidence::Crate => spot(CRATE_AT.add(v3(0.1, 0.6, 0.5)), v3(0.7, 0.6, 0.3), CRATE_AT.add(CRATE_LABEL), CRATE_AT.add(CRATE_LABEL).add(v3(0.08, 0.19, 0.47))),
+            Evidence::LidSheet => spot(LID_AT.add(v3(0.0, 0.4, 0.0)), v3(0.5, 0.8, 0.5), LID_AT.add(v3(0.09, 0.45, -0.02)), LID_AT.add(v3(0.6, 0.57, 0.03))),
             Evidence::DoorSheet => {
                 let sheet = o.door_sheet();
                 let out = |y: f32, z: f32| sheet.transform_point3(v3(0.0, y, z));
@@ -209,6 +213,11 @@ impl Office {
         self.drop_act();
         self.say_again(PLAYER_EXAMINES, evidence as usize);
         self.jot(Jot::Seen(evidence))
+    }
+
+    /// No plano de perto, o que está na mão sairia na frente da cena.
+    pub fn is_examining(&self) -> bool {
+        matches!(self.panel, Some(Panel::Evidence(_)))
     }
 
     /// O papel preso embaixo da plaquinha da sala, do lado do corredor. Fora da parede, como ela.
@@ -331,12 +340,11 @@ impl Plan {
         let i = self.chunk(L_OPEN, DINNER_AT, Reach::Always);
         self.chunks[i].mesh.dinner(placed_yaw(DINNER_AT, 4.0));
         // Na parede de vidro, cada coisa pendurada tem o pilarete dela; o relógio aproveita o do quadro geral.
-        let rack = Stand { at: v3(-29.95, 1.5, -77.0), yaw: 90.0 };
-        self.pier(rack, 0.5, L_OPEN);
+        self.pier(KEY_RACK, 0.5, L_OPEN);
         let clock = Stand { at: v3(-29.95, 2.42, -75.0), yaw: 90.0 }.on_wall();
         let i = self.chunk(L_OPEN, v3(-29.0, 0.0, -76.0), Reach::Always);
         self.chunks[i].mesh.stopped_clock(clock.place());
-        self.chunks[i].mesh.key_rack(rack.on_wall().place())
+        self.chunks[i].mesh.key_rack(KEY_RACK.on_wall().place())
     }
 
     pub(crate) fn watch_evidence(&mut self) {
@@ -446,17 +454,44 @@ impl Mesh {
         }
     }
 
-    /// Um caderno aberto, com a letra só até o meio da segunda página, e a caneta. Quem escreve está em +Z.
+    /// Um caderno aberto, escrito só até o meio da segunda página, e a caneta. Quem escreve está em +Z.
     fn watch_log(&mut self, at: Transform) {
-        let ink = Look { tint: v3(0.09, 0.1, 0.2), ..SHEET };
-        for side in [-1.0_f32, 1.0] {
+        let pages: [&[&str]; 2] = [&["RONDA", "22:12", "RECEPÇÃO", "22:15", "CORREDOR"], &["22:18", "ESCADA", "NÃO É", "GENTE."]];
+        for (side, lines) in [-1.0_f32, 1.0].into_iter().zip(pages) {
             self.box_of(at, v3(0.2, 0.012, 0.29), v3(side * 0.103, 0.006, 0.0), SHEET);
-            for line in 0..if side < 0.0 { 11 } else { 5 } {
-                let long = 0.15 - 0.03 * ((line * 7 + 2) % 4) as f32;
-                self.box_of(at, v3(long, 0.0006, 0.004), v3(side * 0.103 - (0.16 - long) * 0.5, 0.0124, -0.115 + 0.022 * line as f32), ink)
+            let page = at.mul(placed(v3(side * 0.103, 0.0127, 0.0), v3(-90.0, 0.0, 0.0)));
+            for (i, line) in lines.iter().enumerate() {
+                self.pen(page, line, 0.1 - 0.047 * i as f32, 0.0038)
             }
         }
-        self.wire(at, &[(0.1, 0.018, 0.02), (0.24, 0.012, 0.09)], 0.004, 5, PLASTIC_DARK)
+        self.wire(at, &[(0.21, 0.018, 0.02), (0.3, 0.012, 0.11)], 0.004, 5, PLASTIC_DARK)
+    }
+
+    /// Uma linha escrita numa folha cuja frente é +Z, no meio dela, à altura `y`. `pixel` é o tamanho da letra.
+    fn pen(&mut self, sheet: Transform, text: &str, y: f32, pixel: f32) {
+        let font = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
+        let blue = v3(0.03, 0.05, 0.16);
+        let how = Lettering { at: Vec3::ZERO, yaw: 0.0, pixel, color: blue, centered: true, limit: 0.0, layers: L_OPEN };
+        self.write_on(&font, text, sheet.mul(placed_yaw(v3(0.0, y, 0.0), 0.0)), how, PLATE_INK)
+    }
+
+    /// A etiqueta da entrega, na frente da caixa: o mês muda com o sorteio.
+    pub fn crate_label(&mut self, delivered: u8) {
+        self.box_of(HERE, v3(0.48, 0.3, 0.002), Vec3::ZERO, SHEET);
+        let sheet = at_point(HERE, 0.0, 0.0, 0.0022);
+        let lines = delivery_lines(delivered);
+        for (line, (y, pixel)) in lines.iter().zip([(0.105, 0.0045), (0.04, 0.0054), (-0.04, 0.0045), (-0.105, 0.0045)]) {
+            self.pen(sheet, line, y, pixel)
+        }
+    }
+
+    /// O papel pregado embaixo do claviculário: onde ficou a outra cópia muda com o sorteio.
+    pub fn key_note(&mut self, room: usize) {
+        self.box_of(HERE, v3(0.5, 0.19, 0.002), Vec3::ZERO, SHEET);
+        let sheet = at_point(HERE, 0.0, 0.0, 0.0022);
+        for (i, line) in key_note_lines(room).iter().enumerate() {
+            self.pen(sheet, line, 0.056 - 0.056 * i as f32, 0.0043)
+        }
     }
 
     /// Armação dobrada e uma lente só.
@@ -525,12 +560,12 @@ impl Mesh {
         self.ball(at.mul(placed(v3(0.0, 0.735, 0.03), v3(-42.0, 0.0, 6.0))), v3(0.088, 0.115, 0.105), 10, hair);
         self.rounded(at.mul(placed(v3(-0.15, 0.045, -0.5), v3(0.0, 6.0, 0.0))), v3(0.1, 0.09, 0.26), 0.035, PLASTIC_DARK);
         self.rounded(at.mul(placed(v3(0.21, 0.12, -0.88), v3(72.0, -12.0, 0.0))), v3(0.1, 0.09, 0.26), 0.035, PLASTIC_DARK);
-        // Uma folha dobrada, presa nos dedos.
-        let note = at.mul(placed(v3(0.35, 0.052, -0.33), v3(-78.0, 24.0, 0.0)));
-        self.box_of(note, v3(0.12, 0.15, 0.002), Vec3::ZERO, SHEET);
-        for line in 0..4 {
-            let ink = Look { tint: v3(0.09, 0.1, 0.2), ..SHEET };
-            self.box_of(note, v3(0.085, 0.005, 0.0006), v3(-0.005, 0.045 - 0.025 * line as f32, 0.0013), ink)
+        // Uma folha presa nos dedos, virada para quem se abaixa do lado dela.
+        let flat = placed_yaw(v3(0.0, 0.004, 0.0), 0.0).mul(placed_yaw(NOTE_AT, 141.0)).mul(placed(Vec3::ZERO, v3(-90.0, 0.0, 0.0)));
+        self.box_of(flat, v3(0.24, 0.2, 0.002), Vec3::ZERO, SHEET);
+        let sheet = at_point(flat, 0.0, 0.0, 0.0022);
+        for (text, y, pixel) in [("22:31", 0.064, 0.0046), ("NÃO SÃO OS", 0.012, 0.0033), ("SERVIDORES.", -0.028, 0.0033), ("É A VELHA.", -0.068, 0.0033)] {
+            self.pen(sheet, text, y, pixel)
         }
     }
 
@@ -614,7 +649,6 @@ impl Mesh {
         ] {
             self.box_of(at, size, center, wood)
         }
-        self.printed_label(at_point(at, 0.04, 0.34, 0.3735), (0.3, 0.2), 4)
     }
 
     fn crate_lid(&mut self, at: Transform) {
@@ -626,16 +660,11 @@ impl Mesh {
         for y in [-0.25, 0.25] {
             self.box_of(lid, v3(0.7, 0.07, 0.02), v3(0.0, y, -0.021), stuff(T_WOOD, v3(0.6, 0.42, 0.28), 2.0))
         }
-        self.printed_label(at_point(lid, 0.02, 0.1, 0.013), (0.21, 0.28), 7)
-    }
-
-    /// Um papel colado, com linhas que de longe são só linhas.
-    fn printed_label(&mut self, at: Transform, (wide, tall): (f32, f32), lines: usize) {
-        self.box_of(at, v3(wide, tall, 0.002), Vec3::ZERO, SHEET);
-        for line in 0..lines {
-            let y = tall * (0.5 - (line as f32 + 0.9) / (lines as f32 + 0.8));
-            let long = wide * if line == 0 { 0.5 } else { 0.8 - 0.12 * (line % 3) as f32 };
-            self.box_of(at, v3(long, if line == 0 { 0.014 } else { 0.006 }, 0.0006), v3((long - wide * 0.84) * 0.5, y, 0.0014), Look { tint: grey(0.1), ..SHEET })
+        let label = at_point(lid, 0.0, 0.1, 0.0125);
+        self.box_of(label, v3(0.5, 0.29, 0.002), Vec3::ZERO, SHEET);
+        let sheet = at_point(label, 0.0, 0.0, 0.0022);
+        for (text, y, pixel) in [("DISCOS DE BACKUP", 0.09, 0.0045), ("UM POR MÊS", 0.002, 0.0062), ("SALA DE BACKUPS", -0.09, 0.0045)] {
+            self.pen(sheet, text, y, pixel)
         }
     }
 
@@ -749,12 +778,30 @@ impl Mesh {
             self.rounded(at_point(phone, 0.0, y, 0.018), v3(0.056, 0.05, 0.05), 0.014, shell)
         }
         // A etiqueta, presa no fio.
-        let tag = placed(v3(0.05, -0.16, 0.078), v3(0.0, -8.0, 6.0));
-        self.box_of(tag, v3(0.1, 0.045, 0.002), Vec3::ZERO, SHEET);
-        for (y, w) in [(0.008, 0.07), (-0.008, 0.046)] {
-            self.box_of(tag, v3(w, 0.006, 0.0008), v3(-0.004, y, 0.0014), Look { tint: grey(0.12), ..SHEET })
-        }
+        let tag = placed(v3(0.04, -0.17, 0.082), v3(0.0, -8.0, 4.0));
+        self.box_of(tag, v3(0.15, 0.062, 0.002), Vec3::ZERO, SHEET);
+        self.pen(at_point(tag, 0.0, 0.0, 0.0022), "RAMAIS", 0.0, 0.0038)
     }
+}
+
+/// O que a etiqueta da caixa diz.
+pub fn delivery_lines(delivered: u8) -> [String; 4] {
+    let (month, year) = disc_date(delivered);
+    ["ENTREGA".into(), format!("{} {year}", MONTHS[month].to_uppercase()), "LIGAR EM ATÉ".into(), "6 MESES".into()]
+}
+
+/// O que o papel do claviculário diz: a sala é a que se conta na porta.
+pub fn key_note_lines(room: usize) -> [String; 3] {
+    ["ESCADA DE SERVIÇO".into(), "SEGUNDA CÓPIA:".into(), format!("REUNIÃO, SALA {}", room + 2)]
+}
+
+/// Onde ficam os papéis que mudam com o sorteio.
+pub fn crate_label_place() -> Transform {
+    placed_yaw(CRATE_AT.add(CRATE_LABEL), 0.0)
+}
+
+pub fn key_note_place() -> Transform {
+    KEY_RACK.on_wall().place().mul(placed_yaw(v3(0.0, -0.32, 0.012), 0.0))
 }
 
 impl Mesh {

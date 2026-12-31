@@ -174,3 +174,34 @@ fn notebook_and_objectives_name_no_place_to_go() {
         assert!(objectives.iter().all(|text| !text.contains(word)), "{word}")
     }
 }
+
+/// O que o exame descobre está escrito ali, e muda com o sorteio junto do que o caderno anota.
+#[test]
+fn what_the_crate_and_the_keys_tell_is_on_their_papers() {
+    for seed in 0..20 {
+        let o = Office::new(empty_plan(), seed);
+        let s = &o.puzzles.solutions;
+        let (month, year) = disc_date(s.delivered);
+        let when = delivery_lines(s.delivered)[1].clone();
+        assert_eq!(when, format!("{} {year}", MONTHS[month].to_uppercase()));
+        let room = format!("sala {}", s.rooms[0] + 2);
+        assert!(o.jot_text(Jot::Seen(Evidence::KeyRack)).contains(&room));
+        assert!(key_note_lines(usize::from(s.rooms[0]))[2].to_lowercase().ends_with(&room));
+        let parts = o.lock_parts();
+        assert!(parts.iter().any(|(part, ..)| *part == LockPart::CrateLabel(s.delivered)));
+        assert!(parts.iter().any(|(part, ..)| *part == LockPart::KeyNote(s.rooms[0])));
+    }
+}
+
+#[test]
+fn hands_are_put_away_only_while_looking_close() {
+    let mut o = Office::new(empty_plan(), 4);
+    o.without_villain();
+    o.begin();
+    for evidence in EVIDENCES {
+        o.look_at_evidence(evidence);
+        assert!(o.is_examining(), "{evidence:?}");
+        o.close_panel();
+        assert!(!o.is_examining(), "{evidence:?}");
+    }
+}

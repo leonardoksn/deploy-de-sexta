@@ -591,8 +591,12 @@ impl Plan {
 
 impl Mesh {
     pub fn write(&mut self, font: &Font, text: &str, how: Lettering, ink: Look) {
+        self.write_on(font, text, placed_yaw(how.at, how.yaw), how, ink)
+    }
+
+    /// Como `write`, num plano qualquer: deitado numa mesa, numa folha inclinada. De `how`, o lugar e o giro não contam.
+    pub fn write_on(&mut self, font: &Font, text: &str, place: Transform, how: Lettering, ink: Look) {
         let layout = font.layout(text, how.limit / how.pixel, how.centered);
-        let place = placed_yaw(how.at, how.yaw);
         let left: f32 = if how.centered { layout.width * -0.5 } else { 0.0 };
         let top: f32 = if how.centered { layout.height * 0.5 } else { 0.0 };
         for l in layout.letters {
