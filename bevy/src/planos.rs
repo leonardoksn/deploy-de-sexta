@@ -37,26 +37,11 @@ pub const WALLS: u32 = jogo::BLOCKS_SIGHT | jogo::BLOCKS_BODY;
 /// Para entrar é preciso passar tanto da borda para dentro, e para sair, tanto para fora.
 pub const ENTER_MARGIN: f32 = 0.6;
 pub const LEAVE_MARGIN: f32 = 0.3;
-/// O vilão mais perto do que isto, mesmo atrás de uma parede, é alarme. Ele só acaba além de `FAR`.
-pub const NEAR: f32 = 14.0;
-pub const FAR: f32 = 17.0;
-/// E depois de tanto tempo assim, sem interrupção: trocar a cada passo seria pior do que não trocar.
+/// Quanto a regra da fuga ainda vale depois de ninguém mais vir atrás: trocar a cada passo seria pior do que não trocar.
 pub const CALM_SECONDS: f32 = 4.0;
-/// Quanto leva para o plano entrar, para sair e para sair no susto.
+/// Quanto leva para o plano entrar e para sair.
 pub const ENTER_SECONDS: f32 = 1.0;
 pub const LEAVE_SECONDS: f32 = 0.8;
-pub const ALARM_SECONDS: f32 = 0.2;
-
-/// O que se sabe do vilão. Sem ele no andar, tudo vazio.
-#[derive(Clone, Copy, Default)]
-pub struct Threat {
-    /// No chão.
-    pub distance: Option<f32>,
-    pub seen: bool,
-    pub chasing: bool,
-    /// Uma criatura acordada atrás de quem joga: nenhum plano novo entra enquanto isso.
-    pub pursued: bool,
-}
 
 #[derive(Default)]
 pub struct Cut {
@@ -64,8 +49,6 @@ pub struct Cut {
     area: Option<usize>,
     /// A área cujo plano a tecla de recentrar dispensou.
     dismissed: Option<usize>,
-    /// Segundos de sossego que ainda faltam. Zero: não há alarme.
-    calm_left: f32,
     showing: Option<usize>,
     weight: f32,
     /// O plano que está na tela já está saindo.
@@ -77,7 +60,8 @@ fn holds(area: jogo::Area, at: jogo::Vec3, grown: f32) -> bool {
 }
 
 impl Cut {
-    pub fn step(&mut self, at: jogo::Vec3, threat: Threat, recentre: bool, delta: f32) {
+    /// Só o lugar em que quem joga está decide: nenhuma ameaça troca de plano.
+    pub fn step(&mut self, at: jogo::Vec3, recentre: bool, delta: f32) {
         if self.area.is_some_and(|i| !holds(SHOTS[i].area, at, LEAVE_MARGIN)) {
             (self.area, self.dismissed) = (None, None)
         }
@@ -87,17 +71,7 @@ impl Cut {
         if recentre {
             self.dismissed = self.area
         }
-        let within = |range: f32| threat.distance.is_some_and(|d| d < range);
-        if threat.seen || threat.chasing || within(NEAR) {
-            self.calm_left = CALM_SECONDS
-        } else if !within(FAR) {
-            self.calm_left = (self.calm_left - delta).max(0.0)
-        } else if self.calm_left > 0.0 {
-            self.calm_left = CALM_SECONDS
-        }
-        let alarmed = self.calm_left > 0.0;
-        let wanted = self.area.filter(|_| !alarmed && self.area != self.dismissed);
-        let wanted = wanted.filter(|area| !threat.pursued || self.weight > 0.0 && self.showing == Some(*area));
+        let wanted = self.area.filter(|_| self.area != self.dismissed);
         if self.weight == 0.0 {
             self.showing = wanted
         }
@@ -106,12 +80,11 @@ impl Cut {
         self.weight = if wanted.is_some() && wanted == self.showing {
             (self.weight + delta / ENTER_SECONDS).min(1.0)
         } else {
-            let lasts = if alarmed { ALARM_SECONDS } else { LEAVE_SECONDS };
-            (self.weight - delta / lasts).max(0.0)
+            (self.weight - delta / LEAVE_SECONDS).max(0.0)
         }
     }
 
-    /// O plano volta a entrar do começo. O alarme continua.
+    /// O plano volta a entrar do começo.
     pub fn rest(&mut self) {
         self.weight = 0.0
     }
@@ -770,13 +743,9 @@ mod tests {
 
     const STEP: f32 = 1.0 / 60.0;
 
-    fn calm() -> Threat {
-        Threat::default()
-    }
-
-    fn run(cut: &mut Cut, at: jogo::Vec3, threat: Threat, seconds: f32) {
+    fn run(cut: &mut Cut, at: jogo::Vec3, seconds: f32) {
         for _ in 0..(seconds / STEP).ceil() as usize {
-            cut.step(at, threat, false, STEP)
+            cut.step(at, false, STEP)
         }
     }
 
@@ -788,10 +757,6 @@ mod tests {
     /// Um pouco para dentro (ou, negativo, para fora) da borda oeste.
     fn by_the_edge(shot: usize, inside: f32) -> jogo::Vec3 {
         jogo::v3(SHOTS[shot].area.x + inside, 0.0, middle(shot).z)
-    }
-
-    fn near() -> Threat {
-        Threat { distance: Some(NEAR - 1.0), ..calm() }
     }
 
     /// Mais perto que a lente de sempre a qualquer distância, e nunca tanto que quem joga encha a tela.
@@ -821,11 +786,11 @@ mod tests {
     fn each_area_has_its_shot_and_it_comes_in_smoothly() {
         for (shot, its) in SHOTS.iter().enumerate() {
             let mut cut = Cut::default();
-            cut.step(middle(shot), calm(), false, STEP);
-            cut.step(middle(shot), calm(), false, STEP);
+            cut.step(middle(shot), false, STEP);
+            cut.step(middle(shot), false, STEP);
             assert_eq!(cut.shot(), Some(shot), "{}", its.name);
             assert!(cut.blend() < 0.1, "sem corte seco");
-            run(&mut cut, middle(shot), calm(), ENTER_SECONDS);
+            run(&mut cut, middle(shot), ENTER_SECONDS);
             assert_eq!(cut.blend(), 1.0)
         }
     }
@@ -868,84 +833,54 @@ mod tests {
     #[test]
     fn outside_of_every_area_the_camera_follows() {
         let mut cut = Cut::default();
-        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), calm(), 2.0);
+        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), 2.0);
         assert_eq!(cut.blend(), 0.0)
     }
 
     #[test]
     fn the_edge_is_not_enough_to_enter_and_stepping_back_to_it_does_not_leave() {
         let mut cut = Cut::default();
-        run(&mut cut, by_the_edge(0, ENTER_MARGIN * 0.5), calm(), 2.0);
+        run(&mut cut, by_the_edge(0, ENTER_MARGIN * 0.5), 2.0);
         assert_eq!(cut.blend(), 0.0);
-        run(&mut cut, middle(0), calm(), 2.0);
+        run(&mut cut, middle(0), 2.0);
         for inside in [0.1, -LEAVE_MARGIN * 0.5, 0.2, -LEAVE_MARGIN * 0.5] {
-            run(&mut cut, by_the_edge(0, inside), calm(), 0.3);
+            run(&mut cut, by_the_edge(0, inside), 0.3);
             assert_eq!((cut.shot(), cut.blend()), (Some(0), 1.0), "{inside}")
         }
-        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), calm(), 2.0);
+        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), 2.0);
         assert_eq!(cut.blend(), 0.0)
     }
 
-    #[test]
-    fn villain_near_seen_or_chasing_brings_the_following_camera_back_at_once() {
-        let seen = Threat { distance: Some(25.0), seen: true, ..calm() };
-        let chasing = Threat { distance: Some(40.0), chasing: true, ..calm() };
-        for threat in [near(), seen, chasing] {
-            let mut cut = Cut::default();
-            run(&mut cut, middle(0), calm(), 2.0);
-            run(&mut cut, middle(0), threat, ALARM_SECONDS + STEP);
-            assert_eq!(cut.blend(), 0.0)
-        }
-    }
-
-    /// Quem anda guarda o rumo desde o primeiro quadro do giro, para entrar no plano e para sair dele no susto.
+    /// Quem anda guarda o rumo desde o primeiro quadro do giro, para entrar no plano e para sair dele.
     #[test]
     fn the_swing_counts_as_a_cut_from_its_first_frame() {
         let mut cut = Cut::default();
-        run(&mut cut, middle(0), calm(), STEP);
+        run(&mut cut, middle(0), STEP);
         assert_eq!((cut.heading(), cut.blend() < 0.1), (Some(0), true));
-        run(&mut cut, middle(0), calm(), 2.0);
-        run(&mut cut, middle(0), near(), STEP);
+        run(&mut cut, middle(0), 2.0);
+        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), STEP);
         assert_eq!((cut.heading(), cut.blend() > 0.5), (None, true))
-    }
-
-    #[test]
-    fn after_villain_it_takes_a_while_of_calm_and_more_distance() {
-        let mut cut = Cut::default();
-        run(&mut cut, middle(0), near(), 1.0);
-        // Entre o alarme e a folga: ainda não.
-        let between = Threat { distance: Some((NEAR + FAR) * 0.5), ..calm() };
-        run(&mut cut, middle(0), between, 30.0);
-        assert_eq!(cut.blend(), 0.0);
-        // Ele aparece e some: a espera recomeça.
-        for _ in 0..4 {
-            run(&mut cut, middle(0), calm(), CALM_SECONDS * 0.8);
-            run(&mut cut, middle(0), near(), 0.1);
-            assert_eq!(cut.blend(), 0.0)
-        }
-        run(&mut cut, middle(0), calm(), CALM_SECONDS + ENTER_SECONDS + 0.1);
-        assert_eq!(cut.blend(), 1.0)
     }
 
     #[test]
     fn recentring_dismisses_the_shot_until_the_area_is_left() {
         let mut cut = Cut::default();
-        run(&mut cut, middle(0), calm(), 2.0);
-        cut.step(middle(0), calm(), true, STEP);
-        run(&mut cut, middle(0), calm(), 3.0);
+        run(&mut cut, middle(0), 2.0);
+        cut.step(middle(0), true, STEP);
+        run(&mut cut, middle(0), 3.0);
         assert_eq!(cut.blend(), 0.0);
-        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), calm(), 0.5);
-        run(&mut cut, middle(0), calm(), 2.0);
+        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), 0.5);
+        run(&mut cut, middle(0), 2.0);
         assert_eq!(cut.blend(), 1.0)
     }
 
     #[test]
     fn from_one_shot_to_another_it_passes_through_the_following_camera() {
         let mut cut = Cut::default();
-        run(&mut cut, middle(2), calm(), 2.0);
+        run(&mut cut, middle(2), 2.0);
         let mut last = (cut.shot(), cut.blend());
         for _ in 0..180 {
-            cut.step(middle(3), calm(), false, STEP);
+            cut.step(middle(3), false, STEP);
             assert!(cut.shot() == last.0 || last.1 == 0.0 || cut.blend() < 0.01, "trocou no meio");
             last = (cut.shot(), cut.blend())
         }
