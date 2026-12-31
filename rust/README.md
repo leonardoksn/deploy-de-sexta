@@ -335,7 +335,7 @@ Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está par
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. No aviso a tela do Glitch Man clareia, com um som, e fica assim até o fim do golpe. Quem cai por uma delas tem um fim próprio.
 - Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
 
-- **Data Daemon pequeno:** são dois. Saem da máquina velha quando o corte do primeiro pendrive acaba, andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta. A seta leva 1,5 s para travar: até lá, dá para sair da vista dele ou derrubá-lo. Travada, o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
+- **Data Daemon pequeno:** são dois. Saem da máquina velha depois do corte do primeiro pendrive e da fala, um de cada vez; andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta. A seta leva 1,5 s para travar: até lá, dá para sair da vista dele ou derrubá-lo. Travada, o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
 
 Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
 

@@ -131,7 +131,7 @@ impl Office {
     }
 
     /// Ele arranca o pendrive e o leva.
-    fn end_reading_scene(&mut self) {
+    pub(crate) fn end_reading_scene(&mut self) {
         self.reading = Reading::Over;
         self.scene_shot = None;
         self.come_after_the_cut();
