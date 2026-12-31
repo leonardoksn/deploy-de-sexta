@@ -54,7 +54,6 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         sabotage,
         puzzles,
         // Never saved: é do painel aberto.
-        briefing: _,
         hand: _,
         announced,
         arrived,

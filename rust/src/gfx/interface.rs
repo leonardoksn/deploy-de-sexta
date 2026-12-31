@@ -200,7 +200,6 @@ impl Interface {
     /// places for what cannot wait; and with the phone in the hand everything keeps to the left of it.
     pub fn draw_hud(&self, h: &Hud, o: &Office, paused: bool) {
         self.exam.borrow_mut().prepare(&o.puzzles.solutions);
-        self.bench.borrow_mut().prepare(o);
         self.disc_art.borrow_mut().prepare(o);
         self.machine_art.borrow_mut().prepare(o);
         self.sheet.borrow_mut().prepare(o);

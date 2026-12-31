@@ -150,10 +150,6 @@ fn notebook_groups_by_subject_with_the_hour_and_comes_back_from_the_save() {
     let titles: Vec<_> = first.iter().filter_map(|line| if let Written::Title(t) = line { Some(*t) } else { None }).collect();
     assert_eq!(titles, ["A saída", "A rede", "O plantão"]);
     assert!(first.contains(&Written::Fact("22:41".into(), o.jot_text(Jot::Seen(Evidence::Dinner)))));
-    // O canto do painel só ganha o que é do assunto dele.
-    let corner = |job: Job| o.clue_card(job).map(|card| card.text).unwrap_or_default();
-    assert_eq!(corner(Job::Network), o.jot_text(Jot::Seen(Evidence::Intercom)));
-    assert!(corner(Job::Mail).is_empty());
     for event in EVENTS {
         o.jot(Jot::Of(event))
     }

@@ -144,27 +144,9 @@ fn exam_the_side_in_view_follows_the_turn_and_v_flips_it() {
 }
 
 #[test]
-fn exam_what_is_written_behind_only_counts_after_the_paper_is_turned() {
-    let mut o = quiet_office(3);
+fn exam_the_answers_written_behind_stay_behind() {
+    let o = quiet_office(3);
     let day = format!("dia {}", o.puzzles.solutions.birthday().0);
-    let jotted = |o: &Office| o.clue_card(Job::Mail).map(|entry| entry.text).unwrap_or_default();
-    o.read_clue(Clue::Email);
-    o.tick(STEP, USE);
-    // O cartão tem a frente impressa: lido só de frente, o dia do bolo ainda não foi visto.
-    o.read_clue(Clue::Card);
-    assert!(o.puzzles.has_read(Clue::Card) && !o.has_read_whole(Clue::Card) && o.has_read_whole(Clue::Email));
-    o.tick(STEP, USE);
-    assert!(jotted(&o).contains("aniversário") && !jotted(&o).contains(&day), "{}", jotted(&o));
-    // Reaberto do inventário e virado, o verso libera a anotação.
-    o.tick(STEP, OPEN);
-    o.tick(STEP, Controls { lift: 1, ..NOTHING });
-    o.tick(STEP, Controls { step: 1, ..NOTHING });
-    o.tick(STEP, Controls { step: 1, ..NOTHING });
-    assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Card)));
-    o.tick(STEP, USE);
-    assert!(!o.has_read_whole(Clue::Card));
-    touch(&mut o, PackTouch { flip: true, ..PackTouch::default() });
-    assert!(o.has_read_whole(Clue::Card) && jotted(&o).contains(&day), "{}", jotted(&o));
     // As respostas não mudaram de lugar: o dia continua no texto do cartão, depois da linha da frente.
     let (_, lines) = clue_text(Clue::Card, &o.puzzles.solutions);
     assert!(lines[..clue_back_from(Clue::Card)].iter().all(|line| !line.contains("Dia")));
@@ -464,7 +446,7 @@ fn exam_turning_flipping_and_zooming_make_no_sound() {
     fiddle(&mut o);
     let quiet = |cue: &Cue| matches!(cue, Cue::Sound { id: S_PICKUP, at: None, db, .. } if *db <= -18.0);
     assert!(sounds(&o) == 1 && o.cues.iter().any(quiet), "{} sons", sounds(&o));
-    assert!(o.has_read_whole(Clue::Card));
+    assert!(!o.pack.unturned[Clue::Card as usize]);
     // Abrir, fechar e escolher continuam com o som deles.
     o.cues.clear();
     o.tick(STEP, USE);

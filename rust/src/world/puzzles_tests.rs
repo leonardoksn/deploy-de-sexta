@@ -45,7 +45,6 @@ fn read_all(o: &mut Office) {
 
 /// Um toque que erra: o `E` do terminal com os zeros, ou a alavanca fora de hora.
 fn err_once(o: &mut Office) {
-    o.briefing = false;
     let first = o.puzzles.solutions.breakers[0] as usize;
     o.puzzles.cursor = (first + 1) % LEVERS;
     o.tick(STEP, controls_of(Press::Use));
@@ -118,7 +117,6 @@ fn puzzle_while_it_is_open_time_runs_and_the_player_stays() {
 
 /// Mexe num painel até ele recusar, sabendo tudo menos o certo.
 fn get_it_wrong(o: &mut Office, job: Job) {
-    o.briefing = false;
     let mut answer = o.puzzles.solutions;
     answer.breakers.swap(0, 1);
     for code in [&mut answer.terminal, &mut answer.keypad] {
@@ -185,7 +183,7 @@ fn puzzle_the_birthday_is_worked_out_and_never_told() {
     for seed in 0..60 {
         let s = Solutions::draw(seed);
         let email = clue_text(Clue::Email, &s).1.join(" ").to_lowercase();
-        assert!(!email.contains("recep") && !clue_jotting(Clue::Email, &s).to_lowercase().contains("recep"));
+        assert!(!email.contains("recep"));
         for clue in [Clue::Email, Clue::Card, Clue::Roster] {
             let text = clue_text(clue, &s).1.join(" ").to_lowercase();
             assert!(!["diretoria", "financeiro", "escala", "cartão"].iter().any(|place| text.contains(place)), "{clue:?}: {text}")
@@ -195,8 +193,6 @@ fn puzzle_the_birthday_is_worked_out_and_never_told() {
         let month = MONTHS[s.birthday().1 - 1];
         assert_eq!(roster.iter().filter(|line| line.contains(BIRTHDAY_OF)).count(), 1);
         assert_eq!(roster.iter().filter(|line| line.ends_with(month)).count(), 1);
-        // O que se anota leva a escala inteira: juntar é de quem joga.
-        assert_eq!(clue_jotting(Clue::Roster, &s).lines().count(), roster.len())
     }
 }
 
@@ -402,8 +398,7 @@ fn puzzle_he_says_one_line_the_first_time_he_reads_each_object() {
 fn puzzle_each_cable_answers_on_the_floor_and_a_wrong_one_is_silent() {
     for seed in 1..6 {
         let mut o = at_panel(seed, Job::Network);
-        o.briefing = false;
-        let right = o.puzzles.solutions;
+            let right = o.puzzles.solutions;
         let rings = |o: &Office| o.cues.iter().filter(|c| matches!(c, Cue::Sound { id: S_INTERCOM, .. })).count();
         for cable in 0..CABLES {
             let service = SERVICES[usize::from(right.services[cable])];
@@ -456,7 +451,7 @@ fn puzzle_the_whiteboard_lacks_the_time_of_another_room() {
 fn puzzle_each_lever_lights_its_room_and_a_wrong_one_darkens_them_all() {
     for seed in 1..5 {
         let mut o = at_panel(seed, Job::Power);
-        (o.briefing, o.powered) = (false, false);
+        o.powered = false;
         let (order, levers) = (o.puzzles.solutions.bookings(), o.puzzles.solutions.breakers);
         // Quanto se vê debaixo das lâmpadas dela.
         let lit = |o: &Office, room: usize| {

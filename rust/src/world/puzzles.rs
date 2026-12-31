@@ -75,7 +75,6 @@ impl Office {
             return;
         }
         self.puzzles.rest_hand();
-        self.briefing = !self.knows_the_answer(job);
         self.panel = Some(Panel::Job(job));
         self.panel_alarm = 0.0;
         self.drop_act();
@@ -198,14 +197,6 @@ impl Office {
             }
             Panel::Machine => self.tick_machine_panel(delta, c),
             Panel::Evidence(_) => self.tick_evidence(c),
-            // A lista do que falta: `E` fecha e vai procurar; uma seta mostra o painel.
-            Panel::Job(_) if self.briefing => {
-                if c.use_pressed {
-                    self.close_panel()
-                } else if c.step != 0 || c.lift != 0 {
-                    self.briefing = false
-                }
-            }
             // No corte para a sala, um toque só volta ao quadro.
             Panel::Job(_) if self.hand.showing > 0.0 => {
                 if presses_of(c).next().is_some() {

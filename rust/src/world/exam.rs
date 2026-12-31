@@ -211,11 +211,6 @@ pub fn clue_back_from(clue: Clue) -> usize {
     }
 }
 
-/// Se o que se anota desta pista está no verso dela.
-pub fn jots_from_back(clue: Clue) -> bool {
-    clue == Clue::Card
-}
-
 impl Kept {
     pub fn name(self, s: &Solutions) -> String {
         match self {
@@ -443,11 +438,6 @@ impl Office {
         let touch = self.pack.touch;
         self.pack.touch = PackTouch { at: touch.at, held: touch.held, spin: touch.spin, ..PackTouch::default() };
         touch
-    }
-
-    /// Se a pista já foi vista do lado em que está o que se anota dela.
-    pub fn has_read_whole(&self, clue: Clue) -> bool {
-        self.puzzles.has_read(clue) && !(jots_from_back(clue) && self.pack.unturned[clue as usize])
     }
 
     /// Põe o item diante dos olhos.

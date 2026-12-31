@@ -267,8 +267,6 @@ pub struct Office {
     pub panel: Option<Panel>,
     /// Enquanto o painel fica vermelho.
     pub panel_alarm: f32,
-    /// O painel aberto ainda mostra só o que falta.
-    pub briefing: bool,
     /// O cursor e as peças do painel em close.
     pub hand: PanelHand,
     /// Onde foi o último erro num painel.
@@ -443,7 +441,6 @@ impl Office {
             puzzles: Puzzles::new(seed),
             panel: None,
             panel_alarm: 0.0,
-            briefing: false,
             hand: PanelHand::default(),
             puzzle_noise: None,
             later: Vec::new(),

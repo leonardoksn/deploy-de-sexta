@@ -21,9 +21,8 @@ pub enum Part {
     Leave,
 }
 
-/// O objeto inteiro, e o papel preso com fita ao lado dele.
+/// O objeto inteiro, e o "Esc" embaixo.
 pub const OBJECT: Area = Area { x: 4.0, z: 6.0, width: 216.0, depth: 204.0 };
-pub const NOTE: Area = Area { x: 222.0, z: 10.0, width: 96.0, depth: 196.0 };
 pub const LEAVE: Area = Area { x: 262.0, z: 211.0, width: 56.0, depth: 14.0 };
 
 /// Quanto o acerto fica à vista, com o painel já resolvido.
@@ -302,7 +301,7 @@ impl Office {
             match under {
                 Some(Part::Leave) => self.close_panel(),
                 Some(part) => self.press_part(job, part),
-                None => self.briefing = false,
+                None => {}
             }
         } else if !t.held
             && let Some(from) = self.hand.grabbed.take()
@@ -319,8 +318,6 @@ impl Office {
         if matches!((job, part), (Job::Power | Job::Network, Part::Digit(_) | Part::Erase)) {
             return;
         }
-        // Quem mexe no objeto já dispensou a lista do que falta.
-        self.briefing = false;
         let before = self.puzzles;
         let outcome = self.puzzles.touch(job, part);
         self.settle_press(job, Some(part), before, outcome)

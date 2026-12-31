@@ -1,4 +1,4 @@
-//! Um pedaço de papel escrito à mão: o que se anotou, preso com fita ao lado do painel. Os objetos lidos de perto
+//! Um pedaço de papel escrito à mão, preso com fita: as folhas do caderno. Os objetos lidos de perto
 //! estão em `gfx/sheets.rs`.
 
 use super::pen::{Face, Leaf, Letters, Tint, shake, tint};
@@ -9,27 +9,21 @@ use crate::prelude::*;
 pub const FINE_GRAIN: f32 = 4.0;
 
 const BLUE: Tint = tint(0x21357a, 1.0);
-const RED: Tint = tint(0x8f140e, 1.0);
 const PENCIL: Tint = tint(0x3a3733, 0.9);
 /// O que vai escrito, de cima para baixo.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Said {
     Title(String),
     Text(String),
-    /// O que ele só supõe, a lápis.
-    Doubt(String),
-    /// O que ele não quer esquecer, em vermelho.
-    Warning(String),
     /// O número da página, no pé.
     Foot(String),
 }
 
-/// Um papel: o tamanho dele no bloco, a cor e o que diz.
+/// Um papel: o tamanho dele no bloco e o que diz.
 #[derive(Clone, PartialEq, Debug)]
 pub struct Scrap {
     pub width: f32,
     pub height: f32,
-    pub yellow: bool,
     pub said: Vec<Said>,
 }
 
@@ -101,8 +95,6 @@ impl Writer<'_> {
                     self.leaf.stroke(&mut self.dice, &[(middle - half, y + 2.0), (middle + half, y - 2.0)], 3.0, BLUE, 1.6);
                 }
                 Said::Text(text) => self.write(&legible(text), 15.0, BLUE, false),
-                Said::Doubt(text) => self.write(&legible(text), 14.0, PENCIL, false),
-                Said::Warning(text) => self.write(&legible(text), 14.0, RED, false),
                 Said::Foot(text) => {
                     let (above, scale) = (self.y, std::mem::replace(&mut self.scale, 1.0));
                     self.y = self.leaf.height as f32 - 24.0 * FINE_GRAIN;
@@ -153,7 +145,7 @@ pub fn paint_scrap(letters: &Letters, scrap: &Scrap, seed: u64) -> (Vec<[u8; 4]>
     leaf.wear(&mut Rng::seeded(seed + 1), leaf.width * leaf.height / 300, 3.0, [0.4, 0.2]);
     let (width, height) = (leaf.width, leaf.height);
     let (across, down) = (width as f32, height as f32);
-    let ground = if scrap.yellow { tint(0xc9a63a, 1.0) } else { tint(0xbfb08a, 1.0) };
+    let ground = tint(0xbfb08a, 1.0);
     let seed = seed as u32;
     let pixel = |i: usize| {
         let over = leaf.pixels[i];
