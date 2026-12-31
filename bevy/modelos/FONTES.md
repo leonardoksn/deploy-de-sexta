@@ -20,6 +20,8 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   modelo de 11.694 triângulos (`origem/criatura-tripo.glb`) a 1.150, repinta em 256 px e 40 cores, e faz por código os
   ossos, as animações e o uniforme (224 triângulos, 128 x 64 px). O pedido e a imagem estão em `artifacts/ato1-corpos/conceito/`.
 
+- **Revólver do vigilante (ainda fora do jogo):** `revolver.glb`, só código (`gerador/revolver.py`), sem textura nem origem de
+  fora. O mesmo script grava `rust/src/world/revolver_malha.rs`, que é o que a tela de exame consegue desenhar.
 - **Criaturas digitais (protótipos, fora das regras):** `glitch.glb`, `processo.glb`, `janelas.glb`, `daemon.glb` e
   `daemon_pequeno.glb`. Malha,
   textura, ossos e animações são só código: `gerador/digital.py` é o que elas têm em comum, e cada uma tem o seu arquivo.

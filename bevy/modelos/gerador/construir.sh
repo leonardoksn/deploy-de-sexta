@@ -1,17 +1,17 @@
 #!/bin/sh
 # Remonta os corpos do jogo em .. (bevy/modelos) a partir de ../origem, com o Blender e sem janela. As criaturas
 # digitais são só código, e ainda protótipos.
-# Uso: ./construir.sh [vilao|jogador|criatura|glitch|processo|janelas|daemon|daemon_pequeno...]. Não precisa do preparar.sh nem da rede.
+# Uso: ./construir.sh [vilao|jogador|criatura|glitch|processo|janelas|daemon|daemon_pequeno|revolver...]. Não precisa do preparar.sh nem da rede.
 set -eu
 cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- vilao jogador criatura glitch processo janelas daemon daemon_pequeno
+[ $# -gt 0 ] || set -- vilao jogador criatura glitch processo janelas daemon daemon_pequeno revolver
 for who in "$@"; do
 	case $who in
 	vilao)
 		blender -b --factory-startup --python-exit-code 1 -P personagem.py -- demonio
 		blender -b --factory-startup --python-exit-code 1 -P demonio.py
 		;;
-	criatura | glitch | processo | janelas | daemon | daemon_pequeno) blender -b --factory-startup --python-exit-code 1 -P "$who.py" ;;
+	criatura | glitch | processo | janelas | daemon | daemon_pequeno | revolver) blender -b --factory-startup --python-exit-code 1 -P "$who.py" ;;
 	*) blender -b --factory-startup --python-exit-code 1 -P personagem.py -- "$who" ;;
 	esac
 done
