@@ -149,6 +149,10 @@ pub const S_MACHINE_RESTART: usize = 112;
 pub const S_MACHINE_THROW: usize = 113;
 pub const S_MACHINE_RUN: usize = 114;
 pub const S_MACHINE_COPY: usize = 115;
+/// Só das portas de leitor: a trava elétrica que solta, e a folha de aço que abre e que fecha. Feitos por `rust/sounds/generate.py`.
+pub const S_STRIKE: usize = 116;
+pub const S_STEEL_OPEN: usize = 117;
+pub const S_STEEL_SHUT: usize = 118;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -166,7 +170,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 116] = [
+pub const SOUNDS: [SoundSpec; 119] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -285,6 +289,9 @@ pub const SOUNDS: [SoundSpec; 116] = [
     spec("machine_throw", 7.0, 40.0),
     spec("machine_run", 7.0, 16.0),
     spec("machine_copy", 7.0, 22.0),
+    spec("door_strike", 5.0, 24.0),
+    spec("steel_open", 6.0, 30.0),
+    spec("steel_shut", 7.0, 34.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -401,6 +408,9 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "machine_throw",
             "machine_run",
             "machine_copy",
+            "door_strike",
+            "steel_open",
+            "steel_shut",
             "network_back",
             "power_back",
             "racks_fall",
