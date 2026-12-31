@@ -1,6 +1,6 @@
 # Ato 1: o caminho
 
-Branch `leonardoksn/ato1-caminho`. Parte 1 em `1feb6c1`, parte 2 em `aaa321f`, parte 3 em `d46b827`. Já com a `terceira-pessoa` (`7c4df34`) junta, em `c41f9ba`. O código que vale é o de `428af64`.
+Branch `leonardoksn/ato1-caminho`. Parte 1 em `1feb6c1`, parte 2 em `aaa321f`, parte 3 em `d46b827`. Já com a `terceira-pessoa` (`7c4df34`) junta, em `c41f9ba`. Depois dela entrou a limpeza (`f0fa0d1`), em `71a0e1d`. **O código que vale é o de `b31d192`.** A investigação vem depois dele, em commits próprios.
 
 ## O que foi feito
 
@@ -16,9 +16,63 @@ Branch `leonardoksn/ato1-caminho`. Parte 1 em `1feb6c1`, parte 2 em `aaa321f`, p
 
 `Office::his_moment()` dá de 0 a 3 s enquanto dura o corte (`HIS_SECONDS`). O marco é `Marco::FirstDrive`. Hoje o corte mostra o corpo que houver, de garra erguida. Com ele fora do andar, ou se refazendo, não há corte, só as portas.
 
+## Depois do filme: os dois enigmas que não se entendiam
+
+Base `14cd62d`. Um commit por ponto. Fotos em `fotos/enigma-*.png`.
+
+1. **Três momentos, três imagens** (`082230e`). Cada um muda a tela, as luzes e o disco:
+
+| Momento | Tela | Luzes | Disco |
+| --- | --- | --- | --- |
+| antes da força | preta | apagadas | parado |
+| força | símbolos soltos, com preto entre eles | bloco cheio | três riscos girando |
+| giro | retângulo cheio e aceso | anel | anéis claros e firmes |
+| chamada | quatro barras em pé | colunas | anéis claros e firmes |
+
+   As luzes viraram uma placa de 7 por 7, e o disco aparece numa janela redonda; o móvel no andar ganhou os dois. Distinguem-se numa miniatura de 160 pontos de largura (`enigma-momentos-miniatura.png`), e um teste cobra pelo menos 15 luzes de diferença entre dois quaisquer.
+2. **Resposta ao acerto e ao erro** (`6817e9f`). Certo: tranco para baixo, som novo, um terço da tela fica claro e não se mexe mais, e a fala "Um pedaço. Faltam os outros dois momentos." Com os três, a tela inteira fica clara até o pendrive mudar de entrada. Errado: ela treme, o resto da tela e as luzes se apagam e voltam em 1,6 s, o que já foi copiado continua, e a fala distingue "não há nada aqui", "vem depois" e "já copiei".
+3. **O que procurar** (`539b10a`). O papel de instalação já lido fica preso debaixo da tela, com os três momentos. Quem não leu ouve que deve haver um papel nos servidores. As teclas dizem o que fazem.
+4. **A foto junto das gavetas** (`2bfabb1`), para quem já a viu.
+
+**Um defeito achado no caminho:** com um painel aberto, o jogo não desenhava legenda nenhuma. Nem "Falta um disco" aparecia. Agora a legenda sai embaixo das teclas, só na máquina e nas gavetas. Os outros painéis continuam sem ela.
+
+## O dono jogando: portas de crachá e a planta
+
+**Portas** (`901d0f4`, foto `portas-de-cracha.jpg`: por porta, sem e com energia, dos dois lados). As trancas estavam certas pelo roteiro. O leitor existia em todas, mas era quase preto e nunca acendia, e na 23 o último armário o tapava.
+
+| Porta | Onde | Tranca |
+| --- | --- | --- |
+| 2 | RH | crachá 1 |
+| 6 | auditório | crachá 1 |
+| 23 | escada interna, no corredor dos armários | crachá 1 |
+| 27 | divisa do andar de cima | crachá 1 |
+| 48 | data center antigo | crachá 2 |
+| 14 | corta-fogo do norte, embaixo | tem leitor, mas quem a solta é a rede |
+
+- O leitor é uma caixa clara, dos dois lados, com o visor apagado sem energia e aceso e parado com ela. A etiqueta tem um traço por nível. O da saída é o mesmo aparelho.
+- A folha dessas seis é de chapa de aço. O aviso diz "Trancada: o leitor ao lado está sem energia".
+- Na 23, do lado dos armários, o leitor fica do lado da dobradiça: do outro, o armário o esconde.
+- `every_badge_door_shows_its_reader_and_no_other_door_talks_of_one` cobra o leitor, a luz e as palavras.
+- **Limite:** no corredor do RH a câmera olha ao longo da parede, e o leitor só se vê de perfil. Sem energia, quase não se vê.
+- **Ato 2, não mexi:** três portas do mercado (x 13 z 42,5; x 18 z 57; x 13 z 50) respondem "O leitor recusa o meu crachá" e não têm leitor desenhado. `Plan::reader` serve para lá.
+
+**Sons das portas de leitor** (`ab7eddd`), a pedido do dono. São a mais, só nas seis portas da tabela: a trava elétrica que solta (`door_strike`), a folha de aço que abre (`steel_open`) e a que fecha e prende (`steel_shut`). O som do crachá aceito continua junto. Fechar a porta na cara dele mantém o som antigo, também nas de aço. Ninguém ouviu.
+
+**Portas que se soltam depois da leitura** (`b31d192`). Só a última se ouvia, e na cabeça: o mesmo som, pedido de novo, cala o anterior. Agora são três vozes em rodízio e uma para a cabeça, com alcance de 130 m (era 32).
+
+**Planta e foto** (`5422dd0`, foto `planta-andar-de-cima.jpg`). O Estoque de informática e o Ambulatório saíam em branco: o nome não cabia na folha única do andar de cima.
+
+- O andar de cima tem uma folha por ala, com todos os nomes inteiros, antes de visitar. `V` passa para a mesma parte do outro andar, e o pé da folha diz para onde vai. `Z` troca de ala no mesmo andar.
+- Na folha do andar inteiro essas duas salas continuam sem nome.
+- Quem lê o papel de instalação diz que deve haver foto da máquina no estoque de informática, em cima, e a sala é circulada. O mesmo ao abrir as gavetas de discos, para quem já viu a máquina, e depois de 4 min sem o disco.
+
 ## Suíte completa
 
-`./test.sh --tudo` em `428af64`: **92 testes do Bevy e 685 das regras passaram, nenhum falhou**, clippy limpo.
+`./test.sh --tudo` em `b31d192`: **92 testes do Bevy e 708 das regras passaram, nenhum falhou.** O clippy, rodado à parte no mesmo commit, ficou limpo.
+
+**Robôs antes e depois dos consertos dos enigmas** (`14cd62d` contra `2bfabb1`): o que sabe o caminho jogou as mesmas 48 noites com o mesmo fim em todas, 34 vencidas e 14 pegas. O perdido, nas 40 comparadas, também: 26 e 14. Faltam as 8 últimas dele. Os tempos do vídeo da noite 12 são de antes disto.
+
+**Arquivos comuns que mexi:** `interface.rs`, `scenery.rs`, `sheets.rs`, `tools.rs`, `tuning.rs`, `sounds.rs`, `script.rs`, `locks.rs`, `office.rs`, `scenes.rs`, `floor.rs`, `market_rooms.rs`, `paper_map.rs`, `vitrine.rs`, `encaixe.rs`, `paper.rs`, `entrada.rs`, `session.rs`.
 
 ## Para filmar os dois enigmas
 
