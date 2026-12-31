@@ -31,6 +31,9 @@ pub enum Shape {
     VisorSlit,
     /// A sombra dele no vidro fosco.
     Glimpse,
+    /// A que ele joga pela sala: no chão e na parede do outro lado.
+    GlimpseFloor,
+    GlimpseWall,
     AmmoBox,
     BloodDrop,
     BulletHole,
@@ -163,6 +166,8 @@ impl Shape {
             Visor,
             VisorSlit,
             Glimpse,
+            GlimpseFloor,
+            GlimpseWall,
             AmmoBox,
             BloodDrop,
             BulletHole,
@@ -220,6 +225,8 @@ impl Shape {
             Shape::Visor => m.visor(),
             Shape::VisorSlit => m.visor_slit(),
             Shape::Glimpse => m.glimpse(),
+            Shape::GlimpseFloor => m.glimpse_floor(),
+            Shape::GlimpseWall => m.glimpse_shape(),
             Shape::AmmoBox => m.ammo_box(here),
             Shape::BloodDrop => m.blood_drop(here),
             Shape::BulletHole => m.bullet_hole(here),
@@ -437,6 +444,9 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
     }
     if let Some((at, yaw)) = o.glimpse_on_glass() {
         all.push(one(Shape::Glimpse, placed_yaw(at, yaw * 180.0 / PI)))
+    }
+    if let Some([floor, wall]) = o.glimpse_cast() {
+        all.extend([one(Shape::GlimpseFloor, floor), one(Shape::GlimpseWall, wall)])
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // A descida, e o que se vê do fundo dela.

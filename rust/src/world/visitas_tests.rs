@@ -220,6 +220,14 @@ fn glimpse_is_only_a_scene_behind_the_glass_of_each_key_room() {
                 assert!(near.clone().count() > 0 && near.map(ahead).all(|deep| deep < 0.0), "{room}: a parede tapa a sombra")
             }
             was = Some(at);
+            // Onde a câmera da sala olha para o outro lado, a sombra atravessa a sala até a parede que ela vê.
+            assert_eq!(o.glimpse_cast().is_some(), room == Z_ROOM_3 || room == Z_ROOM_4);
+            if let Some([floor, wall]) = o.glimpse_cast() {
+                let end = floor.transform_point3(Vec3::Z);
+                assert!(flat_distance(end, wall.translation) < 0.01, "{room}: {end:?}");
+                let to_edge = [end.x - a.x, a.x + a.width - end.x, end.z - a.z, a.z + a.depth - end.z].into_iter().fold(9.0, f32::min);
+                assert!((0.1..0.2).contains(&to_edge), "{room}: a {to_edge} m da parede")
+            }
             assert!(!o.villain.active && !o.life.is_hurt());
             o.tick(STEP, Controls::default())
         }
