@@ -328,7 +328,7 @@ impl Mesh {
             }
             Thing::Crowbar => self.crowbar(),
             // Deitada de lado.
-            Thing::Gun => self.pistol(placed(v3(0.0, 0.021, 0.0), v3(0.0, 0.0, 90.0))),
+            Thing::Gun => self.gun(placed(v3(0.0, 0.021, 0.0), v3(0.0, 0.0, 90.0)), 6, false),
             Thing::Rounds => self.ammo_box(stretched(Vec3::ZERO, v3(0.5, 0.5, 0.5))),
             Thing::Key => {
                 let brass = Look { tint: v3(1.0, 0.72, 0.25), glow: WHITE, energy: 0.08, ..METAL };

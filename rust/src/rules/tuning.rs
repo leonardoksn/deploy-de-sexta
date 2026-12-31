@@ -547,11 +547,14 @@ impl Default for DirectorTuning {
 /// As armas de quem joga. Os (p) do roteiro do ato 1 estão aqui, e quem os mede são os robôs de `arms_tests.rs`.
 #[derive(Clone, Copy)]
 pub struct ArmsTuning {
-    /// Quantos tiros cabem na arma, e quantos cartuchos há em cada caixa.
+    /// Quantas câmaras tem o tambor, com quantas balas a arma é achada, e quantos cartuchos há em cada caixa.
     pub magazine: usize,
+    pub found_with: usize,
     pub box_rounds: usize,
     pub shot_interval: f32,
-    pub reload_seconds: f32,
+    /// Recarregar é bala a bala: quanto leva cada uma, e quanto levam o tambor para sair e para voltar.
+    pub round_seconds: f32,
+    pub drum_seconds: f32,
     pub range: f32,
     /// Até onde se ouve um tiro.
     pub shot_noise: f32,
@@ -581,10 +584,13 @@ pub struct ArmsTuning {
 impl Default for ArmsTuning {
     fn default() -> ArmsTuning {
         ArmsTuning {
-            magazine: 4,
+            magazine: 6,
+            found_with: 4,
             box_rounds: 4,
             shot_interval: 0.7,
-            reload_seconds: 1.8,
+            // Quatro balas, 1,8 s.
+            round_seconds: 0.3,
+            drum_seconds: 0.3,
             range: 30.0,
             shot_noise: 40.0,
             step_back: 0.7,

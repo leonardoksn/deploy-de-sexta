@@ -1196,6 +1196,17 @@ impl Shots<'_> {
         (o.cloths.all[0].state, o.cloths.all[0].at) = (ClothState::Awake, v3(7.3, 0.0, -29.0));
         (o.player.aiming, o.grace) = (true, 9.0);
         clean(self, "71-ombro-mira");
+        self.office().cloths.all[0] = Cloth::default();
+        for (name, light, left) in [("arma-baixa", true, 0.0), ("arma-no-escuro", false, 0.0), ("arma-recarga", false, 1.0)] {
+            let o = self.office();
+            (o.player.aiming, o.player.battery.is_on, o.arms.reload_left) = (left > 0.0, light, left);
+            clean(self, &format!("71-ombro-{name}"))
+        }
+        self.office().arms.reload_left = 0.0;
+        self.office().pack.is_open = true;
+        self.office().examine(Kept::Carried(Thing::Gun), false);
+        clean(self, "71-exame-da-arma");
+        (self.office().pack.is_open, self.office().pack.exam) = (false, None);
         self.session().settings.own_camera = Some(false);
     }
 

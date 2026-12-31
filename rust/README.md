@@ -285,7 +285,7 @@ São quatro espaços, e seis com a bolsa de ombro, que está em cima de um caixo
 | Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; dois no andar e dois nas caixas |
 | Chaves | depósito, despensa e escada de serviço; vão direto para o bolso | não se gastam |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
-| Pistola | atira mirando; mirar já a põe na mão | os tiros que tem; só ao examiná-la se vê quantos |
+| Revólver | atira mirando; mirar já a põe na mão | os tiros que tem; só ao examiná-la se vê quantos |
 | Cartuchos | vão com a arma, sem ocupar espaço. Quem os acha antes dela gasta um espaço por caixa, até pegá-la | quatro por caixa |
 | Caneca e grampeador | arremessar | ver abaixo |
 
@@ -322,11 +322,11 @@ Nenhuma mata o monstro: elas compram tempo.
 | Arma | Como é |
 | --- | --- |
 | Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 0,75 s, que chega aos 0,3 s, até 1,6 m à frente. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
-| Arma de fogo | na prateleira do armário emperrado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). 4 tiros na arma e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
-| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; leva 1,8 s e espera quem corre ou está com outra coisa na mão |
+| Arma de fogo | na prateleira do armário emperrado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
+| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; é bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
 | Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
-A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na prateleira. Na tela nada conta tiros: só examinando a arma se vê quantos restam. O modelo dela é um só, `Mesh::pistol` (`src/world/arms.rs`), na mão, no chão, na mochila e no exame. Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
+A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na prateleira. Na tela nada conta tiros: só examinando a arma, com o tambor aberto, se vê quantos restam. O modelo dela é um só, `Mesh::gun` (`src/world/arms.rs`; a malha está em `revolver.rs`), na mão, no chão, na mochila e no exame. Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
 
 ## As criaturas menores
 

@@ -23,7 +23,8 @@ pub enum Shape {
     LockerFront,
     Badge,
     Thing(usize),
-    Gun,
+    /// A arma, com tantas balas e o tambor para fora ou não.
+    Gun(usize, bool),
     GunShutter,
     /// O visor da divisa de cima, preso à folha, e a linha acesa atrás dele.
     Visor,
@@ -156,7 +157,6 @@ impl Shape {
             ElevatorLeaf,
             LockerFront,
             Badge,
-            Gun,
             GunShutter,
             Visor,
             VisorSlit,
@@ -186,6 +186,7 @@ impl Shape {
         all.extend([BarDoor(false), BarDoor(true), DoorBar]);
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
+        all.extend((0..=6).flat_map(|rounds| [Gun(rounds, false), Gun(rounds, true)]));
         all.extend((0..CLUES.len()).map(Paperwork));
         all.extend(MARKET_PARTS.map(Market));
         all.extend(self::Litter::ALL.map(Shape::Litter));
@@ -211,7 +212,7 @@ impl Shape {
             Shape::LockerFront => m.locker_front(here),
             Shape::Badge => m.badge(here),
             Shape::Thing(i) => m.thing_of(THINGS[i]),
-            Shape::Gun => m.pistol(here),
+            Shape::Gun(rounds, open) => m.gun(here, rounds, open),
             Shape::GunShutter => m.gun_shutter(here),
             Shape::Visor => m.visor(),
             Shape::VisorSlit => m.visor_slit(),
@@ -471,7 +472,9 @@ fn gun_and_blood(o: &Office, all: &mut Vec<Shown>) {
     all.push(one(Shape::GunShutter, GUN_CASE.place()));
     if o.is_gun_offered() {
         // Deitada na prateleira, de lado para quem abre.
-        all.push(Shown { glow: 1.6, ..one(Shape::Gun, placed_yaw(WEAPON_AT, STASHES[ST_WATCH].stand.yaw + 90.0)) })
+        let turn = v3(0.0, STASHES[ST_WATCH].stand.yaw + 102.0, -90.0);
+        let at = placed(v3(WEAPON_AT.x + 0.005, 1.012, WEAPON_AT.z), turn);
+        all.push(Shown { glow: 1.6, ..one(Shape::Gun(o.arms.tuning.found_with, false), at) })
     }
     for s in &o.arms.specks {
         let on_floor = s.rests && s.at.y < 0.02;

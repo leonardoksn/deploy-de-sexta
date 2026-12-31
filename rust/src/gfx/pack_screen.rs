@@ -146,7 +146,7 @@ impl Interface {
             Some(Carried { thing: Thing::Fuse, .. }) => "Fusível: [E] no disjuntor".to_string(),
             Some(Carried { thing: Thing::Key, .. }) => "Chave: [E] na porta".to_string(),
             Some(Carried { thing: Thing::Crowbar, .. }) => "Pé de cabra: [E] força".to_string(),
-            Some(Carried { thing: Thing::Gun, .. }) => "Pistola: [G] aponta".to_string(),
+            Some(Carried { thing: Thing::Gun, .. }) => "Revólver: [G] aponta".to_string(),
             Some(Carried { thing: Thing::Rounds, .. }) => "Cartuchos".to_string(),
             None => "[B] Mochila".to_string(),
         };

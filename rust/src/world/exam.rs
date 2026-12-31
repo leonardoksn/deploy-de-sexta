@@ -247,7 +247,7 @@ impl Kept {
                 ("Pé de cabra. Na mão, força o que está emperrado.", "Na outra face, a tinta lascada e um nome riscado a prego.")
             }
             Kept::Carried(Thing::Gun) => {
-                ("A pistola que estava trancada na Vigilância.", "Na outra face, o número de série raspado.")
+                ("O revólver que estava trancado na Vigilância.", "Do outro lado, o número de série raspado.")
             }
             Kept::Carried(Thing::Rounds) => {
                 ("Uma caixa de cartuchos. Vão junto com a arma.", "Embaixo, papelão úmido. Quatro ainda servem.")

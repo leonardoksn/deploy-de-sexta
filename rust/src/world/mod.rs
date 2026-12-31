@@ -153,6 +153,8 @@ mod overlap_tests;
 mod pack;
 #[cfg(test)]
 mod pack_tests;
+mod pe_de_cabra;
+mod pe_de_cabra_malha;
 mod pieces;
 mod plan;
 #[cfg(test)]
@@ -175,6 +177,8 @@ mod reform;
 #[cfg(test)]
 mod reform_tests;
 // Fora dos testes, só a versão no Bevy joga com ele.
+mod revolver;
+mod revolver_malha;
 mod robot;
 #[cfg(test)]
 mod robot_tests;
@@ -273,6 +277,7 @@ pub use puzzles::*;
 pub use reaching::*;
 #[cfg_attr(not(test), allow(unused_imports))]
 pub use reform::*;
+pub use revolver::*;
 pub use robot::*;
 pub use search::*;
 pub use sabotagem::*;

@@ -98,8 +98,22 @@ fn arms_reloading_takes_time_and_waits_for_whoever_runs() {
     o.player.running = true;
     o.tick_arms(1.0);
     assert_eq!(o.arms.reload_left, left);
+    // Uma bala por vez, até onde houver cartucho.
+    o.player.running = false;
+    let mut seen = vec![o.arms.rounds];
+    while o.arms.is_reloading() {
+        go_on(&mut o, STEP, AIM);
+        if seen.last() != Some(&o.arms.rounds) {
+            seen.push(o.arms.rounds)
+        }
+        assert_eq!(o.arms.rounds + o.arms.spare, 5)
+    }
+    assert_eq!(seen, [1, 2, 3, 4, 5]);
+    // E nunca mais do que as seis câmaras.
+    o.arms.spare = 8;
+    o.reload();
     go_on(&mut o, 2.0, AIM);
-    assert_eq!((o.arms.rounds, o.arms.spare), (4, 1));
+    assert_eq!((o.arms.rounds, o.arms.spare), (6, 7));
 }
 
 #[test]
@@ -315,10 +329,10 @@ fn arms_only_the_exam_tells_how_many_shots_are_left() {
         o.exam_told(&exam)
     };
     (o.arms.rounds, o.arms.spare) = (3, 8);
-    assert_eq!(told(&o, false), "Tiros nela: três. Cartuchos guardados com ela: oito.");
+    assert_eq!(told(&o, false), "No tambor: três. Cartuchos guardados com ele: oito.");
     let same = [told(&o, true), Kept::Carried(Thing::Gun).told(false), crate::gfx::pockets(&o)];
     (o.arms.rounds, o.arms.spare) = (0, 0);
-    assert_eq!(told(&o, false), "Tiros nela: nenhum. Cartuchos guardados com ela: nenhum.");
+    assert_eq!(told(&o, false), "No tambor: nenhum. Cartuchos guardados com ele: nenhum.");
     assert_eq!(same, [told(&o, true), Kept::Carried(Thing::Gun).told(false), crate::gfx::pockets(&o)]);
     let mut mesh = Mesh::default();
     mesh.ammo_box(HERE);
@@ -335,7 +349,7 @@ fn arms_the_gun_is_an_item_of_the_pack_and_does_not_fit_in_a_full_one() {
     put(&mut o, at);
     use_at(&mut o, WEAPON_AT);
     assert!(!o.has_gun() && o.is_gun_offered() && o.arms.rounds == 0);
-    assert_eq!(o.prompt(), "Mochila cheia: pistola");
+    assert_eq!(o.prompt(), "Mochila cheia: revólver");
     assert!(!o.is_prompt_plain());
     let ammo = (0..o.pickups.len()).filter(|i| o.pickups[*i].spot.item == Item::Rounds).collect::<Vec<_>>();
     o.take(ammo[0]);
@@ -377,7 +391,7 @@ fn arms_reloading_waits_for_the_gun_to_be_in_the_hand() {
     go_on(&mut o, 3.0, QUIET);
     assert_eq!((o.arms.reload_left, o.arms.rounds), (left, 1));
     go_on(&mut o, 3.0, AIM);
-    assert_eq!(o.arms.rounds, 4)
+    assert_eq!(o.arms.rounds, 5)
 }
 
 // --- Os robôs

@@ -23,7 +23,7 @@ struct Placed {
 pub struct Showcase {
     /// Pelo modelo e pela vez em que ele aparece na lista.
     placed: HashMap<(Shape, usize), Placed>,
-    /// A pistola na mão de quem joga.
+    /// A arma na mão de quem joga.
     armed: HashMap<(Shape, usize), Placed>,
     /// O clarão do tiro, criado na primeira vez.
     flash: Option<Entity>,
@@ -161,35 +161,48 @@ pub fn show(
     }
     let mut armed = Vec::new();
     let mut flash = None;
-    // A pistola vai na mão direita de quem joga: erguida ao mirar, baixa ao lado. O gerente
-    // também tem um osso `hand_r`: só vale o que está dentro do corpo de quem joga.
-    let hand = (now.session.screen != jogo::Screen::Title
-        && o.held() == Some(jogo::Thing::Gun)
-        && o.player.spot.is_none()
-        && o.player.passage.is_none())
-    .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
-    .flatten()
-    .and_then(|(body, _)| {
-        let bones = children.iter_descendants(body).filter_map(|part| hands.get(part).ok());
-        bones.into_iter().find(|(name, _)| name.as_str() == "hand_r").map(|(_, at)| at.translation())
-    });
-    if let Some(hand) = hand {
+    // A arma vai na palma da mão direita de quem joga ao mirar. Baixa ao lado, passa para a esquerda se a direita segura a
+    // lanterna ou o celular. O gerente também tem ossos com esses nomes: só vale o que está dentro do corpo de quem joga.
+    let is_seen = now.session.screen != jogo::Screen::Title && o.player.spot.is_none() && o.player.passage.is_none();
+    let light = o.player.battery.is_on;
+    let in_left = !o.player.aiming && (light || o.player.handset.raise > 0.0);
+    let palm = (is_seen && o.held() == Some(jogo::Thing::Gun))
+        .then(|| actors.iter().find(|(_, actor)| actor.role() == Role::Player))
+        .flatten()
+        .and_then(|(body, _)| {
+            let bones: Vec<_> = children.iter_descendants(body).filter_map(|part| hands.get(part).ok()).collect();
+            let bone = |wanted: &str| bones.iter().find(|(name, _)| name.as_str() == wanted).map(|(_, at)| at.translation());
+            let (elbow, wrist) = if in_left { ("lowerarm_l", "hand_l") } else { ("lowerarm_r", "hand_r") };
+            let (elbow, wrist) = (bone(elbow)?, bone(wrist)?);
+            Some(wrist + (wrist - elbow).normalize_or_zero() * PALM)
+        });
+    if let Some(at) = palm {
         let ahead = jogo::forward_of(o.player.yaw);
         let ahead = Vec3::new(ahead.x, 0.0, ahead.z);
-        let aiming = o.player.aiming;
-        // Abaixada, sai um pouco para fora da perna, para aparecer de trás.
-        let right = Vec3::new(-ahead.z, 0.0, ahead.x);
-        let off = if aiming { ahead * 0.11 + Vec3::Y * 0.03 } else { ahead * 0.05 + right * 0.07 - Vec3::Y * 0.07 };
-        let at = hand + off;
-        // Abaixada, meio de lado: de trás aparece o perfil dela, e não um risco.
-        let yaw = o.player.yaw.to_degrees() + if aiming { 0.0 } else { -35.0 };
-        let turn = jogo::v3(if aiming { 0.0 } else { -55.0 }, yaw, 0.0);
-        // Maior do que de verdade, como no PS1, e com luz própria: tem de se ler no escuro.
-        let gun = jogo::stretched(jogo::Vec3::ZERO, jogo::v3(1.5, 1.5, 1.5));
+        let is_open = o.arms.is_reloading();
+        let raised = o.player.aiming && !is_open;
+        // Abaixada, meio de lado: de trás aparece o perfil dela, e não um risco. Recarregando, o cano sobe e o tambor sai.
+        let (tilt, aside) = if raised {
+            (0.0, 0.0)
+        } else if is_open {
+            (25.0, 40.0)
+        } else {
+            (-50.0, if in_left { 35.0 } else { -35.0 })
+        };
+        let turn = jogo::v3(tilt, o.player.yaw.to_degrees() + aside, 0.0);
+        // Um pouco maior do que de verdade, como no PS1, e com luz própria: tem de se ler no escuro.
+        let gun = jogo::stretched(jogo::Vec3::ZERO, jogo::v3(1.35, 1.35, 1.35));
         let here = jogo::placed(jogo::v3(at.x, at.y, at.z), turn);
-        armed.push(jogo::Shown { shape: Shape::Gun, at: std::ops::Mul::mul(here, gun), glow: if aiming { 7.0 } else { 11.0 } });
+        // Ao lado da lanterna acesa, a luz dela basta: com mais, a arma vira uma mancha.
+        let glow = match (raised, light) {
+            (true, true) => 2.0,
+            (true, false) => 7.0,
+            _ => 11.0,
+        };
+        let shape = Shape::Gun(o.arms.rounds.min(6), is_open);
+        armed.push(jogo::Shown { shape, at: std::ops::Mul::mul(here, gun), glow });
         if o.arms.recoil() > 0.45 {
-            flash = Some(at + ahead * 0.34 + Vec3::Y * 0.07)
+            flash = Some(at + ahead * 0.24 + Vec3::Y * 0.07)
         }
     }
     let light = *showcase.flash.get_or_insert_with(|| muzzle_flash(&mut commands, &mut meshes, &mut materials, *floor));
@@ -199,9 +212,12 @@ pub fn show(
     };
     let mut dresser = Dresser { commands: &mut commands, models: &models, paint: &mut paint, materials: &mut materials };
     dresser.show(&mut showcase.placed, *floor, &all, false);
-    // Sem a sombra da lanterna: a pistola fica com o brilho dela.
+    // Sem a sombra da lanterna: a arma fica com o brilho dela.
     dresser.show(&mut showcase.armed, *floor, &armed, true)
 }
+
+/// Do pulso ao meio da palma, no rumo do antebraço.
+const PALM: f32 = 0.075;
 
 /// Uma estrela de luz na boca do cano e o que ela clareia em volta.
 fn muzzle_flash(

@@ -62,6 +62,8 @@ pub struct Arms {
     pub cooldown: f32,
     /// O que falta para acabar de recarregar.
     pub reload_left: f32,
+    /// As balas que ainda vão entrar nesta recarga.
+    to_load: usize,
     pub swing: Option<Swing>,
     /// Os tiros que ele traz no corpo, até se levantar inteiro.
     pub wounds: usize,
@@ -139,7 +141,7 @@ impl Office {
         if self.stow(Carried { thing: Thing::Gun }).is_none() {
             return;
         }
-        self.arms.rounds = self.arms.tuning.magazine;
+        self.arms.rounds = self.arms.tuning.found_with;
         self.sting(S_PICKUP, 0.0);
         self.sting(S_SWITCH, -4.0);
         self.chat(Speaker::Player, PLAYER_FIGHT, 0)
@@ -169,7 +171,7 @@ impl Office {
         const WORDS: [&str; 13] =
             ["nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze"];
         let word = |n: usize| WORDS[n.min(WORDS.len() - 1)];
-        format!("Tiros nela: {}. Cartuchos guardados com ela: {}.", word(self.arms.rounds), word(self.arms.spare))
+        format!("No tambor: {}. Cartuchos guardados com ele: {}.", word(self.arms.rounds), word(self.arms.spare))
     }
 
     /// Roda antes do passo do monstro.
@@ -264,7 +266,8 @@ impl Office {
         let is_held = self.held() == Some(Thing::Gun);
         let a = &mut self.arms;
         if is_held && !a.is_reloading() && a.spare > 0 && a.rounds < a.tuning.magazine {
-            a.reload_left = a.tuning.reload_seconds;
+            a.to_load = a.spare.min(a.tuning.magazine - a.rounds);
+            a.reload_left = 2.0 * a.tuning.drum_seconds + a.to_load as f32 * a.tuning.round_seconds;
             self.sting(S_PANEL_UNPLUG, -4.0)
         }
     }
@@ -277,9 +280,15 @@ impl Office {
         }
         let a = &mut self.arms;
         a.reload_left = (a.reload_left - delta).max(0.0);
-        if a.reload_left == 0.0 {
-            let more = a.spare.min(a.tuning.magazine - a.rounds);
-            (a.rounds, a.spare) = (a.rounds + more, a.spare - more);
+        let shut = a.reload_left == 0.0;
+        // Uma por vez: quem para no meio fica com as que já entraram.
+        let left = a.reload_left - a.tuning.drum_seconds;
+        let enters = a.to_load > 0 && left <= (a.to_load - 1) as f32 * a.tuning.round_seconds + 0.001;
+        if enters {
+            (a.to_load, a.rounds, a.spare) = (a.to_load - 1, a.rounds + 1, a.spare - 1);
+            self.sting(S_SWITCH, -8.0)
+        }
+        if shut {
             self.sting(S_PANEL_PLUG, -2.0)
         }
     }
@@ -427,35 +436,14 @@ impl Office {
     }
 }
 
-/// With a trace of its own light: in the hand, the office is dark.
-const GUNMETAL: Look = Look { tint: Vec3 { x: 0.62, y: 0.62, z: 0.68 }, glow: WHITE, energy: 0.07, ..METAL };
 const BRASS: Vec3 = Vec3 { x: 1.0, y: 0.72, z: 0.3 };
 const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
 
 impl Mesh {
-    /// O modelo da arma, o único: na mão, no chão, na mochila e no exame. Aponta para -Z, com a origem na mão.
-    pub fn pistol(&mut self, at: Transform) {
-        let grip = Look { tint: v3(0.3, 0.27, 0.25), glow: WHITE, energy: 0.05, ..PLASTIC_DARK };
-        self.rounded(at.mul(placed(v3(0.0, -0.045, 0.03), v3(-14.0, 0.0, 0.0))), v3(0.036, 0.125, 0.052), 0.012, grip);
-        self.soft(at, v3(0.032, 0.032, 0.19), v3(0.0, 0.018, -0.055), 0.006, GUNMETAL);
-        self.soft(at, v3(0.036, 0.038, 0.225), v3(0.0, 0.054, -0.06), 0.007, GUNMETAL);
-        self.box_of(at, v3(0.013, 0.013, 0.004), v3(0.0, 0.052, -0.1725), HOLE);
-        // The sights, and where the fingers pull it back.
-        self.box_of(at, v3(0.005, 0.009, 0.012), v3(0.0, 0.077, -0.16), GUNMETAL);
-        for side in [-1.0, 1.0] {
-            self.box_of(at, v3(0.007, 0.009, 0.01), v3(side * 0.01, 0.077, 0.04), GUNMETAL);
-            for i in 0..5 {
-                self.box_of(at, v3(0.002, 0.028, 0.004), v3(side * 0.0185, 0.054, 0.012 + 0.008 * i as f32), HOLE)
-            }
-        }
-        self.wire(
-            at,
-            &[(0.0, 0.004, -0.06), (0.0, -0.032, -0.055), (0.0, -0.036, -0.02), (0.0, -0.018, 0.004)],
-            0.004,
-            5,
-            GUNMETAL,
-        );
-        self.wire(at, &[(0.0, 0.005, -0.03), (0.0, -0.014, -0.026), (0.0, -0.024, -0.031)], 0.0045, 5, GUNMETAL)
+    /// O modelo da arma, o único: na mão, no armário, no chão, na mochila e no exame. Aponta para -Z, com a origem na mão.
+    /// `rounds` balas no tambor, que pode estar para fora.
+    pub fn gun(&mut self, at: Transform, rounds: usize, open: bool) {
+        self.revolver(at, std::array::from_fn(|i| i < rounds), if open { 1.0 } else { 0.0 })
     }
 
     /// The frame on the wall, open at the front.

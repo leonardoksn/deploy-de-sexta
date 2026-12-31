@@ -62,10 +62,15 @@ pub struct ExamArt {
     fronts: Option<(Solutions, Painted)>,
     hand: Option<Texture>,
     /// O modelo do item que se examina, que custa pintar.
-    model: Option<(Kept, Solutions, Early<Option<Model>>)>,
+    model: Option<(Loaded, Solutions, Early<Option<Model>>)>,
     /// A figura na placa, e de que posição ela é.
-    shown: Option<((Kept, i32, i32, i32), Texture)>,
+    shown: Option<(Pose, Texture)>,
 }
+
+/// Um item e, se é a arma, as balas que tem.
+type Loaded = (Kept, usize);
+/// O item, de que lado e a que distância está, e as balas.
+type Pose = (Kept, i32, i32, i32, usize);
 
 fn to_rect(a: Area) -> Rect {
     Rect { x: a.x, y: a.z, width: a.width, height: a.depth }
@@ -162,6 +167,15 @@ fn market_sheet(letters: &Letters, sheet: MarketSheet) -> (Leaf, Leaf, Vec<Strin
     back.age(1.0);
     e.faults.extend(back.faults);
     (e.leaf, back.leaf, e.faults)
+}
+
+/// A arma diante dos olhos: com o tambor para fora, contam-se as balas.
+fn gun_open(rounds: usize) -> Model {
+    let mut mesh = Mesh::default();
+    mesh.gun(HERE, rounds, true);
+    let mut model = Model::of_mesh(&mesh, Transform::IDENTITY);
+    model.settle();
+    model
 }
 
 /// O modelo de um item, de frente para quem olha.
@@ -408,20 +422,25 @@ impl ExamArt {
     }
 
     /// A figura do item na posição em que ele está agora.
-    fn picture(&mut self, exam: &Exam, s: &Solutions) -> Option<Texture> {
-        let pose = (exam.item, exam.yaw, exam.pitch, exam.zoom);
-        let is_same = self.model.as_ref().is_some_and(|(item, by, _)| *item == exam.item && by == s);
+    fn picture(&mut self, exam: &Exam, s: &Solutions, rounds: usize) -> Option<Texture> {
+        // Só a arma muda com as balas que tem.
+        let rounds = if exam.item == Kept::Carried(Thing::Gun) { rounds } else { 0 };
+        let pose = (exam.item, exam.yaw, exam.pitch, exam.zoom, rounds);
+        let is_same = self.model.as_ref().is_some_and(|(item, by, _)| *item == (exam.item, rounds) && by == s);
         if is_same && let Some((_, texture)) = self.shown.as_ref().filter(|(of, _)| *of == pose) {
             return Some(*texture);
         }
         if !is_same {
             let (item, s) = (exam.item, *s);
-            let model = Early::new(move || with_letters(|letters| model_of(letters, item, &s)));
+            let model = match item {
+                Kept::Carried(Thing::Gun) => Early::new(move || Some(gun_open(rounds))),
+                _ => Early::new(move || with_letters(|letters| model_of(letters, item, &s))),
+            };
             if is_sheet(item) {
                 // De frente ela já está pintada: o modelo só faz falta para virar.
                 make_behind([model.clone()])
             }
-            self.model = Some((item, s, model))
+            self.model = Some(((item, rounds), s, model))
         }
         // Virado antes de o verso secar, o papel fica como está por mais uns quadros: não vale parar o jogo.
         let is_wet = is_same && self.model.as_ref().is_some_and(|(.., model)| !model.is_ready());
@@ -429,7 +448,7 @@ impl ExamArt {
             return Some(*texture);
         }
         let first = Exam::of(exam.item, false);
-        let is_first = pose == (first.item, first.yaw, first.pitch, first.zoom);
+        let is_first = pose == (first.item, first.yaw, first.pitch, first.zoom, rounds);
         let fronts = self.fronts.as_ref().filter(|(of, _)| is_first && of == s);
         let front = fronts.and_then(|(_, all)| all.iter().find(|(of, _)| *of == exam.item));
         let mut pixels = match front {
@@ -492,7 +511,7 @@ impl Interface {
         let (left, wide) = (-self.frame.middle().0, self.frame.width);
         self.in_middle(|| {
             let s = &o.puzzles.solutions;
-            if let Some(texture) = self.exam.borrow_mut().picture(exam, s) {
+            if let Some(texture) = self.exam.borrow_mut().picture(exam, s, o.arms.rounds) {
                 let whole = Rect { x: 0.0, y: 0.0, width: texture.width as f32, height: texture.height as f32 };
                 let light = if o.player.battery.is_on { 1.0 } else { 0.82 };
                 rl::draw_texture(texture, whole, to_rect(STAGE), ink(light, light, light, 1.0))

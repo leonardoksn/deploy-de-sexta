@@ -36,7 +36,7 @@ impl Thing {
             Thing::Bandage => "curativo",
             Thing::Key => "chave",
             Thing::Crowbar => "pé de cabra",
-            Thing::Gun => "pistola",
+            Thing::Gun => "revólver",
             Thing::Rounds => "cartuchos",
         }
     }

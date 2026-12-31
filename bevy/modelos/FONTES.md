@@ -23,7 +23,14 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   o esqueleto da primeira em outras medidas. As proporções e os tons foram medidos num desenho do dono do jogo; nenhum
   pixel dele está no arquivo, e ele não saiu do computador.
 
+<<<<<<< HEAD
 - **Criaturas digitais** (no jogo, `glitch.glb` e `daemon_pequeno.glb`; os outros são protótipos): `glitch.glb`, `processo.glb`, `janelas.glb`, `daemon.glb` e
+=======
+- **Revólver do vigilante e pé de cabra (ainda fora do jogo):** `revolver.glb` e `pe_de_cabra.glb`, só código
+  (`gerador/revolver.py`, `gerador/pe_de_cabra.py` e o que têm em comum, `gerador/pecas.py`), sem textura nem origem de
+  fora. Cada script grava também `rust/src/world/<nome>_malha.rs`, que é o que a tela de exame consegue desenhar.
+- **Criaturas digitais (protótipos, fora das regras):** `glitch.glb`, `processo.glb`, `janelas.glb`, `daemon.glb` e
+>>>>>>> leonardoksn/arma
   `daemon_pequeno.glb`. Malha,
   textura, ossos e animações são só código: `gerador/digital.py` é o que elas têm em comum, e cada uma tem o seu arquivo.
   Seguem uma imagem do dono do projeto, que não está no repositório e não foi enviada a serviço nenhum; nenhum pedaço dela
