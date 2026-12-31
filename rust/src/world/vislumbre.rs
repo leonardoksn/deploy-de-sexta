@@ -48,12 +48,12 @@ impl Glimpse {
         Pose { at: self.off(BEYOND), yaw, stance: Stance::Walk, stride: self.time / (2.0 * STEP_EVERY), moving: true }
     }
 
-    /// Onde a sombra dele cai no vidro, de frente para a sala, e se há vidro ali e não uma porta.
+    /// Onde a sombra dele cai no vidro, com o +Z dela para a sala, e se há vidro ali e não uma porta.
     fn on_glass(&self, o: &Office) -> Option<(Vec3, f32)> {
         let at = self.off(-BEFORE);
         let is_glass = o.doors.iter().all(|door| flat_distance(door.spot.at, at) > HALF_WIDE + DOOR_WIDTH * 0.5);
         let (_, vertical, _, _, _, side) = PANES[self.pane];
-        is_glass.then_some((at, yaw_of(if vertical { Vec3::X } else { Vec3::Z }.scale(-side))))
+        is_glass.then_some((at, yaw_of(if vertical { Vec3::X } else { Vec3::Z }.scale(side))))
     }
 }
 
