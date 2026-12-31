@@ -610,7 +610,8 @@ pub fn steer(
     let c = &mut entered.0.controls;
     // O corpo olha em frente.
     c.tilt = -o.player.pitch;
-    if !chase.active || chase.hiding {
+    // Com um painel aberto as teclas são dele: a máquina velha anda a gravação com `A` e `D`.
+    if !chase.active || chase.hiding || o.panel.is_some() {
         *held = None;
         return;
     }
@@ -695,6 +696,24 @@ mod tests {
         assert!(right.turn < -0.1 && right.ahead == 1.0 && right.right == 0.0);
         // Com ela olhando de frente, `W` é meia-volta.
         assert!(steered(true, Vec2::Y, Vec3::new(0.05, 0.0, 1.0)).turn.abs() > 0.3)
+    }
+
+    #[test]
+    fn an_open_panel_keeps_its_keys() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        let mut now = Match::new(jogo::Session::new(&plan, 3));
+        now.session.office.open_machine();
+        let mut entered = Entered::default();
+        entered.0.controls.right = -1.0;
+        let mut app = App::new();
+        app.insert_resource(Chase { active: true, ahead: Vec3::NEG_Z, ..Chase::default() })
+            .insert_resource(now)
+            .insert_resource(entered)
+            .insert_resource(Time::<Real>::default())
+            .add_systems(Update, steer);
+        app.update();
+        let c = app.world().resource::<Entered>().0.controls;
+        assert_eq!((c.right, c.ahead, c.turn), (-1.0, 0.0, 0.0))
     }
 
     /// Onde um ponto cai na tela, em radianos para cada lado do meio.
