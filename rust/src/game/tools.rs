@@ -689,6 +689,8 @@ impl Shots<'_> {
             let away = v3(spot.eye.x - spot.at.x, 0.0, spot.eye.z - spot.at.z).normalize_or_zero();
             let floor = v3(spot.at.x, 0.0, spot.at.z);
             self.pose(floor.add(away.scale(1.9)), spot.at, true);
+            // Com o pé de cabra na mão: no plano de perto ele não pode aparecer.
+            self.office().hold_only(Thing::Crowbar);
             self.wait(40);
             self.session().hud = Hud::default();
             self.office().cues.clear();

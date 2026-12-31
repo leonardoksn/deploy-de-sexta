@@ -163,7 +163,8 @@ pub fn show(
     let mut flash = None;
     // A arma vai na palma da mão direita de quem joga ao mirar. Baixa ao lado, passa para a esquerda se a direita segura a
     // lanterna ou o celular. O gerente também tem ossos com esses nomes: só vale o que está dentro do corpo de quem joga.
-    let is_seen = now.session.screen != jogo::Screen::Title && o.player.spot.is_none() && o.player.passage.is_none();
+    let is_seen =
+        now.session.screen != jogo::Screen::Title && o.player.spot.is_none() && o.player.passage.is_none() && !o.is_examining();
     let light = o.player.battery.is_on;
     let in_left = !o.player.aiming && (light || o.player.handset.raise > 0.0);
     // O pé de cabra vai na mesma mão; no golpe e ao forçar, é o do próprio boneco que se vê.
