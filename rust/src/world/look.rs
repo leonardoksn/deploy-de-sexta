@@ -75,6 +75,8 @@ pub const WALL_MEETING: Look = walls(T_WALL, v3(0.82, 0.9, 0.95));
 pub const WALL_OFFICE: Look = walls(T_WALL, v3(1.05, 0.78, 0.66));
 /// The paint of the frame of a fire door.
 pub const FIRE_RED: Look = stuff(T_METAL, v3(1.15, 0.22, 0.16), 1.2);
+/// A guarnição das portas de aço: clara o bastante para aparecer na parede no escuro.
+pub const STEEL_PALE: Look = stuff(T_METAL, v3(0.95, 1.0, 0.98), 1.0);
 /// Glass that lets no shape through, between its metal profiles.
 pub const FROSTED: Look =
     Look { glow: Vec3 { x: 0.72, y: 0.8, z: 0.9 }, energy: 0.02, ..walls(T_FROSTED, WHITE) };

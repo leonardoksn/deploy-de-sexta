@@ -559,7 +559,7 @@ impl Plan {
             self.thing("batente de aço", half, placed_yaw(at, yaw), layers | L_OPEN, Mesh::steel_frame)
         }
         for &(x, z, vertical, _, _) in DOORS[FIRE_DOORS..ROOM_DOORS.start].iter().chain([&DOORS[D_DIVIDE]]) {
-            self.fire_frame(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 })
+            self.casing(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 }, FIRE_RED, (0.165, 0.03, 0.09))
         }
         for (x, z, vertical, to, starts_open) in DOORS {
             let place = placed_yaw(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 });
@@ -567,6 +567,12 @@ impl Plan {
             let has_blinds = self.blind_doors.contains(&self.doors.len());
             let is_metal = has_blinds || READER_DOORS.contains(&self.doors.len());
             self.thing("batente", u64::from(is_metal), place, layers[0] | layers[1], Mesh::door_frame);
+            // As de aço são escuras em paredes escuras: a guarnição clara e saliente as mostra até de quina. As corta-fogo já
+            // têm a vermelha.
+            let is_fire = (FIRE_DOORS..ROOM_DOORS.start).contains(&self.doors.len()) || self.doors.len() == D_DIVIDE;
+            if is_metal && !is_fire {
+                self.casing(v3(x, 0.0, z), if vertical { 90.0 } else { 0.0 }, STEEL_PALE, (0.19, 0.11, 0.15))
+            }
             self.doors.push(DoorSpot {
                 at: v3(x, 0.0, z),
                 yaw: if vertical { 90.0 } else { 0.0 },
@@ -579,20 +585,22 @@ impl Plan {
         }
     }
 
-    /// The red jambs and lintel on both faces of a fire door, so that it is told from the others.
-    fn fire_frame(&mut self, at: Vec3, yaw: f32) {
+    /// Jambs and lintel on both faces of a door, so that it is told from the wall: `face` is how far from the middle of
+    /// the wall, `deep` how thick, and `aside` how far beyond the leaf each jamb stands. A thick one stands far enough
+    /// aside for the open leaf to clear it.
+    fn casing(&mut self, at: Vec3, yaw: f32, look: Look, (face, deep, aside): (f32, f32, f32)) {
         let place = placed_yaw(at, yaw);
-        for face in [-0.165_f32, 0.165] {
+        for face in [-face, face] {
             let off = place.transform_point3(v3(0.0, 0.0, face)).sub(at);
             let layers = zone_of(at.add(off.scale(3.0))).map_or(L_OPEN, layers_of);
-            let top = v3(DOOR_WIDTH + 0.34, 0.16, 0.03);
-            let jamb = v3(0.16, DOOR_HEIGHT, 0.03);
+            let top = v3(DOOR_WIDTH + aside * 2.0 + 0.16, 0.16, deep);
+            let jamb = v3(0.16, DOOR_HEIGHT, deep);
             let parts = [(top, v3(0.0, DOOR_HEIGHT + 0.08, face))]
                 .into_iter()
-                .chain([-1.0_f32, 1.0].map(|side| (jamb, v3(side * (DOOR_WIDTH * 0.5 + 0.09), DOOR_HEIGHT * 0.5, face))));
+                .chain([-1.0_f32, 1.0].map(|side| (jamb, v3(side * (DOOR_WIDTH * 0.5 + aside), DOOR_HEIGHT * 0.5, face))));
             for (size, center) in parts {
                 let i = self.chunk(layers, at, Reach::Always);
-                self.chunks[i].mesh.box_of(place, size, center, FIRE_RED)
+                self.chunks[i].mesh.box_of(place, size, center, look)
             }
         }
     }

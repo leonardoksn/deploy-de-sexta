@@ -64,10 +64,9 @@ A que faltar vira `parado`; sem `caindo`, ele tomba de costas. Em `andando` e `c
 
 ## Câmera
 
-A câmera segue quem joga de longe e do alto; em quatro áreas (entrada, um trecho do
-corredor principal, SALA 1 e SALA 3) um plano encenado toma o lugar dela. Com o vilão a menos de 14 m, à
-vista ou perseguindo, ela volta a seguir. Nas salas fechadas e nos esconderijos a câmera fica parada e só
-gira. `X` recentra atrás do personagem. Os planos estão em `src/planos.rs`.
+A câmera segue quem joga de longe e do alto. Cada sala fechada tem um plano fixo só, escolhido pelo que se vê dela e
+das portas dela, e cada esconderijo tem o seu: ali a câmera fica parada e só gira. `X` recentra atrás do personagem. `V`,
+ou Opções, troca tudo isso pela câmera de ombro. Os planos estão em `src/planos.rs`.
 
 Cruzar a porta de uma sala (as de vidro também: a persiana está descida) não escurece nem para nada: o plano da sala fica enquanto quem joga está no vão e a lente o vê, e então corta para o de fora. As regras estão em `src/porta.rs` e `src/planos.rs`.
 

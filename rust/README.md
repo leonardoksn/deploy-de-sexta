@@ -44,8 +44,8 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 | Tecla | Ação |
 | --- | --- |
-| WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas. O mouse só mexe na câmera de ombro |
-| V | ligar e desligar a câmera de ombro, a qualquer hora, até correndo; o jogo lembra a escolha. Ligada, não há corte: quem joga a gira com o mouse ou com as setas, ela encurta contra as paredes, e o corpo parado se vira para onde ela olha. Desligada, valem os planos fixos. O jogo diz a tecla uma vez só; depois, ela está nas opções |
+| WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas; depois, apertar a mesma de novo nunca manda de volta: se na tela nova ela levaria para trás e o corpo ainda olha para onde ia, segue em frente, até se usar outra tecla. O mouse só mexe na câmera de ombro |
+| V | ligar e desligar a câmera de ombro, a qualquer hora, até correndo; o jogo lembra a escolha. Ligada, não há corte: quem joga a gira com o mouse ou com as setas, ela encurta contra as paredes, e o corpo parado se vira para onde ela olha. Desligada, vale a câmera fixa: um plano por sala fechada, com todas as portas dela à vista, e fora das salas a que segue atrás. A escolha também está em Opções e fica salva no `settings.cfg`. O jogo diz a tecla uma vez só; depois, ela está nas opções |
 | X | recentrar a câmera atrás do personagem. Nenhuma ameaça troca de plano nem gira a câmera |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
@@ -168,7 +168,7 @@ São dois andares. A escada interna sai do canto dos armários, ao lado do banhe
 O papel de instalação, na parede dos servidores, embaixo, diz qual é a noite que interessa. O adaptador de USB para USB-C está na mesa de quem joga, junto da agenda. As gavetas de discos estão em `src/world/discs.rs`; os móveis de cima, em `src/world/furniture/upstairs.rs`.
  A planta aprovada é `docs/mapa-aprovado-dois-andares.json`, e um teste compara o andar com ela. As salas e as portas estão nas tabelas de `src/world/floor.rs`; as paredes, as lâmpadas e a ronda, em `src/world/upstairs.rs`; as escadas, em `src/world/stairs.rs`.
 
-- O andar de cima fica no mesmo plano do de baixo, 60 m a leste, e o bloco de cada escada existe nos dois, igual. Quem passa do meio do patamar troca de cópia. O andar sai da posição: não há campo novo no salvamento.
+- O andar de cima fica no mesmo plano do de baixo, 60 m a leste, e o bloco de cada escada existe nos dois, igual. Quem passa do meio do patamar troca de cópia. A câmera fixa tem um plano por andar: embaixo, da parede da porta; em cima, da parede do patamar. O andar sai da posição: não há campo novo no salvamento.
 - As portas de cima não têm tranca, menos a divisa, a corta-fogo entre os fundos e a diretoria: abre com a rede, como a do andar de baixo. Sem ela, quem subisse por uma escada e descesse pela outra passaria por fora da corta-fogo de baixo. Até lá, ela também segura o monstro.
 - Ele sobe e desce pela escada mais perto atrás de quem joga, e se refaz no andar em que quem joga está. Só ronda lá em cima depois que alguém subiu, e nunca para a menos de 6 m da porta de uma escada.
 - Num lance ele só segue atrás. Mas quem fica 3 s no mesmo pedaço de um lance (`stairs_seconds`) leva a garra ali mesmo; ir e vir um metro não zera a conta. Na escada ele não arremessa a tira.
