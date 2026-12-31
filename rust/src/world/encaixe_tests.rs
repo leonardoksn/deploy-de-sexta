@@ -230,7 +230,7 @@ fn loose_things_rest_on_something_and_out_of_the_walls() {
     let mut wrong = Vec::new();
     let mut all: Vec<(String, Vec3)> = plan.loose.iter().map(|l| (l.thing.name().to_string(), l.at)).collect();
     all.extend(plan.items.iter().map(|i| ("pilhas".to_string(), i.at)));
-    all.extend(AMMO_BOXES.map(|at| ("munição".to_string(), at)));
+    all.extend(AMMO_AT.map(|at| ("munição".to_string(), at)));
     all.extend((0..ROOMS_FOR_PIECES as u8).map(|room| (format!("chave na sala {}", room + 2), key_on_table(room))));
     for (name, at) in all {
         let around = scene().around(at, 0.3, SHELL);

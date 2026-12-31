@@ -52,18 +52,12 @@ pub fn version_place(frame: Frame, width: f32) -> (f32, f32) {
 /// Com um painel aberto, uma fala tem de caber numa linha: abaixo dela acaba a imagem.
 pub const PANEL_SUBTITLE_WIDTH: f32 = 300.0;
 /// Where the last line of a subtitle ends: over whatever is told at the bottom of the screen.
-pub fn subtitle_bottom(fights: bool) -> f32 {
-    if fights { AMMO_TOP - 1.0 } else { 194.0 }
-}
+pub const SUBTITLE_BOTTOM: f32 = 194.0;
 
 /// Where the prompt begins, which may take more than one line, and with it what goes over it.
 pub fn prompt_top(font: &Font, prompt: &str, limit: f32) -> f32 {
     if prompt.is_empty() { PROMPT_BOTTOM } else { PROMPT_BOTTOM - font.layout(prompt, limit, true).height }
 }
-
-/// Where the ammunition left are told: in the column of the battery, where the phone never gets.
-pub const AMMO_LEFT: f32 = 8.0;
-pub const AMMO_TOP: f32 = 183.0;
 
 /// Middle and widest line of what is told: in the middle of the picture or, with the phone in the hand, in the
 /// column to the left of it. What is told never goes over the phone.
@@ -210,7 +204,8 @@ impl Interface {
         self.disc_art.borrow_mut().prepare(o);
         self.machine_art.borrow_mut().prepare(o);
         self.sheet.borrow_mut().prepare(o);
-        if paused {
+        // No corte em que ele cresce não há o que apertar.
+        if paused || o.his_moment().is_some() {
             return;
         }
         // Over the open backpack there is only what does not wait; the messages are in `draw_pack`.
@@ -247,9 +242,6 @@ impl Interface {
         if hand <= 0.0 && o.panel.is_none() && o.tells_hand() {
             self.moved(frame.corner(), || self.draw_hand(o, sway))
         }
-        if o.showdown.is_on() {
-            self.draw_fight(o, sway)
-        }
         // Nas gavetas e na máquina, a fala é a resposta ao que se fez: fica embaixo das teclas.
         if matches!(o.panel, Some(Panel::Discs | Panel::Machine)) && h.subtitle_left > 0.0 {
             self.in_middle(|| {
@@ -272,7 +264,7 @@ impl Interface {
         }
         // From the bottom up: the prompt, what else can be done, and what is being said.
         let prompt = o.shown_prompt();
-        let bottom = if phone && o.showdown.is_on() { AMMO_TOP - 2.0 + low } else { PROMPT_BOTTOM + low };
+        let bottom = PROMPT_BOTTOM + low;
         let mut top = prompt_top(&self.font, &prompt, limit) - PROMPT_BOTTOM + bottom;
         self.line(&prompt, middle + sway, top, limit, ink(0.86, 0.86, 0.8, 0.8));
         let mut above = |text: &str, color: Color| {
@@ -282,11 +274,8 @@ impl Interface {
         if o.can_slam_now() {
             above("[Q] Bater a porta", ink(1.0, 0.8, 0.4, 1.0));
         }
-        if o.showdown.is_on() {
-            above(&o.ammo_hint(), ink(0.8, 0.72, 0.5, 1.0));
-        }
         if h.subtitle_left > 0.0 {
-            let bottom = (subtitle_bottom(o.showdown.is_on()) + low).min(top - 2.0);
+            let bottom = (SUBTITLE_BOTTOM + low).min(top - 2.0);
             let (middle, limit) = column(SUBTITLE_WIDTH);
             top = bottom - self.font.layout(&h.subtitle, limit, true).height;
             self.line(&h.subtitle, middle + sway, top, limit, ink(0.95, 0.72, 0.6, 1.0));
@@ -297,21 +286,6 @@ impl Interface {
             self.line(&h.notice, middle + sway, y, limit, notice_ink(h));
         }
         self.draw_phone_pointer(o)
-    }
-
-    /// What is left in the gun and, when it is empty, where there is more. How much he still takes shows only
-    /// on him.
-    fn draw_fight(&self, o: &Office, sway: f32) {
-        let s = &o.showdown;
-        let color = ink(0.8, 0.72, 0.5, 1.0);
-        let label = "Munição";
-        let width = self.font.layout(label, 0.0, false).width;
-        let low = self.frame.corner().1;
-        self.text(label, AMMO_LEFT + sway, AMMO_TOP + low, 0.0, Anchor::Left, 1.0, color);
-        for i in 0..s.tuning.magazine {
-            let shade = if i < s.rounds { color } else { ink(0.2, 0.2, 0.2, 0.9) };
-            self.fill(AMMO_LEFT + width + 5.0 + 6.0 * i as f32 + sway, AMMO_TOP + low + 2.0, 3.0, 7.0, shade);
-        }
     }
 
     fn draw_battery(&self, b: &Battery, sway: f32) {

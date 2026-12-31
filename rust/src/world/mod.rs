@@ -2,6 +2,13 @@
 
 mod acts;
 mod aid;
+mod arms;
+mod cloth_body;
+mod cloths;
+#[cfg(test)]
+mod cloths_tests;
+#[cfg(test)]
+mod arms_tests;
 #[cfg(test)]
 mod aid_tests;
 mod answer;
@@ -21,6 +28,12 @@ mod closed_tests;
 mod collision;
 #[cfg(test)]
 mod collision_tests;
+mod crescer;
+mod daemons;
+#[cfg(test)]
+mod daemons_tests;
+#[cfg(test)]
+mod crescer_tests;
 mod cupboards;
 mod discs;
 #[cfg(test)]
@@ -140,6 +153,8 @@ mod overlap_tests;
 mod pack;
 #[cfg(test)]
 mod pack_tests;
+mod pe_de_cabra;
+mod pe_de_cabra_malha;
 mod pieces;
 mod plan;
 #[cfg(test)]
@@ -162,6 +177,10 @@ mod reform;
 #[cfg(test)]
 mod reform_tests;
 // Fora dos testes, só a versão no Bevy joga com ele.
+mod revolver;
+mod revolver_atlas;
+mod revolver_atlas_malha;
+mod revolver_malha;
 mod robot;
 #[cfg(test)]
 mod robot_tests;
@@ -172,9 +191,6 @@ mod scenery;
 #[cfg(test)]
 mod scenery_tests;
 mod script;
-mod showdown;
-#[cfg(test)]
-mod showdown_tests;
 mod snapshot;
 #[cfg(test)]
 mod snapshot_tests;
@@ -190,6 +206,11 @@ mod speech_tests;
 mod tricks;
 #[cfg(test)]
 mod tricks_tests;
+mod passos_dele;
+mod visitas;
+mod vislumbre;
+#[cfg(test)]
+mod visitas_tests;
 mod voices;
 mod walls;
 mod undoing;
@@ -208,6 +229,7 @@ pub use encaixe::*;
 pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
+pub use crescer::*;
 pub use cupboards::*;
 pub use discs::*;
 pub use machine::*;
@@ -228,6 +250,9 @@ pub use salvar::*;
 pub use hiding::*;
 // Só o desenho do Bevy usa.
 #[allow(unused_imports)]
+pub use arms::*;
+pub use cloth_body::*;
+pub use cloths::*;
 pub use interest::*;
 pub use light::*;
 pub use locks::*;
@@ -256,6 +281,8 @@ pub use puzzles::*;
 pub use reaching::*;
 #[cfg_attr(not(test), allow(unused_imports))]
 pub use reform::*;
+pub use revolver::*;
+pub use revolver_atlas::*;
 pub use robot::*;
 pub use search::*;
 pub use sabotagem::*;
@@ -263,12 +290,14 @@ pub use scenery::*;
 pub use stairs::*;
 pub use upstairs::*;
 pub use script::*;
-pub use showdown::*;
 pub use shard::*;
 pub use sounds::*;
 pub use speech::*;
 pub use strike::*;
 pub use tricks::*;
+pub use passos_dele::*;
+pub use visitas::*;
+pub use vislumbre::*;
 pub use voices::*;
 pub use walls::*;
 pub use undoing::*;
@@ -278,5 +307,5 @@ pub use way_out::*;
 #[cfg(test)]
 pub use {
     mesh_tests::*, mission_tests::*, noise_tests::*, office_tests::*, plan_tests::*, puzzles_tests::*, reach_tests::*, scenery_tests::*,
-    showdown_tests::*, speech_tests::*, strike_tests::*, tricks_tests::*,
+    speech_tests::*, strike_tests::*, tricks_tests::*,
 };

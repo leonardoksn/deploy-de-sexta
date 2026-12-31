@@ -139,24 +139,37 @@ pub const S_SHARD_HIT: usize = 101;
 pub const S_REFORM: usize = 102;
 /// A tomada de ar de quando o fôlego acaba, uma vez só: a volta dele é em silêncio.
 pub const S_OUT_OF_BREATH: usize = 103;
+/// Das criaturas menores, discretos: o pano que arrasta, o que se ergue do chão, o braço que sobe e o golpe que levam.
+pub const S_CLOTH_DRAG: usize = 109;
+pub const S_CLOTH_RISE: usize = 110;
+pub const S_CLOTH_ARM: usize = 111;
+pub const S_CLOTH_HIT: usize = 112;
+/// Ele arromba uma porta: cada pancada, e a folha que cai.
+pub const S_DOOR_RAMMED: usize = 113;
+pub const S_DOOR_FALLS: usize = 114;
 
 /// A máquina velha: a força que entra, o disco que pega giro, a chamada, o reinício, o tranco com que ela recusa e o
 /// disco girando. Feitos por `rust/sounds/generate.py`.
-pub const S_MACHINE_POWER: usize = 109;
-pub const S_MACHINE_SPIN: usize = 110;
-pub const S_MACHINE_CALL: usize = 111;
-pub const S_MACHINE_RESTART: usize = 112;
-pub const S_MACHINE_THROW: usize = 113;
-pub const S_MACHINE_RUN: usize = 114;
-pub const S_MACHINE_COPY: usize = 115;
+pub const S_MACHINE_POWER: usize = 115;
+pub const S_MACHINE_SPIN: usize = 116;
+pub const S_MACHINE_CALL: usize = 117;
+pub const S_MACHINE_RESTART: usize = 118;
+pub const S_MACHINE_THROW: usize = 119;
+pub const S_MACHINE_RUN: usize = 120;
+pub const S_MACHINE_COPY: usize = 121;
+/// Só da segunda forma do monstro: os três cascos, no lugar dos passos, e o guincho mais grave.
+pub const S_HOOF: usize = 122;
+pub const S_SCREECH_LOW: usize = 125;
+/// A tela de um Glitch Man que clareia: o aviso do golpe dele.
+pub const S_SCREEN_RISES: usize = 126;
 /// Só das portas de leitor: a trava elétrica que solta, e a folha de aço que abre e que fecha. Feitos por `rust/sounds/generate.py`.
-pub const S_STRIKE: usize = 116;
-pub const S_STEEL_OPEN: usize = 117;
-pub const S_STEEL_SHUT: usize = 118;
+pub const S_STRIKE: usize = 127;
+pub const S_STEEL_OPEN: usize = 128;
+pub const S_STEEL_SHUT: usize = 129;
 /// As portas que se soltam depois da leitura: cada uma na sua voz, em rodízio, e outra para o que se sente na cabeça. O
 /// mesmo som, pedido de novo, calaria a anterior.
-pub const RELEASES: [usize; 3] = [119, 120, 121];
-pub const S_RELEASE_INSIDE: usize = 122;
+pub const RELEASES: [usize; 3] = [130, 131, 132];
+pub const S_RELEASE_INSIDE: usize = 133;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -174,7 +187,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 123] = [
+pub const SOUNDS: [SoundSpec; 134] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -286,6 +299,12 @@ pub const SOUNDS: [SoundSpec; 123] = [
     spec("glitch_4", 5.0, 28.0),
     spec("glitch_5", 5.0, 28.0),
     spec("glitch_6", 5.0, 28.0),
+    spec("cloth_drag", 3.0, 14.0),
+    spec("cloth_rise", 4.0, 20.0),
+    spec("cloth_arm", 4.0, 18.0),
+    spec("cloth_hit", 5.0, 24.0),
+    spec("door_rammed", 12.0, 50.0),
+    spec("door_falls", 12.0, 60.0),
     spec("machine_power", 7.0, 40.0),
     spec("machine_spin", 7.0, 26.0),
     spec("machine_call", 7.0, 50.0),
@@ -293,6 +312,11 @@ pub const SOUNDS: [SoundSpec; 123] = [
     spec("machine_throw", 7.0, 40.0),
     spec("machine_run", 7.0, 16.0),
     spec("machine_copy", 7.0, 22.0),
+    spec("hoof_1", 7.0, 32.0),
+    spec("hoof_2", 7.0, 32.0),
+    spec("hoof_3", 7.0, 32.0),
+    spec("screech_low", 11.0, 48.0),
+    spec("screen_rises", 5.0, 20.0),
     spec("door_strike", 5.0, 24.0),
     spec("steel_open", 6.0, 30.0),
     spec("steel_shut", 7.0, 34.0),
@@ -433,6 +457,11 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "glitch_8",
             "glitch_9",
             "screech",
+            "screech_low",
+            "screen_rises",
+            "hoof_1",
+            "hoof_2",
+            "hoof_3",
             "charge_up",
             "charge",
             "charge_wall",
@@ -443,6 +472,12 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "shard_hit",
             "reform",
             "out_of_breath",
+            "cloth_drag",
+            "cloth_rise",
+            "cloth_arm",
+            "cloth_hit",
+            "door_rammed",
+            "door_falls",
         ]
     }
 }

@@ -110,7 +110,7 @@ impl Office {
         self.sting(S_PICKUP, -6.0)
     }
 
-    /// O erro num painel se ouve no andar todo, por mais paredes que haja: ele vem ver, ou é o primeiro lugar a que vai.
+    /// O erro num painel se ouve no andar todo, por mais paredes que haja: se ele está em cena, vem ver.
     pub(crate) fn call_him_to(&mut self, at: Vec3) {
         self.loud_noise(at);
         if self.villain.active {
@@ -141,7 +141,12 @@ impl Office {
         self.panel_alarm = ALARM_SECONDS;
         self.puzzle_noise = Some(job.stand().at);
         self.cues.push(Cue::Mistake { job, at: job.stand().point(v3(0.0, 1.4, 0.1)) });
-        self.call_him_to(job.stand().at)
+        let at = job.stand().at;
+        self.call_him_to(at);
+        // A alavanca errada se ouve de longe. O cabo e a senha errados, não.
+        if job == Job::Power {
+            self.raise_a_din(at, Din::Forced)
+        }
     }
 
     /// Com o painel aberto as teclas são dele: sobram a lanterna e o agachar, que larga os que se usam em pé. O andar não espera.

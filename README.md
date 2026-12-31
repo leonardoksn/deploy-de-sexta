@@ -41,6 +41,7 @@ Use fones de ouvido.
 | Tab | celular |
 | M | planta de papel dos dois andares, depois de achá-la |
 | B, 1 a 6 | mochila; pôr um item na mão |
+| V | ligar e desligar a câmera de ombro, que você gira com o mouse ou as setas |
 | X | recentrar a câmera |
 | F12 | gravar um print com o estado da partida |
 | Esc | pausa e opções |

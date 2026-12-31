@@ -24,6 +24,9 @@ mod mission;
 mod pace;
 #[cfg(test)]
 mod pace_tests;
+mod ondas;
+#[cfg(test)]
+mod ondas_tests;
 mod patrol;
 mod puzzle;
 #[cfg(test)]
@@ -52,6 +55,7 @@ pub use life::*;
 pub use locks::*;
 pub use mission::*;
 pub use pace::*;
+pub use ondas::*;
 pub use patrol::*;
 pub use puzzle::*;
 pub use save::*;

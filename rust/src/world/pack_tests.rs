@@ -158,16 +158,19 @@ fn pack_nothing_essential_is_behind_the_key() {
     }
     assert!(places.len() == ROOMS_FOR_PIECES, "the key is always in the same places");
     let o = quiet_office(1);
+    // Os cartuchos do auditório pedem o crachá, e não fazem falta para sair.
     // O telão da reunião fica no auditório, que já não faz parte do caminho.
-    let stands = [TERMINAL, GUN_CASE, EXIT, ELEVATOR].map(|s| s.at).into_iter();
-    let all = stands.chain(PHONES.map(|s| s.at)).chain(AMMO_BOXES).chain([START_AT, MANAGER_ENTRY]);
+    let stands = [TERMINAL, STASHES[ST_WATCH].stand, EXIT, ELEVATOR].map(|s| s.at).into_iter();
+    let all = stands.chain(PHONES.map(|s| s.at)).chain([START_AT, MANAGER_ENTRY]);
     for at in all {
         assert!(!locked(at), "{at:?}");
     }
     // O pé de cabra fica no depósito, e a chave dele, no jurídico, que está aberto.
     assert!(!locked(STASHES[ST_DRAWER].stand.at));
     // One of each kind can be had without it.
-    for thing in THINGS.into_iter().filter(|thing| !matches!(thing, Thing::Key | Thing::Crowbar)) {
+    // A arma está no armário da Vigilância, e os cartuchos, nas caixas deles.
+    let elsewhere = [Thing::Key, Thing::Crowbar, Thing::Gun, Thing::Rounds];
+    for thing in THINGS.into_iter().filter(|thing| !elsewhere.contains(thing)) {
         let kept = o.cupboards.iter().any(|c| c.holds == Holds::Thing(thing) && !locked(c.stand.at));
         assert!(kept || o.loose.iter().any(|l| l.thing == thing && !locked(l.at)), "{thing:?}");
     }

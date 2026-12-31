@@ -188,6 +188,7 @@ impl Office {
         if self.would_hear(at, radius) {
             self.villain.noise = Some(at);
         }
+        self.cloths_hear(at, radius)
     }
 
     pub fn would_hear(&self, at: Vec3, radius: f32) -> bool {
@@ -203,6 +204,11 @@ impl Office {
         can_hear(self.villain.tuning, self.villain.at, at, radius, muffled)
     }
 
+    /// O botão da mira, para quem tem a arma. Sem ele, o clique é da coisa que está na mão.
+    pub(crate) fn wants_to_aim(&self, c: &Controls) -> bool {
+        c.aim && self.has_gun()
+    }
+
     pub fn tick_player(&mut self, delta: f32, c: Controls) {
         self.player.battery.tick(delta);
         let c = self.tick_panel(delta, c);
@@ -216,8 +222,11 @@ impl Office {
             self.player.crouch_latched ^= c.crouch_pressed && is_free;
             c.crouch = self.player.crouch_latched;
         }
-        self.player.aiming = c.aim && is_free && self.showdown.holds_gun() && !self.pack.is_open;
+        self.player.aiming = self.wants_to_aim(&c) && is_free && !self.pack.is_open && self.arms.swing.is_none();
         if self.player.aiming {
+            // Da mochila para a mão: o que estava nela volta para a vaga dele.
+            self.let_go_of_bandage();
+            self.pack.hand = self.pack.slot_of(Thing::Gun);
             // Aiming is done standing.
             self.player.crouch_latched = false;
             c.crouch = false;
@@ -238,17 +247,19 @@ impl Office {
         }
         self.settle_act();
         if self.player.spot.is_some() || self.player.passage.is_some() {
-            if c.fire_pressed && self.showdown.is_on() {
+            if c.fire_pressed && self.wants_to_aim(&c) {
                 self.notice("Saia para atirar.")
             }
         } else {
             if c.light_pressed {
                 self.press_flashlight()
             }
-            if c.fire_pressed && self.showdown.is_on() {
+            if c.fire_pressed && self.player.aiming {
                 self.shoot()
             }
-            if c.throw_pressed {
+            if c.throw_pressed && self.player.aiming {
+                self.reload()
+            } else if c.throw_pressed {
                 self.throw_carried()
             }
             if c.slam_pressed {
@@ -294,10 +305,10 @@ impl Office {
         let is_low = self.player.height < tuning.stand_height - 0.05 && !self.has_headroom();
         let crouch = c.crouch || is_low;
         self.player.crouching = crouch;
-        self.player.running = c.run && !crouch && c.ahead > 0.0 && self.player.breath.can_run();
+        self.player.running = c.run && !crouch && self.arms.swing.is_none() && c.ahead > 0.0 && self.player.breath.can_run();
         let speed = if crouch {
             tuning.crouch_speed
-        } else if self.player.aiming {
+        } else if self.player.aiming || self.arms.swing.is_some() {
             tuning.walk_speed * AIM_PACE
         } else if self.player.running {
             tuning.run_speed * self.player.breath.pace(tuning.breath)
@@ -361,6 +372,7 @@ impl Office {
 pub fn item_name(item: Item) -> String {
     match item {
         Item::Batteries => "Pegar pilhas".to_string(),
+        Item::Rounds => "Pegar cartuchos".to_string(),
     }
 }
 
@@ -401,6 +413,7 @@ impl Office {
                     "[E] Esconder no armário".to_string()
                 }
             }
+            Target::Item(i) if !self.can_take(i) => format!("Mochila cheia: {}", Thing::Rounds.name()),
             Target::Item(i) => {
                 let what = item_name(self.pickups[i].spot.item);
                 format!("[E] {what}")
@@ -409,6 +422,7 @@ impl Office {
             Target::Task(job) => format!("[E] {}", capital(job.verb())),
             Target::Clue(clue) => format!("[E] {}", clue_verb(clue)),
             Target::Aid(_) => self.aid_prompt(),
+            Target::Gun if !self.fits(Thing::Gun) => format!("Mochila cheia: {}", Thing::Gun.name()),
             Target::Gun => "[E] Pegar a arma".to_string(),
             Target::Market(Station::Take(find)) => format!("[E] Pegar {}", find.name()),
             // A placa se lê com a coisa à mão: de cima, a câmera nem sempre a mostra.
@@ -417,7 +431,7 @@ impl Office {
             Target::Market(_) => String::new(),
             Target::Discs => "[E] Abrir as gavetas".to_string(),
             Target::Machine => "[E] Mexer na máquina".to_string(),
-            Target::Loose(i) if self.is_pack_full() => format!("Mochila cheia: {}", self.loose[i].thing.name()),
+            Target::Loose(i) if !self.fits(self.loose[i].thing) => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
             Target::Breaker(i) => {
@@ -453,9 +467,10 @@ impl Office {
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => !self.is_pack_full(),
-            Some(Target::Loose(_)) => !self.is_pack_full(),
+            Some(Target::Loose(i)) => self.fits(self.loose[i].thing),
+            Some(Target::Item(i)) => self.can_take(i),
             Some(Target::Market(station)) => !matches!(station, Station::Locker(_) | Station::Lever(_)),
-            Some(Target::Cupboard(_) | Target::Item(_) | Target::Find(_) | Target::Discs | Target::Machine) => true,
+            Some(Target::Cupboard(_) | Target::Find(_) | Target::Discs | Target::Machine) => true,
             _ => false,
         }
     }
@@ -526,7 +541,7 @@ impl Office {
             }
         }
         if self.is_gun_offered() {
-            boxes.push((Target::Gun, GUN_CASE.case(v3(0.6, 0.8, 0.3), v3(0.0, 1.35, 0.12))))
+            boxes.push((Target::Gun, Solid::centered(WEAPON_AT, v3(0.34, 0.34, 0.5), 0)))
         }
         for i in self.map.save_spots() {
             if self.player.at.distance(save_spot(i).at) < 5.0 {
@@ -584,11 +599,22 @@ impl Office {
         }
     }
 
+    /// A pilha entra na lanterna; a caixa de cartuchos pede lugar.
+    pub fn can_take(&self, i: usize) -> bool {
+        self.pickups[i].spot.item != Item::Rounds || self.fits(Thing::Rounds)
+    }
+
     pub fn take(&mut self, i: usize) {
+        if !self.can_take(i) {
+            return;
+        }
         self.pickups[i].taken = true;
         self.sting(S_PICKUP, 0.0);
         match self.pickups[i].spot.item {
             Item::Batteries => self.player.battery.recharge(self.player.tuning.battery_pickup_ratio),
+            Item::Rounds => {
+                self.stow(Carried { thing: Thing::Rounds });
+            }
         }
     }
 }

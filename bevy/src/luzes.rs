@@ -54,6 +54,8 @@ const CHASE_GAIN: f32 = 0.9;
 /// de quem joga não faz sombra (`personagens.rs`).
 const PHONE_CLEAR: f32 = 0.06;
 const PHONE_NEAR: f32 = 0.1;
+/// Mirando, a mão vai à frente da luz, e de tão perto o punho e a arma estourariam: a luz nasce isto à frente dos olhos.
+const AIM_CLEAR: f32 = 0.95;
 /// Quanto a luz fica de uma parede.
 const WALL_CLEAR: f32 = 0.18;
 /// Olhando para dentro de uma gaveta ou de um armário, a lanterna aponta para lá, de cima, e fraca: de tão perto, a de
@@ -227,6 +229,19 @@ pub fn point_torch(
         let (light, place) = &mut *spill;
         carry(light, place);
         torch.0.shadow_map_near_z = torch.0.shadow_map_near_z.lerp(PHONE_NEAR, lamp.weight);
+    }
+    if behind && now.office().player.aiming {
+        let past_the_hand = |light: &mut SpotLight, place: &mut Transform| {
+            let short = (AIM_CLEAR - (place.translation - eye).dot(ahead)).max(0.0);
+            place.translation += ahead * short;
+            light.range = (light.range - short).max(0.0)
+        };
+        let (light, place) = &mut *torch;
+        past_the_hand(light, place);
+        let (light, place) = &mut *spill;
+        past_the_hand(light, place);
+        let (light, place) = &mut *beam;
+        past_the_hand(light, place)
     }
     if behind && !is_off("recuo") {
         let pull = |place: &mut Transform| {

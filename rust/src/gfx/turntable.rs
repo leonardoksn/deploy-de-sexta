@@ -43,26 +43,38 @@ fn seen(linear: Vec3) -> Vec3 {
     v3(up(linear.x), up(linear.y), up(linear.z))
 }
 
+fn skin_of_gun() -> Leaf {
+    let mut leaf = Leaf::new(256, 256);
+    for (i, pixel) in leaf.pixels.iter_mut().enumerate() {
+        let c = revolver_skin((i % 256) as f32 / 256.0, (i / 256) as f32 / 256.0);
+        *pixel = [c.x, c.y, c.z, 1.0]
+    }
+    leaf
+}
+
 impl Model {
     /// Os triângulos de uma malha do andar, virados por `base` para ficarem de frente. Falta `settle`, depois de
-    /// acrescentar o que mais ele tiver.
+    /// acrescentar o que mais ele tiver. Das texturas do andar, só vem a do revólver: as outras coisas são de cor lisa.
     pub fn of_mesh(mesh: &Mesh, base: Transform) -> Model {
         let corner = |i: u16| {
             let c = mesh.vertices[i as usize];
             (base.transform_vector3(c.at), base.transform_vector3(c.normal), seen(c.color.add(c.glow.scale(0.6))))
         };
+        let of_gun = |i: u16| mesh.vertices[i as usize].kind == T_REVOLVER as f32;
+        let skins = if mesh.indices.first().is_some_and(|i| of_gun(*i)) { vec![skin_of_gun()] } else { Vec::new() };
         let facets = mesh.indices.as_chunks::<3>().0.iter().map(|three| {
+            let place = |i: u16| (mesh.vertices[i as usize].uv.x, mesh.vertices[i as usize].uv.y);
             let (a, b, c) = (corner(three[0]), corner(three[1]), corner(three[2]));
             Facet {
                 at: [a.0, b.0, c.0],
                 normal: [a.1, b.1, c.1],
-                uv: [(0.0, 0.0); 3],
+                uv: three.map(place),
                 color: [a.2, b.2, c.2],
-                skin: None,
+                skin: (!skins.is_empty() && of_gun(three[0])).then_some(0),
                 one_sided: false,
             }
         });
-        Model { facets: facets.collect(), skins: Vec::new(), reach: 0.0, fit: 0.0 }
+        Model { facets: facets.collect(), skins, reach: 0.0, fit: 0.0 }
     }
 
     /// Uma folha de duas faces: a frente olha para quem vê, e o verso se lê depois de virada.
@@ -223,6 +235,19 @@ mod tests {
         // De lado, quase some; mais perto, cobre mais.
         assert!(covered(&model.shot((85.0, 0.0), 1.0, (wide, tall))) < covered(&model.shot((0.0, 0.0), 1.0, (wide, tall))) / 4);
         assert!(covered(&model.shot((0.0, 0.0), 1.6, (wide, tall))) > covered(&model.shot((0.0, 0.0), 1.0, (wide, tall))))
+    }
+
+    #[test]
+    fn turntable_the_revolver_wears_its_skin() {
+        let mut mesh = Mesh::default();
+        mesh.revolver_atlas(HERE, [true; 6], 1.0);
+        let mut model = Model::of_mesh(&mesh, Transform::from_rotation_y(radians(-90.0)));
+        model.settle();
+        let shot = model.shot((115.0, 14.0), 1.0, (200, 150));
+        let count = |test: fn(&[u8; 4]) -> bool| shot.iter().filter(|p| p[3] > 0 && test(p)).count();
+        // O latão das balas e a madeira do cabo têm cor; nada fica branco.
+        assert!(count(|p| p[0] > p[2].saturating_add(30)) > 200);
+        assert_eq!(count(|p| p[..3].iter().all(|c| *c > 245)), 0)
     }
 
     #[test]

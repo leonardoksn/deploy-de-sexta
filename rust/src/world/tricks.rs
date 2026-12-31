@@ -18,10 +18,14 @@ pub enum Thing {
     Key,
     /// Força o que está emperrado.
     Crowbar,
+    /// A arma de fogo, com os tiros que tem e os cartuchos que se juntaram a ela.
+    Gun,
+    /// Uma caixa de cartuchos, de quem ainda não tem a arma.
+    Rounds,
 }
 
-pub const THINGS: [Thing; 6] =
-    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar];
+pub const THINGS: [Thing; 8] =
+    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar, Thing::Gun, Thing::Rounds];
 
 impl Thing {
     pub fn name(self) -> &'static str {
@@ -32,6 +36,8 @@ impl Thing {
             Thing::Bandage => "curativo",
             Thing::Key => "chave",
             Thing::Crowbar => "pé de cabra",
+            Thing::Gun => "revólver",
+            Thing::Rounds => "cartuchos",
         }
     }
 }
@@ -168,7 +174,7 @@ impl Office {
         let at = v3(f.at.x, 0.0, f.at.z);
         // Only what he hears can fool him, or teach him.
         let old = self.would_hear(at, radius) && self.memory.is_old_trick(self.elapsed);
-        if old && self.showdown.stage == Stage::Peace && knows(self.stage(), Habit::Tricks) {
+        if old && knows(self.stage(), Habit::Tricks) {
             self.villain.noise = Some(f.from)
         } else {
             self.make_noise(at, radius)
@@ -301,7 +307,7 @@ impl Office {
         let mut nearest = self.tuning.slam_reach;
         for (i, d) in self.doors.iter().enumerate() {
             let gap = flat_distance(d.spot.at, self.player.at);
-            if d.is_open && gap < nearest && self.is_unobstructed(Target::Door(i)) {
+            if d.is_open && !d.is_down() && gap < nearest && self.is_unobstructed(Target::Door(i)) {
                 nearest = gap;
                 best = Some(i);
             }

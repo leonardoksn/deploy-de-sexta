@@ -79,6 +79,12 @@ pub struct Door {
     pub latch_left: f32,
     /// Degrees per second of the leaf.
     pub speed: f32,
+    /// Há quanto tempo ele a arromba, e para que lado ela cede.
+    pub breaking: f32,
+    pub gives_to: f32,
+    /// Arrombada: o lado para o qual caiu, e há quanto tempo. Com zero, está no lugar.
+    pub fallen: f32,
+    pub fall_time: f32,
 }
 
 /// What is left for later.
@@ -218,7 +224,8 @@ pub struct Office {
     pub reform: Reform,
     /// One for each of the `SECTORS`.
     pub breakers: [Breaker; SECTORS.len()],
-    pub showdown: Showdown,
+    /// As armas de quem joga, e o que elas fizeram ao monstro.
+    pub arms: Arms,
     pub exit: Exit,
     /// O monstro que se desfaz diante de quem joga, em `undoing.rs`. Nada na partida começa a cena por ora.
     pub undoing: Option<Undoing>,
@@ -228,6 +235,14 @@ pub struct Office {
     pub mission: Mission,
     /// Os passos de quem joga que o resto escuta.
     pub marcos: Marcos,
+    /// As criaturas menores.
+    pub cloths: Cloths,
+    /// As vezes em que o monstro vem por causa de um passo.
+    pub visits: Visits,
+    /// Quanto ele ainda fica, e quanto falta da trégua.
+    pub waves: Waves,
+    pub heard_steps: HeardSteps,
+    pub glimpse: Option<Glimpse>,
     /// The zones the player has been in, for the map.
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
@@ -256,15 +271,12 @@ pub struct Office {
     pub balloons: Vec<Balloons>,
     pub later: Vec<(f32, Later)>,
     pub with_villain: bool,
-    /// A sabotage, heard by the villain as soon as he arrives.
-    pub pending_noise: Option<Vec3>,
     pub rng: Rng,
     pub cues: Vec<Cue>,
     pub elapsed: f32,
     /// 0..1: how close and how dangerous the villain is.
     pub tension: f32,
     pub running: bool,
-    pub arrival_time: f32,
     pub announced: bool,
     pub arrived: bool,
     pub intro_sent: usize,
@@ -305,6 +317,10 @@ impl Office {
                 is_slammed: false,
                 latch_left: 0.0,
                 speed: 213.0,
+                breaking: 0.0,
+                gives_to: 0.0,
+                fallen: 0.0,
+                fall_time: 0.0,
             });
             solids.push(leaf)
         }
@@ -318,7 +334,6 @@ impl Office {
             let leaf = ELEVATOR.case(v3(0.7, DOOR_HEIGHT, 0.05), v3(side, DOOR_HEIGHT * 0.5, 0.0));
             solids.push(Solid { layer: ON_DOORS, ..leaf })
         }
-        let tuning = SliceTuning::default();
         let grid = plan.navigation();
         let desks = open_desks(&plan.covers, &grid);
         let places = plan.places.iter().chain(&desks);
@@ -380,7 +395,7 @@ impl Office {
             shard: None,
             reform: Reform::default(),
             breakers: Default::default(),
-            showdown: Showdown::default(),
+            arms: Arms::default(),
             pickups: plan.items.iter().map(|spot| Pickup { spot: *spot, taken: false }).collect::<Vec<_>>(),
             exit,
             undoing: None,
@@ -392,12 +407,16 @@ impl Office {
             chore: None,
             balloons: plan.balloons.clone(),
             rng: Rng::seeded((seed + 17).try_into().unwrap()),
-            arrival_time: tuning.arrival_delay,
             intro_sent: 0,
             tuning: SliceTuning::default(),
             director: TensionDirector::default(),
             mission: Mission::default(),
             marcos: Marcos::default(),
+            cloths: Cloths::default(),
+            visits: Visits::default(),
+            waves: Waves::default(),
+            heard_steps: HeardSteps::default(),
+            glimpse: None,
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
             discovered: [false; JOBS.len()],
@@ -411,7 +430,6 @@ impl Office {
             puzzle_noise: None,
             later: Vec::new(),
             with_villain: true,
-            pending_noise: None,
             cues: Vec::new(),
             elapsed: 0.0,
             tension: 0.0,
@@ -490,7 +508,7 @@ impl Office {
         self.open_the_round_upstairs();
         self.tick_his_locks();
         self.tick_messages();
-        self.tick_arrival();
+        self.tick_old_screen();
         self.tick_later();
         self.tick_doors(delta);
         self.tick_cupboards(delta);
@@ -504,10 +522,15 @@ impl Office {
         self.tick_reading_scene(delta);
         self.tick_bright_room();
         if self.running {
-            self.tick_showdown(delta)
+            self.tick_arms(delta);
+            self.tick_cloths(delta)
         }
         self.tick_shard(delta);
         if self.running {
+            self.tick_growth(delta);
+            self.tick_visits(delta);
+            self.tick_waves(delta);
+            self.tick_glimpse(delta);
             self.tick_reform(delta);
             self.tick_villain(delta)
         }
@@ -569,20 +592,14 @@ impl Office {
         self.reform.now = None;
         self.villain.appear(at, yaw);
         self.villain.region_center = self.his_region();
-        self.on_villain_step();
-        if let Some(noise) = self.pending_noise {
-            self.make_noise(noise, self.tuning.loud_noise_radius * 2.0);
-            self.pending_noise = None;
-        }
+        // Quem o põe no andar é que diz quando ele sai.
+        self.waves.begin(f32::MAX);
+        self.on_villain_step()
     }
 
-    /// If he is not here yet, it is the first thing he looks into.
+    /// Ouve-se no andar todo. Com ele fora de cena, quem o traz é `raise_a_din`.
     pub fn loud_noise(&mut self, at: Vec3) {
-        if self.villain.active {
-            self.make_noise(at, self.tuning.loud_noise_radius)
-        } else if self.with_villain {
-            self.pending_noise = Some(at)
-        }
+        self.make_noise(at, self.tuning.loud_noise_radius)
     }
 
     pub fn after(&mut self, seconds: f32, what: Later) {
@@ -613,7 +630,7 @@ impl Door {
 
     /// Where the leaf is, from its hinges.
     pub fn leaf(&self) -> Transform {
-        self.leaf_of_width()
+        self.beaten_leaf().unwrap_or_else(|| self.leaf_of_width())
     }
 
     pub fn has_in_doorway(&self, p: Vec3) -> bool {
@@ -634,10 +651,13 @@ impl Door {
 impl Office {
     pub fn is_doorway_clear(&self, i: usize) -> bool {
         let player_in = self.player.spot.is_none() && self.doors[i].has_in_doorway(self.player.at);
-        !player_in && !(self.villain.active && self.doors[i].has_in_doorway(self.villain.at))
+        !player_in && !self.has_cloth_in_doorway(i) && !(self.villain.active && self.doors[i].has_in_doorway(self.villain.at))
     }
 
     pub fn swing_door(&mut self, i: usize, open: bool) {
+        if self.doors[i].is_down() {
+            return;
+        }
         self.doors[i].is_open = open;
         self.doors[i].speed = if self.doors[i].spot.leaves == Leaves::Rolling { self.roll_speed(i) } else { 96.0 / 0.45 };
         let at = self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0));
@@ -672,7 +692,7 @@ impl Office {
 
     /// The villain needs no key.
     pub fn open_by_itself(&mut self, i: usize) {
-        if self.doors[i].is_held() || self.is_shut_to_him(i) {
+        if self.doors[i].is_down() || self.doors[i].is_held() || self.is_shut_to_him(i) {
             return;
         }
         // O crachá mestre passa, e tranca de novo depois se for o caso.
@@ -692,7 +712,7 @@ impl Office {
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
     pub fn hold_door(&mut self, i: usize, seconds: f32) -> bool {
-        if !self.is_doorway_clear(i) {
+        if self.doors[i].is_down() || !self.is_doorway_clear(i) {
             return false;
         }
         self.doors[i].held_left = seconds;
@@ -709,6 +729,14 @@ impl Office {
     pub fn tick_doors(&mut self, delta: f32) {
         self.push_swing_doors();
         for i in 0..self.doors.len() {
+            if self.doors[i].is_down() {
+                self.doors[i].fall_time += delta;
+                continue;
+            }
+            // Ele largou a porta no meio.
+            if self.villain.door != Some(i) || self.villain.brain.mood != Mood::Chase {
+                self.doors[i].breaking = 0.0
+            }
             let wanted: f32 = if self.doors[i].is_open { self.doors[i].spot.open_degrees } else { 0.0 };
             self.doors[i].angle = move_toward(self.doors[i].angle, wanted, delta * self.doors[i].speed);
             self.doors[i].held_left = (self.doors[i].held_left - delta).max(0.0);
@@ -760,6 +788,7 @@ impl Office {
         }
         self.doors[i].held_left = 0.0;
         self.swing_door(i, !is_open);
+        self.visits.shut = is_open.then_some(i);
         self.make_noise(self.doors[i].spot.at, 4.5)
     }
 
@@ -806,7 +835,7 @@ impl Office {
 
     /// O que o diretor pede da ronda.
     pub fn his_pull(&self) -> Pull {
-        self.director.pull()
+        if self.waves.is_over() { Pull::Away } else { self.director.pull() }
     }
 
     /// A região do andar de que a ronda se aproxima, ou se afasta no descanso.
@@ -907,7 +936,7 @@ impl Office {
             // Sem energia, as que não são de emergência estão como as queimadas.
             let works = self.lamps[i].emergency || self.has_power();
             // With a fuse in its breaker, a sector has all its lights.
-            if near < 0.4 && self.is_powered_at(at) {
+            if near < 0.4 && (self.is_powered_at(at) || self.is_steady_row(at)) {
                 self.lamps[i].level = 1.0;
                 continue;
             }

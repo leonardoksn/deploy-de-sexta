@@ -61,6 +61,8 @@ pub struct Settings {
     pub retro: bool,
     /// One touch to get down and another to get up; otherwise the key is held.
     pub crouch_toggle: bool,
+    /// A câmera de ombro, que quem joga gira, no lugar dos planos fixos. None: ainda não se disse a ele que ela existe.
+    pub own_camera: Option<bool>,
 }
 
 impl Default for Settings {
@@ -74,6 +76,7 @@ impl Default for Settings {
             is_high_too_heavy: false,
             retro: true,
             crouch_toggle: true,
+            own_camera: None,
         }
     }
 }
@@ -96,6 +99,8 @@ impl Settings {
             // `mouse_sensitivity`, das versões em primeira pessoa, não vale mais nada, como toda chave desconhecida.
             if section == "[input]" && key == "crouch" {
                 s.crouch_toggle = stored != "segurar";
+            } else if section == "[input]" && key == "camera" && (stored == "ombro" || stored == "planos") {
+                s.own_camera = Some(stored == "ombro");
             } else if section == "[audio]" && key == "volume" {
                 s.volume = number(stored, s.volume, 0.0, 1.0);
             } else if section == "[video]" && key == "screen" && (stored == "cheia" || stored == "janela") {
@@ -118,9 +123,10 @@ impl Settings {
 
     pub fn format(&self) -> String {
         format!(
-            "[input]\ncrouch={}\n[audio]\nvolume={}\n[video]\nscreen={}\nfps={}\n\
+            "[input]\ncrouch={}\n{}[audio]\nvolume={}\n[video]\nscreen={}\nfps={}\n\
              graphics={}\nquality={}\nhigh_too_heavy={}\nretro={}\n",
             if self.crouch_toggle { "alternar" } else { "segurar" },
+            self.own_camera.map_or("", |own| if own { "camera=ombro\n" } else { "camera=planos\n" }),
             self.volume,
             if self.fullscreen { "cheia" } else { "janela" },
             self.frame_limit,

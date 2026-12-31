@@ -302,7 +302,7 @@ impl Office {
                 continue;
             }
             self.doors[i].his_passing = false;
-            if self.villain.brain.mood != Mood::Chase && self.showdown.stage == Stage::Peace {
+            if self.villain.brain.mood != Mood::Chase {
                 self.doors[i].his_lock = true;
                 self.sound(S_DOOR_LOCKED, self.doors[i].spot.at.add(v3(0.0, 1.1, 0.0)), 6.0)
             }
@@ -412,7 +412,8 @@ impl Office {
                 return;
             }
             self.sound(S_PRY_DONE, at, 6.0);
-            self.make_noise(at, PRY_NOISE)
+            self.make_noise(at, PRY_NOISE);
+            self.raise_a_din(at, Din::Forced)
         } else {
             self.sound(S_DRAWER_DONE, at, 0.0)
         }
@@ -706,9 +707,7 @@ impl Mesh {
 
     /// Deitado, com a unha virada para o lado.
     pub fn crowbar(&mut self) {
-        let bar = [(0.0, 0.014, -0.34), (0.0, 0.014, 0.26), (0.02, 0.014, 0.33), (0.075, 0.014, 0.35), (0.11, 0.014, 0.31)];
-        self.wire(HERE, &bar, 0.014, 6, RUST_RED);
-        self.block(HERE, v3(0.035, 0.008, 0.08), v3(0.0, 0.012, -0.37), WHITE, IRON, v3(0.0, 0.0, 0.0))
+        self.pry_bar(HERE)
     }
 }
 

@@ -33,6 +33,8 @@ Onde a ação é a mesma do monstro, o nome também é.
 
 ## As etapas do monstro: `vilao.glb`
 
+> **Cancelado em 30/12.** O monstro tem só duas formas: vale `artifacts/forma2/nota.md`. O que segue é registro.
+
 O jogo já escolhe sozinho: basta mudar o recurso `BodyStage` (de 1 a 4), em `bevy/src/etapas.rs`. Ele esconde e mostra as
 partes, troca as animações que têm versão da etapa e muda o tamanho. **Hoje ninguém o muda: a partida fica na 1.**
 

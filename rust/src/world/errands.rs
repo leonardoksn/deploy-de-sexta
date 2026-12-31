@@ -49,7 +49,7 @@ impl Errand {
             Errand::Read(clue) => o.puzzles.has_read(clue),
             Errand::Open(i) => o.stashes[i],
             Errand::Take(find) => o.pockets.has(find),
-            Errand::Crowbar => o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar),
+            Errand::Crowbar => o.pack.has(Thing::Crowbar),
             Errand::Disc => {
                 let right = Some(o.puzzles.solutions.first_night);
                 o.discs.carried == right || o.machine.disc == right
@@ -58,14 +58,14 @@ impl Errand {
             Errand::Reader => o.exit.lock != Lock::Locked || o.is_exit_held(),
             Errand::Force => o.exit.lock == Lock::Open,
             Errand::Leave => o.mission.won,
-            Errand::Gun => o.showdown.stage != Stage::Peace,
+            Errand::Gun => o.owns_gun(),
         }
     }
 
     /// Where to stand for it.
     pub fn stand(&self, o: &Office) -> Vec3 {
         let at = match *self {
-            Errand::Gun => GUN_CASE.point(v3(0.1, 0.0, 1.1)),
+            Errand::Gun => STASHES[ST_WATCH].stand.point(v3(0.0, 0.0, 0.9)),
             Errand::Take(find) => return beside(o, o.find_at(find).unwrap_or(o.player.at)),
             Errand::Crowbar => return beside(o, loose_crowbar(o)),
             Errand::Open(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.9)),
@@ -89,7 +89,7 @@ impl Errand {
             }
             Errand::Take(find) => o.find_at(find).unwrap_or(o.player.at),
             Errand::Crowbar => loose_crowbar(o),
-            Errand::Gun => GUN_CASE.point(v3(0.0, 1.35, 0.12)),
+            Errand::Gun => WEAPON_AT,
             Errand::Disc => DISC_BANK.point(v3(0.0, 1.0, 0.25)),
             Errand::Machine => MACHINE.point(v3(0.0, 1.2, 0.3)),
             Errand::Task(Job::Mail) => MAIL_DESK.point(v3(0.0, 1.0, 0.0)),

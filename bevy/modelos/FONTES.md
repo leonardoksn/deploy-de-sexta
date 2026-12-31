@@ -1,6 +1,6 @@
 # De onde vêm os personagens
 
-O jogo leva três arquivos: `vilao.glb`, `jogador.glb` e `criatura.glb`. Os dois primeiros são uma malha de poucos polígonos
+O jogo leva cinco arquivos: `vilao.glb`, `vilao_2.glb`, `jogador.glb`, `glitch.glb` e `daemon_pequeno.glb`. Os dois primeiros são uma malha de poucos polígonos
 presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão vêm depois, em `gerador/demonio.py`.
 
 ## Malhas e texturas
@@ -19,13 +19,28 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
   nenhuma pessoa real, nenhum personagem de outro jogo e nenhuma imagem de referência enviada. `gerador/criatura.py` leva o
   modelo de 11.694 triângulos (`origem/criatura-tripo.glb`) a 1.150, repinta em 256 px e 40 cores, e faz por código os
   ossos, as animações e o uniforme (224 triângulos, 128 x 64 px). O pedido e a imagem estão em `artifacts/ato1-corpos/conceito/`.
+- **Vilão, segunda forma** (`vilao_2.glb`): malha, textura, manto e chifres escritos em código, em `gerador/corpo_2.py`, com
+  o esqueleto da primeira em outras medidas. As proporções e os tons foram medidos num desenho do dono do jogo; nenhum
+  pixel dele está no arquivo, e ele não saiu do computador.
+
+- **Revólver do vigilante e pé de cabra:** `revolver.glb` e `pe_de_cabra.glb`, só código
+  (`gerador/revolver.py`, `gerador/pe_de_cabra.py` e o que têm em comum, `gerador/pecas.py`), sem textura nem origem de
+  fora. Cada script grava também `rust/src/world/<nome>_malha.rs`, que é o que o jogo desenha.
+- **Criaturas digitais** (no jogo, `glitch.glb` e `daemon_pequeno.glb`; os outros são protótipos): `glitch.glb`, `processo.glb`, `janelas.glb`, `daemon.glb` e
+  `daemon_pequeno.glb`. Malha,
+  textura, ossos e animações são só código: `gerador/digital.py` é o que elas têm em comum, e cada uma tem o seu arquivo.
+  Seguem uma imagem do dono do projeto, que não está no repositório e não foi enviada a serviço nenhum; nenhum pedaço dela
+  está nas texturas. O material `tela` é a tela acesa e `tela_apagada`, o vidro atrás dela. O olho dos dois `daemon` é de
+  `gerador/olho.py`; o pequeno tem ainda a pele `borda`, fora da névoa, e uma luz, `clarao`. `gerador/estudio.py` as fotografa.
 
 ## Esqueleto e movimentos
 
-- Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar. `parado`, `andando` e `correndo` são os do
+- Vilão: o esqueleto humano mais doze ossos do manto, que só mudam de lugar, e vinte do casulo em que ele se fecha na
+  troca de forma; fora dela, o casulo é pequeno demais para se ver. O feitio dele é calculado por
+  `gerador/casulo.py` sobre os dois corpos encolhidos e guardado em `gerador/casulo.npy`. `parado`, `andando` e `correndo` são os do
   Mixamo com os braços abertos; todas as outras (o aviso, o golpe, a queda, o rastejar...) são poses chave escritas em
   `gerador/demonio.py`, sem captura de movimento. A lista e os tempos estão em `artifacts/monstro/animacoes/relato.md`.
-  As partes e animações das etapas 2, 3 e 4 também são só código: `artifacts/ato1-corpos/nota.md`.
+  A segunda forma tem as da primeira e mais cinco, os gestos do mercado: `artifacts/forma2/nota.md`.
 - `parado` (do jogador), `andando` e `correndo`: Mixamo (Adobe), `Breathing Idle`, `walking` e `running`; os FBX não são
   redistribuídos. Estão em `origem/vilao-movimentos.glb` e `origem/jogador-movimentos.glb`. Os do vilão
   passaram por um corpo montado com o MakeHuman (CC0, tabela abaixo).
@@ -38,7 +53,7 @@ presa a um esqueleto por `gerador/personagem.py`; o manto e as poses do vilão v
 Pede o Blender 5.3. Sem rede, a partir de `origem/`:
 
 ```sh
-gerador/construir.sh            # grava vilao.glb, jogador.glb e criatura.glb
+gerador/construir.sh            # grava todos os do jogo; com nomes, só esses (ex.: glitch processo janelas daemon)
 ```
 
 Para um modelo novo do vilão: `blender -b --factory-startup -P gerador/reduzir.py -- grande.glb origem/demonio-tripo.glb`,
@@ -111,3 +126,12 @@ blender -b --factory-startup --python-exit-code 1 -P gerador/gestos.py -- --dado
 
 O `gestos.py` parte do `jogador.glb` que existe: se a pose `agachado` mudou, rode `personagem.py`, `gestos.py --dados` e `personagem.py`,
 nessa ordem.
+
+## Revólver pelo serviço de modelos (2026-12-30)
+
+`revolver_atlas.glb`, a outra versão do `revolver.glb`, ainda sem uso no jogo.
+
+- Conceito: Nano Banana 2, pela Atlas Cloud, a partir de um render nosso do `revolver.glb` e de texto. Nenhuma imagem de terceiros.
+- Malha: Tripo H3.1, pela Atlas Cloud, a partir desse conceito. A malha crua é `origem/revolver-tripo.glb`.
+- `gerador/revolver_atlas.py`: reduz o corpo, põe o tambor, as balas, o cão e o gatilho feitos por código e grava o `.glb`, a malha em Rust
+  e a textura. Nota, pedidos e fotos em `artifacts/arma-atlas/`.

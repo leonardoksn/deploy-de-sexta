@@ -130,7 +130,7 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_AFRAID, &[0, 1]),
     (PLAYER_HIDDEN, &[0]),
     (PLAYER_ESCAPED, &[0]),
-    (PLAYER_FIGHT, &[1, 2]),
+    (PLAYER_FIGHT, &[0, 1, 2]),
     (PLAYER_UNDERSTANDS, &[0, 1, 2]),
     (PLAYER_LACKS, &[0]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),

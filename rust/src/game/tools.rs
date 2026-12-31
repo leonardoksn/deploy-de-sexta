@@ -203,13 +203,14 @@ impl Shots<'_> {
         if !self.wanted.iter().any(|part| part.contains("escada")) {
             return;
         }
-        let up = [v3(17.0, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(76.9, 0.0, -13.9), v3(74.6, 0.0, -14.4)];
+        let up = [v3(17.0, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(76.9, 0.0, -13.9), v3(76.7, 0.0, -14.0)];
         let round = [v3(61.0, 0.0, -14.5), v3(61.5, 0.0, -10.0), v3(70.0, 0.0, -10.5), v3(74.0, 0.0, -14.5)];
-        let down = [v3(76.9, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(14.0, 0.0, -14.0)];
+        let down = [v3(76.9, 0.0, -14.0), v3(18.9, 0.0, -13.9), v3(16.7, 0.0, -14.0)];
+        // As portas podem estar trancadas: começa e acaba nos saguões.
         for (name, from, goals, every) in [
-            ("escada-sobe", v3(14.0, 0.0, -14.0), &up[..], 40),
+            ("escada-sobe", v3(16.6, 0.0, -14.0), &up[..], 40),
             ("escada-em-cima", v3(74.6, 0.0, -14.4), &round[..], 170),
-            ("escada-desce", v3(74.6, 0.0, -14.4), &down[..], 40),
+            ("escada-desce", v3(76.6, 0.0, -14.0), &down[..], 40),
         ] {
             self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
             self.walk_and_save(name, goals, every, false)
@@ -225,9 +226,9 @@ impl Shots<'_> {
             self.walk_and_save(name, goals, 24, true)
         }
         // A de serviço, a mesma espelhada: quem sobe, quem desce e ele atrás.
-        let up = [v3(10.0, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(69.9, 0.0, -63.9), v3(67.6, 0.0, -63.4)];
-        let down = [v3(69.9, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(7.0, 0.0, -63.8)];
-        for (name, from, goals) in [("escada-servico-sobe", v3(7.0, 0.0, -63.8), &up[..]), ("escada-servico-desce", v3(67.6, 0.0, -63.4), &down[..])] {
+        let up = [v3(10.0, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(69.9, 0.0, -63.9), v3(69.7, 0.0, -63.8)];
+        let down = [v3(69.9, 0.0, -63.8), v3(11.9, 0.0, -63.9), v3(9.7, 0.0, -63.8)];
+        for (name, from, goals) in [("escada-servico-sobe", v3(9.6, 0.0, -63.8), &up[..]), ("escada-servico-desce", v3(69.6, 0.0, -63.8), &down[..])] {
             self.pose(from, goals[0].add(v3(0.0, 1.4, 0.0)), true);
             self.walk_and_save(name, goals, 40, false)
         }
@@ -696,10 +697,10 @@ impl Shots<'_> {
             self.office().cues.clear();
             self.save(name)
         }
-        self.pose(AMMO_BOXES[0].add(v3(0.2, 0.0, 1.3)), AMMO_BOXES[0].add(v3(0.0, 0.1, 0.0)), true);
+        self.pose(AMMO_AT[0].add(v3(0.2, 0.0, 1.3)), AMMO_AT[0].add(v3(0.0, 0.1, 0.0)), true);
         self.office().take_gun();
-        self.office().player.at = AMMO_BOXES[0].add(v3(0.2, 0.0, 1.3));
-        self.look(AMMO_BOXES[0].add(v3(0.0, 0.1, 0.0)));
+        self.office().player.at = AMMO_AT[0].add(v3(0.2, 0.0, 1.3));
+        self.look(AMMO_AT[0].add(v3(0.0, 0.1, 0.0)));
         self.session().hud = Hud::default();
         self.save("16-caixa-de-municao")
     }
@@ -899,7 +900,7 @@ impl Shots<'_> {
                 self.pose(v3(7.5, 0.0, -29.3), at.add(v3(0.0, 1.0, 0.0)), true);
                 self.session().hud = Hud::default();
                 let o = self.office();
-                o.arrived = true;
+                (o.arrived, o.villain.active) = (true, true);
                 o.villain.pose = Pose { at, yaw: radians(yaw), stance, stride, moving: stance != Stance::Reach };
                 self.game.renderer.settle(&mut self.game.session.office);
                 self.save(&format!("12-{name}-{side}"));
@@ -1027,78 +1028,284 @@ impl Shots<'_> {
         self.save("55-visto-entrando");
     }
 
-    /// The gun beside the exit, the fight and his end, played by the real shots.
-    fn showdown(&mut self) {
-        let front = GUN_CASE.point(v3(0.7, 0.0, 2.3));
-        self.pose(front, GUN_CASE.point(v3(0.5, 1.4, 0.0)), true);
-        self.session().hud = Hud::default();
-        self.save("60-caixa-fechada");
-        let o = self.office();
-        o.without_villain();
-        for job in JOBS {
-            o.finish_job(job);
-        }
-        o.player.at = front;
+    /// A arma no armário da Vigilância, os tiros nele até os joelhos, e o empurrão do pé de cabra, jogados de verdade.
+    fn arms(&mut self) {
+        self.pose(STASHES[ST_WATCH].stand.point(v3(1.4, 0.0, 1.3)), WEAPON_AT, true);
+        self.office().without_villain();
+        self.office().hold_only(Thing::Crowbar);
+        self.office().open_stash(ST_WATCH);
         self.wait(50);
-        self.look(GUN_CASE.point(v3(0.5, 1.4, 0.0)));
-        self.pass_cues();
-        self.session().hud.message_left = 0.0;
-        self.session().hud.notice_left = 0.0;
-        self.save("60-caixa-aberta");
-        self.office().player.at = GUN_CASE.point(v3(0.1, 0.0, 1.0));
-        self.look(GUN_CASE.point(v3(0.0, 1.35, 0.1)));
+        self.look(WEAPON_AT);
         self.session().hud = Hud::default();
-        self.save("60-pegar-a-arma");
+        self.save("60-arma-no-armario");
+        let (him, me) = (v3(7.4, 0.0, -34.4), v3(7.4, 0.0, -38.0));
+        self.pose(me, him.add(v3(0.0, 1.3, 0.0)), true);
         self.office().take_gun();
-        self.office().summon(v3(7.4, 0.0, -34.4), 0.0);
-        self.office().player.at = v3(7.4, 0.0, -38.0);
-        self.look(v3(7.4, 1.3, -34.4));
-        self.pass_cues();
-        self.save("61-confronto");
-        for hit in 1..=6 {
-            self.office().showdown.rounds = 4 - (hit - 1) % 4;
-            self.office().showdown.stun_left = 9.0;
-            let chest = self.office().villain.at.add(v3(0.0, 1.25, 0.0));
-            self.look(chest);
-            self.office().tick(TICK, Controls { fire_pressed: true, ..Controls::default() });
-            self.wait(if hit == 1 { 9 } else { 24 });
+        self.office().summon(him, 0.0);
+        let aim = Controls { aim: true, ..Controls::default() };
+        for hit in 1..=4 {
+            self.office().arms.rounds = 4;
+            self.office().arms.stun_left = 0.05;
+            (0..12).for_each(|_| self.session().play(TICK, aim));
+            self.session().play(TICK, Controls { fire_pressed: true, ..aim });
+            (0..9).for_each(|_| self.session().play(TICK, aim));
             self.session().hud = Hud::default();
-            self.pass_cues();
             match hit {
-                1 => self.save("62-acerto"),
-                3 => {
-                    self.wait(24);
-                    self.save("63-de-joelhos")
+                1 => self.save("61-acerto"),
+                4 => {
+                    (0..60).for_each(|_| self.session().play(TICK, aim));
+                    self.session().hud = Hud::default();
+                    self.save("62-de-joelhos")
                 }
-                6 => self.save("65-caindo"),
                 _ => {}
             }
-            if hit < 6 {
-                self.wait(40);
+            (0..40).for_each(|_| self.session().play(TICK, aim))
+        }
+        self.all_saved &= self.office().arms.kneels;
+        self.pose(me, him.add(v3(0.0, 1.3, 0.0)), true);
+        let o = self.office();
+        o.hold_only(Thing::Crowbar);
+        o.summon(me.add(v3(0.0, 0.0, 1.3)), PI);
+        self.look(me.add(v3(0.0, 1.3, 1.3)));
+        self.office().start_swing();
+        for i in 0..8 {
+            self.session().hud = Hud::default();
+            self.save(&format!("63-pe-de-cabra-{i}"));
+            (0..6).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        // As caixas de cartuchos, onde estão.
+        for (i, at) in AMMO_AT.into_iter().enumerate() {
+            let from = self.office().grid.nearest_point(at.add(v3(0.0, 0.0, 1.4)));
+            self.pose(from, at, true);
+            self.office().without_villain();
+            self.wait(20);
+            self.look(at);
+            self.session().hud = Hud::default();
+            self.save(&format!("64-cartuchos-{i}"))
+        }
+    }
+
+    /// A porta que ele arromba na última etapa, a linha no visor da divisa e a recepção que se apaga.
+    fn growth(&mut self) {
+        let clean = |b: &mut Self, name: &str| {
+            b.session().hud = Hud::default();
+            b.save(name)
+        };
+        let door = v3(7.5, 0.0, -30.5);
+        self.pose(v3(8.3, 0.0, -34.6), door.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.unlock_door(D_FIRE_SOUTH);
+        [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.reading = Reading::Over;
+        o.villain.body = SECOND_FORM;
+        o.summon(door.add(v3(0.0, 0.0, 1.4)), 0.0);
+        o.villain.brain.start_chase(Reason::Sight);
+        o.grace = 30.0;
+        for i in 0..12 {
+            clean(self, &format!("66-porta-{i:02}"));
+            (0..12).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        self.all_saved &= self.office().doors[D_FIRE_SOUTH].is_down();
+        self.office().without_villain();
+        // Por uma porta aberta, com o manto da última etapa.
+        self.pose(v3(8.3, 0.0, -34.6), door.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.unlock_door(D_FIRE_SOUTH);
+        o.swing_door(D_FIRE_SOUTH, true);
+        o.elapsed += 9.0;
+        [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.reading = Reading::Over;
+        (0..40).for_each(|_| self.session().play(TICK, Controls::default()));
+        let o = self.office();
+        o.villain.body = SECOND_FORM;
+        o.summon(door.add(v3(0.0, 0.0, 2.4)), 0.0);
+        o.villain.brain.start_chase(Reason::Sight);
+        o.grace = 30.0;
+        for i in 0..12 {
+            clean(self, &format!("70-vao-{i:02}"));
+            (0..7).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        // O corte em que ele chega à quarta etapa, no lugar em que estiver.
+        self.pose(MACHINE.point(v3(0.3, 0.0, 1.6)), MACHINE.point(v3(0.0, 1.3, 0.0)), true);
+        let o = self.office();
+        o.summon(v3(7.5, 0.0, -40.0), 0.0);
+        o.with_villain = true;
+        o.villain.body = 1;
+        o.elapsed += 9.0;
+        [Marco::Power, Marco::SecondBadge, Marco::FirstDrive].into_iter().for_each(|marco| o.mark(marco));
+        o.arms.stun_left = 20.0;
+        o.reading = Reading::Doors(0.0);
+        while self.office().his_moment().is_none() {
+            self.session().play(TICK, Controls::default())
+        }
+        for i in 0..8 {
+            clean(self, &format!("69-corte-{i}"));
+            (0..24).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        self.all_saved &= self.office().villain.body == SECOND_FORM;
+        // De volta à máquina: a fala, e depois os dois pequenos, um de cada lado.
+        for i in 0..10 {
+            clean(self, &format!("69-dois-{i}"));
+            (0..60).for_each(|_| {
+                let o = self.office();
+                (o.arms.stun_left, o.grace) = (20.0, 20.0);
+                self.session().play(TICK, Controls::default())
+            })
+        }
+        let glass = v3(67.5, 1.6, -56.5);
+        for (i, far) in [9.0, 5.0, 2.2].into_iter().enumerate() {
+            self.pose(v3(67.9, 0.0, glass.z - far), glass, true);
+            let o = self.office();
+            o.with_villain = true;
+            o.mark(Marco::ServiceOrder);
+            clean(self, &format!("67-visor-{i}"))
+        }
+        // O vislumbre, visto de dentro de cada sala da chave.
+        for (room, from, to) in [
+            (Z_ROOM_2, v3(1.0, 0.0, -51.5), v3(0.8, 1.5, -56.5)),
+            (Z_ROOM_3, v3(-7.5, 0.0, -64.5), v3(-7.5, 1.5, -59.5)),
+            (Z_ROOM_4, v3(1.5, 0.0, -64.0), v3(6.0, 1.5, -64.0)),
+            (Z_ROOM_5, v3(-20.5, 0.0, -62.5), v3(-16.0, 1.5, -62.5)),
+        ] {
+            for (i, seconds) in [1.3, 2.0, 2.9].into_iter().enumerate() {
+                self.pose(from, to, true);
+                let o = self.office();
+                o.with_villain = true;
+                o.begin_glimpse(room);
+                (0..(seconds / TICK) as usize).for_each(|_| self.session().play(TICK, Controls::default()));
+                self.session().hud = Hud::default();
+                self.save(&format!("67-vislumbre-{room}-{i}"));
+                self.office().glimpse = None
             }
         }
-        self.all_saved &= self.office().showdown.has_fallen();
-        self.wait(200);
-        self.office().player.at = v3(6.7, 0.0, -36.0);
-        let him = self.office().villain.at;
-        self.look(him.add(v3(0.0, 0.1, 0.5)));
-        self.save("65-caido");
-        // Out of ammunition, with a box in sight.
-        self.pose(v3(7.3, 0.0, -38.0), AMMO_BOXES[0], true);
+        self.pose(v3(-7.4, 0.0, -34.4), v3(7.5, 1.6, -34.2), false);
+        self.office().without_villain();
+        self.office().finish_job(Job::Power);
+        self.wait(20);
+        self.office().mark(Marco::ExitHeld);
+        for i in 0..4 {
+            self.look(v3(7.5, 1.6, -34.2));
+            clean(self, &format!("68-recepcao-{i}"));
+            (0..120).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        // O Glitch Man diante de uma porta destrancada: para, mexe na maçaneta, abre devagar e passa.
+        self.pose(v3(12.6, 0.0, -29.4), v3(9.0, 1.3, -29.0), true);
+        let o = self.office();
+        o.unlock_door(D_STORAGE);
+        o.cloths.all[0] = Cloth { state: ClothState::Awake, at: v3(7.4, 0.0, -29.0), goal: Some(v3(12.0, 0.0, -29.0)), ..Cloth::default() };
+        for i in 0..5 {
+            clean(self, &format!("66-glitch-{i}"));
+            (0..70).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        self.office().cloths.all[0] = Cloth::default();
+        // A câmera de ombro: no corredor, sem recuo, numa sala, no vão de uma porta, na escada e mirando.
+        self.session().settings.own_camera = Some(true);
+        let places = [
+            (v3(7.5, 0.0, -24.0), v3(7.5, 1.5, -40.0)),
+            (v3(8.6, 0.0, -22.0), v3(0.0, 1.5, -22.0)),
+            (v3(12.0, 0.0, -30.0), v3(16.0, 1.2, -34.0)),
+            (v3(7.5, 0.0, -36.3), v3(7.5, 1.5, -50.0)),
+            (v3(18.9, 0.0, -10.5), v3(18.9, 1.5, -5.0)),
+            (v3(-2.0, 0.0, -12.0), v3(4.0, 1.5, -12.0)),
+        ];
+        for (i, (at, look)) in places.into_iter().enumerate() {
+            self.pose(at, look, true);
+            clean(self, &format!("71-ombro-{i}"))
+        }
+        self.pose(v3(7.5, 0.0, -26.0), v3(7.5, 1.3, -30.0), true);
+        let o = self.office();
+        o.take_gun();
+        (o.cloths.all[0].state, o.cloths.all[0].at) = (ClothState::Awake, v3(7.3, 0.0, -29.0));
+        (o.player.aiming, o.grace) = (true, 9.0);
+        clean(self, "71-ombro-mira");
+        self.office().cloths.all[0] = Cloth::default();
+        for (name, light, left) in [("arma-baixa", true, 0.0), ("arma-no-escuro", false, 0.0), ("arma-recarga", false, 1.0)] {
+            let o = self.office();
+            (o.player.aiming, o.player.battery.is_on, o.arms.reload_left) = (left > 0.0, light, left);
+            clean(self, &format!("71-ombro-{name}"))
+        }
+        self.office().arms.reload_left = 0.0;
+        for (name, light) in [("na-luz", true), ("no-escuro", false)] {
+            self.office().hold_only(Thing::Crowbar);
+            self.office().player.battery.is_on = light;
+            self.office().player.aiming = false;
+            clean(self, &format!("71-pe-de-cabra-{name}"))
+        }
+        for i in (0..STASHES.len()).filter(|i| STASHES[*i].is_jammed) {
+            let stand = STASHES[i].stand;
+            self.pose(stand.point(v3(0.0, 0.0, 1.0)), stand.point(v3(0.0, 1.1, 0.0)), true);
+            self.office().hold_only(Thing::Crowbar);
+            for (step, done) in [0.25, 0.55, 0.85].into_iter().enumerate() {
+                self.office().acting.now = Some(Doing { act: Act::Pry, target: Target::Stash(i), done });
+                clean(self, &format!("71-forca-{i}-{step}"))
+            }
+            self.office().acting.now = None
+        }
+        self.pose(v3(7.5, 0.0, -26.0), v3(7.5, 1.3, -30.0), false);
         self.office().take_gun();
-        self.office().summon(v3(6.6, 0.0, -45.0), PI);
-        self.office().showdown.rounds = 0;
-        self.wait(10);
-        self.session().hud = Hud::default();
-        self.save("64-sem-municao");
-        // A message in the middle of the fight covers neither the ammunition nor the way to the box.
-        self.office().showdown.rounds = 0;
-        let hud = &mut self.session().hud;
-        hud.sender = names().access.clone();
-        hud.message = "Seu crachá não saiu do prédio. Hora extra não autorizada.".to_string();
-        hud.message_left = 5.0;
-        self.save("64-sem-municao-celular");
-        self.session().hud = Hud::default();
+        self.office().pack.is_open = true;
+        self.office().examine(Kept::Carried(Thing::Gun), false);
+        clean(self, "71-exame-da-arma");
+        (self.office().pack.is_open, self.office().pack.exam) = (false, None);
+        self.session().settings.own_camera = Some(false);
+    }
+
+    /// As criaturas menores: onde aparecem, como andam, como batem e como caem, jogadas de verdade.
+    fn cloths(&mut self) {
+        let head = v3(0.0, 1.2, 0.0);
+        let mut shot = |name: &str, i: usize, me: Vec3, at: Vec3, cloth: Cloth, seconds: f32, blows: usize| {
+            self.pose(me, at.add(head), true);
+            self.office().without_villain();
+            self.wait(20);
+            let yaw = yaw_of(me.sub(at));
+            let turn = if cloth.state == ClothState::Still { cloth.yaw } else { yaw };
+            self.office().cloths.all[i] = Cloth { at, yaw: turn, ..cloth };
+            (0..(seconds / TICK) as usize).for_each(|_| self.session().play(TICK, Controls::default()));
+            for _ in 0..blows {
+                self.office().hit_cloth(i, Hit::Crowbar);
+                (0..12).for_each(|_| self.session().play(TICK, Controls::default()));
+            }
+            let there = self.office().cloths.all[i].at;
+            self.look(there.add(head));
+            self.session().hud = Hud::default();
+            self.save(&format!("65-{name}"))
+        };
+        let is = |state| Cloth { state, ..Cloth::default() };
+        // No Mostruário, a câmera vê os dois de lado.
+        let (me, near, far) = (v3(47.5, 0.0, -20.0), v3(47.5, 0.0, -22.4), v3(47.5, 0.0, -26.0));
+        shot("no-corredor", 0, v3(7.9, 0.0, -29.2), CLOTHS[0].at, is(ClothState::Awake), 0.05, 0);
+        for (i, seconds) in [0.8, 1.6, 2.3].into_iter().enumerate() {
+            shot(&format!("levantando-{i}"), 0, me, near, is(ClothState::Rising), seconds, 0)
+        }
+        let after = Cloth { is_after: true, ..is(ClothState::Awake) };
+        for (i, seconds) in [0.5, 0.9, 1.3, 1.7].into_iter().enumerate() {
+            shot(&format!("andando-{i}"), 0, me, far, after.clone(), seconds, 0)
+        }
+        for (i, time) in [0.3, 0.85, 0.95, 1.1, 1.4].into_iter().enumerate() {
+            let close = me.add(v3(0.0, 0.0, -1.1));
+            shot(&format!("golpe-{i}"), 0, me, close, Cloth { blow: Some(time - TICK), ..after.clone() }, TICK * 1.5, 0)
+        }
+        // De costas para a parede, a câmera sobe para cima de quem joga: a cabeça dela tem de caber.
+        for (i, far) in [1.1, 2.0].into_iter().enumerate() {
+            let wall = v3(6.4, 0.0, -29.0);
+            let close = wall.add(v3(far, 0.0, 0.0));
+            shot(&format!("encurralado-{i}"), 0, wall, close, Cloth { blow: Some(0.5), ..after.clone() }, TICK * 1.5, 0)
+        }
+        // Sem ninguém por perto, a câmera de costas para a parede é a de sempre.
+        shot("parede-sem-ameaca", 0, v3(6.4, 0.0, -29.0), v3(8.4, 0.0, -29.0), is(ClothState::Away), 0.05, 0);
+        shot("ferida", 0, me, near, after.clone(), 0.05, 1);
+        shot("murchando", 0, me, near, after.clone(), 0.05, 3);
+        shot("murcha", 0, me, near, Cloth { hits: 2, time: 9.0, ..is(ClothState::Fallen) }, 0.05, 0);
+        for (i, me) in [(1, v3(47.5, 0.0, -21.5)), (2, v3(50.5, 0.0, -20.5)), (3, v3(68.0, 0.0, -26.5))] {
+            let still = Cloth { yaw: radians(CLOTHS[i].yaw), ..is(ClothState::Still) };
+            shot(&format!("manequim-{i}"), i, me, CLOTHS[i].at, still, 0.05, 0)
+        }
+        let waking = Cloth { waking: 1.0, ..is(ClothState::Awake) };
+        shot("acordando", 1, v3(47.5, 0.0, -23.5), CLOTHS[1].at, waking, 0.05, 0);
+        shot("arquivo-morto", 4, v3(41.0, 0.0, -73.5), CLOTHS[4].at, after.clone(), 0.05, 0);
+        for i in [6, 7] {
+            shot(&format!("data-center-{i}"), i, CLOTHS[i].at.add(v3(-2.5, 0.0, 1.6)), CLOTHS[i].at, after.clone(), 1.2, 0)
+        }
     }
 
     /// Os lugares novos da partida: a escada, o servidor velho, os papéis e o computador.
@@ -1977,7 +2184,7 @@ impl Shots<'_> {
         }
         let pack = &mut self.office().pack;
         *pack = Pack { is_open: true, cursor: 1, ..Pack::default() };
-        for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
+        for thing in [Thing::Crowbar, Thing::Gun, Thing::Bandage, Thing::Rounds] {
             self.office().stow(Carried { thing });
         }
         self.save("87-mochila");
@@ -2211,7 +2418,7 @@ impl Shots<'_> {
             self.pose(v3(7.5, 0.0, -13.0), v3(7.5, 1.4, -28.0), torch);
             self.session().hud = Hud::default();
             let o = self.office();
-            o.arrived = true;
+            (o.arrived, o.villain.active) = (true, true);
             let at = v3(7.5, 0.0, -28.0);
             o.villain.pose = Pose { at, yaw: 0.0, stance: Stance::Walk, stride: 0.4, moving: true };
             self.game.renderer.settle(&mut self.game.session.office);
@@ -2228,12 +2435,16 @@ impl Shots<'_> {
         let (calm, chase, strike) = (Stance::Walk, Stance::Chase, Stance::Reach);
         // O passo de quem está parado.
         const STILL: f32 = 0.0;
+        let (near, there) = (v3(0.2, 0.0, -36.5), v3(-4.0, 0.0, -36.5));
         // O nome, quem joga, o vilão, para onde ele olha em graus, a altura olhada, a lanterna, a porta aberta, a postura e
         // o passo.
-        for (name, player, him, yaw, height, torch, open, stance, stride) in [
+        let mut stands = vec![
             ("m-corredor-8m", v3(6.8, 0.0, -15.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, true, None, calm, STILL),
             ("m-escuro", shut.add(v3(-0.7, 0.0, 4.2)), shut.add(v3(0.1, 0.0, 0.9)), 175.0, 1.7, false, None, calm, STILL),
             ("m-escuro-6m", v3(6.8, 0.0, -17.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, false, None, calm, STILL),
+            ("m-escuro-8m", v3(6.8, 0.0, -15.0), v3(7.5, 0.0, -23.0), 175.0, 1.4, false, None, calm, STILL),
+            // Os dois lado a lado, para a escala: a câmera vem de `DEPLOY_OLHO`.
+            ("m-ao-lado", v3(-2.6, 0.0, -36.3), v3(-4.0, 0.0, -36.5), 205.0, 1.2, true, None, calm, STILL),
             ("m-diante-da-porta", shut.add(v3(-0.7, 0.0, 4.8)), shut.add(v3(0.1, 0.0, 0.9)), 165.0, 1.6, true, None, calm, STILL),
             ("m-na-porta", way.add(v3(1.0, 0.0, 4.2)), way.add(v3(0.0, 0.0, -0.1)), 180.0, 1.5, true, Some(wide), calm, 0.4),
             ("m-na-porta-lado", way.add(v3(3.0, 0.0, 2.8)), way.add(v3(0.0, 0.0, 0.3)), 180.0, 1.5, true, Some(wide), calm, 1.0),
@@ -2251,7 +2462,20 @@ impl Shots<'_> {
             ("m-andando-2", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.0), 172.0, 1.4, true, None, calm, 0.6),
             ("m-andando-3", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -21.6), 172.0, 1.4, true, None, calm, 1.1),
             ("m-correndo", v3(6.8, 0.0, -18.4), v3(7.5, 0.0, -22.4), 172.0, 1.4, true, None, chase, 0.3),
-        ] {
+            ("m-corpo-frente", near, there, 270.0, 2.0, true, None, calm, STILL),
+            ("m-corpo-perfil", near, there, 180.0, 2.0, true, None, calm, STILL),
+            ("m-corpo-costas", near, there, 90.0, 2.0, true, None, calm, STILL),
+            ("m-corpo-escuro-frente", near, there, 270.0, 2.0, false, None, calm, STILL),
+            ("m-corpo-escuro-perfil", near, there, 180.0, 2.0, false, None, calm, STILL),
+            ("m-corpo-escuro-costas", near, there, 90.0, 2.0, false, None, calm, STILL),
+            ("m-ao-lado", v3(-3.4, 0.0, -36.5), v3(-4.2, 0.0, -35.2), 250.0, 1.3, true, None, calm, STILL),
+        ];
+        // O corte da troca de corpo, a doze poses por segundo: com `DEPLOY_ETAPA=2 DEPLOY_POSE=crescendo`, o passo é o segundo.
+        let cut: Vec<String> = (0..=36).map(|i| format!("m-troca-{i:02}")).collect();
+        for (i, name) in cut.iter().enumerate() {
+            stands.push((name.as_str(), near, there, 270.0, 2.0, true, None, calm, i as f32 / 12.0))
+        }
+        for (name, player, him, yaw, height, torch, open, stance, stride) in stands {
             self.pose(player, him.add(v3(0.0, height, 0.0)), torch);
             let o = self.office();
             o.without_villain();
@@ -2610,7 +2834,7 @@ impl Shots<'_> {
             o.pickups.truncate(1);
             o.pickups[0].spot.at = at_head.add(item.unwrap_or(v3(0.0, 0.0, 40.0)));
             if let Some(villain) = villain {
-                o.arrived = true;
+                (o.arrived, o.villain.active) = (true, true);
                 o.villain.pose.at = at_head.add(villain);
             }
             eprintln!("{name}: {:?}", o.interest(None));
@@ -2862,9 +3086,9 @@ fn begin_fight(s: &mut Session) {
     let o = &mut s.office;
     o.take_gun();
     let near = o.player.at.add(v3(0.0, 1.2, 0.0));
-    while o.showdown.specks.len() < MAX_SPECKS {
-        o.showdown.hits = 0;
-        o.hit_villain(near);
+    while o.arms.specks.len() < MAX_SPECKS {
+        o.arms.streak = 0;
+        o.shoot_him(near);
     }
 }
 
@@ -2929,7 +3153,9 @@ impl Game {
         shots.lights();
         shots.tricks();
         shots.warnings();
-        shots.showdown();
+        shots.arms();
+        shots.cloths();
+        shots.growth();
         shots.night();
         shots.night_with_him();
         shots.endings();
@@ -3010,7 +3236,7 @@ impl Game {
         }
         if name == "mochila" {
             o.pack.is_open = true;
-            for thing in [Thing::Crowbar, Thing::Key, Thing::Bandage, Thing::Fuse] {
+            for thing in [Thing::Crowbar, Thing::Gun, Thing::Bandage, Thing::Rounds] {
                 o.stow(Carried { thing });
             }
         }

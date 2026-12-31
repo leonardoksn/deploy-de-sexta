@@ -12,8 +12,6 @@ pub const ITEM_REACH: f32 = 1.4;
 pub(crate) const SAME_REACH: f32 = 0.3;
 /// Até este ângulo da frente do corpo, em radianos, um papel por ler está à frente.
 const AHEAD: f32 = 0.9;
-/// Sem mirar, o tiro ainda o pega se ele está a até tantos graus de para onde o corpo está virado.
-const TOLERANCE: f32 = 12.0;
 /// Com que pressa o corpo vira para o alvo.
 const TRACK: f32 = 14.0;
 
@@ -83,7 +81,7 @@ impl Office {
         // O que está à vista e se pega, em cima da mesa ou ao lado, também vem antes da gaveta.
         let takes = |target: &Target| match *target {
             Target::Item(_) | Target::Find(_) => true,
-            Target::Loose(_) => !self.is_pack_full(),
+            Target::Loose(i) => self.fits(self.loose[i].thing),
             _ => false,
         };
         let in_sight: Vec<_> = hand.iter().copied().filter(|(target, ..)| takes(target)).collect();
@@ -109,7 +107,7 @@ impl Office {
     /// Tudo o que se usa ou se pega, com a caixa de cada coisa: o `E` e o olhar da cabeça tiram daqui.
     pub(crate) fn usable(&self) -> Vec<(Target, Solid)> {
         let mut found: Vec<(Target, Solid)> = self.fixtures_to_use();
-        for (i, door) in self.doors.iter().enumerate().filter(|(i, _)| self.is_door_for_hand(*i)) {
+        for (i, door) in self.doors.iter().enumerate().filter(|(i, door)| !door.is_down() && self.is_door_for_hand(*i)) {
             found.push((Target::Door(i), door.box_to_use()));
         }
         for i in 0..self.closed_hideouts {
@@ -137,7 +135,7 @@ impl Office {
 
     /// Quem atira vira para o que o tiro vai pegar.
     pub fn face_the_locked(&mut self) {
-        if let Some(chest) = self.shot_at() {
+        if let Some(chest) = self.locked_aim() {
             self.player.yaw = self.yaw_to(chest)
         }
     }
@@ -154,33 +152,30 @@ impl Office {
         }
     }
 
-    /// O peito dele, se está ao alcance e sem parede no meio. Só inimigos: nunca coisas.
-    fn within_shot(&self) -> Option<Vec3> {
-        if !self.villain.active || self.showdown.has_fallen() {
-            return None;
-        }
-        let chest = seen_from(self.player.at, lifted(self.villain.at)).add(v3(0.0, 1.15, 0.0));
-        let near = flat_distance(self.player.at, chest) < self.showdown.tuning.range;
-        (near && line_clear(&self.solids, self.eye(), chest, BLOCKS_BODY)).then_some(chest)
+    /// O peito de cada inimigo ao alcance e sem parede no meio, na luz. Só inimigos: nunca coisas.
+    fn within_shot(&self) -> Vec<Vec3> {
+        let him = self.villain.active.then(|| seen_from(self.player.at, lifted(self.villain.at)).add(v3(0.0, 1.15, 0.0)));
+        let cloths = self.cloths.all.iter().filter(|c| c.is_up()).map(|c| c.at.add(v3(0.0, 1.05, 0.0)));
+        let can = |chest: &Vec3| {
+            flat_distance(self.player.at, *chest) < self.arms.tuning.range
+                && line_clear(&self.solids, self.eye(), *chest, BLOCKS_BODY)
+                && self.is_lit(*chest)
+        };
+        him.into_iter().chain(cloths).filter(can).collect()
     }
 
     /// Quem a arma trava: além do alcance, é preciso vê-lo. No escuro total não há trava.
     pub fn lockable(&self) -> Option<Vec3> {
-        self.within_shot().filter(|chest| self.is_lit(*chest))
+        // O mais perto; entre quase iguais, o que já está à frente, para a trava não pular de um para o outro.
+        let cost = |chest: &Vec3| {
+            flat_distance(self.player.at, *chest) + 2.0 * angle_difference(self.player.yaw, self.yaw_to(*chest)).abs()
+        };
+        self.within_shot().into_iter().min_by(|a, b| cost(a).total_cmp(&cost(b)))
     }
 
     /// O alvo travado, enquanto se mira.
     pub fn locked_aim(&self) -> Option<Vec3> {
         self.player.aiming.then(|| self.lockable()).flatten()
-    }
-
-    /// Para onde sai o tiro que não vai reto: o alvo travado ou, sem mirar, ele quase à frente do corpo.
-    pub fn shot_at(&self) -> Option<Vec3> {
-        if self.player.aiming {
-            return self.locked_aim();
-        }
-        let is_ahead = |chest: &Vec3| angle_difference(self.player.yaw, self.yaw_to(*chest)).abs() <= radians(TOLERANCE);
-        self.within_shot().filter(is_ahead)
     }
 }
 
@@ -268,13 +263,13 @@ mod tests {
         // Virado um pouco para o lado e para o chão: sem travar, erraria.
         o.player.yaw = yaw_of(o.villain.at.sub(o.player.at)) + 0.4;
         o.player.pitch = -0.5;
-        // Sem mirar, esse tanto de lado já erra.
-        assert!(!o.aim().1);
+        // Sem a trava, esse tanto de lado já erra.
+        assert_eq!(o.aim().1, None);
         o.player.aiming = true;
         o.sees_in_the_dark = true;
-        assert!(o.aim().1);
+        assert_eq!(o.aim().1, Some(Struck::Him));
         o.player.yaw += std::f32::consts::PI;
-        assert!(o.aim().1);
+        assert_eq!(o.aim().1, Some(Struck::Him));
         o.face_the_locked();
         let to = o.villain.at.sub(o.player.at);
         assert!(angle_difference(o.player.yaw, yaw_of(to)).abs() < 0.01)

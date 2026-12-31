@@ -72,6 +72,7 @@ impl Plan {
         self.props_upstairs();
         self.hiding_marks();
         self.spare_batteries();
+        self.ammunition();
     }
 
     // --- Desks

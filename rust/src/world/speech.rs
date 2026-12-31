@@ -254,7 +254,7 @@ impl Office {
     }
 
     fn remark_on_villain(&mut self) {
-        if !self.villain.active || self.showdown.stage != Stage::Peace {
+        if !self.villain.active {
             return;
         }
         let chased = self.is_hunted();
@@ -289,9 +289,6 @@ impl Office {
 
     fn remark_on_the_place(&mut self) {
         let player = Speaker::Player;
-        if self.showdown.stage != Stage::Peace {
-            return;
-        }
         let b = self.player.battery;
         if b.is_on && b.is_empty() {
             self.chat(player, PLAYER_IN_THE_DARK, 2)

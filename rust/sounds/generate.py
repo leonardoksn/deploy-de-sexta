@@ -555,6 +555,45 @@ def glitch(kind: tuple) -> list[float]:
     return torn(snarl(seed, long, low, high), random.Random(seed + 50), plan)
 
 
+def hoof(seed: int) -> list[float]:
+    """O casco da segunda forma no piso, em dois tempos: um estalo duro e oco, um respiro, e outro mais agudo. Seco."""
+    rng, out = random.Random(seed), [0.0] * int(RATE * 0.36)
+    tune = rng.uniform(0.94, 1.06)
+    thud(out, rng, 0.0, 1.0, (640 * tune, 1310 * tune, 2250 * tune), 42, 0.8)
+    thud(out, rng, rng.uniform(0.135, 0.15), 0.95, (830 * tune, 1720 * tune, 2900 * tune), 46, 0.8)
+    thud(out, rng, 0.0, 0.25, (118 * tune,), 40, 0.0)
+    return [math.tanh(2.2 * sample) for sample in out]
+
+
+def screen_rises() -> list[float]:
+    """O tubo de um monitor que ganha força: o zumbido e o chiado sobem juntos por nove décimos e param de uma vez."""
+    rng, count = random.Random(231), int(RATE * 0.95)
+    out, phase, low = [], 0.0, 0.0
+    for i in range(count):
+        t = i / RATE
+        rise = min(1.0, t / 0.85)
+        phase += (110 + 210 * rise * rise) / RATE
+        buzz = math.tanh(3 * math.sin(math.tau * phase)) * (0.6 + 0.4 * math.sin(math.tau * 60 * t))
+        low += (0.15 + 0.5 * rise) * (rng.uniform(-1, 1) - low)
+        out.append((0.45 * buzz + 1.1 * low) * (0.15 + 0.85 * rise * rise) * min(1.0, (0.95 - t) * 40))
+    return out
+
+
+def screech_low() -> list[float]:
+    """O guincho da segunda forma: o mesmo, com quase uma oitava a menos, mais longo e com o peito embaixo."""
+    high, slower = screech(), 0.6
+    out = []
+    for i in range(int((len(high) - 1) / slower)):
+        at = i * slower
+        k = int(at)
+        out.append(high[k] + (high[k + 1] - high[k]) * (at - k))
+    rng = random.Random(96)
+    chest = throat([58 + 22 * math.exp(-i / RATE * 1.4) for i in range(len(out))], ((210, 90, 1.0), (520, 140, 0.6)), rng, 0.15, 0.5)
+    long = len(out) / RATE
+    return [math.tanh(1.3 * (value + 0.7 * low * min(1.0, i / RATE * 12) * min(1.0, (long - i / RATE) / 0.9)))
+            for i, (value, low) in enumerate(zip(out, chest))]
+
+
 def screech() -> list[float]:
     """O guincho de quando ele parte para cima: sobe de uma vez, racha em três vozes que não combinam e cai rouco."""
     rng, count = random.Random(95), int(RATE * 1.7)
@@ -706,6 +745,64 @@ def out_of_breath() -> list[float]:
     return out
 
 
+def cloth_drag() -> list[float]:
+    """Uma criatura menor que anda: a barra do pano arrastada no chão, baixa, sem passo nenhum."""
+    rng, out = random.Random(220), [0.0] * int(RATE * 0.8)
+    cloth(out, rng, 0.0, 0.75, 1.5, 260, 760, 3)
+    grains(out, rng, 0.08, 0.5, 0.1, (40, 90), 900, 2400)
+    return out
+
+
+def cloth_rise() -> list[float]:
+    """Um pano no chão que se enche e fica de pé: dois sopros, o segundo mais alto, e um estalo só."""
+    rng, out = random.Random(221), [0.0] * int(RATE * 2.3)
+    cloth(out, rng, 0.0, 1.3, 1.5, 150, 520, 4)
+    cloth(out, rng, 0.8, 1.4, 2.4, 240, 980, 7)
+    crack(out, rng, 1.75, 0.4)
+    return out
+
+
+def cloth_arm() -> list[float]:
+    """O braço dela que sobe: ossos secos, um depois do outro, e a manga."""
+    rng, out = random.Random(222), [0.0] * int(RATE * 0.9)
+    cloth(out, rng, 0.0, 0.85, 1.6, 300, 1300, 5)
+    for k, at in enumerate((0.05, 0.22, 0.36, 0.48, 0.58)):
+        crack(out, rng, at, 0.35 + 0.08 * k)
+    return out
+
+
+def cloth_hit() -> list[float]:
+    """Uma pancada em pano com pouca coisa dentro."""
+    rng, out = random.Random(223), [0.0] * int(RATE * 0.5)
+    thud(out, rng, 0.0, 0.9, (74, 128), 26, 0.7)
+    cloth(out, rng, 0.02, 0.45, 2.2, 300, 1500, 11)
+    return out
+
+
+def door_rammed() -> list[float]:
+    """Um corpo contra uma porta fechada: a madeira cede e as ferragens batem."""
+    rng, out = random.Random(224), [0.0] * int(RATE * 0.7)
+    thud(out, rng, 0.0, 1.6, (52, 94), 14, 1.0)
+    thud(out, rng, 0.02, 0.8, (130, 210), 30, 0.5)
+    crack(out, rng, 0.05, 0.7)
+    crack(out, rng, 0.17, 0.4)
+    return out
+
+
+def door_falls() -> list[float]:
+    """As dobradiças arrancadas, a folha que tomba e o chão."""
+    rng, out = random.Random(225), [0.0] * int(RATE * 1.6)
+    for k, at in enumerate((0.0, 0.05, 0.13, 0.22)):
+        crack(out, rng, at, 0.8 - 0.1 * k)
+    thud(out, rng, 0.0, 1.2, (60, 110), 16, 0.8)
+    thud(out, rng, 0.45, 2.2, (41, 76), 8, 1.0)
+    thud(out, rng, 0.62, 0.7, (90, 150), 20, 0.5)
+    return out
+
+
+CLOTHS = (cloth_drag, cloth_rise, cloth_arm, cloth_hit, door_rammed, door_falls)
+
+
 def machine_power() -> list[float]:
     """Deram força: a chave pesada que bate, o corpo de lata que ressoa e a rede que entra nele."""
     rng, out = random.Random(301), [0.0] * int(RATE * 1.6)
@@ -840,12 +937,16 @@ AID = (gauze, aid_open)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + MACHINE + BADGE_DOORS:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + CLOTHS + MACHINE + BADGE_DOORS:
         save(make.__name__, make())
     save("machine_run", machine_run(), loops=True)
     for i, kind in enumerate(GLITCHES + BROKEN):
         save(f"glitch_{i + 1}", glitch(kind))
     save("screech", screech())
+    for i in range(3):
+        save(f"hoof_{i + 1}", hoof(201 + i))
+    save("screech_low", screech_low())
+    save("screen_rises", screen_rises())
     save("key", key())
     for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
         save(f"murmur_1{name}", murmur(PLAYER, seconds, 110 + ord(name)))

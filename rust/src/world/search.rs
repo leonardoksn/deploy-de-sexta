@@ -51,7 +51,7 @@ impl Region {
 impl Thing {
     /// Das coisas soltas, as que se procuram.
     pub fn is_special(self) -> bool {
-        matches!(self, Thing::Bandage | Thing::Key | Thing::Fuse | Thing::Crowbar)
+        matches!(self, Thing::Bandage | Thing::Key | Thing::Fuse | Thing::Crowbar | Thing::Gun | Thing::Rounds)
     }
 }
 
@@ -72,8 +72,6 @@ impl Office {
         let up = v3(0.0, 0.2, 0.0);
         all.extend(self.pickups.iter().filter(|p| !p.taken).map(|p| (p.spot.at.add(up), None)));
         all.extend(self.loose.iter().filter(|l| l.thing.is_special()).map(|l| (l.at.add(up), None)));
-        let boxes = AMMO_BOXES.into_iter().enumerate().filter(|(i, _)| self.is_box_there(*i));
-        all.extend(boxes.map(|(_, at)| (at.add(up), None)));
         let aid = AID_BOXES.into_iter().zip(self.aid.taken).filter(|(_, taken)| !taken);
         all.extend(aid.map(|(stand, _)| (stand.point(v3(0.0, 0.0, 0.2)), None)));
         // O crachá provisório e as chaves.

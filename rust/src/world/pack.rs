@@ -59,6 +59,14 @@ pub struct Pack {
 }
 
 impl Pack {
+    pub fn has(&self, thing: Thing) -> bool {
+        self.slot_of(thing).is_some()
+    }
+
+    pub fn slot_of(&self, thing: Thing) -> Option<usize> {
+        self.slots.iter().position(|c| c.is_some_and(|c| c.thing == thing))
+    }
+
     pub fn count(&self) -> usize {
         self.slots.iter().flatten().count()
     }
@@ -72,6 +80,16 @@ impl Office {
 
     pub fn is_pack_full(&self) -> bool {
         self.pack.count() >= self.pack_slots()
+    }
+
+    /// Se há lugar para ela. Os cartuchos se juntam à arma, que os livra da vaga deles.
+    pub fn fits(&self, thing: Thing) -> bool {
+        let joins = match thing {
+            Thing::Rounds => self.has_gun(),
+            Thing::Gun => self.pack.has(Thing::Rounds),
+            _ => false,
+        };
+        joins || !self.is_pack_full()
     }
 
     /// What is in the hand.
@@ -101,6 +119,18 @@ impl Office {
 
     /// Puts it in the first free slot, and in the hand if it is empty. None when it does not fit.
     pub fn stow(&mut self, carried: Carried) -> Option<usize> {
+        if carried.thing == Thing::Rounds
+            && let Some(gun) = self.pack.slot_of(Thing::Gun)
+        {
+            self.arms.spare += self.arms.tuning.box_rounds;
+            return Some(gun);
+        }
+        if carried.thing == Thing::Gun {
+            while let Some(slot) = self.pack.slot_of(Thing::Rounds) {
+                self.drop_from_slot(slot);
+                self.arms.spare += self.arms.tuning.box_rounds
+            }
+        }
         let slot = self.pack.slots[..self.pack_slots()].iter().position(Option::is_none)?;
         self.pack.slots[slot] = Some(carried);
         self.pack.hand = self.pack.hand.or(Some(slot));
@@ -143,6 +173,7 @@ impl Office {
     fn use_held(&mut self, stands: bool) {
         match self.held() {
             Some(Thing::Mug | Thing::Stapler) => self.throw_carried(),
+            Some(Thing::Crowbar) => self.start_swing(),
             Some(Thing::Bandage) if self.pack.wrapping <= 0.0 && stands => {
                 if self.life.is_hurt() {
                     self.pack.wrapping = WRAP_SECONDS
@@ -179,7 +210,7 @@ impl Office {
             && self.player.passage.is_none()
             && !self.player.handset.is_in_hand()
             && !self.player.paper.is_in_hand()
-            && !self.showdown.holds_gun();
+            && !self.wants_to_aim(&c);
         if is_free && c.fire_pressed {
             self.use_held(c.ahead == 0.0 && c.right == 0.0)
         }
@@ -296,6 +327,9 @@ impl Mesh {
                 }
             }
             Thing::Crowbar => self.crowbar(),
+            // Deitada de lado.
+            Thing::Gun => self.gun(placed(v3(0.0, 0.021, 0.0), v3(0.0, 0.0, 90.0)), 6, false),
+            Thing::Rounds => self.ammo_box(stretched(Vec3::ZERO, v3(0.5, 0.5, 0.5))),
             Thing::Key => {
                 let brass = Look { tint: v3(1.0, 0.72, 0.25), glow: WHITE, energy: 0.08, ..METAL };
                 self.wire(

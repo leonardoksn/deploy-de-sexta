@@ -85,14 +85,14 @@ impl Office {
         }
         if self.is_gun_offered() {
             lights.push(Light {
-                at: GUN_CASE.point(v3(0.0, 1.7, 0.6)),
-                color: to_linear(v3(1.0, 0.75, 0.3)).scale(1.6),
+                at: STASHES[ST_WATCH].stand.point(v3(0.0, 1.5, 0.7)),
+                color: to_linear(v3(1.0, 0.75, 0.3)).scale(0.5),
                 reach: 3.0,
-                layers: L_OPEN | L_MOVING,
+                layers: layers_of(Z_WATCH_ROOM) | L_MOVING,
                 decay: 1.0,
             });
         }
-        if self.showdown.recoil() > 0.85 {
+        if self.arms.recoil() > 0.85 {
             lights.push(Light {
                 at: self.eye().add(self.player.gaze().scale(0.7)),
                 color: to_linear(v3(1.0, 0.85, 0.5)).scale(2.0),

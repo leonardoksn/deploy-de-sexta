@@ -85,7 +85,14 @@ pub struct Checkpoint {
     /// O que o gerente sabia.
     memory: Memory,
     marcos: Marcos,
+    cloths: Vec<SavedCloth>,
+    visits: [bool; VISITS],
+    arrived: bool,
+    fallen: Vec<f32>,
     pockets: Pockets,
+    /// A arma de fogo, os tiros nela, os cartuchos e as caixas já levadas: elas não voltam cheias.
+    gun: (bool, usize, usize),
+    boxes: Vec<bool>,
     stashes: [bool; STASHES.len()],
     /// As trancas como estavam.
     locked: Vec<bool>,
@@ -181,22 +188,38 @@ impl Office {
             battery: self.player.battery,
             memory: self.memory.clone(),
             marcos: self.marcos,
+            cloths: self.cloths.saved(),
+            visits: self.visits.done,
+            arrived: self.arrived,
+            fallen: self.doors.iter().map(|d| d.fallen).collect(),
             pockets: self.pockets,
+            gun: self.gun_and_rounds(),
+            boxes: self.pickups.iter().map(|p| p.taken && p.spot.item == Item::Rounds).collect(),
             stashes: self.stashes,
             locked: self.doors.iter().map(|d| d.locked).collect(),
             latch: (self.exit.lock, self.exit.tugs),
         })
     }
 
-    /// A mesma partida, de volta ao ponto de controle, com o gerente longe.
+    /// A mesma partida, de volta ao ponto de controle, sem o monstro no andar, e em trégua.
     pub fn resume(plan: &Plan, seed: usize, point: Checkpoint, with_villain: bool) -> Office {
         let mut o = Office::new(plan, seed);
         o.with_villain = with_villain;
         o.memory = point.memory.clone();
         o.marcos = Marcos::restored(&point.marcos.saved());
+        o.cloths = Cloths::restored(&point.cloths);
+        o.visits.done = point.visits;
+        (o.arrived, o.announced) = (point.arrived, point.done[Job::Network.index()]);
+        for (i, side) in point.fallen.iter().enumerate().filter(|(_, side)| **side != 0.0) {
+            o.bring_down(i, *side)
+        }
         let (at, yaw, battery, elapsed) = (point.at, point.yaw, point.battery, point.elapsed);
         o.puzzles = point.puzzles;
         o.pockets = point.pockets;
+        o.give_gun_back(point.gun);
+        for (pickup, taken) in o.pickups.iter_mut().zip(&point.boxes) {
+            pickup.taken = *taken
+        }
         o.stashes = point.stashes;
         for (door, locked) in o.doors.iter_mut().zip(&point.locked) {
             door.locked = *locked;
@@ -209,12 +232,8 @@ impl Office {
         // As mensagens do começo já foram lidas.
         o.intro_sent = 2;
         o.begin();
-        if with_villain {
-            let gap = |p: &Vec3| flat_distance(*p, at);
-            let far = patrol_points().into_iter().max_by(|a, b| gap(a).total_cmp(&gap(b))).unwrap_or(MANAGER_ENTRY);
-            o.director.begin_relief();
-            o.summon(far, 0.0)
-        }
+        o.waves.end();
+        o.waves.hold_left = o.waves.tuning.hold_seconds;
         o
     }
 

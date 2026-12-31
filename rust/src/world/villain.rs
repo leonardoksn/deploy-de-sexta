@@ -80,6 +80,13 @@ pub struct Sight {
 }
 
 pub struct Villain {
+    /// A etapa do perigo cujos números já valem, de 1 a 4; e a forma do corpo, 1 ou 2, que só troca no corte. Uma não diz
+    /// nada da outra.
+    pub grown: usize,
+    pub body: usize,
+    /// O segundo da animação em que arromba uma porta, e o daquela em que se refaz já andando.
+    pub ram: Option<f32>,
+    pub remade: Option<f32>,
     pub tuning: ManagerTuning,
     pub brain: ManagerBrain,
     pub active: bool,
@@ -129,6 +136,10 @@ impl Villain {
         );
         brain.entrances = entrances;
         Villain {
+            grown: 1,
+            body: 1,
+            ram: None,
+            remade: None,
             brain,
             tuning: ManagerTuning::default(),
             active: false,
@@ -198,14 +209,9 @@ impl Office {
         if self.tick_stall(delta) || self.tick_strike(delta) {
             return;
         }
-        if self.showdown.stun_left > 0.0 {
+        if self.arms.stun_left > 0.0 {
             self.villain.velocity = Vec3::ZERO;
-            let stance = match self.showdown.hits {
-                0 => Stance::Walk,
-                _ if self.showdown.kneels => Stance::Kneel,
-                _ => Stance::Hurt,
-            };
-            self.villain.animate(delta, stance);
+            self.villain.animate(delta, self.arms.his_stance());
             return;
         }
         let looked = self.check_sight(delta);
@@ -376,7 +382,7 @@ impl Office {
                         self.sound(S_CLAW_UP, self.villain.at.add(v3(0.0, 1.0, 0.0)), -4.0)
                     }
                     if to == Mood::Chase {
-                        self.sound(S_SCREECH, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0);
+                        self.sound(self.his_screech(), self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0);
                         self.sting(S_SPOTTED, -12.0)
                     }
                     if to == Mood::Search && from == Mood::Chase {
@@ -464,15 +470,14 @@ impl Office {
             direction = v3(gap.x, 0.0, gap.z).normalize_or_zero();
         }
         let wants_to_move = direction != Vec3::ZERO;
-        if wants_to_move && self.is_door_in_the_way(direction) {
+        if wants_to_move && self.is_door_in_the_way(direction, delta) {
             direction = Vec3::ZERO;
         }
         let brain = &self.villain.brain;
         // From desk to desk he does not creep, as he does to a door that shuts.
         let is_at_desks = brain.mood == Mood::Inspect && brain.inspected_spot.is_some_and(|spot| spot >= brain.open_from);
         let pace = if is_at_desks { tuning.desk_speed } else if brain.is_trailing() { tuning.trail_speed } else { speed_for(tuning, brain.mood) };
-        let speed = pace + self.showdown.rush();
-        self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(speed), tuning.acceleration * delta);
+        self.villain.velocity = move_toward_flat(self.villain.velocity, direction.scale(pace), tuning.acceleration * delta);
         let before = self.villain.at;
         self.villain.at = slide(&self.solids, before, self.villain.velocity.scale(delta), 0.28, 2.0, BLOCKS_WALKER);
         self.turn_villain(delta, direction);
@@ -486,14 +491,15 @@ impl Office {
     }
 
     /// Opens the door ahead and waits for it to get out of the way.
-    pub fn is_door_in_the_way(&mut self, direction: Vec3) -> bool {
+    pub fn is_door_in_the_way(&mut self, direction: Vec3, delta: f32) -> bool {
         if let Some(i) = self.villain.door {
             // Pela que não abre para ele não se espera: o caminho dele não passa por ali.
             let clear = self.is_shut_to_him(i)
+                || self.doors[i].is_down()
                 || self.doors[i].is_open && self.doors[i].angle == self.doors[i].spot.open_degrees;
             if !clear {
                 // Somebody may have closed it meanwhile.
-                if !self.doors[i].is_open {
+                if !self.break_door(i, delta) && !self.doors[i].is_open {
                     self.open_by_itself(i);
                     self.pound(i)
                 }
@@ -506,7 +512,9 @@ impl Office {
         for i in 0..self.doors.len() {
             let leaf = self.solids[self.doors[i].solid];
             if leaf.layer != 0 && !self.is_shut_to_him(i) && leaf.hit(from, to).is_some() {
-                self.open_by_itself(i);
+                if !self.break_door(i, delta) {
+                    self.open_by_itself(i)
+                }
                 self.villain.door = Some(i);
                 return true;
             }
@@ -567,10 +575,14 @@ impl Office {
         let at = self.villain.at;
         let pitch = self.rng.range_f32(0.94, 1.04);
         // The walls are in `villain_volume_db`, which follows him while it plays.
-        self.cues.push(Cue::Sound { id: S_STEP_MANAGER + self.rng.below(3), at: Some(at), db: 0.0, pitch });
+        let db = if self.villain.body == SECOND_FORM { HOOF_DB } else { 0.0 };
+        self.cues.push(Cue::Sound { id: self.his_steps() + self.rng.below(3), at: Some(at), db, pitch });
         self.on_villain_step()
     }
 }
+
+/// Um estalo curto soa mais baixo do que um passo pesado de mesmo pico.
+const HOOF_DB: f32 = 5.0;
 
 impl Villain {
     pub fn animate(&mut self, delta: f32, stance: Stance) {
