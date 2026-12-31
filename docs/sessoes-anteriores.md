@@ -347,3 +347,23 @@ A lista de workers cita dispatches em pastas que não estão mais em `~/orca/wor
 - A caixa foi lida com o limite de 200 mensagens e devolveu exatamente 200: pode haver mensagens mais antigas fora dele. A lista de workers tem 103 dispatches.
 - Não há relato na caixa de nenhuma suíte completa rodada na integração depois da junção `2892ab1`.
 - Os relatos em arquivo citados aqui não foram lidos por inteiro; só os caminhos foram conferidos.
+
+## Lote do relato de jogo de 2026-12-31
+
+O dono jogou a 0.13.0 e escreveu `artifacts/relato-2026-12-31/prompt.md` (8 itens, com imagens). Cada parte foi feita por uma sessão nova, já encerrada, numa branch `leonardoksn/relato-*` criada da integração. Tudo está em `terceira-pessoa` (junção final `58ac233`); a suíte completa passou ali (96 no Bevy, 796 no núcleo). Nada foi à `main`: o dono joga antes.
+
+| Itens | Worktree | Branch | Relato |
+| --- | --- | --- | --- |
+| 1, A e D na máquina velha | integração | `b8a5506` | — |
+| 2 e 6, máquina velha e papel dos painéis | `lote2` | `leonardoksn/relato-maquina` | `artifacts/relato-maquina/relato.md` |
+| 3, exame de perto | `visual` | `leonardoksn/relato-exame` | `artifacts/relato-exame/relato.md` |
+| 4 e 5, câmera | `ato1-combate` | `leonardoksn/relato-camera` | `artifacts/relato-camera/relato.md` |
+| 7 e 8, pé de cabra e curativos | `armarios` | `leonardoksn/relato-itens` | `artifacts/relato-itens/relato.md` |
+
+Pendente ou sem conferir:
+- Ninguém jogou nenhuma das quatro partes nem ouviu o som novo da máquina.
+- As fotos das marcas do pé de cabra são de antes da câmera nova: rever a corrente dos armários do mercado (pequena e escura na câmera fixa) e o armário dos servidores, que foi para a parede norte e some atrás dos racks de alguns pontos.
+- Câmera: mirar, ação demorada, armário e esconderijo ainda reenquadram dentro da sala; o mercado segue com vários planos por sala grande; a câmera de ombro não tem foto nova.
+- A porta do RH aparece com guarnição clara, mas a cena é escura.
+- O caderno perde as aspas da linha da ronda (defeito antigo, ninguém mexeu).
+- Exame: sem foto sem lanterna; o caderno da ronda pode ficar difícil de ler no escuro.
