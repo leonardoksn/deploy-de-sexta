@@ -14,6 +14,7 @@ fn open(job: Job) -> Session {
     for clue in CLUES {
         s.office.puzzles.read_clue(clue)
     }
+    s.office.looked.seen = [true; EVIDENCES.len()];
     super::puzzles_tests::turn_on(&mut s.office, job);
     s.office.cues.clear();
     s.office.open_panel(job);
@@ -133,12 +134,15 @@ fn hand_drags_a_cable_to_its_port_and_drops_it_nowhere_without_harm() {
 #[test]
 fn hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor() {
     for job in JOBS {
+        if job == Job::Network {
+            // O cabo errado só não acende a porta.
+            continue;
+        }
         let mut s = open(job);
         let p = s.office.puzzles.solutions;
         let wrong = match job {
             Job::Power => vec![Part::Lever(p.breakers[3] as usize)],
-            // Só com os quatro ligados é que ela tenta subir.
-            Job::Network => (0..CABLES).flat_map(|i| [Part::Plug(i), Part::Port((p.cables[i] as usize + 1) % CABLES)]).collect(),
+            Job::Network => Vec::new(),
             Job::Mail => vec![Part::Digit((p.terminal[0] + 1) % 10), Part::Enter],
             Job::Screen => (0..CODE).map(|i| Part::Digit((p.keypad[i] + 1) % 10)).collect(),
         };

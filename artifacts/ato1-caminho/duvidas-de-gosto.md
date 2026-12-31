@@ -51,3 +51,10 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | Número da página no pé | Sim, só ele, sem "de quantas" | `page_of`, em `gfx/exam_screen.rs` |
 | A planta circula o painel já visto | Sim: foi quem joga que o achou | `plan_notes`, em `world/paper_map.rs` |
 | Luz de emergência no corredor, diante do estoque | Sim, fraca e fria. Sem ela o vão não se via | `computer_stock`, em `world/furniture/upstairs.rs` |
+
+## Da investigação, parte 3: os enigmas
+
+| Dúvida | O que escolhi | Onde se muda |
+| --- | --- | --- |
+| Rede: o cabo errado cai sozinho? | Não: fica na porta, apagado, até quem joga tirar | `press_cables`, em `rules/puzzle.rs` |
+| Rede: cor da luz da porta | O mesmo verde das luzinhas do rack, firme | `port_lamp`, em `gfx/objects.rs` |

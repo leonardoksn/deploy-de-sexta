@@ -1593,6 +1593,10 @@ impl Shots<'_> {
         for clue in CLUES.into_iter().filter(|_| knows) {
             self.office().puzzles.read_clue(clue);
         }
+        if knows {
+            self.office().looked.seen = [true; EVIDENCES.len()];
+            self.office().jot(Jot::Seen(Evidence::Intercom))
+        }
         if self.office().lacks(job).is_some() {
             self.office().finish_job(Job::Power);
             self.office().pockets.take(Find::Card)

@@ -301,6 +301,22 @@ impl Office {
         self.settle_press(job, Some(part), before, outcome)
     }
 
+    /// O que cada cabo que acabou de acertar faz no andar: o interfone da recepção toca uma vez, e o celular vibra.
+    fn wake_the_services(&mut self, before: Puzzles) {
+        let (was, live) = (before.live_ports(), self.puzzles.live_ports());
+        let ports = self.puzzles.solutions.ports();
+        for port in (0..CABLES).filter(|port| live[*port] && !was[*port]) {
+            match SERVICES[ports[port]] {
+                "ramais" => self.sound(S_INTERCOM, INTERCOM_AT, 2.0),
+                "wi-fi" => {
+                    self.sting(S_PHONE, -5.0);
+                    self.cues.push(Cue::Vibrate)
+                }
+                _ => {}
+            }
+        }
+    }
+
     /// O que se vê e se ouve de um toque, venha do mouse ou do teclado. `before` é como o painel estava.
     pub(crate) fn settle_press(&mut self, job: Job, part: Option<Part>, before: Puzzles, outcome: Outcome) {
         let at = job.stand().point(v3(0.0, 1.4, 0.1));
@@ -316,9 +332,11 @@ impl Office {
                     Job::Network if self.puzzles.holding.is_some() => S_PANEL_UNPLUG,
                     Job::Network => S_PANEL_PLUG,
                 };
-                self.sound(sound, at, 0.0)
+                self.sound(sound, at, 0.0);
+                self.wake_the_services(before)
             }
             Outcome::Solved => {
+                self.wake_the_services(before);
                 self.close_panel();
                 self.hand.farewell = Some((job, FAREWELL_SECONDS));
                 self.sound(S_PANEL_RIGHT, at, 2.0);

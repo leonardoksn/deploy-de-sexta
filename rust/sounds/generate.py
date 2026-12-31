@@ -830,6 +830,20 @@ def steel_shut() -> list[float]:
     return out
 
 
+def intercom_ring() -> list[float]:
+    """O interfone da recepção: depois do clique do cabo, um toque só, de campainha pequena e abafada."""
+    out = [0.0] * int(RATE * 1.9)
+    first, long = int(RATE * 0.35), 0.95
+    for i in range(len(out) - first):
+        t = i / RATE
+        # O martelo bate depressa enquanto há corrente; depois o sino morre sozinho.
+        beat = 0.55 + 0.45 * math.sin(math.tau * 21 * t) if t < long else math.exp(-(t - long) * 9)
+        bell = sum(math.sin(math.tau * hz * t) / (k + 1) for k, hz in enumerate((742, 1118, 2215)))
+        out[first + i] = 0.5 * min(1.0, t * 120) * beat * math.tanh(1.3 * bell)
+    return out
+
+
+INTERCOM = (intercom_ring,)
 BADGE_DOORS = (door_strike, steel_open, steel_shut)
 MACHINE = (machine_power, machine_spin, machine_call, machine_restart, machine_throw, machine_copy)
 PANELS = (panel_key, panel_lever, panel_plug, panel_unplug, panel_right, panel_wrong)
@@ -840,7 +854,7 @@ AID = (gauze, aid_open)
 
 
 if __name__ == "__main__":
-    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + MACHINE + BADGE_DOORS:
+    for make in PANELS + CUPBOARDS + RESTORED + CLAW + BLOWS + AID + MACHINE + BADGE_DOORS + INTERCOM:
         save(make.__name__, make())
     save("machine_run", machine_run(), loops=True)
     for i, kind in enumerate(GLITCHES + BROKEN):

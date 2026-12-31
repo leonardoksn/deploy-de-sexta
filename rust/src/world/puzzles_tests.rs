@@ -11,6 +11,11 @@ pub fn read_for(o: &mut Office, job: Job) {
         o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
         assert!(o.panel.is_none());
     }
+    if job == Job::Network {
+        assert!(do_it(o, Errand::Examine(Evidence::Intercom), 240.0), "não deu para ver o interfone");
+        o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
+        assert!(o.panel.is_none());
+    }
 }
 
 /// O que cada painel precisa para acender.
@@ -32,6 +37,7 @@ fn at_panel(seed: usize, job: Job) -> Office {
 }
 
 fn read_all(o: &mut Office) {
+    o.looked.seen = [true; EVIDENCES.len()];
     for clue in CLUES {
         o.puzzles.read_clue(clue)
     }
@@ -114,7 +120,6 @@ fn puzzle_while_it_is_open_time_runs_and_the_player_stays() {
 fn get_it_wrong(o: &mut Office, job: Job) {
     o.briefing = false;
     let mut answer = o.puzzles.solutions;
-    answer.cables.swap(0, 1);
     answer.breakers.swap(0, 1);
     for code in [&mut answer.terminal, &mut answer.keypad] {
         code[3] = (code[3] + 1) % 10
@@ -132,7 +137,7 @@ fn get_it_wrong(o: &mut Office, job: Job) {
 /// Em qualquer um deles, por mais longe que ele esteja.
 #[test]
 fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
-    for job in JOBS {
+    for job in JOBS.into_iter().filter(|job| *job != Job::Network) {
         let mut o = at_panel(6, job);
         let stand = job.stand().at;
         let far = if stand.z < -45.0 { v3(-3.0, 0.0, -12.0) } else { v3(-3.0, 0.0, -72.0) };
@@ -221,7 +226,7 @@ fn puzzle_a_new_match_forgets_the_papers_and_draws_again() {
 }
 
 /// O que se sabe só de ler: a resposta de cada painel tirada das frases, sem olhar as soluções.
-fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS]) {
+fn worked_out(said: impl Fn(Clue) -> Vec<String>, wire: &str) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS]) {
     let number = |text: &str| -> u8 {
         text.chars().filter(char::is_ascii_digit).collect::<String>().parse().expect("um número")
     };
@@ -242,7 +247,14 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], 
     // A cor dá o serviço, e o serviço dá a porta.
     let (planner, tag) = (said(Clue::Planner), said(Clue::Tag));
     let cables = CABLE_NAMES.map(|color| {
-        let service = after(&planner, color);
+        // Dois trocaram, e um era o dos ramais: o fio do interfone diz onde ele está agora.
+        let then = |color: &str| after(&planner, color);
+        let phones_then = CABLE_NAMES.into_iter().find(|color| then(color) == "ramais").expect("os ramais");
+        let service = match color {
+            _ if color == wire => "ramais".to_string(),
+            _ if color == phones_then => then(wire),
+            _ => then(color),
+        };
         let port = tag.iter().find(|l| l.starts_with("Porta") && l.ends_with(&service)).expect("a porta");
         number(port) - 1
     });
@@ -262,7 +274,7 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], 
 fn puzzle_the_objects_and_nothing_else_solve_every_panel_of_the_floor() {
     for seed in 0..300 {
         let answer = Solutions::draw(seed);
-        let (terminal, cables, breakers) = worked_out(|clue| clue_text(clue, &answer).1);
+        let (terminal, cables, breakers) = worked_out(|clue| clue_text(clue, &answer).1, CABLE_NAMES[usize::from(answer.phone_cable())]);
         let found = Solutions { terminal, cables, breakers, ..answer };
         let mut p = Puzzles::new(seed);
         for job in JOBS_IN_ORDER {
@@ -339,5 +351,36 @@ fn puzzle_he_says_one_line_the_first_time_he_reads_each_object() {
         let when = said(&mut o);
         assert!(when.is_some_and(|t| t < 2.0), "{clue:?}: {when:?}");
         assert!(said(&mut o).is_none(), "{clue:?} repetiu");
+    }
+}
+
+/// Os ramais tocam o interfone uma vez, o wi-fi faz o celular vibrar, e o cabo errado não faz nada.
+#[test]
+fn puzzle_each_cable_answers_on_the_floor_and_a_wrong_one_is_silent() {
+    for seed in 1..6 {
+        let mut o = at_panel(seed, Job::Network);
+        o.briefing = false;
+        let right = o.puzzles.solutions;
+        let rings = |o: &Office| o.cues.iter().filter(|c| matches!(c, Cue::Sound { id: S_INTERCOM, .. })).count();
+        for cable in 0..CABLES {
+            let service = SERVICES[usize::from(right.services[cable])];
+            // Antes na porta errada, se houver uma livre.
+            for port in [(right.cables[cable] + 1) % CABLES as u8, right.cables[cable]] {
+                if o.puzzles.cables.contains(&Some(port)) {
+                    continue;
+                }
+                o.cues.clear();
+                for part in [Part::Plug(cable), Part::Port(usize::from(port))] {
+                    let before = o.puzzles;
+                    let outcome = o.puzzles.touch(Job::Network, part);
+                    o.settle_press(Job::Network, Some(part), before, outcome)
+                }
+                let is_right = port == right.cables[cable];
+                assert_eq!(rings(&o), usize::from(is_right && service == "ramais"), "{seed} {service}");
+                assert_eq!(o.cues.iter().any(|c| matches!(c, Cue::Vibrate)), is_right && service == "wi-fi", "{seed} {service}");
+                assert!(o.puzzle_noise.is_none() && o.panel_alarm == 0.0)
+            }
+        }
+        assert!(o.sabotage.is_done(Job::Network))
     }
 }

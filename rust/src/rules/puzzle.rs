@@ -51,7 +51,8 @@ pub struct Solutions {
     pub keypad: [u8; CODE],
     /// A porta de cada cabo.
     pub cables: [u8; CABLES],
-    /// O que passa em cada cabo, em `SERVICES`: a agenda diz isto, e a etiqueta diz a porta de cada serviço.
+    /// O que passa em cada cabo agora, em `SERVICES`. A etiqueta diz a porta de cada serviço; a agenda, o que passava
+    /// antes de uma troca, em `services_before`.
     pub services: [u8; CABLES],
     /// As alavancas, na ordem de subir.
     pub breakers: [u8; LEVERS],
@@ -69,6 +70,8 @@ pub struct Solutions {
     pub beats: [u8; 5],
     /// O mês em que a máquina velha foi entregue, contado como `first_night`: de 1 a 4 meses antes dela.
     pub delivered: u8,
+    /// O cabo que o suporte trocou hoje com o dos ramais.
+    pub swapped: u8,
 }
 
 /// O mês e o ano de um disco.
@@ -111,6 +114,10 @@ impl Solutions {
             drive_in_supplies: rng.below(2) == 1,
             beats: draw_beats(&mut rng),
             delivered: first_night - (1 + rng.below(4)) as u8,
+            swapped: {
+                let phones = services.iter().position(|service| *service == PHONE_SERVICE).unwrap_or(0);
+                ((phones + 1 + rng.below(CABLES - 1)) % CABLES) as u8
+            },
         }
     }
 
@@ -130,6 +137,13 @@ impl Solutions {
     /// O cabo em que passam os ramais: é a cor do fio do interfone da recepção.
     pub fn phone_cable(&self) -> u8 {
         self.services.iter().position(|service| *service == PHONE_SERVICE).unwrap_or(0) as u8
+    }
+
+    /// O que passava em cada cabo antes da troca: é o que está na agenda.
+    pub fn services_before(&self) -> [u8; CABLES] {
+        let mut before = self.services;
+        before.swap(usize::from(self.phone_cable()), usize::from(self.swapped));
+        before
     }
 
     /// As salas, na ordem em que foram reservadas.
@@ -210,7 +224,6 @@ impl Clue {
     pub fn is_needed_for(self, job: Job) -> bool {
         self.job() == Some(job) && self != Clue::Badge
     }
-
 }
 
 /// Um toque no painel.
@@ -292,6 +305,17 @@ impl Puzzles {
         job != Job::Screen && self.missing(job).is_none()
     }
 
+    /// As portas com o cabo certo: a luz de cada uma acende na hora.
+    pub fn live_ports(&self) -> [bool; CABLES] {
+        let mut live = [false; CABLES];
+        for (port, right) in self.cables.iter().zip(self.solutions.cables) {
+            if *port == Some(right) {
+                live[usize::from(right)] = true
+            }
+        }
+        live
+    }
+
     pub fn is_up(&self, lever: usize) -> bool {
         self.solutions.breakers[..self.flipped].contains(&(lever as u8))
     }
@@ -361,20 +385,17 @@ impl Puzzles {
                 }
                 Some(cable) => {
                     let port = (self.cursor % CABLES) as u8;
-                    if self.cables.contains(&Some(port)) {
-                        return Outcome::Nothing;
-                    }
+                    // Numa porta ocupada entra este e sai o outro, para a mão: é assim que se destrocam dois.
+                    let other = self.cables.iter().position(|at| *at == Some(port));
                     self.cables[cable] = Some(port);
-                    self.holding = None;
-                    self.cursor = cable;
-                    if self.cables.iter().any(Option::is_none) {
+                    self.holding = other;
+                    if let Some(other) = other {
+                        self.cables[other] = None;
                         return Outcome::Step;
                     }
-                    if self.cables == self.solutions.cables.map(Some) {
-                        return Outcome::Solved;
-                    }
-                    self.cables = [None; CABLES];
-                    return Outcome::Wrong;
+                    self.cursor = cable;
+                    // O errado fica onde está, com a porta apagada: tirá-lo é com quem joga.
+                    return if self.live_ports() == [true; CABLES] { Outcome::Solved } else { Outcome::Step };
                 }
             },
         }

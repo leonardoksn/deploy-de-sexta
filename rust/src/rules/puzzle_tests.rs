@@ -91,17 +91,46 @@ fn puzzle_the_keypad_checks_at_the_fourth_digit_and_clears_when_wrong() {
 }
 
 #[test]
-fn puzzle_cables_are_checked_when_all_are_in_and_all_come_out() {
+fn puzzle_each_right_cable_lights_its_port_and_a_wrong_one_costs_nothing() {
     let mut p = Puzzles::new(2);
-    let mut answer = p.solutions;
+    let right = p.solutions;
+    let mut answer = right;
     answer.cables.swap(0, 1);
-    // Com erro saem todos: o fim do laço é o erro, não as portas cheias.
-    let wrong = (0..100).any(|_| {
-        let press = p.next_press(Job::Network, &answer).expect("há o que ligar");
-        p.press(Job::Network, press) == Outcome::Wrong
-    });
-    assert!(wrong);
-    assert_eq!(p.cables, [None; 4]);
+    while let Some(press) = p.next_press(Job::Network, &answer) {
+        assert!(!matches!(p.press(Job::Network, press), Outcome::Wrong | Outcome::Solved));
+    }
+    // Os dois trocados ficam no lugar, apagados; os outros dois já estão acesos.
+    assert_eq!(p.cables, answer.cables.map(Some));
+    let live = p.live_ports();
+    assert_eq!(live.iter().filter(|is_live| **is_live).count(), 2);
+    assert!(live[usize::from(right.cables[2])] && live[usize::from(right.cables[3])]);
+    assert_eq!(solve(&mut p, Job::Network, &right), Outcome::Solved);
+}
+
+/// A agenda, a etiqueta e a cor do fio do interfone dão um arranjo só, em todo sorteio; sem o interfone sobram três.
+#[test]
+fn puzzle_the_planner_the_label_and_the_wire_leave_a_single_answer() {
+    let mut others = std::collections::HashSet::new();
+    for seed in SEEDS {
+        let s = Solutions::draw(seed);
+        let (before, wire) = (s.services_before(), usize::from(s.phone_cable()));
+        assert!(before[wire] != PHONE_SERVICE, "a agenda já daria a resposta");
+        others.insert((wire, s.swapped));
+        // Todas as trocas de dois cabos que mexem no dos ramais.
+        let phones_then = before.iter().position(|service| *service == PHONE_SERVICE).expect("há os ramais");
+        let could_be: Vec<[u8; CABLES]> = (0..CABLES)
+            .filter(|other| *other != phones_then)
+            .map(|other| {
+                let mut now = before;
+                now.swap(phones_then, other);
+                now
+            })
+            .collect();
+        assert_eq!(could_be.len(), 3);
+        let fits: Vec<_> = could_be.into_iter().filter(|now| now[wire] == PHONE_SERVICE).collect();
+        assert_eq!(fits, [s.services], "semente {seed}")
+    }
+    assert_eq!(others.len(), 12, "saem todos os pares")
 }
 
 #[test]

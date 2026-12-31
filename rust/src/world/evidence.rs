@@ -86,7 +86,7 @@ const fn spot(at: Vec3, size: Vec3, look: Vec3, eye: Vec3) -> EvidenceSpot {
 }
 
 /// O balcão da recepção, na beirada de quem chega.
-const INTERCOM_AT: Vec3 = v3(1.4, 1.14, -38.2);
+pub(crate) const INTERCOM_AT: Vec3 = v3(1.4, 1.14, -38.2);
 /// Do lado de dentro do balcão, no chão.
 const COAT_AT: Vec3 = v3(2.92, 0.0, -37.2);
 /// Da porta de saída até o corredor principal.

@@ -72,7 +72,7 @@ impl Office {
             return;
         }
         self.puzzles.rest_hand();
-        self.briefing = !self.puzzles.knows(job);
+        self.briefing = !self.knows_the_answer(job);
         self.panel = Some(Panel::Job(job));
         self.panel_alarm = 0.0;
         self.drop_act();
@@ -218,12 +218,17 @@ impl Office {
         }
     }
 
+    /// Se já viu tudo de que se tira a resposta deste painel: os papéis e, na rede, o fio do interfone.
+    pub fn knows_the_answer(&self, job: Job) -> bool {
+        self.puzzles.knows(job) && (job != Job::Network || self.looked.has(Evidence::Intercom))
+    }
+
     /// O toque que daria quem leu os objetos e juntou as partes, para quem joga sozinho.
     pub fn known_press(&self) -> Option<Press> {
         let Some(Panel::Job(job)) = self.panel else {
             return None;
         };
-        if !self.puzzles.knows(job) {
+        if !self.knows_the_answer(job) {
             return None;
         }
         self.puzzles.next_press(job, &self.puzzles.solutions)

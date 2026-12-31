@@ -157,6 +157,8 @@ pub const S_STEEL_SHUT: usize = 118;
 /// mesmo som, pedido de novo, calaria a anterior.
 pub const RELEASES: [usize; 3] = [119, 120, 121];
 pub const S_RELEASE_INSIDE: usize = 122;
+/// O interfone da recepção, uma vez, quando os ramais voltam. Ouve-se dos servidores.
+pub const S_INTERCOM: usize = 123;
 
 /// The players of the crackle, shared by all the lamps.
 pub const CRACKLES: [usize; 3] = [S_CRACKLE, S_CRACKLE_2, S_CRACKLE_3];
@@ -174,7 +176,7 @@ pub fn murmur_of(seconds: f32) -> usize {
 }
 
 /// Without a reach, it plays inside the player's head.
-pub const SOUNDS: [SoundSpec; 123] = [
+pub const SOUNDS: [SoundSpec; 124] = [
     spec("step_player_1", 10.0, 60.0),
     spec("step_player_2", 10.0, 60.0),
     spec("step_player_3", 10.0, 60.0),
@@ -300,6 +302,7 @@ pub const SOUNDS: [SoundSpec; 123] = [
     spec("door_held", 20.0, 130.0),
     spec("door_held", 20.0, 130.0),
     spec("door_held", 0.0, 0.0),
+    spec("intercom_ring", 9.0, 48.0),
 ];
 
 /// Which of the `CRACKLES` plays for the lamp at `at`, given the lamps that they still play for.
@@ -419,6 +422,7 @@ pub fn sound_file(name: &str) -> Option<&'static [u8]> {
             "door_strike",
             "steel_open",
             "steel_shut",
+            "intercom_ring",
             "network_back",
             "power_back",
             "racks_fall",

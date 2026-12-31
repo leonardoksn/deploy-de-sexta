@@ -410,6 +410,9 @@ impl Robot {
                 .min_by(|a, b| gap(a).total_cmp(&gap(b)))
                 .unwrap_or(clue);
             self.read(o, clue)
+        } else if !o.knows_the_answer(job) {
+            // O fio do interfone, na recepção, por onde todo mundo passa.
+            self.examine(o, Evidence::Intercom)
         } else if self.travel(o, Errand::Task(job).stand(o), 0.35) {
             self.solve(o, job)
         }
@@ -471,10 +474,19 @@ impl Robot {
 
     /// Vai até o papel, lê com calma e fecha.
     pub fn read(&mut self, o: &mut Office, clue: Clue) {
-        if !self.travel(o, Errand::Read(clue).stand(o), 0.35) {
+        self.take_a_look(o, Errand::Read(clue))
+    }
+
+    /// Olha de perto um ponto do cenário. Um papel por ler, ao lado, vem antes: na volta seguinte é a vez dele.
+    fn examine(&mut self, o: &mut Office, evidence: Evidence) {
+        self.take_a_look(o, Errand::Examine(evidence))
+    }
+
+    fn take_a_look(&mut self, o: &mut Office, errand: Errand) {
+        if !self.travel(o, errand.stand(o), 0.35) {
             return;
         }
-        self.use_it(o, Errand::Read(clue).aim(o));
+        self.use_it(o, errand.aim(o));
         for _ in 0..(READING_SECONDS / STEP_SECONDS) as usize {
             if !o.running || o.panel.is_none() || self.is_in_danger(o) || self.is_chased(o) {
                 break;

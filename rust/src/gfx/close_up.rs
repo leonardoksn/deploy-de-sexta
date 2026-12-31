@@ -176,7 +176,10 @@ fn scrap_of(o: &Office, job: Job) -> Scrap {
         let (title, hints) = o.briefing_text(job);
         said.push(Said::Title(title.to_lowercase()));
         said.extend(hints.into_iter().map(|hint| Said::Doubt(hint.to_string())));
-        said.push(Said::Warning("Errar aqui faz barulho.".to_string()))
+        // No de rede, o cabo errado só não acende a porta.
+        if job != Job::Network {
+            said.push(Said::Warning("Errar aqui faz barulho.".to_string()))
+        }
     }
     let yellow = job == Job::Screen && o.puzzles.knows(job);
     Scrap { width: NOTE.width, height: NOTE.depth, yellow, said }
@@ -458,6 +461,10 @@ impl Stage<'_> {
             if beat < 0.45 {
                 self.lamp(at, 0.9, if k % 7 == 3 { 0xffa62e } else { 0x4dff7a }, 0.75)
             }
+        }
+        // Cada porta certa fica acesa, firme.
+        for (port, is_live) in p.live_ports().into_iter().enumerate() {
+            self.lamp(port_lamp(port), 2.4, 0x5dff6a, f32::from(is_live))
         }
         // O que a mão segura passa por cima dos outros.
         let mut order = [0, 1, 2, 3];

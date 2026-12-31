@@ -158,13 +158,12 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         Clue::Tag => {
             let mut all = lines(&["Patrimônio 004417"]);
             all.extend(s.ports().iter().enumerate().map(|(port, of)| format!("Porta {}: {}", port + 1, SERVICES[*of])));
-            all.push("Cores: ver a agenda do suporte.".into());
             ("Etiqueta de patrimônio", all)
         }
         Clue::Planner => {
-            let mut all = lines(&["Sexta: refazer os cabos."]);
-            all.extend((0..CABLES).map(|i| format!("{}: {}", CABLE_NAMES[i], SERVICES[s.services[i] as usize])));
-            all.push("As portas estão na etiqueta do aparelho, na estante.".into());
+            let mut all = lines(&["Cabos"]);
+            all.extend((0..CABLES).map(|i| format!("{}: {}", CABLE_NAMES[i], SERVICES[s.services_before()[i] as usize])));
+            all.push("Hoje troquei dois entre si. O dos ramais era um deles.".into());
             ("Agenda do suporte", all)
         }
         Clue::Badge => (
@@ -214,7 +213,7 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
         Clue::Card => format!("Recepção: dia {}", s.birthday().0),
         Clue::Roster => lines[2].clone(),
         Clue::Tag => lines[1..=CABLES].iter().map(|line| line.replace("Porta ", "")).collect::<Vec<_>>().join("\n"),
-        Clue::Planner => middle(1, CABLES),
+        Clue::Planner => format!("{}\nHoje trocou dois. O dos ramais era um.", middle(1, CABLES)),
         Clue::WorkOrder => "Ordem das reservas".into(),
         Clue::Minutes => s.bookings().map(|room| BOOKED[room].replace("Sala ", "").replace("Auditório", "Aud")).join(" "),
         Clue::Legend => middle(0, LEVERS),

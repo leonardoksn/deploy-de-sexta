@@ -175,3 +175,16 @@ Testes rápidos: 89 do Bevy e 684 das regras, clippy limpo. **As partidas simula
 | perdido, sem marcas | 12 de 12, 1.278 a 1.893 s | a mais longa vencida levou 2.306 s |
 
 Com 1.800 s de limite quase nenhuma noite dele cabia, e o robô não estava preso: faltava só chegar à saída. **Limite do perdido: de 1.800 para 3.600 s.** O de quem sabe não mudou. Um robô preso continua a reprovar.
+
+## Investigação, parte 3: os enigmas
+
+### A rede
+
+- **O que se liga:** a agenda mostra os cabos como eram antes de uma troca, e diz que um dos dois trocados era o dos ramais. O fio do interfone, na recepção, mostra a cor dos ramais agora. Logo, as duas cores que não batem trocaram entre si.
+- **Efeito:** cada cabo certo acende a luz da porta dele. Ramais: o interfone toca uma vez. Wi-fi: o celular vibra. Errado: nada, sem barulho nem castigo; o cabo fica ali, e quem joga o tira. Pôr um cabo numa porta ocupada tira o outro para a mão; sem isso, com as quatro cheias, não se destrocavam dois.
+- **Uma resposta só:** um teste percorre 400 sorteios e confere que as três pistas deixam um arranjo só, e que saem os 12 pares possíveis de cor certa e cor trocada.
+- **Dá para acertar por tentativa,** vendo as luzes. É do roteiro ("sem castigo") e não prende ninguém.
+- **Robôs:** quem joga sozinho agora também olha o interfone antes de ir ao painel.
+- **Som novo:** `intercom_ring`, gerado aqui. Ninguém ouviu.
+- **Texto meu, para quem cuida da história conferir:** no papel ao lado do painel, "Hoje trocou dois. O dos ramais era um."
+- **Teste que mudou de sentido:** o painel de rede saiu dos dois testes que exigem barulho no erro, porque o roteiro tirou o castigo.

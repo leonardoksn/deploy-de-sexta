@@ -426,8 +426,6 @@ impl<'a> Easel<'a> {
                     self.fill(x, 480.0, w, 86.0, BLACK);
                     x += w + self.dice.range_f32(3.0, 8.0)
                 }
-                self.tape((690.0, 508.0), (360.0, 150.0), -1.5);
-                self.write(Hand, line(5), (524.0, 484.0), 330.0, 54.0, 58.0, BLACK);
                 self.age(1.0)
             }
             Clue::Planner => {
@@ -445,9 +443,9 @@ impl<'a> Easel<'a> {
                     self.disc((484.0, y), 7.0, tint(0x1a1210, 1.0));
                     self.stroke(&[(444.0, y), (464.0, y - 9.0), (484.0, y)], 6.0, tint(0x9a9c9c, 1.0), 0.0)
                 }
-                self.write(Type, "PENDÊNCIAS", (76.0, 84.0), 340.0, 40.0, 40.0, tint(0x8a2a22, 1.0));
-                let y = self.write(Hand, line(0), (78.0, 150.0), 350.0, 60.0, 62.0, PEN);
-                self.write(Hand, line(5), (78.0, y + 60.0), 350.0, 50.0, 56.0, BLACK);
+                self.write(Type, "SEXTA", (76.0, 84.0), 340.0, 40.0, 40.0, tint(0x8a2a22, 1.0));
+                self.write(Hand, line(5), (78.0, 160.0), 350.0, 60.0, 62.0, PEN);
+                self.write(Type, line(0), (522.0, 78.0), 340.0, 40.0, 40.0, tint(0x8a2a22, 1.0));
                 for cable in 0..CABLES {
                     let y = 136.0 + 128.0 * cable as f32;
                     let (color, service) = text[cable + 1].split_once(": ").unwrap_or(("", ""));
