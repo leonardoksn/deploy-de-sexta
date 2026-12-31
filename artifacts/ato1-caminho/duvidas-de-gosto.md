@@ -66,3 +66,5 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | Disco: a data da entrega ao lado da foto, nas gavetas | Sim, para quem já olhou a caixa; a conta continua com quem joga | `NOTE`, em `gfx/discs_screen.rs` |
 | Disco: por que o calendário não mostra o ano | O clarão do flash bate no alto da folha | `first_day`, em `gfx/sheets.rs` |
 | Disco: a tela treme até ter o disco certo | Tremor de 1,6 ponto, sem apagar nem acender | `cell_of`, em `world/machine.rs` |
+| Empacar: painel aberto e monstro no andar | A conta para, e não zera | `tick_stuck`, em `world/stuck.rs` |
+| Empacar: com uma linha só do assunto | Alterna com a do roteiro para quem não tem nenhuma; na saída, repete | `read_over`, em `world/stuck.rs` |

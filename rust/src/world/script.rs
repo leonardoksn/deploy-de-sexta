@@ -33,6 +33,7 @@ pub const PLAYER_EXAMINES: Pool = Pool(0, "Examinando");
 pub const NOTES_OF_EVIDENCE: Pool = Pool(0, "Caderno: pontos");
 /// As linhas que não são de um ponto do cenário, na ordem de `EVENTS`.
 pub const NOTES_OF_EVENTS: Pool = Pool(0, "Caderno: acontecimentos");
+pub const PLAYER_STUCK: Pool = Pool(0, "Empacado");
 pub const PLAYER_AT_THE_EXIT: Pool = Pool(0, "Porta da escada");
 /// Diante da máquina velha: a gaveta vazia, onde gravar, o disco que não aparece e o que a tela disse.
 pub const PLAYER_AT_THE_MACHINE: Pool = Pool(0, "Máquina velha");
@@ -139,6 +140,7 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_EXAMINES, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]),
     (NOTES_OF_EVIDENCE, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]),
     (NOTES_OF_EVENTS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
+    (PLAYER_STUCK, &[0, 1, 2, 3, 4]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
     (PLAYER_AT_THE_MACHINE, &[0, 1, 3, 4, 5, 6, 7, 8, 9]),
     (FROM_THE_SYSTEM, &[0]),

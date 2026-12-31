@@ -35,6 +35,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         mission,
         marcos,
         notebook,
+        // Never saved: conta de novo.
+        stuck: _,
         looked,
         wardrobe: _,
         cloths,

@@ -250,3 +250,11 @@ Quem já olhou a caixa tem a data anotada ao lado da foto, com as gavetas aberta
 símbolos param; o errado volta com o tranco e o barulho de antes. Nada se perde.
 Testes: uma resposta só em 2000 sorteios, nenhum papel diz o ano do disco em 60, e o ano vira no meio em alguns deles.
 Nenhum teste mudou de limite.
+
+## Quem empaca
+
+4 minutos (p) sem linha, papel, achado, conserto nem avanço num painel, e quem joga relê uma linha do caderno do assunto de
+agora, tal como está lá; mais 4, outra. Sem linha do assunto, diz a do roteiro. O tempo é `stuck_seconds`, em `tuning.rs`.
+"Aceitou o crachá. E fechou de novo." só cabe depois de a saída se fechar de novo, e aí o objetivo já é a máquina e o caderno
+tem as linhas da saída. Por isso, no jogo, ela só sairia com o caderno vazio. **Pergunta para a história:** ela deve ser dita na
+etapa da máquina?

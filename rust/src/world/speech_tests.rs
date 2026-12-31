@@ -17,6 +17,7 @@ pub fn every_pool() -> Vec<Pool> {
         PLAYER_FIGHT,
         PLAYER_UNDERSTANDS,
         PLAYER_LACKS,
+        PLAYER_STUCK,
         PLAYER_AT_THE_EXIT,
         FROM_THE_SYSTEM,
         FROM_THE_DOORMAN,

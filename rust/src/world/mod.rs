@@ -202,6 +202,9 @@ mod shard;
 mod sounds;
 mod speech;
 mod stairs;
+mod stuck;
+#[cfg(test)]
+mod stuck_tests;
 #[cfg(test)]
 mod stairs_tests;
 mod strike;
@@ -294,6 +297,7 @@ pub use search::*;
 pub use sabotagem::*;
 pub use scenery::*;
 pub use stairs::*;
+pub use stuck::*;
 pub use upstairs::*;
 pub use script::*;
 pub use shard::*;

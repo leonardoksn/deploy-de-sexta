@@ -211,6 +211,8 @@ pub struct Office {
     pub scene_shot: Option<Shot>,
     /// O caderno de quem joga, e os pontos que ele já olhou.
     pub notebook: Notebook,
+    /// Há quanto tempo nada anda: veja `stuck.rs`.
+    pub stuck: Stuck,
     /// O primeiro dos dois lugares do armário da Casa de máquinas, em `solids`.
     pub(crate) wardrobe: usize,
     pub looked: Looked,
@@ -397,6 +399,7 @@ impl Office {
             reading: Reading::None,
             scene_shot: None,
             notebook: Notebook::default(),
+            stuck: Stuck::default(),
             wardrobe,
             looked: Looked::default(),
             descent: None,
@@ -552,6 +555,7 @@ impl Office {
         }
         self.tick_tension(delta);
         if self.running {
+            self.tick_stuck(delta);
             self.tick_speech(delta)
         }
         for b in &mut self.balloons {
