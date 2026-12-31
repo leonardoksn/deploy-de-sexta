@@ -78,13 +78,23 @@ fn sounds_all_the_files_are_there_and_the_loops_are_known() {
             || spec.file.ends_with("_hum")
             || spec.file.starts_with("floor_hum");
         assert!(clip.loops == should && clip.len() > 100, "{}", spec.file);
+        // Lines of the same file give the same folder: `sound_file` answers with the first.
+        assert!(sound_file(spec.file) == Some(spec.data), "{}", spec.file);
     }
     assert!(sound_file("nenhum").is_none());
 }
 
 #[test]
 fn sounds_the_second_players_point_to_the_right_files() {
-    assert!(S_CLOTH_DRAG == BROKEN_GROWLS[0] + 1 && S_DOOR_RAMMED == S_CLOTH_HIT + 1 && S_MACHINE_POWER == S_DOOR_FALLS + 1 && S_HOOF == S_MACHINE_COPY + 1 && S_SCREEN_RISES == S_SCREECH_LOW + 1 && S_STRIKE == S_SCREEN_RISES + 1 && RELEASES[0] == S_STEEL_SHUT + 1 && SOUNDS.len() == S_INTERCOM + 1 && S_INTERCOM == S_RELEASE_INSIDE + 1 && S_CHARGE_UP == BROKEN_GROWLS[3] + 1 && S_NETWORK_BACK == S_CUPBOARD_SHUT + 1 && S_DRAWER_OPEN == S_PANEL_WRONG + 1 && S_PANEL_KEY == S_PRINT_DONE + 1 && S_SAID + 1 == S_STATIC && S_VOICE == S_CLAW_BACK + 1);
+    // The runs that the code walks by number (`S_VOICE + n`, `S_CHARGE_UP..=S_REFORM`): the lines stay together.
+    let run = |from: usize, to: usize| SOUNDS[from..=to].iter().map(|spec| spec.file).collect::<Vec<_>>();
+    assert_eq!(run(S_STEP_PLAYER, S_STEP_PLAYER + 2), ["step_player_1", "step_player_2", "step_player_3"]);
+    assert_eq!(run(S_STEP_MANAGER, S_STEP_MANAGER + 2), ["step_manager_1", "step_manager_2", "step_manager_3"]);
+    assert_eq!(run(S_VOICE, S_VOICE + MURMURS - 1), ["murmur_1a", "murmur_1b", "murmur_1c"]);
+    assert_eq!(run(S_CLAW_UP, S_CLAW_BACK), ["claw_up", "claw_down", "claw_back"]);
+    let blows = ["charge_up", "charge", "charge_wall", "sweep_up", "sweep", "shard_up", "shard", "shard_hit", "reform"];
+    assert_eq!(run(S_CHARGE_UP, S_REFORM), blows);
+    assert_eq!(run(S_HOOF, S_SCREECH_LOW), ["hoof_1", "hoof_2", "hoof_3", "screech_low"]);
     assert!(SOUNDS[S_SERVER_EAST].file == "server_hum" && SOUNDS[S_VENDING].file == "lamp_hum");
     assert!(SOUNDS[S_DENIED_NEAR].file == "reader_denied" && SOUNDS[S_LAMP_HUM_3].file == "lamp_hum");
     assert!(SOUNDS[S_MUG].file == "mug_break" && SOUNDS[S_STAPLER].file == "stapler_drop");
