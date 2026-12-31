@@ -100,6 +100,8 @@ pub struct HidingPlace {
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Item {
     Batteries,
+    /// Uma caixa de cartuchos.
+    Rounds,
 }
 
 #[derive(Clone, Copy)]

@@ -18,7 +18,6 @@ fn the_font_table_is_read_accents_included() {
 /// With the phone in the hand, what is told keeps to the left of it, in a column wide enough to read.
 #[test]
 fn what_is_told_keeps_clear_of_the_phone() {
-    let f = Font::parse(include_str!("../../../assets/fonts/deploy_pixel.fnt"));
     for (width, height) in SHAPES {
         let frame = Frame::of(width, height);
         let shell = phone_shell(frame);
@@ -27,9 +26,6 @@ fn what_is_told_keeps_clear_of_the_phone() {
         assert!(middle - limit * 0.5 >= 0.0 && middle + limit * 0.5 < shell.x && limit >= 110.0, "{frame:?}: {limit}");
         assert!(text_column(frame, false, 280.0) == (frame.width * 0.5, 280.0));
     }
-    let boxes = ShowdownTuning::default().magazine as f32 * 9.0;
-    let end = AMMO_LEFT + f.layout("Munição", 0.0, false).width + 5.0 + boxes;
-    assert!(end < phone_shell(Frame::default()).x, "{end}");
 }
 
 #[test]

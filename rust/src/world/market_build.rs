@@ -16,6 +16,8 @@ pub(crate) fn sized(width: f32, depth: f32) -> u64 {
     (width * 100.0).round() as u64 * 10_000 + (depth * 100.0).round() as u64
 }
 
+const STEEL_POST: Look = Look { tint: v3(0.36, 0.4, 0.42), ..METAL };
+
 impl Plan {
     /// O lugar do segundo ato.
     pub fn market(font: Font) -> Plan {
@@ -39,6 +41,7 @@ impl Plan {
         }
         p.own_things();
         p.quest_things();
+        p.market_readers();
         p.stairs_up();
         p.rack_room();
         p.market_lamps();
@@ -219,6 +222,20 @@ impl Plan {
             self.solid(foot.add(v3(-0.3 - 0.6 * i as f32, height * 0.5, 0.0)), v3(0.6, height, 2.4))
         }
         self.solid(foot.add(v3(-4.55, 1.05, 0.0)), v3(1.9, 2.1, 2.4))
+    }
+
+    /// Os leitores das portas de crachá, dos dois lados. No vidro da sala do rack não se parafusa nada: ali há um montante.
+    fn market_readers(&mut self) {
+        for way in market_door_ways().filter(|w| w.has_reader()) {
+            let places = way.reader_places();
+            if way.passage == WayKind::Bolted {
+                let foot = places[0].transform_point3(v3(READER_X, HEIGHT * 0.5, 0.0));
+                self.case(v3(0.2, HEIGHT, 0.24), foot, STEEL_POST, L_OPEN)
+            }
+            for place in places {
+                self.reader(place, way.reader_level(), L_OPEN)
+            }
+        }
     }
 
     /// Uma fila de servidores de costas para a parede leste, com a luz deles.

@@ -95,13 +95,15 @@ impl<T: Stored> Stored for Vec<T> {
     }
 }
 
-const THINGS: [(&str, Thing); 6] = [
+const THINGS: [(&str, Thing); 8] = [
     ("mug", Thing::Mug),
     ("stapler", Thing::Stapler),
     ("bandage", Thing::Bandage),
     ("fuse", Thing::Fuse),
     ("key", Thing::Key),
     ("crowbar", Thing::Crowbar),
+    ("gun", Thing::Gun),
+    ("rounds", Thing::Rounds),
 ];
 
 impl Stored for Thing {
@@ -200,6 +202,32 @@ impl Stored for SavedMark {
     }
 }
 
+/// Uma criatura menor: o estado, por seu número, onde está e quantos golpes levou.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct SavedCloth {
+    pub state: usize,
+    pub at: [f32; 2],
+    pub yaw: f32,
+    pub hits: usize,
+}
+
+impl Stored for SavedCloth {
+    fn write(&self) -> String {
+        let SavedCloth { state, at, yaw, hits } = self;
+        format!("{state}:{}:{yaw}:{hits}", at.write())
+    }
+    fn read(text: &str) -> Option<SavedCloth> {
+        let mut parts = text.split(':');
+        let cloth = SavedCloth {
+            state: usize::read(parts.next()?)?,
+            at: <[f32; 2]>::read(parts.next()?)?,
+            yaw: f32::read(parts.next()?)?,
+            hits: usize::read(parts.next()?)?,
+        };
+        parts.next().is_none().then_some(cloth)
+    }
+}
+
 macro_rules! saved_fields {
     ($($(#[$note:meta])* $name:ident: $type:ty = $default:expr,)*) => {
         #[derive(Clone, PartialEq, Debug)]
@@ -256,13 +284,25 @@ saved_fields! {
     battery_charge: f32 = PlayerTuning::default().battery_seconds,
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
-    case_open: bool = false,
+    /// A arma de fogo, os tiros nela e os cartuchos no bolso.
+    gun: bool = false,
+    rounds: usize = 0,
+    spare: usize = 0,
     /// Quando quem joga deu cada passo de `MARCOS`.
     marcos: Vec<Option<f32>> = Vec::new(),
     /// O caderno: em que segundo da noite se escreveu cada linha, pelo número dela.
     notes: Vec<Option<f32>> = Vec::new(),
     /// Os pontos já examinados.
     looked: Vec<bool> = Vec::new(),
+    cloths: Vec<SavedCloth> = Vec::new(),
+    visits: [bool; 3] = [false; 3],
+    /// A da energia e a do primeiro pendrive, que vieram depois.
+    later_visits: [bool; 2] = [false; 2],
+    /// Quanto ele ainda fica, com ele no andar, e quanto falta da trégua.
+    stays: f32 = WaveTuning::default().noise_seconds,
+    truce_left: f32 = 0.0,
+    /// As arrombadas: para que lado cada uma caiu.
+    doors_fallen: Vec<f32> = Vec::new(),
     jobs_done: [bool; 4] = [false; 4],
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.
@@ -309,8 +349,6 @@ saved_fields! {
     intro_sent: usize = 0,
     announced: bool = false,
     arrived: bool = false,
-    arrival_time: f32 = SliceTuning::default().arrival_delay,
-    pending_noise: Option<[f32; 3]> = None,
     /// What the villain remembers: hiding places, doors as he saw them and when the last thing was thrown.
     marks: Vec<SavedMark> = Vec::new(),
     doors_seen: Vec<Option<bool>> = Vec::new(),

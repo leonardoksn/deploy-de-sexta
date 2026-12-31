@@ -174,8 +174,8 @@ impl Office {
                 }
                 match act {
                     // Sem leitor, o crachá vai na maçaneta.
-                    Act::Card if self.map == Map::Office && READER_DOORS.contains(&i) => {
-                        let reader = reader_places(&door.spot)[usize::from(side < 0.0)];
+                    Act::Card if self.has_reader(i) => {
+                        let reader = self.readers_of(i)[usize::from(side < 0.0)];
                         before(reader, v3(READER_X, 0.0, READER_FRONT), LEFT_HAND, 0.55)
                     }
                     Act::Bar => before(face, v3(0.0, 0.0, 0.1), 0.0, 0.55),

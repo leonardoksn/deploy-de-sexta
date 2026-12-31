@@ -27,9 +27,9 @@ impl Camera {
         let bob = if p.spot.is_none() { p.bob.sin().abs() * p.tuning.head_bob } else { 0.0 };
         // Uma cena longe de quem joga: os olhos e a luz são os dela, e o andar é o de lá.
         if let Some(shot) = s.office.scene_shot.filter(|shot| shot.is_apart) {
-            let way = shot.look.sub(shot.eye);
+            let way = shot.lit.sub(shot.eye);
             let pitch = way.y.atan2(way.x.hypot(way.z));
-            return Camera { eye: shot.eye, yaw: yaw_of(way), pitch, torch: shot.torch, torch_reach: 13.0, torch_angle: 27.0 };
+            return Camera { eye: shot.eye, yaw: yaw_of(way), pitch, torch: shot.torch, torch_reach: 13.0, torch_angle: 38.0 };
         }
         let (torch_reach, torch_angle) = match () {
             () if p.battery.is_empty() => (6.0, 36.0),

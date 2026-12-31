@@ -78,6 +78,7 @@ impl Plan {
         self.stock_evidence();
         self.hiding_marks();
         self.spare_batteries();
+        self.ammunition();
     }
 
     // --- Desks

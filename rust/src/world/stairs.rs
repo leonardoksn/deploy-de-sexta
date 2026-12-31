@@ -76,7 +76,7 @@ impl Well {
     }
 
     /// O meio do patamar, por onde passa tudo o que vai de um andar ao outro, na cópia do andar deste ponto.
-    fn turning(&self, at: Vec3) -> Vec3 {
+    pub(crate) fn turning(&self, at: Vec3) -> Vec3 {
         let below = self.place(v3(SPINE, 0.0, (LANDING + SOUTH) * 0.5));
         if is_upstairs(at) { below.add(v3(ACROSS, 0.0, 0.0)) } else { below }
     }

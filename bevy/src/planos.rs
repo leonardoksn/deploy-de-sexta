@@ -37,24 +37,11 @@ pub const WALLS: u32 = jogo::BLOCKS_SIGHT | jogo::BLOCKS_BODY;
 /// Para entrar é preciso passar tanto da borda para dentro, e para sair, tanto para fora.
 pub const ENTER_MARGIN: f32 = 0.6;
 pub const LEAVE_MARGIN: f32 = 0.3;
-/// O vilão mais perto do que isto, mesmo atrás de uma parede, é alarme. Ele só acaba além de `FAR`.
-pub const NEAR: f32 = 14.0;
-pub const FAR: f32 = 17.0;
-/// E depois de tanto tempo assim, sem interrupção: trocar a cada passo seria pior do que não trocar.
+/// Quanto a regra da fuga ainda vale depois de ninguém mais vir atrás: trocar a cada passo seria pior do que não trocar.
 pub const CALM_SECONDS: f32 = 4.0;
-/// Quanto leva para o plano entrar, para sair e para sair no susto.
+/// Quanto leva para o plano entrar e para sair.
 pub const ENTER_SECONDS: f32 = 1.0;
 pub const LEAVE_SECONDS: f32 = 0.8;
-pub const ALARM_SECONDS: f32 = 0.2;
-
-/// O que se sabe do vilão. Sem ele no andar, tudo vazio.
-#[derive(Clone, Copy, Default)]
-pub struct Threat {
-    /// No chão.
-    pub distance: Option<f32>,
-    pub seen: bool,
-    pub chasing: bool,
-}
 
 #[derive(Default)]
 pub struct Cut {
@@ -62,10 +49,10 @@ pub struct Cut {
     area: Option<usize>,
     /// A área cujo plano a tecla de recentrar dispensou.
     dismissed: Option<usize>,
-    /// Segundos de sossego que ainda faltam. Zero: não há alarme.
-    calm_left: f32,
     showing: Option<usize>,
     weight: f32,
+    /// O plano que está na tela já está saindo.
+    leaves: bool,
 }
 
 fn holds(area: jogo::Area, at: jogo::Vec3, grown: f32) -> bool {
@@ -73,7 +60,8 @@ fn holds(area: jogo::Area, at: jogo::Vec3, grown: f32) -> bool {
 }
 
 impl Cut {
-    pub fn step(&mut self, at: jogo::Vec3, threat: Threat, recentre: bool, delta: f32) {
+    /// Só o lugar em que quem joga está decide: nenhuma ameaça troca de plano.
+    pub fn step(&mut self, at: jogo::Vec3, recentre: bool, delta: f32) {
         if self.area.is_some_and(|i| !holds(SHOTS[i].area, at, LEAVE_MARGIN)) {
             (self.area, self.dismissed) = (None, None)
         }
@@ -83,29 +71,20 @@ impl Cut {
         if recentre {
             self.dismissed = self.area
         }
-        let within = |range: f32| threat.distance.is_some_and(|d| d < range);
-        if threat.seen || threat.chasing || within(NEAR) {
-            self.calm_left = CALM_SECONDS
-        } else if !within(FAR) {
-            self.calm_left = (self.calm_left - delta).max(0.0)
-        } else if self.calm_left > 0.0 {
-            self.calm_left = CALM_SECONDS
-        }
-        let alarmed = self.calm_left > 0.0;
-        let wanted = self.area.filter(|_| !alarmed && self.area != self.dismissed);
+        let wanted = self.area.filter(|_| self.area != self.dismissed);
         if self.weight == 0.0 {
             self.showing = wanted
         }
+        self.leaves = wanted.is_none() || wanted != self.showing;
         // De um plano a outro, passa pela câmera que segue.
         self.weight = if wanted.is_some() && wanted == self.showing {
             (self.weight + delta / ENTER_SECONDS).min(1.0)
         } else {
-            let lasts = if alarmed { ALARM_SECONDS } else { LEAVE_SECONDS };
-            (self.weight - delta / lasts).max(0.0)
+            (self.weight - delta / LEAVE_SECONDS).max(0.0)
         }
     }
 
-    /// O plano volta a entrar do começo. O alarme continua.
+    /// O plano volta a entrar do começo.
     pub fn rest(&mut self) {
         self.weight = 0.0
     }
@@ -113,6 +92,11 @@ impl Cut {
     /// Qual plano está na tela, ainda que só em parte.
     pub fn shot(&self) -> Option<usize> {
         self.showing
+    }
+
+    /// Para onde a câmera vai: o plano que entra ou já está, ou nenhum desde que ele começa a sair.
+    pub fn heading(&self) -> Option<usize> {
+        self.showing.filter(|_| self.weight > 0.0 && !self.leaves)
     }
 
     /// De 0, a câmera que segue, a 1, o plano; devagar no começo e no fim.
@@ -195,12 +179,28 @@ pub struct Fixed {
     held: Option<Held>,
     views: Vec<(jogo::Area, Still)>,
     current: usize,
+    /// Quanto ainda vale a regra da fuga, e há quanto tempo o plano da tela perdeu quem joga.
+    pursued_left: f32,
+    lost_for: f32,
+}
+
+/// Fugindo, o plano da sala fica até perder quem joga por este tempo: uma coluna no caminho não é motivo para cortar.
+const LOST: f32 = 0.4;
+/// E até esta distância da lente quem joga ainda se distingue, com ela fechada nele.
+const LEGIBLE: f32 = 14.0;
+
+/// Se o monstro ou uma criatura acordada está atrás de quem joga.
+pub fn is_pursued(o: &jogo::Office) -> bool {
+    let him = &o.villain;
+    him.active && him.brain.mood == jogo::Mood::Chase
+        || o.cloths.all.iter().any(|c| c.is_after && c.state == jogo::ClothState::Awake)
 }
 
 impl Fixed {
     /// O plano que vale agora, ou nenhum: aí a câmera segue atrás.
-    pub fn step(&mut self, o: &jogo::Office) -> Option<Still> {
+    pub fn step(&mut self, o: &jogo::Office, delta: f32) -> Option<Still> {
         let p = &o.player;
+        self.pursued_left = if is_pursued(o) { CALM_SECONDS } else { (self.pursued_left - delta).max(0.0) };
         let wanted = match p.spot.or_else(|| p.passage.map(|way| way.place)) {
             Some(i) => Some(Held::Hideout(i)),
             None if o.map == jogo::Map::Market => planos_mercado::room_at(self.room(), p.at).map(Held::Room),
@@ -216,13 +216,52 @@ impl Fixed {
                 None => Vec::new(),
             };
             self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, ON_THE_LINE)).unwrap_or(0);
+            self.lost_for = 0.0
         }
-        if matches!(self.held, Some(Held::Room(_)))
+        let is_in_flight = self.pursued_left > 0.0 && self.room().is_some_and(|zone| !jogo::is_stairwell(zone));
+        if is_in_flight {
+            self.hold_on(o, delta)
+        } else if matches!(self.held, Some(Held::Room(_)))
             && self.views.get(self.current).is_some_and(|(area, _)| !holds(*area, p.at, PAST))
         {
             self.current = self.views.iter().position(|(area, _)| holds(*area, p.at, ON_THE_LINE)).unwrap_or(self.current);
         }
-        self.views.get(self.current).map(|(_, still)| *still)
+        // Quem foge vai além do pedaço do plano: a névoa não pode fechar antes dele.
+        self.views.get(self.current).map(|(_, still)| Still {
+            reach: if is_in_flight { still.reach.max(jogo::flat_distance(still.eye, p.at) + 1.0) } else { still.reach },
+            ..*still
+        })
+    }
+
+    /// Na fuga, trocar de plano a cada divisa tira o rumo de quem corre: o da tela fica enquanto o vê. Ao perdê-lo, um corte
+    /// só, para um que o veja: o do pedaço em que está ou, se esse não der, o mais perto.
+    fn hold_on(&mut self, o: &jogo::Office, delta: f32) {
+        let at = o.player.at;
+        let shows = |still: &Still| {
+            jogo::flat_distance(still.eye, at) < LEGIBLE && sees(&o.solids, still.eye, jogo::Vec3 { y: 1.4, ..at })
+        };
+        if self.views.get(self.current).is_none_or(|(_, still)| shows(still)) {
+            self.lost_for = 0.0;
+            return;
+        }
+        self.lost_for += delta;
+        if self.lost_for < LOST {
+            return;
+        }
+        let far = |i: &usize| jogo::flat_distance(self.views[*i].1.eye, at);
+        let own = self.views.iter().position(|(area, _)| holds(*area, at, ON_THE_LINE));
+        let seen = (0..self.views.len()).filter(|i| shows(&self.views[*i].1));
+        let nearest = seen.min_by(|a, b| far(a).total_cmp(&far(b)));
+        // Se nenhum o vê, o do pedaço dele.
+        if let Some(next) = own.filter(|i| shows(&self.views[*i].1)).or(nearest).or(own) {
+            (self.current, self.lost_for) = (next, 0.0)
+        }
+    }
+
+    /// O número do plano, entre os da sala. Dois pedaços vistos do mesmo olho são um plano só.
+    pub fn current(&self) -> usize {
+        let eye = |i: usize| self.views.get(i).map(|(_, still)| still.eye);
+        (0..self.current).find(|i| eye(*i) == eye(self.current)).unwrap_or(self.current)
     }
 
     /// A sala cujo plano está na tela.
@@ -420,8 +459,10 @@ pub(crate) fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec
     hit as f32 / rays as f32
 }
 
-/// Os da escada são escolhidos à mão: as contas das salas supõem um piso só. O corte do patamar para o segundo lance
-/// cai junto da troca de cópia do bloco (`stairs.rs`), e a esconde.
+/// A altura, sobre o piso de baixo, da lente que acompanha a subida inteira de uma escada.
+const OVER_THE_LANDING: f32 = 5.4;
+
+/// Os da escada são escolhidos à mão: as contas das salas supõem um piso só. São dois: o do saguão de baixo e o da subida.
 fn stair_views(zone: usize) -> Vec<(jogo::Area, Still)> {
     let well = jogo::ZONES[zone].area;
     let is_flipped = jogo::WELLS.iter().any(|w| w.is_flipped && w.area().z == well.z);
@@ -432,19 +473,16 @@ fn stair_views(zone: usize) -> Vec<(jogo::Area, Still)> {
         let eye = jogo::v3(well.x + eye_x, height, line(eye_z));
         (area, Still { eye, look: None, reach: 8.0, keep: None, door: None, half: HALF_FRAME })
     };
-    if !jogo::is_upstairs(jogo::v3(well.x, 0.0, well.z)) {
-        vec![
-            // O saguão, o primeiro lance visto do patamar e o patamar visto do canto dele.
-            view((0.0, 0.0, 2.28, 1.5), (3.7, 2.9, 0.35)),
-            view((2.28, 0.0, 4.0, 5.3), (3.6, 4.6, 6.65)),
-            view((0.0, 5.3, 4.0, 7.0), (0.35, 4.7, 6.65)),
-        ]
+    // Encostada na parede do patamar, no meio, ela vê os dois lances, um de cada lado da parede entre eles, e os dois saguões
+    // no fim deles. O bloco é igual nas duas cópias: na troca de andar, no patamar, a lente fica no mesmo lugar.
+    let height = OVER_THE_LANDING - if jogo::is_upstairs(jogo::v3(well.x, 0.0, well.z)) { jogo::STOREY } else { 0.0 };
+    let climb = |area| view(area, (2.0, height, 6.65));
+    if height < OVER_THE_LANDING {
+        vec![climb((0.0, 0.0, 4.0, 7.0))]
     } else {
-        vec![
-            // O saguão, do canto dele, e o segundo lance visto do alto.
-            view((0.0, 0.0, 4.0, 1.5), (3.7, 3.1, 0.35)),
-            view((0.0, 1.5, 4.0, 7.0), (0.6, 2.9, 0.35)),
-        ]
+        // Só a metade do saguão de baixo que fica debaixo do segundo lance tem outro plano.
+        // Os outros dois pedaços são um plano só; as folgas entre eles deixam o do saguão valer na volta.
+        vec![view((0.0, 0.0, 2.7, 1.5), (3.7, 2.9, 0.35)), climb((2.7, 0.0, 4.0, 1.5)), climb((0.0, 1.8, 4.0, 7.0))]
     }
 }
 
@@ -705,13 +743,9 @@ mod tests {
 
     const STEP: f32 = 1.0 / 60.0;
 
-    fn calm() -> Threat {
-        Threat::default()
-    }
-
-    fn run(cut: &mut Cut, at: jogo::Vec3, threat: Threat, seconds: f32) {
+    fn run(cut: &mut Cut, at: jogo::Vec3, seconds: f32) {
         for _ in 0..(seconds / STEP).ceil() as usize {
-            cut.step(at, threat, false, STEP)
+            cut.step(at, false, STEP)
         }
     }
 
@@ -723,10 +757,6 @@ mod tests {
     /// Um pouco para dentro (ou, negativo, para fora) da borda oeste.
     fn by_the_edge(shot: usize, inside: f32) -> jogo::Vec3 {
         jogo::v3(SHOTS[shot].area.x + inside, 0.0, middle(shot).z)
-    }
-
-    fn near() -> Threat {
-        Threat { distance: Some(NEAR - 1.0), ..calm() }
     }
 
     /// Mais perto que a lente de sempre a qualquer distância, e nunca tanto que quem joga encha a tela.
@@ -756,11 +786,11 @@ mod tests {
     fn each_area_has_its_shot_and_it_comes_in_smoothly() {
         for (shot, its) in SHOTS.iter().enumerate() {
             let mut cut = Cut::default();
-            cut.step(middle(shot), calm(), false, STEP);
-            cut.step(middle(shot), calm(), false, STEP);
+            cut.step(middle(shot), false, STEP);
+            cut.step(middle(shot), false, STEP);
             assert_eq!(cut.shot(), Some(shot), "{}", its.name);
             assert!(cut.blend() < 0.1, "sem corte seco");
-            run(&mut cut, middle(shot), calm(), ENTER_SECONDS);
+            run(&mut cut, middle(shot), ENTER_SECONDS);
             assert_eq!(cut.blend(), 1.0)
         }
     }
@@ -790,7 +820,7 @@ mod tests {
         let mut fixed = Fixed::default();
         for at in way {
             o.player.at = at;
-            let still = fixed.step(&o).expect("a escada tem os planos dela");
+            let still = fixed.step(&o, 0.1).expect("a escada tem os planos dela");
             assert_eq!(jogo::is_upstairs(still.eye), jogo::is_upstairs(at));
             let chest = jogo::lifted(at).add(jogo::v3(0.0, 1.3, 0.0));
             // Um ombro que seja: na troca de um plano para outro, a ponta da parede do meio corta parte do corpo.
@@ -803,73 +833,54 @@ mod tests {
     #[test]
     fn outside_of_every_area_the_camera_follows() {
         let mut cut = Cut::default();
-        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), calm(), 2.0);
+        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), 2.0);
         assert_eq!(cut.blend(), 0.0)
     }
 
     #[test]
     fn the_edge_is_not_enough_to_enter_and_stepping_back_to_it_does_not_leave() {
         let mut cut = Cut::default();
-        run(&mut cut, by_the_edge(0, ENTER_MARGIN * 0.5), calm(), 2.0);
+        run(&mut cut, by_the_edge(0, ENTER_MARGIN * 0.5), 2.0);
         assert_eq!(cut.blend(), 0.0);
-        run(&mut cut, middle(0), calm(), 2.0);
+        run(&mut cut, middle(0), 2.0);
         for inside in [0.1, -LEAVE_MARGIN * 0.5, 0.2, -LEAVE_MARGIN * 0.5] {
-            run(&mut cut, by_the_edge(0, inside), calm(), 0.3);
+            run(&mut cut, by_the_edge(0, inside), 0.3);
             assert_eq!((cut.shot(), cut.blend()), (Some(0), 1.0), "{inside}")
         }
-        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), calm(), 2.0);
+        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), 2.0);
         assert_eq!(cut.blend(), 0.0)
     }
 
+    /// Quem anda guarda o rumo desde o primeiro quadro do giro, para entrar no plano e para sair dele.
     #[test]
-    fn villain_near_seen_or_chasing_brings_the_following_camera_back_at_once() {
-        let seen = Threat { distance: Some(25.0), seen: true, ..calm() };
-        let chasing = Threat { distance: Some(40.0), chasing: true, ..calm() };
-        for threat in [near(), seen, chasing] {
-            let mut cut = Cut::default();
-            run(&mut cut, middle(0), calm(), 2.0);
-            run(&mut cut, middle(0), threat, ALARM_SECONDS + STEP);
-            assert_eq!(cut.blend(), 0.0)
-        }
-    }
-
-    #[test]
-    fn after_villain_it_takes_a_while_of_calm_and_more_distance() {
+    fn the_swing_counts_as_a_cut_from_its_first_frame() {
         let mut cut = Cut::default();
-        run(&mut cut, middle(0), near(), 1.0);
-        // Entre o alarme e a folga: ainda não.
-        let between = Threat { distance: Some((NEAR + FAR) * 0.5), ..calm() };
-        run(&mut cut, middle(0), between, 30.0);
-        assert_eq!(cut.blend(), 0.0);
-        // Ele aparece e some: a espera recomeça.
-        for _ in 0..4 {
-            run(&mut cut, middle(0), calm(), CALM_SECONDS * 0.8);
-            run(&mut cut, middle(0), near(), 0.1);
-            assert_eq!(cut.blend(), 0.0)
-        }
-        run(&mut cut, middle(0), calm(), CALM_SECONDS + ENTER_SECONDS + 0.1);
-        assert_eq!(cut.blend(), 1.0)
+        run(&mut cut, middle(0), STEP);
+        assert_eq!((cut.heading(), cut.blend() < 0.1), (Some(0), true));
+        run(&mut cut, middle(0), 2.0);
+        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), STEP);
+        assert_eq!((cut.heading(), cut.blend() > 0.5), (None, true))
     }
 
     #[test]
     fn recentring_dismisses_the_shot_until_the_area_is_left() {
         let mut cut = Cut::default();
-        run(&mut cut, middle(0), calm(), 2.0);
-        cut.step(middle(0), calm(), true, STEP);
-        run(&mut cut, middle(0), calm(), 3.0);
+        run(&mut cut, middle(0), 2.0);
+        cut.step(middle(0), true, STEP);
+        run(&mut cut, middle(0), 3.0);
         assert_eq!(cut.blend(), 0.0);
-        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), calm(), 0.5);
-        run(&mut cut, middle(0), calm(), 2.0);
+        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), 0.5);
+        run(&mut cut, middle(0), 2.0);
         assert_eq!(cut.blend(), 1.0)
     }
 
     #[test]
     fn from_one_shot_to_another_it_passes_through_the_following_camera() {
         let mut cut = Cut::default();
-        run(&mut cut, middle(2), calm(), 2.0);
+        run(&mut cut, middle(2), 2.0);
         let mut last = (cut.shot(), cut.blend());
         for _ in 0..180 {
-            cut.step(middle(3), calm(), false, STEP);
+            cut.step(middle(3), false, STEP);
             assert!(cut.shot() == last.0 || last.1 == 0.0 || cut.blend() < 0.01, "trocou no meio");
             last = (cut.shot(), cut.blend())
         }
@@ -903,7 +914,7 @@ mod tests {
         let line = halves[1].z;
         let mut at = |o: &mut jogo::Office, z: f32| {
             o.player.at = jogo::v3(12.0, 0.0, z);
-            fixed.step(o).unwrap().eye
+            fixed.step(o, 0.1).unwrap().eye
         };
         let first = at(&mut o, line - 2.0);
         assert_eq!(at(&mut o, line + PAST * 0.5), first, "a borda não basta");
@@ -911,7 +922,7 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(at(&mut o, line - PAST * 0.5), second);
         o.player.at = jogo::v3(-3.0, 0.0, -27.0);
-        assert_eq!(fixed.step(&o), None);
+        assert_eq!(fixed.step(&o, 0.1), None);
     }
 
     #[test]
@@ -1080,5 +1091,45 @@ mod tests {
             }
             println!("{} caixas no andar", o.solids.len())
         }
+    }
+
+    /// Atravessando a sala inteira: por onde passa quem corre, quantas vezes o plano troca, e quantos ficam sem o ver.
+    fn cuts_along(o: &mut jogo::Office, line: &[jogo::Vec3]) -> (usize, usize) {
+        let (mut fixed, mut last, mut cuts, mut blind) = (Fixed::default(), None, 0, 0);
+        for at in line {
+            o.player.at = *at;
+            let eye = fixed.step(o, 1.0 / 30.0).expect("há um plano").eye;
+            cuts += usize::from(last.is_some_and(|last| last != eye));
+            blind += usize::from(!sees(&o.solids, eye, jogo::Vec3 { y: 1.4, ..*at }));
+            last = Some(eye)
+        }
+        (cuts, blind)
+    }
+
+    /// Fugindo, o plano fica enquanto vê quem joga: indo e voltando por cima da divisa ele não troca, e numa corrida reta
+    /// pela área de venda troca muito menos do que sem ameaça.
+    #[test]
+    fn whoever_flees_keeps_the_shot_while_it_sees_them() {
+        let mut o = floor();
+        o.without_villain();
+        let line = regions(jogo::ZONES[jogo::Z_HR].area)[1].z;
+        let swing = |i: usize| jogo::v3(12.0, 0.0, line + 1.5 * (i as f32 * 0.15).sin());
+        let there_and_back: Vec<jogo::Vec3> = (0..200).map(swing).collect();
+        let calm = cuts_along(&mut o, &there_and_back).0;
+        (o.villain.active, o.villain.brain.mood) = (true, jogo::Mood::Chase);
+        assert!(calm >= 5 && cuts_along(&mut o, &there_and_back).0 == 0, "{calm}");
+        // Uma criatura acordada atrás de quem joga vale o mesmo.
+        o.villain.active = false;
+        (o.cloths.all[0].state, o.cloths.all[0].is_after) = (jogo::ClothState::Awake, true);
+        assert_eq!(cuts_along(&mut o, &there_and_back).0, 0);
+
+        let mut o = jogo::Office::new(&jogo::Plan::market(jogo::Font { glyphs: Vec::new() }), 1);
+        o.without_villain();
+        let run: Vec<jogo::Vec3> = (0..330).map(|i| jogo::v3(20.0 + 0.153 * i as f32, 0.0, 28.6)).collect();
+        let calm = cuts_along(&mut o, &run).0;
+        (o.villain.active, o.villain.brain.mood) = (true, jogo::Mood::Chase);
+        let (fleeing, blind) = cuts_along(&mut o, &run);
+        println!("área de venda, 50 m: {calm} cortes sem ameaça, {fleeing} na fuga, {blind} quadros sem o ver");
+        assert!(fleeing * 3 <= calm * 2 && blind * 20 <= run.len(), "{fleeing} de {calm}, {blind} sem o ver")
     }
 }

@@ -133,7 +133,7 @@ fn layers_the_hud_alone_and_in_the_fight() {
     s.check("andando");
     s.session.office.without_villain();
     s.session.office.take_gun();
-    s.session.office.showdown.rounds = 0;
+    s.session.office.arms.rounds = 0;
     s.session.office.summon(v3(6.6, 0.0, -46.6), 0.0);
     s.session.office.player.handset = Handset::default();
     s.check("luta");

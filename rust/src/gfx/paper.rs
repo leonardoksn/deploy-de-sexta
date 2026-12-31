@@ -642,7 +642,7 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 }
             }
             Note::Gun => {
-                let Some((x, y)) = here(GUN_CASE.at) else { continue };
+                let Some((x, y)) = here(WEAPON_AT) else { continue };
                 let mut dice = dice_of(71, 0);
                 let size = if view.is_whole() { 30.0 } else { 44.0 };
                 let wide = (letters.width_of(Face::Hand, "arma!", size) + 6.0, size * 0.8);

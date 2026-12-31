@@ -219,17 +219,10 @@ fn rhythm_alone_until_the_network_answers_or_the_night_gets_late() {
     assert!(first.contains(line_of(FROM_THE_SYSTEM, 0)) && first.contains(line_of(FROM_THE_DOORMAN, 0)));
     assert!(!first.contains(line_of(FROM_THE_TASK, 0)) && !o.villain.active);
     o.finish_job(Job::Network);
-    let called = o.elapsed;
     assert!(wait_for(&mut o, 5.0, |x| messages(x).contains(line_of(FROM_THE_TASK, 0))));
-    assert!(wait_for(&mut o, 40.0, |x| x.villain.active));
-    let slack = o.elapsed - called;
-    assert!((o.tuning.answer_slack..o.tuning.answer_slack + 1.0).contains(&slack), "{slack}");
-    // Sem a rede.
-    let mut o = new_office(6);
-    let late = o.tuning.arrival_delay;
-    stay(&mut o, late - 1.0);
-    assert!(!o.villain.active && !o.announced);
-    assert!(wait_for(&mut o, 20.0, |x| x.villain.active) && o.elapsed < late + 15.0);
+    // Nem com a rede, nem com o tempo: só um momento marcado o traz.
+    stay(&mut o, 300.0);
+    assert!(!o.villain.active && !o.arrived && o.racks_race());
 }
 
 /// Calls him with a noise beside each obstacle, one after the other, on alternating sides, and

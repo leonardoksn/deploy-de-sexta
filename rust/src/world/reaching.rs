@@ -101,7 +101,7 @@ impl Office {
             Target::Find(find) => self.find_at(find),
             Target::Market(station) => self.station_point(station),
             Target::Aid(i) => (!self.aid.taken[i]).then(|| AID_BOXES[i].on_wall().point(v3(0.0, 0.0, 0.14))),
-            Target::Gun => self.is_gun_offered().then(|| GUN_CASE.point(v3(0.0, 1.35, 0.12))),
+            Target::Gun => self.is_gun_offered().then_some(WEAPON_AT),
             Target::Clue(clue) => self.is_clue_out(clue).then(|| self.clue_place(clue).at),
             _ => None,
         }

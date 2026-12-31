@@ -34,7 +34,7 @@ fn the_head_turns_to_what_is_near_and_not_behind() {
 fn villain_in_sight_comes_first() {
     let mut o = alone();
     put(&mut o, 1.0, -1.0);
-    o.arrived = true;
+    (o.arrived, o.villain.active) = (true, true);
     o.villain.pose.at = o.player.at.add(v3(0.0, 0.0, -8.0));
     assert_eq!(o.interest(None).map(|(i, _)| i), Some(Interest::Villain));
     o.player.aiming = true;

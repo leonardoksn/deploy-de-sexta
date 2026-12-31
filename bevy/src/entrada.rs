@@ -131,6 +131,7 @@ pub fn read(
         spin: (held(ArrowRight, KeyD) - held(ArrowLeft, KeyA), held(ArrowUp, KeyW) - held(ArrowDown, KeyS)),
         side: i32::from(keys.just_pressed(ArrowRight)) - i32::from(keys.just_pressed(ArrowLeft)),
         margin: frame.middle(),
+        view_pressed: keys.just_pressed(KeyV),
         focused: window.focused,
     }
 }

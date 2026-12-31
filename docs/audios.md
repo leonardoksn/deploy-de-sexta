@@ -141,6 +141,10 @@ Todos gerados pelos scripts do repositório.
 | `sweep_up`, `sweep` | Varredura: o tronco que torce e o braço que passa | idem |
 | `shard_up`, `shard`, `shard_hit` | Estilhaço: o pano que rasga, a tira no ar e ela cravando | idem |
 | `reform` | Ele se refazendo por perto | idem |
+| `cloth_drag`, `cloth_rise`, `cloth_arm`, `cloth_hit` | Criaturas menores: o pano que arrasta, o que se ergue do chão, o braço que sobe e o golpe que levam | feitos por `rust/sounds/generate.py` |
+| `hoof_1` a `hoof_3`, `screech_low` | A segunda forma do monstro: o casco no lugar do passo, e o guincho mais grave e mais longo, tirado do `screech` | feitos por `rust/sounds/generate.py`. **Ninguém ouviu**: conferidos por duração e espectro |
+| `screen_rises` | O aviso do golpe do Glitch Man: o chiado do tubo que sobe | feito por `rust/sounds/generate.py`. **Ninguém ouviu** |
+| `door_rammed`, `door_falls` | O monstro arromba uma porta: a pancada e a folha que cai | feitos por `rust/sounds/generate.py` |
 | `out_of_breath` | Uma tomada de ar, uma vez, quando o fôlego acaba | idem; entrou no lugar da respiração em laço, que irritava |
 | `murmur_1a`, `1b`, `1c` | Resmungos do jogador | pedido: manter em português |
 

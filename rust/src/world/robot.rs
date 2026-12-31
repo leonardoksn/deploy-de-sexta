@@ -36,8 +36,6 @@ pub struct Robot {
     pub chases: usize,
     /// The longest time without any sign of the villain, once he is on the floor.
     pub quietest: f32,
-    /// How good it is with the gun.
-    pub hands: Fighter,
     pub seed: usize,
     /// Hurt and with no bandage within reach: it goes on as it is.
     pub no_cure: bool,
@@ -74,7 +72,6 @@ impl Default for Robot {
             hides: 0,
             chases: 0,
             quietest: 0.0,
-            hands: Fighter::Moves,
             seed: 1,
             no_cure: false,
             lost: false,
@@ -140,6 +137,52 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
     Some(Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() })
 }
 
+/// Uma criatura menor já quase ao alcance de quem está debruçado na máquina velha: larga a máquina e se defende.
+fn is_cloth_upon(o: &Office) -> bool {
+    o.cloths.all.iter().any(|c| c.state == ClothState::Awake && c.is_after && flat_distance(c.at, o.player.at) < 2.6)
+}
+
+/// Diante de uma criatura menor: bate com o pé de cabra ou atira, se tem com quê, e senão dá a volta sem parar.
+fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
+    if o.player.spot.is_some() || o.player.passage.is_some() || o.working.is_some() || o.panel.is_some() {
+        return None;
+    }
+    let p = &o.player;
+    let near = |c: &&Cloth| {
+        let gap = flat_distance(c.at, p.at);
+        c.state == ClothState::Awake && gap < 6.0 && line_clear(&o.solids, o.eye(), c.at.add(v3(0.0, 1.2, 0.0)), BLOCKS_BODY)
+    };
+    let gap_to = |c: &Cloth| flat_distance(c.at, p.at);
+    let all = o.cloths.all.iter().enumerate().filter(|(_, c)| near(c));
+    let (i, cloth) = all.min_by(|(_, a), (_, b)| gap_to(a).total_cmp(&gap_to(b)))?;
+    let gap = flat_distance(cloth.at, p.at);
+    let look = Bot::look_at(o, cloth.at.add(v3(0.0, 1.1, 0.0)));
+    let facing = Controls { turn: look.turn.clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS), ..look };
+    if o.has_gun() && o.arms.rounds > 0 && !o.arms.is_reloading() && cloth.is_after {
+        return Some(Controls { aim: true, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
+    }
+    let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning(i).warning && time > WARNED_DELAY);
+    if o.held() == Some(Thing::Crowbar) && gap < 2.2 && !is_warning {
+        let hits = gap < o.arms.tuning.swing_reach - 0.1 && look.turn.abs() < 0.4;
+        return Some(Controls { fire_pressed: hits && o.arms.swing.is_none(), ahead: if hits { 0.0 } else { 1.0 }, ..facing });
+    }
+    if gap > 3.2 || CLOTHS[i].kind == ClothKind::SmallDaemon {
+        return None;
+    }
+    // Rumo ao que queria, por onde ela não alcança: a volta larga, e não o recuo, que a deixaria sempre no caminho.
+    let wanted = goal.map_or(forward_of(p.yaw), |to| v3(to.x - p.at.x, 0.0, to.z - p.at.z).normalize_or_zero());
+    let ahead = forward_of(p.yaw);
+    let worth = |way: Vec3| {
+        let halfway = (0..4).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY));
+        let end = (0..4).fold(halfway, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY));
+        let least = flat_distance(halfway, cloth.at).min(flat_distance(end, cloth.at));
+        end.sub(p.at).dot(wanted) - (2.1 - least).max(0.0) * 3.0
+    };
+    let best = (0..16).map(|k| turn_y(Vec3::Z, k as f32 * TAU / 16.0)).max_by(|a, b| worth(*a).total_cmp(&worth(*b)))?;
+    let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS);
+    Some(Controls { ahead: best.dot(ahead), right: best.dot(v3(-ahead.z, 0.0, ahead.x)), run: true, turn, ..Controls::default() })
+}
+
 impl Robot {
     /// Plays until the end, a capture or the time limit.
     pub fn play(&mut self, o: &mut Office, seconds: f32) {
@@ -164,7 +207,12 @@ impl Robot {
                 o.close_panel();
                 way
             }
-            None => c,
+            None => {
+                if o.panel == Some(Panel::Machine) && is_cloth_upon(o) {
+                    o.close_panel()
+                }
+                mind_the_cloths(o, self.way.get(self.cursor).copied()).unwrap_or(c)
+            }
         };
         match &mut self.clock {
             Some(clock) => clock(o, c),
@@ -495,22 +543,6 @@ impl Robot {
             self.step(o)
         }
         o.close_panel()
-    }
-
-    /// Gets to the gun, calling him away from the door first, and shoots until somebody falls.
-    pub fn fight(&mut self, o: &mut Office) {
-        if o.is_gun_offered() {
-            if self.travel(o, Errand::Gun.stand(o), 0.4) {
-                self.use_it(o, Errand::Gun.aim(o))
-            }
-            return;
-        }
-        self.release();
-        let mut hands = Gunslinger::new(self.hands, self.seed);
-        while o.running && o.showdown.is_on() {
-            let c = hands.controls(o);
-            self.tick(o, c)
-        }
     }
 
     /// O pendrive da gaveta de aço, o disco da primeira noite e a máquina velha. Quem está perdido abre as duas gavetas, lê
@@ -1122,9 +1154,9 @@ impl Robot {
 // --- With the gun
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Fighter {
-    /// Shoots from afar, runs when he comes near and goes for the boxes.
+    /// Atira de longe e corre quando ele chega perto.
     Moves,
-    /// The same with the hands of who never played one of these.
+    /// O mesmo, com as mãos de quem nunca jogou um destes.
     Clumsy,
     /// Shoots until it is empty and does not leave the place.
     Stands,
@@ -1159,13 +1191,11 @@ impl Gunslinger {
         if self.kind == Fighter::Clumsy { self.rng.range_f32(-PI / 8.0, PI / 8.0) } else { self.miss() }
     }
 
-    /// To a box when there is little left, or just away from him.
+    /// Para longe dele, pelo caminho em que ele não chega antes.
     fn choose(&mut self, o: &Office) {
         let him = o.villain.at;
-        let boxes = (0..AMMO_BOXES.len()).filter(|i| o.showdown.rounds < 2 && o.is_box_there(*i)).map(|i| AMMO_BOXES[i]);
-        let goals: Vec<(Vec3, f32)> = boxes.map(|p| (p, 14.0)).chain(patrol_points().into_iter().map(|p| (p, 0.0))).collect();
         let mut best = f32::MIN;
-        for (goal, bonus) in goals {
+        for goal in patrol_points() {
             let gap = flat_distance(goal, o.player.at);
             if !(1.0..32.0).contains(&gap) {
                 continue;
@@ -1182,7 +1212,7 @@ impl Gunslinger {
                 }
                 walked += way[i - 1].distance(next);
             }
-            let score = bonus - risk.max(0.0) * 6.0 - walked * 0.4 + flat_distance(goal, him).min(14.0);
+            let score = -risk.max(0.0) * 6.0 - walked * 0.4 + flat_distance(goal, him).min(14.0);
             if way.len() > 1 && score > best {
                 best = score;
                 self.way = way;
@@ -1197,13 +1227,14 @@ impl Gunslinger {
         let chest = seen_from(o.player.at, lifted(o.villain.at)).add(v3(0.0, 1.2, 0.0));
         let sees = line_clear(&o.solids, o.eye(), chest, BLOCKS_BODY);
         let near = if self.kind == Fighter::Stands { 0.0 } else { 4.5 };
-        if o.showdown.rounds > 0 && sees && gap < 16.0 && (gap > near || o.showdown.stun_left > 0.25 && gap > 3.0) {
+        let has_shot = o.has_gun() && o.arms.rounds > 0 && !o.arms.is_reloading() && !o.arms.kneels;
+        if has_shot && sees && gap < 16.0 && (gap > near || o.arms.stun_left > 0.25 && gap > 3.0) {
             self.way.clear();
             self.settle -= STEP_SECONDS;
             let look = Bot::look_at(o, chest);
-            let aimed = Controls { turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
+            let aimed = Controls { aim: true, turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
             let steady = aimed.turn.abs() < 0.05;
-            if self.settle <= 0.0 && steady && o.showdown.cooldown <= 0.0 {
+            if self.settle <= 0.0 && steady && o.arms.cooldown <= 0.0 {
                 let fire = Controls { fire_pressed: true, ..aimed };
                 self.error = (self.miss_sideways(), self.miss());
                 self.settle = if self.kind == Fighter::Clumsy { 0.35 } else { 0.15 };
@@ -1243,10 +1274,10 @@ impl Gunslinger {
         Controls { ahead: if look.turn.abs() < 0.6 { 1.0 } else { 0.3 }, run: gap < 7.5, ..turned(look) }
     }
 
-    /// Until somebody falls. Never leaves by the exit: that would be giving up.
+    /// Por tantos segundos, ou até ser pego.
     pub fn fight(&mut self, o: &mut Office, seconds: f32) {
         let limit = o.elapsed + seconds;
-        while o.running && !o.showdown.has_fallen() && o.elapsed < limit {
+        while o.running && o.elapsed < limit {
             let c = self.controls(o);
             o.tick(STEP_SECONDS, c)
         }

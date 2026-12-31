@@ -45,7 +45,7 @@ impl Office {
             (gap <= reach && side.acos() <= limit && line_clear(&self.solids, eye, short, ON_WORLD)).then_some(gap)
         };
         let villain = self.villain.pose.at.add(v3(0.0, 1.6, 0.0));
-        if self.arrived
+        if self.villain.active
             && self.is_lit(villain)
             && look(villain, villain, INTEREST_VILLAIN, before == Some(Interest::Villain)).is_some()
         {

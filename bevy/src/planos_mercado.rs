@@ -184,7 +184,7 @@ mod tests {
         let mut o = market();
         for x in [24.0, 23.9, 24.1] {
             o.player.at = jogo::v3(x, 0.0, 7.0);
-            let still = crate::planos::Fixed::default().step(&o).expect("há um plano");
+            let still = crate::planos::Fixed::default().step(&o, 0.1).expect("há um plano");
             assert!(sees(&o.solids, still.eye, jogo::Vec3 { y: 1.4, ..o.player.at }), "{x}: {:?}", still.eye)
         }
     }

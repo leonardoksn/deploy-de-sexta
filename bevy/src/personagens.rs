@@ -7,7 +7,7 @@
 
 use crate::andar::{Floor, Piece, part_of};
 use crate::estoque::Body;
-use crate::etapas::{self, BodyStage, base_of};
+use crate::etapas::{self, BodyStage};
 use crate::gestos;
 use crate::materiais::{Paint, placed, tangents, vec};
 use crate::partida::Match;
@@ -39,18 +39,89 @@ const LIES: f32 = 1.42;
 /// Até onde a fenda aparece inteira, e onde some: a névoa não a cobre, e de mais longe ela entregaria o vilão.
 const EMBER_SEEN: std::ops::Range<f32> = 9.0..12.0;
 
+/// O material das telas acesas das criaturas digitais. Sem ele, aparece o vidro apagado que fica atrás.
+const SCREEN: &str = "tela";
+/// A pele de borda clara, do corpo de raízes pequeno: a névoa também não a cobre, para ele se ler no escuro.
+const EDGED: &str = "borda";
+/// A luz que a tela do pequeno dá em volta: apaga com ela.
+const GLARE: &str = "clarao";
+/// No aviso do golpe, quanto a tela clareia, em vezes, e a luz que joga no corpo. Acende uma vez e fica até o fim do golpe.
+const SCREEN_GAIN: f32 = 4.0;
+const FLOOD: f32 = 260.0;
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub enum Role {
     Manager,
+    /// O mesmo, na segunda forma.
+    Grown,
     /// Quem joga, que não aparece no título.
     Player,
+    /// As criaturas menores do escritório, e os dois que saem da máquina velha.
+    Glitch,
+    Daemon,
+}
+
+impl Role {
+    /// Se é ele, em qualquer das formas.
+    fn is_foe(self) -> bool {
+        matches!(self, Role::Manager | Role::Grown)
+    }
+
+    /// O meio da fenda visto do osso da cabeça, e meia altura dela.
+    fn slit(self) -> (Vec3, Vec2) {
+        if self == Role::Grown { (GROWN_SLIT_AT, GROWN_SLIT_HALF) } else { (SLIT_AT, SLIT_HALF) }
+    }
 }
 
 /// O arquivo de cada um. Os nomes que aparecem no jogo mudam com o `nomes.cfg`; estes não.
 pub fn file_of(role: Role) -> &'static str {
     match role {
         Role::Manager => "vilao.glb",
+        Role::Grown => "vilao_2.glb",
         Role::Player => "jogador.glb",
+        Role::Glitch => "glitch.glb",
+        Role::Daemon => "daemon_pequeno.glb",
+    }
+}
+
+/// O corpo de cada tipo de criatura menor. As do ato 2 ainda não aparecem: ficam com o do primeiro. Trocar um corpo é trocar o
+/// nome do arquivo, em `file_of`, e, se ele tiver outros tempos, `clip_of_act`.
+pub fn role_of(kind: jogo::ClothKind) -> Role {
+    if kind == jogo::ClothKind::SmallDaemon { Role::Daemon } else { Role::Glitch }
+}
+
+/// Em que segundo de `apontando` a seta trava.
+const ARROW_LOCKS: f32 = 0.53;
+
+/// Em que segundo de `golpeando` a mão chega: é quando a regra acerta.
+fn lands_at(role: Role) -> f32 {
+    if role == Role::Glitch { 0.13 } else { 0.9 }
+}
+
+/// A animação de cada coisa que uma criatura menor faz, e em que segundo dela está, pelo ponto da ação; `None` segue o chão.
+/// Os corpos só têm cinco: a que se ergue cai de trás para a frente, e a caída é o fim da queda.
+pub fn clip_of_act(role: Role, act: jogo::ClothAct, part: f32, seconds: impl Fn(&str) -> f32) -> (&'static str, Option<f32>) {
+    use jogo::ClothAct::*;
+    let of = |clip: &'static str, second: f32| (clip, Some(second));
+    let lands = lands_at(role);
+    match act {
+        Stands | Wakes => of(IDLE, 0.0),
+        Drags => ("andando", None),
+        // O Glitch Man tem o aviso numa animação à parte, que acaba onde a do golpe começa.
+        Raises if role == Role::Glitch => {
+            let warning = jogo::cloth_tunings()[jogo::ClothKind::GlitchMan as usize].warning;
+            let (time, raised) = (warning * part, warning - lands);
+            if time < raised { of("erguendo", seconds("erguendo") * time / raised) } else { of("golpeando", time - raised) }
+        }
+        Raises => of("golpeando", lands * part),
+        Strikes => of("golpeando", lands + (seconds("golpeando") - lands) * part),
+        Reels => of("ferido", seconds("ferido") * part),
+        Falls => of(FALL, seconds(FALL) * part),
+        Lies => of(FALL, seconds(FALL)),
+        Stirs => of(FALL, seconds(FALL) - 0.15 * (part * std::f32::consts::PI).sin()),
+        Rises => of(FALL, seconds(FALL) * (1.0 - part)),
+        // A seta trava no arquivo quando trava na regra. A última pose a mantém assim.
+        Points => of("apontando", (ARROW_LOCKS * part).min(seconds("apontando"))),
     }
 }
 
@@ -94,13 +165,22 @@ const IDLE: &str = "parado";
 const FALL: &str = "caindo";
 /// De bruços, puxando-se pelos braços.
 const CRAWL: &str = "arrastando";
+/// A segunda forma, correndo com as mãos no chão.
+const LOPE: &str = "correndo_no_chao";
+/// Quantas voltas dela cabem num passo da perseguição, que tem 1,45 m: a volta anda 3,93 m.
+const LOPE_LAPS: f32 = 1.45 / 3.93;
 /// Imóvel, de frente para quem ele viu: o rosto vira antes do corpo.
 const STARE: &str = "encarando";
 /// O que ele faz no vão de uma porta em vez do que faria fora dela: os braços e o manto fechados. O golpe de lá quem
 /// escolhe é a regra.
 const IN_DOORWAY: [(&str, &str); 2] = [("andando", "estreito"), ("correndo", "estreito_correndo")];
 /// As que vão até a última pose e ficam nela, em vez de recomeçar.
-const ONCE: [&str; 23] = [
+const ONCE: [&str; 27] = [
+    "crescendo",
+    "de_joelhos",
+    "levantando_dos_joelhos",
+    "arrombando",
+    "refazendo",
     "erguendo",
     "erguendo_porta",
     "golpeando",
@@ -119,11 +199,10 @@ const ONCE: [&str; 23] = [
     "varrendo",
     "mirando",
     "lancando",
-    "arrombando",
-    "refazendo",
-    "crescendo",
-    "de_joelhos",
-    "levantando_dos_joelhos",
+    "arrancando_lampada",
+    "cravando",
+    "rasgando",
+    "dobrando_portao",
 ];
 /// Quanto a cintura avança nas animações do golpe, em metros, até que segundo de `presa` ela fica lá, e quando ele já
 /// está de pé outra vez.
@@ -138,20 +217,19 @@ const DOORWAY: (f32, f32) = (0.8, 1.5);
 /// Em que ponto da animação ele está, de 0 a 1. `None` deixa ela correr sozinha. Os passos seguem o chão, e
 /// não o relógio: assim o pé não escorrega.
 fn phase_of(clip: &str, stride: f32) -> Option<f32> {
-    match base_of(clip) {
+    match clip {
         "andando" | "correndo" | "agachado_andando" | "estreito" | "estreito_correndo" | "investindo" | CRAWL => {
             Some((stride * 0.5).rem_euclid(1.0))
         }
+        LOPE => Some((stride * LOPE_LAPS).rem_euclid(1.0)),
         FALL => Some(stride.clamp(0.0, 0.999)),
         _ => None,
     }
 }
 
-/// O segundo da animação que segue o relógio, em degraus de `POSES`. Parado não se mexe: sem respiração.
+/// O segundo da animação que segue o relógio, em degraus de `POSES`.
 fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
-    let clip = base_of(clip);
     match clip {
-        IDLE => 0.0,
         _ if ONCE.contains(&clip) => held_at(since, seconds),
         _ => ((since * POSES).floor() / POSES).rem_euclid(seconds),
     }
@@ -160,7 +238,7 @@ fn clock_of(clip: &str, since: f32, seconds: f32) -> f32 {
 /// Em quantos segundos uma animação do vilão toma o lugar da outra. O golpe e o tranco de um tiro entram de uma vez: o
 /// aviso tem de estar inteiro na segunda pose.
 fn blend_of(from: &str, to: &str) -> f32 {
-    match (base_of(from), base_of(to)) {
+    match (from, to) {
         ("", _) | (_, "erguendo" | "erguendo_porta" | "golpeando" | "golpeando_porta" | "ferido" | FALL) => 0.0,
         (_, "preparando" | "investindo" | "atordoado" | "recolhendo" | "varrendo" | "mirando" | "lancando") => 0.0,
         // A última pose de uma é a primeira da outra.
@@ -179,11 +257,23 @@ fn through_door(clip: &'static str) -> &'static str {
 /// Quantos metros a cintura já avançou neste segundo da animação. A regra anda o passo do golpe, e o desenho desconta o
 /// da animação: senão ele andaria duas vezes, e voltaria no fim.
 fn advance_of(clip: &str, second: f32) -> f32 {
-    match base_of(clip) {
+    match clip {
         "golpeando" | "golpeando_porta" => ADVANCE.min(0.65 + second * 2.3),
         "presa" => ADVANCE * (1.0 - (second - STUCK_THERE) / (UPRIGHT_AGAIN - STUCK_THERE)).clamp(0.0, 1.0),
         "derrota" => ADVANCE,
         _ => 0.0,
+    }
+}
+
+/// O segundo da garra que desce duas vezes: desce, sobe pelo caminho de volta e desce de novo a partir de `again`.
+fn twice(time: f32, again: f32, lead: f32) -> f32 {
+    const DOWN: f32 = 0.2;
+    if time < DOWN {
+        time + lead
+    } else if time < again {
+        (DOWN + lead) * (again - time) / (again - DOWN)
+    } else {
+        time - again
     }
 }
 
@@ -196,16 +286,30 @@ fn blow_clip(o: &jogo::Office, stance: Stance) -> Option<(&'static str, f32)> {
     let falls_at = strike.tuning.warning_of(strike.kind) - LEAD;
     Some(match stance {
         Stance::Raise if time >= falls_at => (clip_of(Stance::Strike, false), time - falls_at),
+        Stance::Strike if strike.is_double => (clip_of(stance, false), twice(time, strike.tuning.second_claw - LEAD, LEAD)),
+        Stance::Strike => (clip_of(stance, false), time + LEAD),
         Stance::Draw if time >= falls_at => (clip_of(Stance::Thrust, false), time - falls_at),
         Stance::Coil if time >= falls_at => (clip_of(Stance::Sweep, false), time - falls_at),
         Stance::Aim if time >= falls_at => (clip_of(Stance::Hurl, false), time - falls_at),
         // Correndo, quem conta é o chão que passa.
         Stance::Rush => return None,
-        Stance::Strike | Stance::Thrust | Stance::Sweep | Stance::Hurl => (clip_of(stance, false), time + LEAD),
+        Stance::Thrust | Stance::Sweep | Stance::Hurl => (clip_of(stance, false), time + LEAD),
         // O erro da regra é mais curto: só o segundo puxão, e ele está de pé quando ela o solta.
         Stance::Missed => (clip_of(stance, false), time + SECOND_TUG),
         _ => (clip_of(stance, false), time),
     })
+}
+
+/// O que ele faz fora dos golpes com o tempo contado pela regra: crescer, os joelhos, a porta e refazer-se.
+fn told_clip(o: &jogo::Office) -> Option<(&'static str, f32)> {
+    let him = &o.villain;
+    if let Some(time) = o.his_moment() {
+        return Some(("crescendo", time));
+    }
+    if let Some((stance, time)) = o.arms.kneeling() {
+        return Some((if stance == Stance::Kneel { "de_joelhos" } else { "levantando_dos_joelhos" }, time));
+    }
+    him.ram.map(|time| ("arrombando", time)).or(him.remade.map(|time| ("refazendo", time)))
 }
 
 /// Um modelo com esqueleto que já foi lido.
@@ -223,6 +327,11 @@ pub struct Cast {
 }
 
 impl Cast {
+    /// Se este papel aparece com o arquivo dele, e não feito por código.
+    pub fn has(&self, role: Role) -> bool {
+        self.ready.contains_key(&role)
+    }
+
     pub fn is_waiting(&self) -> bool {
         !self.waiting.is_empty()
     }
@@ -230,8 +339,8 @@ impl Cast {
 
 /// Pede só os arquivos que existem: os outros são o caso comum, e não um erro.
 pub fn ask_for_files(folder: &Path, server: &AssetServer) -> Cast {
-    let all = [Role::Manager, Role::Player].into_iter();
-    // Nas fotos, `DEPLOY_MODELO=criatura.glb` põe outro corpo no lugar do monstro.
+    let all = [Role::Manager, Role::Grown, Role::Player, Role::Glitch, Role::Daemon].into_iter();
+    // Nas fotos, `DEPLOY_MODELO=glitch.glb` põe outro corpo no lugar do monstro.
     let asked = std::env::var("DEPLOY_MODELO").ok();
     let file = |role| asked.clone().filter(|_| role == Role::Manager).unwrap_or_else(|| file_of(role).to_string());
     let waiting = all.filter(|role| folder.join(file(*role)).is_file()).map(|role| (role, server.load(file(role))));
@@ -306,9 +415,15 @@ pub struct Actor {
     props: [Option<Entity>; gestos::PROPS.len()],
     /// A lâmpada do celular.
     lamp: Option<Entity>,
-    /// Do monstro: as partes do corpo sem o manto, e a fenda.
+    /// Do monstro: as partes do corpo sem o manto, e a fenda. Da criatura menor: o corpo, e o que só aparece com a tela acesa.
     flesh: Vec<Entity>,
     slit: Vec<Entity>,
+    /// Do Glitch Man: o contorno claro do monitor, que não tem luz de tela. Some só com ele parado, antes de acordar.
+    edge: Vec<Entity>,
+    /// Da criatura menor: cada tela com o material de sempre e o mais claro, a luz que ela dá no aviso, e se está nele.
+    screens: Vec<(Entity, Handle<StandardMaterial>, Handle<StandardMaterial>)>,
+    flood: Option<Entity>,
+    warns: bool,
     /// A luz com que a fenda está agora, e o miolo que a mostra de longe.
     ember: f32,
     core: Option<Entity>,
@@ -329,13 +444,18 @@ struct Cue {
     stride: f32,
     /// O segundo da animação, quando são as regras que o contam.
     held: Option<f32>,
+    /// A criatura menor que vai bater: a tela clareia.
+    warns: bool,
     /// Quanto do caminho para baixo da mesa já foi feito, de 0 a 1.
     under: f32,
     /// O monstro que se desfaz, no fim.
     has_slit: bool,
+    has_edge: bool,
     /// Quanto a fenda se acendeu além do de sempre, enquanto ele mira.
     ember: f32,
     has_body: bool,
+    /// Ainda não apareceu: fica pronto e escondido para tomar o lugar do outro sem piscar.
+    is_waiting: bool,
 }
 
 /// Põe `node` a tocar e para todas as outras menos `kept`, que ainda está cedendo o lugar. As `AnimationTransitions` do
@@ -378,7 +498,9 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         }
         let (clip, held) = match foe.undoing {
             Some(_) => (clip, None),
-            None => blow_clip(o, foe.pose.stance).map_or((clip, None), |(clip, second)| (clip, Some(second))),
+            None => {
+                told_clip(o).or_else(|| blow_clip(o, foe.pose.stance)).map_or((clip, None), |(clip, second)| (clip, Some(second)))
+            }
         };
         Cue {
             role: Role::Manager,
@@ -388,12 +510,41 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             stride: foe.pose.stride,
             held,
             under: 0.0,
+            warns: false,
             has_slit: foe.has_slit,
+            has_edge: true,
             ember: if foe.undoing.is_none() { o.villain.strike.slit_glow() } else { 0.0 },
             has_body: foe.has_body,
+            is_waiting: false,
         }
     });
     foes.collect()
+}
+
+/// As criaturas menores: a regra diz em que ponto da ação cada uma está, e a tela só fica acesa na que acordou.
+fn creature_cues(o: &jogo::Office, cast: &Cast) -> Vec<Cue> {
+    let cue = |figure: jogo::ClothFigure| {
+        let role = role_of(figure.kind);
+        let seconds = |clip: &str| cast.ready.get(&role).and_then(|rig| rig.clips.get(clip)).map_or(0.0, |(_, seconds)| *seconds);
+        let (clip, held) = clip_of_act(role, figure.act, figure.part, seconds);
+        Cue {
+            is_waiting: false,
+            role,
+            id: figure.id,
+            root: placed(jogo::placed_yaw(figure.at, figure.yaw.to_degrees())),
+            clip,
+            stride: if held.is_none() { figure.part } else { 0.0 },
+            held,
+            under: 0.0,
+            warns: figure.warns,
+            has_slit: figure.is_lit,
+            // Caído, o contorno fica, para o corpo se achar no chão.
+            has_edge: figure.is_lit || figure.act == jogo::ClothAct::Falls,
+            ember: 0.0,
+            has_body: true,
+        }
+    };
+    o.cloth_figures().into_iter().map(cue).collect()
 }
 
 fn player_cue(o: &jogo::Office) -> Cue {
@@ -426,9 +577,12 @@ fn player_cue(o: &jogo::Office) -> Cue {
         stride: o.fallen_part(),
         held: None,
         under: figure.under,
+        warns: false,
         has_slit: true,
+        has_edge: true,
         ember: 0.0,
         has_body: true,
+        is_waiting: false,
     }
 }
 
@@ -440,6 +594,20 @@ const HIDDEN: &str = "escondido";
 /// O segundo mostrado de uma animação que as regras contam: em degraus, e parada na última pose em vez de recomeçar.
 fn held_at(elapsed: f32, seconds: f32) -> f32 {
     ((elapsed * POSES).floor() / POSES).clamp(0.0, (seconds - 0.001).max(0.0))
+}
+
+/// Troca o corpo dele pelo da segunda forma. No começo do corte ainda é o primeiro que se vê, e o segundo já espera.
+fn put_the_grown_body(cues: &mut Vec<Cue>) {
+    let mut waiting = Vec::new();
+    for cue in cues.iter_mut().filter(|cue| cue.role == Role::Manager) {
+        if etapas::body_at(etapas::LAST, cue.clip, cue.held) == etapas::LAST {
+            cue.role = Role::Grown;
+            cue.root.scale *= etapas::size_during(etapas::LAST, cue.clip, cue.held)
+        } else {
+            waiting.push(Cue { role: Role::Grown, is_waiting: true, ..*cue })
+        }
+    }
+    cues.append(&mut waiting)
 }
 
 pub fn direct(
@@ -462,23 +630,24 @@ pub fn direct(
     if chase.active {
         cues.push(player_cue(now.office()));
     }
-    for cue in cues.iter_mut().filter(|cue| cue.role == Role::Manager) {
-        cue.clip = etapas::clip_at(stage.0, cue.clip);
-    }
+    cues.extend(creature_cues(now.office(), &cast));
     cues.retain(|cue| cast.ready.contains_key(&cue.role));
-    // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça.
+    // Nas fotos, `DEPLOY_POSE=animação:segundo` põe o vilão nela, mesmo que nenhuma regra ainda a peça. Sem o segundo, ele é
+    // o passo da cena: é como `m-troca` fotografa o corte inteiro.
     let asked = if chase.instant { std::env::var("DEPLOY_POSE").ok() } else { None };
-    if let Some((name, second)) = asked.as_deref().and_then(|text| text.split_once(':'))
+    if let Some(asked) = asked.as_deref()
+        && let (name, second) = asked.split_once(':').unwrap_or((asked, ""))
         && let Some(cue) = cues.iter_mut().find(|cue| cue.role == Role::Manager)
-        && cast.ready[&Role::Manager].clips.contains_key(name)
+        && let Some(&(_, seconds)) = [Role::Manager, Role::Grown].iter().find_map(|role| cast.ready.get(role)?.clips.get(name))
     {
         // Uma só por programa: só as fotos passam por aqui.
         static ASKED: std::sync::OnceLock<String> = std::sync::OnceLock::new();
         cue.clip = ASKED.get_or_init(|| name.to_string());
-        cue.held = second.parse().ok();
+        let second = second.parse().unwrap_or(cue.stride);
+        cue.held = Some(if ONCE.contains(&name) { second } else { second.rem_euclid(seconds) });
     }
-    for cue in cues.iter_mut().filter(|cue| cue.role == Role::Manager) {
-        cue.root.scale *= etapas::size_during(stage.0, cue.clip, cue.held);
+    if stage.0 == etapas::LAST && cast.ready.contains_key(&Role::Grown) {
+        put_the_grown_body(&mut cues)
     }
     for cue in &mut cues {
         if cue.held.is_none()
@@ -526,7 +695,7 @@ pub fn direct(
             // Na derrota ela fica rente a quem caiu de propósito: é ele que se quer ver.
             // Diante de um ponto que se examina, só ele importa.
             let looks = matches!(now.office().panel, Some(jogo::Panel::Evidence(_)));
-            let close = looks || now.office().downed.is_none() && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < 0.9;
+            let close = looks || now.office().downed.is_none() && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < crate::terceira::HIDES_BODY;
             commands.entity(entity).insert(if close { Visibility::Hidden } else { Visibility::Inherited });
             let p = &now.office().player;
             let figure = now.office().figure();
@@ -633,16 +802,27 @@ pub fn direct(
             }
             continue;
         }
-        for (parts, is_there) in [(&actor.flesh, cue.has_body), (&actor.slit, cue.has_slit)] {
+        commands.entity(entity).insert(if cue.is_waiting { Visibility::Hidden } else { Visibility::Inherited });
+        for (parts, is_there) in [(&actor.flesh, cue.has_body), (&actor.slit, cue.has_slit), (&actor.edge, cue.has_edge)] {
             for part in parts {
                 commands.entity(*part).insert(if is_there { Visibility::Inherited } else { Visibility::Hidden });
+            }
+        }
+        if actor.warns != cue.warns {
+            actor.warns = cue.warns;
+            for (part, plain, bright) in &actor.screens {
+                commands.entity(*part).insert(MeshMaterial3d(if cue.warns { bright } else { plain }.clone()));
+            }
+            if let Some(flood) = actor.flood {
+                commands.entity(flood).insert(if cue.warns { Visibility::Inherited } else { Visibility::Hidden });
             }
         }
         if let Some(core) = actor.core {
             let (eye, lens) = if chase.active { (chase.eye, chase.lens) } else { (vec(now.camera.eye), 1.0) };
             let wide = core_width(eye.distance(cue.root.translation), lens);
             let lit = cue.ember > 0.0 && cue.has_slit;
-            let shape = Transform::from_translation(SLIT_AT).with_scale(Vec3::new(wide, SLIT_HALF.y.max(wide), 0.02));
+            let (slit_at, half) = cue.role.slit();
+            let shape = Transform::from_translation(slit_at).with_scale(Vec3::new(wide, half.y.max(wide), 0.02));
             commands.entity(core).insert((shape, if lit { Visibility::Inherited } else { Visibility::Hidden }));
         }
         if actor.ember != cue.ember {
@@ -684,7 +864,8 @@ pub fn direct(
                 None => phase_of(name, actor.stride).map_or_else(|| clock_of(name, actor.since, seconds), |p| p * seconds),
             };
             animation.pause().seek_to(second);
-            actor.advance = advance_of(name, second);
+            // O golpe da criatura menor não sai do lugar.
+            actor.advance = if actor.role == Role::Manager { advance_of(name, second) } else { 0.0 };
         }
         // Uma cede lugar à outra em poucas poses, e os passos das duas seguem o mesmo chão.
         if let Some((old, blend)) = actor.leaving.take()
@@ -728,10 +909,15 @@ pub fn direct(
             lamp: None,
             flesh: Vec::new(),
             slit: Vec::new(),
+            edge: Vec::new(),
+            screens: Vec::new(),
+            flood: None,
+            warns: false,
             ember: 0.0,
             core: None,
         };
-        let actor = commands.spawn((actor, cue.root, Visibility::default(), ChildOf(*floor))).id();
+        let seen = if cue.is_waiting { Visibility::Hidden } else { Visibility::Inherited };
+        let actor = commands.spawn((actor, cue.root, seen, ChildOf(*floor))).id();
         // Os arquivos olham para -Z, como tudo no jogo.
         commands.spawn((WorldAssetRoot(rig.scene.clone()), ChildOf(actor))).observe(find_player);
     }
@@ -739,12 +925,15 @@ pub fn direct(
 
 /// A cor da pele do vilão como veio do arquivo, para escurecê-la de perto.
 #[derive(Resource, Default)]
-pub struct Pale(bevy::platform::collections::HashMap<AssetId<StandardMaterial>, (Handle<StandardMaterial>, LinearRgba)>, u32);
+pub struct Pale(
+    bevy::platform::collections::HashMap<AssetId<StandardMaterial>, (Handle<StandardMaterial>, LinearRgba, Role)>,
+    u32,
+);
 
-/// O material da fenda como veio do arquivo, o do miolo, e a luz que ela tem agora: acende e apaga aos poucos, sem piscar.
+/// O material da fenda de cada forma como veio do arquivo, o do miolo, e a luz que ela tem agora: acende e apaga aos poucos, sem piscar.
 #[derive(Resource, Default)]
 pub struct Ember {
-    slit: Option<(Handle<StandardMaterial>, LinearRgba)>,
+    slit: Vec<(Handle<StandardMaterial>, LinearRgba)>,
     core: Option<Handle<StandardMaterial>>,
     glow: f32,
 }
@@ -753,6 +942,8 @@ pub struct Ember {
 /// metros a fenda é mais fina do que um, e sumia de um quadro para o outro.
 const SLIT_AT: Vec3 = Vec3::new(0.0, 0.146, -0.16);
 const SLIT_HALF: Vec2 = Vec2::new(0.02, 0.098);
+const GROWN_SLIT_AT: Vec3 = Vec3::new(0.0, 0.037, -0.252);
+const GROWN_SLIT_HALF: Vec2 = Vec2::new(0.02, 0.139);
 const CORE_PIXELS: f32 = 0.75;
 /// A tangente de meia altura do quadro, com a lente de sempre.
 const HALF_VIEW: f32 = 0.7265;
@@ -768,10 +959,12 @@ pub fn light_the_slit(now: Res<Match>, mut ember: ResMut<Ember>, mut materials: 
     if ember.glow == glow {
         return;
     }
-    let Some((handle, own)) = &ember.slit else { return };
-    if let Some(mut material) = materials.get_mut(handle) {
-        material.emissive = *own * (1.0 + (EMBER_GAIN - 1.0) * glow);
+    for (handle, own) in &ember.slit {
+        if let Some(mut material) = materials.get_mut(handle) {
+            material.emissive = *own * (1.0 + (EMBER_GAIN - 1.0) * glow);
+        }
     }
+    let Some((_, own)) = ember.slit.first() else { return };
     if let Some(mut core) = ember.core.as_ref().and_then(|core| materials.get_mut(core)) {
         core.base_color = Color::LinearRgba((*own * (EMBER_GAIN * glow)).with_alpha(1.0))
     }
@@ -793,17 +986,20 @@ fn paleness(distance: f32) -> f32 {
 pub fn keep_the_skin(now: Res<Match>, mut pale: ResMut<Pale>, mut materials: ResMut<Assets<StandardMaterial>>) {
     let o = now.office();
     let lit = now.camera.torch > 0.0;
-    let part = if lit { paleness(jogo::flat_distance(o.player.at, o.villain.pose.at)) } else { 1.0 };
-    let step = (part * PALE_STEPS).ceil() as u32;
+    let step_of = |gap: f32| (if lit { paleness(gap) * PALE_STEPS } else { PALE_STEPS }).ceil() as u32;
+    let step = step_of(jogo::flat_distance(o.player.at, o.villain.pose.at));
+    // Todas usam o mesmo material: vale a mais perto.
+    let cloths = o.cloth_figures().into_iter().map(|figure| jogo::flat_distance(o.player.at, figure.at));
+    let cloth_step = step_of(cloths.fold(PALE_FROM, f32::min));
     let known = pale.0.len() as u32;
-    let mark = step * 100 + known;
+    let mark = (step * 100 + cloth_step) * 100 + known;
     if pale.1 == mark {
         return;
     }
     pale.1 = mark;
-    for (handle, own) in pale.0.values() {
+    for (handle, own, role) in pale.0.values() {
         if let Some(mut material) = materials.get_mut(handle) {
-            let part = step as f32 / PALE_STEPS;
+            let part = if matches!(role, Role::Glitch | Role::Daemon) { cloth_step } else { step } as f32 / PALE_STEPS;
             material.base_color =
                 LinearRgba { red: own.red * part, green: own.green * part, blue: own.blue * part, alpha: own.alpha }.into()
         }
@@ -848,23 +1044,30 @@ fn find_player(
     mut ember: ResMut<Ember>,
     mut meshes: ResMut<Assets<Mesh>>,
 ) {
-    let (mut flesh, mut slit) = (Vec::new(), Vec::new());
-    // Nas fotos, `DEPLOY_SEM_PARTE=uniforme,...` tira os materiais com esses nomes.
+    let (mut flesh, mut slit, mut screens, mut edge) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    // Nas fotos, `DEPLOY_SEM_PARTE=tela,...` tira os materiais com esses nomes.
     let left_out = std::env::var("DEPLOY_SEM_PARTE").unwrap_or_default();
+    let is_left_out = |name: &str| left_out.split(',').any(|out| out == name);
     for part in children.iter_descendants(ready.entity) {
+        // O clarão de uma tela é uma luz do modelo, e não um material: sai pelo nome.
+        if named.get(part).is_ok_and(|(name, _)| is_left_out(name)) {
+            commands.entity(part).try_despawn();
+            continue;
+        }
+        if named.get(part).is_ok_and(|(name, _)| name.as_str() == GLARE) {
+            slit.push(part);
+            continue;
+        }
         let Ok((material, stuff)) = dressed.get(part) else { continue };
-        if stuff.is_some_and(|stuff| left_out.split(',').any(|name| name == stuff.0)) {
+        if stuff.is_some_and(|stuff| is_left_out(&stuff.0)) {
             commands.entity(part).despawn();
             continue;
         }
         // A caixa da malha é a da pose de repouso: um braço esticado sairia dela.
         commands.entity(part).insert(NoFrustumCulling);
         // A lanterna sai da cabeça de quem joga: o próprio corpo taparia o facho.
-        let is_player = parents
-            .get(ready.entity)
-            .ok()
-            .and_then(|parent| actors.get(parent.parent()).ok())
-            .is_some_and(|actor| actor.role == Role::Player);
+        let role = parents.get(ready.entity).ok().and_then(|parent| actors.get(parent.parent()).ok()).map(|actor| actor.role);
+        let is_player = role == Some(Role::Player);
         if is_player {
             commands.entity(part).insert(NotShadowCaster);
             // O corpo não tem luz própria nem brilho: no escuro, não fica mais claro que o que está em volta. A tela
@@ -879,18 +1082,40 @@ fn find_player(
             }
         }
         // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro.
+        if stuff.is_some_and(|stuff| stuff.0 == EDGED) {
+            edge.push(part)
+        }
+        if stuff.is_some_and(|stuff| stuff.0 == SCREEN)
+            && let Some(mut bright) = materials.get(&material.0).cloned()
+        {
+            bright.emissive *= SCREEN_GAIN;
+            bright.fog_enabled = false;
+            screens.push((part, material.0.clone(), materials.add(bright)))
+        }
         if !is_player && let Some(mut own) = materials.get_mut(&material.0) {
             own.reflectance = 0.0;
-            pale.0.entry(material.0.id()).or_insert((material.0.clone(), own.base_color.to_linear()));
-            if own.emissive.red > EMBER {
+            pale.0.entry(material.0.id()).or_insert((
+                material.0.clone(),
+                own.base_color.to_linear(),
+                role.unwrap_or(Role::Manager),
+            ));
+            // A tela acesa de uma criatura digital se vê de longe, como a fenda dele: a névoa não a cobre.
+            if stuff.is_some_and(|stuff| stuff.0 == SCREEN || stuff.0 == EDGED) {
+                own.fog_enabled = false
+            }
+            if stuff.is_some_and(|stuff| stuff.0 == SCREEN) {
+                slit.push(part)
+            } else if own.emissive.red > EMBER {
                 own.fog_enabled = false;
-                if ember.slit.is_none() {
-                    ember.slit = Some((material.0.clone(), own.emissive))
+                if ember.slit.iter().all(|(known, _)| *known != material.0) {
+                    ember.slit.push((material.0.clone(), own.emissive));
+                    // A luz de agora vale também para a que chegou.
+                    ember.glow = f32::NAN
                 }
                 let range = VisibilityRange { start_margin: 0.0..0.0, end_margin: EMBER_SEEN, use_aabb: false };
                 commands.entity(part).insert((range, NotShadowCaster));
                 slit.push(part)
-            } else if stuff.is_none_or(|stuff| !etapas::is_cloak(&stuff.0)) {
+            } else if stuff.is_none_or(|stuff| stuff.0 != "manto") {
                 flesh.push(part)
             }
         }
@@ -902,7 +1127,7 @@ fn find_player(
     }
     let Ok(parent) = parents.get(ready.entity) else { return };
     let Ok(mut actor) = actors.get_mut(parent.parent()) else { return };
-    if actor.role == Role::Manager
+    if actor.role.is_foe()
         && let Some(head) =
             children.iter_descendants(ready.entity).find(|e| named.get(*e).is_ok_and(|(n, _)| n.as_str() == "head"))
     {
@@ -915,10 +1140,20 @@ fn find_player(
             ..default()
         };
         let look = ember.core.get_or_insert_with(|| materials.add(look)).clone();
-        let core = (Mesh3d(meshes.add(Sphere::new(1.0))), MeshMaterial3d(look), Transform::from_translation(SLIT_AT));
+        let core = (Mesh3d(meshes.add(Sphere::new(1.0))), MeshMaterial3d(look), Transform::from_translation(actor.role.slit().0));
         actor.core = Some(commands.spawn((core, Visibility::Hidden, NotShadowCaster, NoFrustumCulling, ChildOf(head))).id())
     }
-    (actor.flesh, actor.slit) = (flesh, slit);
+    if actor.role == Role::Glitch {
+        // Diante dele e por cima: mostra o braço erguido, que sozinho some no escuro.
+        let light = PointLight { color: Color::srgb(0.78, 0.9, 1.0), intensity: FLOOD, range: 1.7, ..default() };
+        let at = Transform::from_xyz(0.0, 1.75, -0.65);
+        actor.flood = Some(commands.spawn((light, at, Visibility::Hidden, ChildOf(parent.parent()))).id())
+    }
+    // No Data Daemon, este material é a pele.
+    if actor.role != Role::Glitch {
+        edge.clear()
+    }
+    (actor.flesh, actor.slit, actor.screens, actor.edge) = (flesh, slit, screens, edge);
     let Some(rig) = cast.ready.get(&actor.role) else { return };
     let Some(player) = children.iter_descendants(ready.entity).find(|child| players.contains(*child)) else { return };
     commands.entity(player).insert(AnimationGraphHandle(rig.graph.clone()));
@@ -1069,6 +1304,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_second_claw_goes_up_again_and_comes_down_when_the_rule_says() {
+        let (again, lead) = (0.33, 0.1);
+        let held = |time: f32| twice(time, again, lead);
+        assert!(held(0.19) > held(0.25) && held(0.25) > held(0.32), "sobe pelo caminho de volta");
+        assert!((held(again + lead) - lead).abs() < 0.001, "chega no segundo do acerto")
+    }
+
+    #[test]
     fn a_step_goes_around_and_a_fall_only_goes_down() {
         assert_eq!(phase_of("andando", 2.5), Some(0.25));
         assert_eq!(phase_of("andando", 4.5), Some(0.25));
@@ -1080,8 +1323,9 @@ mod tests {
     }
 
     #[test]
-    fn the_clock_goes_in_steps_and_standing_does_not_breathe() {
-        assert_eq!(clock_of(IDLE, 7.3, 10.0), 0.0);
+    fn the_clock_goes_in_steps_and_he_breathes_while_standing() {
+        // Parado, ele respira; encarando, não.
+        assert!(clock_of(IDLE, 1.0, 3.2) < clock_of(IDLE, 2.0, 3.2));
         assert_eq!(clock_of("dança", 0.08, 1.0), 0.0);
         assert_eq!(clock_of("dança", 1.55, 1.0), 0.5);
         // O aviso, o golpe e as outras de uma vez só ficam na última pose.
@@ -1151,10 +1395,11 @@ mod tests {
         assert_eq!(through_door("presa"), "presa")
     }
 
-    /// Os nomes das animações dentro do arquivo do vilão.
+    /// Os nomes das animações dentro do arquivo da segunda forma, que tem todas as da primeira: quem confere isso é o
+    /// `etapas.rs`.
     #[test]
     fn his_file_has_every_animation_asked_by_name() {
-        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos/vilao.glb")).unwrap();
+        let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos/vilao_2.glb")).unwrap();
         let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
         let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
         let stances = [Stance::Walk, Stance::Chase, Stance::Reach, Stance::Stoop, Stance::Hurt, Stance::Kneel, Stance::Fallen]
@@ -1162,8 +1407,28 @@ mod tests {
             .chain([Stance::Raise, Stance::Strike, Stance::Draw, Stance::Thrust, Stance::Missed, Stance::Rise, Stance::Defeat])
             .chain([Stance::Brace, Stance::Rush, Stance::Dazed, Stance::Coil, Stance::Sweep, Stance::Aim, Stance::Hurl]);
         let asked = stances.flat_map(|stance| [clip_of(stance, true), clip_of(stance, false)]);
-        for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL]) {
+        for name in asked.chain(ONCE).chain(IN_DOORWAY.map(|(_, narrow)| narrow)).chain([CRAWL, LOPE]) {
             assert!(text.contains(&format!("\"name\":\"{name}\"")), "falta {name}")
+        }
+    }
+
+    /// As duas do jogo têm todas as animações que as regras pedem, e a tela que se apaga; as outras são protótipos.
+    #[test]
+    fn the_digital_creatures_have_their_clips_and_screens() {
+        for (name, screen) in
+            [("glitch", true), ("processo", false), ("janelas", true), ("daemon", true), ("daemon_pequeno", true)]
+        {
+            let file = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("modelos/{name}.glb"))).unwrap();
+            let size = u32::from_le_bytes(file[12..16].try_into().unwrap()) as usize;
+            let text = std::str::from_utf8(&file[20..20 + size]).unwrap();
+            for wanted in [IDLE, "andando", "golpeando", "ferido", FALL] {
+                assert!(text.contains(&format!("\"name\":\"{wanted}\"")), "{name}: falta {wanted}")
+            }
+            if screen {
+                for wanted in [SCREEN, "tela_apagada"] {
+                    assert!(text.contains(&format!("\"name\":\"{wanted}\"")), "{name}: falta {wanted}")
+                }
+            }
         }
     }
 
@@ -1371,5 +1636,19 @@ mod tests {
     fn his_skin_darkens_only_up_close_and_never_goes_black() {
         assert!(paleness(PALE_FROM) == 1.0 && paleness(12.0) == 1.0);
         assert!(paleness(2.0) < 0.5 && paleness(0.0) >= PALE_LEAST && paleness(1.0) <= paleness(2.0))
+    }
+
+    /// A garra chega no instante em que a regra acerta, em cada corpo, e o aviso emenda no golpe sem salto.
+    #[test]
+    fn criaturas_a_garra_chega_quando_a_regra_acerta() {
+        use jogo::ClothAct::{Raises, Strikes};
+        let seconds = |clip: &str| if clip == "erguendo" { 0.93 } else { 1.3 };
+        for (role, lands) in [(Role::Glitch, 0.13), (Role::Daemon, 0.9)] {
+            let (clip, second) = clip_of_act(role, Raises, 0.9999, seconds);
+            assert!(clip == "golpeando" && (second.unwrap() - lands).abs() < 0.01);
+            assert_eq!(clip_of_act(role, Strikes, 0.0, seconds), ("golpeando", Some(lands)))
+        }
+        assert_eq!(clip_of_act(Role::Glitch, Raises, 0.0, seconds), ("erguendo", Some(0.0)));
+        assert!(clip_of_act(Role::Glitch, Raises, 0.8, seconds).0 == "erguendo")
     }
 }

@@ -1,3 +1,19 @@
+# Leitores de crachá do mercado (depois da etapa 2)
+
+Commit `31f5228`, em cima da integração `a482b11`. Fotos dos dois lados: `leitores.jpg`.
+
+- **Têm leitor agora:** o monitoramento (x 13, z 42,5) e a sala do rack (x 13, z 50). Usam a peça do escritório, `Plan::reader`, nas duas faces da parede, com o visor aceso e parado. A etiqueta tem um traço na primeira e dois na segunda.
+- **Na sala do rack** a parede é de vidro: o leitor fica num montante de aço, do lado da dobradiça, porque do outro lado correm os três trincos. A porta continua de vidro, mas soa como as de aço.
+- **A do controle (x 18, z 57) ficou sem leitor.** Ela é presa por corrente, abre com o pé de cabra e só fala da corrente. Na planta ela também diz "pedido", como a do monitoramento. Um leitor ali não faria nada.
+- **As outras portas** não falam em leitor, crachá nem cartão. A de emergência da câmara diz só "Sem maçaneta por este lado.".
+- **Sons:** recusa, trava elétrica, abrir e fechar de aço, só nessas duas. Quando o recebimento libera a sala do rack, a trava estala lá na porta.
+- **Texto:** com o pedido aberto, a do monitoramento, já tentada, diz "[E] Encostar o crachá", como no escritório.
+- **Testes novos:** toda porta do mercado que fala em leitor, crachá ou cartão tem um de cada lado, aceso e alcançável, e não sobra leitor em outra; e só essas duas têm os sons.
+- **Limite:** no corredor, a câmera fixa mostra o leitor do monitoramento de perfil e pequeno. Vê-se o visor aceso, mas não a etiqueta.
+- **Arquivos comuns mudados:** `locks.rs`, `acts.rs`, `tools.rs` (quatro fotos) e `rust/README.md`.
+
+**Suíte completa verde:** núcleo 678 rápidos e 32 lentos, Bevy 92, nenhuma falha, clippy limpo. As duas falhas do escritório contadas abaixo não aparecem mais com a integração `a482b11`. Rodei as mesmas partes do `./test.sh --tudo` lado a lado, e não o script em si.
+
 # Ato 2, o mercado: trancas, chaves e celular (etapa 2)
 
 Branch `leonardoksn/ato2-mercado`, sem push. O relato da etapa 1, o mercado vazio, está logo abaixo.

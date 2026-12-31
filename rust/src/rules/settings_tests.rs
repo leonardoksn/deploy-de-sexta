@@ -49,3 +49,13 @@ fn settings_a_file_from_the_first_person_versions_keeps_all_the_rest() {
     assert!(s == kept);
     assert!(!s.format().contains("sensitivity") && Settings::parse(&s.format()) == s);
 }
+
+/// Sem a linha, ainda não se disse a ele que a câmera de ombro existe; com ela, a escolha volta.
+#[test]
+fn settings_remember_the_camera_of_whoever_plays() {
+    assert!(Settings::default().own_camera.is_none() && !Settings::default().format().contains("camera="));
+    for chosen in [Some(true), Some(false), None] {
+        let s = Settings { own_camera: chosen, ..Default::default() };
+        assert_eq!(Settings::parse(&s.format()).own_camera, chosen)
+    }
+}

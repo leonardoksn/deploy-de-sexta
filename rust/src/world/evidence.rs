@@ -204,7 +204,7 @@ impl Office {
         self.panel = Some(Panel::Evidence(evidence));
         // A luz vem de onde se olha: a da lanterna, ou a pouca que resta sem ela.
         let torch = 0.25 + 0.75 * self.player.light_level();
-        self.scene_shot = Some(Shot { eye: spot.eye, look: spot.look, is_apart: true, torch });
+        self.scene_shot = Some(Shot { eye: spot.eye, look: spot.look, is_apart: true, torch, lit: spot.look });
         self.looked.seen[evidence as usize] = true;
         self.drop_act();
         self.say_again(PLAYER_EXAMINES, evidence as usize);

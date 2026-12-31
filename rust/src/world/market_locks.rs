@@ -54,6 +54,26 @@ fn inside_of(way: &Way) -> Option<Vec3> {
     }
 }
 
+impl Way {
+    /// Se é um leitor de crachá que a segura. A do controle está no mesmo pedido da planta, mas o que a prende é a corrente.
+    pub fn has_reader(&self) -> bool {
+        self.at != CONTROL_DOOR && matches!(self.asks, Asks::Order | Asks::Release)
+    }
+
+    /// Os traços na etiqueta dele: a sala do rack pede mais do que o crachá de quem joga.
+    pub fn reader_level(&self) -> usize {
+        if self.asks == Asks::Release { 2 } else { 1 }
+    }
+
+    /// O lugar do leitor em cada face dela, do lado do trinco. Na sala do rack é do lado da dobradiça: do outro correm os
+    /// três trincos.
+    pub fn reader_places(&self) -> [Transform; 2] {
+        let aside = READER_X + (self.width - DOOR_WIDTH) * 0.5;
+        let x = if self.asks == Asks::Release { -aside } else { aside };
+        [(0.0, x), (180.0, -x)].map(|(face, x)| placed_yaw(self.at, self.yaw() + face).mul(placed_yaw(v3(x - READER_X, 0.0, 0.0), 0.0)))
+    }
+}
+
 impl Office {
     /// O que a porta pede. Só vale no mercado.
     pub fn door_asks(&self, i: usize) -> &'static Way {
@@ -139,6 +159,9 @@ impl Office {
         let at = self.doors[i].spot.at.add(Vec3::Y);
         if !self.market_opens(i) {
             self.refuse_door(i);
+            if way.has_reader() {
+                self.sound(S_DENIED, at, -4.0)
+            }
             self.notice(self.market_refusal(i));
             return false;
         }
@@ -156,7 +179,8 @@ impl Office {
             self.sound(S_BAR_DONE, at, 2.0);
             self.make_noise(way.at, ROD_NOISE)
         } else {
-            self.sound(if way.asks == Asks::Order { S_CARD_DONE } else { S_LOCK_DONE }, at, 2.0)
+            self.sound(if way.has_reader() { S_CARD_DONE } else { S_LOCK_DONE }, at, 2.0);
+            self.sound_the_strike(i)
         }
         self.let_go_of_spent();
         true
@@ -194,7 +218,11 @@ impl Office {
     pub(crate) fn market_door_prompt(&self, i: usize) -> String {
         let door = &self.doors[i];
         if self.is_locked_to_player(i) && door.tried {
-            return if self.market_opens(i) { "[E] Destrancar porta".to_string() } else { self.market_refusal(i).to_string() };
+            return match self.market_opens(i) {
+                true if self.has_reader(i) => "[E] Encostar o crachá".to_string(),
+                true => "[E] Destrancar porta".to_string(),
+                false => self.market_refusal(i).to_string(),
+            };
         }
         if door.is_open { "[E] Fechar porta".to_string() } else { "[E] Abrir porta".to_string() }
     }

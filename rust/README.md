@@ -44,16 +44,17 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 
 | Tecla | Ação |
 | --- | --- |
-| WASD | andar, em relação à tela: o corpo vira para onde se vai. O mouse não mexe na câmera |
-| X | recentrar a câmera atrás do personagem |
+| WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas. O mouse só mexe na câmera de ombro |
+| V | ligar e desligar a câmera de ombro, a qualquer hora, até correndo; o jogo lembra a escolha. Ligada, não há corte: quem joga a gira com o mouse ou com as setas, ela encurta contra as paredes, e o corpo parado se vira para onde ela olha. Desligada, valem os planos fixos. O jogo diz a tecla uma vez só; depois, ela está nas opções |
+| X | recentrar a câmera atrás do personagem. Nenhuma ameaça troca de plano nem gira a câmera |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
-| Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador |
+| Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador, bater com o pé de cabra |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
-| Espaço ou botão esquerdo do mouse, com a arma do final | atirar, fora do esconderijo; aí só R arremessa |
+| Espaço ou botão esquerdo do mouse, mirando | atirar, fora do esconderijo; aí R recarrega |
 | E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada retoma de onde parou, e o crachá no leitor de uma porta, que é rápido (0,5 s), não se larga |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
@@ -99,7 +100,7 @@ O sistema caiu às 21:47; quem joga chega às 22:40, junto da porta da escada, q
 
 **O caderno.** Está na bolsa, na frente dos papéis, e se escreve sozinho com a hora do celular: o que se viu nos pontos e alguns acontecimentos da noite. Só fatos, nunca a conclusão. As páginas são por assunto (a saída, a rede, a luz, o crachá, a máquina, o plantão, o que anda aqui); as setas, a roda e `V` passam a página, e ele abre na da linha mais nova. O canto "ANOTADO" de um painel mostra, além dos papéis lidos, as linhas do assunto dele, sem ordenar nem juntar. O "Fazer" do celular diz o que se quer, e nunca o lugar. As regras estão em `world/notebook.rs`; as linhas, em `docs/roteiro.json`.
 
-1. **Rede** (servidores): ligar os quatro cabos. A agenda diz o serviço de cada cor, mas dois foram trocados hoje, e um era o dos ramais; o fio do interfone da recepção mostra a cor dos ramais agora, e as duas cores que não batem são as que trocaram. A etiqueta diz a porta de cada serviço. Cada cabo certo acende na hora a luz da porta dele; o dos ramais faz o interfone tocar uma vez, e o do wi-fi, o celular vibrar. O errado fica apagado, sem barulho nem castigo. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. O monstro aparece 19 s depois.
+1. **Rede** (servidores): ligar os quatro cabos. A agenda diz o serviço de cada cor, mas dois foram trocados hoje, e um era o dos ramais; o fio do interfone da recepção mostra a cor dos ramais agora, e as duas cores que não batem são as que trocaram. A etiqueta diz a porta de cada serviço. Cada cabo certo acende na hora a luz da porta dele; o dos ramais faz o interfone tocar uma vez, e o do wi-fi, o celular vibrar. O errado fica apagado, sem barulho nem castigo. Com ela de volta, a porta eletrônica do norte solta, chega a mensagem da tarefa 0001 e os racks aceleram. Alguém anda no andar de cima; o monstro ainda não vem.
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas, uma sala por vez, na ordem em que as salas foram usadas hoje. O quadro branco dá a hora de cada sala, pela ordem das salas e com uma apagada; a que falta está num papel embaixo da plaquinha daquela sala. O cartão ao lado do quadro diz a sala de cada alavanca. Cada alavanca certa corta por 1 s para a sala dela, que acende e fica acesa; um toque encurta o corte. A errada derruba todas, com barulho. Um dos três papéis, a ordem de serviço, está na Manutenção, no andar de cima: a chave da escada de serviço fica numa das salas de vidro, por sorteio. Com a energia, as luzes voltam, os leitores das portas de crachá, o da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário, em dois papéis: o cartão está na Diretoria, e a escala, no Financeiro, no andar de cima; o e-mail do RH diz isso. Imprime a segunda via do crachá de quem joga, o **crachá 2**, que serve no leitor da saída e no data center antigo.
 4. **A porta que volta**: o leitor da saída aceita o crachá 2, e a trava volta sozinha. O celular diz de onde: a tarefa 0001, na máquina antiga do 2º andar.
@@ -125,10 +126,6 @@ As regras estão em `src/world/machine.rs`; a tela, em `src/gfx/machine_screen.r
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
-### A primeira aparição
-
-O monstro se forma entre os racks. Se quem joga ficou de pé na sala, ele vem de fora, de um lugar a mais de 6 m e fora da vista; quem está no armário da sala o vê se formar. Se a rede não voltar em 4 minutos, ele vem sozinho. As regras estão em `src/world/answer.rs`.
-
 ### O final
 
 - **Fuga:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
@@ -151,7 +148,7 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | RH, auditório, escada interna e divisa de cima | crachá 1, o esquecido no balcão, com a energia de volta |
 | data center antigo, em cima | crachá 2, com a energia de volta |
 
-Toda porta que tem leitor é de chapa de aço, e o leitor é a caixa clara na parede, dos dois lados dela: o visor fica apagado sem energia e aceso, parado, com ela; a etiqueta tem um traço por nível de crachá. Ela tem sons só dela: a trava elétrica que estala e zumbe ao soltar, e a folha de aço que abre e que fecha, prendendo de novo. As de madeira ficam com os de sempre. Nenhuma outra porta fala em leitor.
+Toda porta que tem leitor é de chapa de aço, e o leitor é a caixa clara na parede, dos dois lados dela: o visor fica apagado sem energia e aceso, parado, com ela; a etiqueta tem um traço por nível de crachá. Ela tem sons só dela: a trava elétrica que estala e zumbe ao soltar, e a folha de aço que abre e que fecha, prendendo de novo. As de madeira ficam com os de sempre. Nenhuma outra porta fala em leitor. No mercado têm leitor a porta do monitoramento e a da sala do rack, esta de vidro, com o leitor num montante de aço; os visores de lá ficam sempre acesos.
 
 O depósito e a despensa pedem chave. A do depósito está numa gaveta do jurídico; o pé de cabra, que fica lá dentro, força o que está emperrado: o armário dos servidores, o da Vigilância e as duas gavetas de aço de cima. A porta de crachá diz por que não abriu: leitor apagado, falta de crachá ou crachá de nível baixo. Por dentro, sala de crachá sempre deixa sair. O elevador é só uma porta fechada. O monstro não tranca portas. Detalhes e planta, da versão anterior da ordem, em [`docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md`](../docs/superpowers/specs/2026-12-27-alas-e-trancas-design.md).
 
@@ -261,7 +258,7 @@ O corpo dele pode falhar (`Strike::is_failing`; nada na partida o liga por ora):
 
 ### Ele se refaz
 
-Se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem com o corpo dele falhando. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
+No meio de uma visita, se passa 90 s sem perceber ninguém e está a mais de 25 m de caminho, ele se desfaz e se refaz de 12 a 15 m de quem joga: em outra zona do andar, fora da vista e depois de 3 s de um som que vem de lá. No máximo uma vez a cada 2 minutos, e nunca no confronto nem com o corpo dele falhando. Se quem joga anda até onde o veria se formar, ele recomeça em outro lugar. As regras estão em `src/world/reform.rs`.
 
 As regras do golpe estão em `src/world/strike.rs` e `shard.rs`, e os números em `StrikeTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo escape_ -- --include-ignored --nocapture` mede as fugas.
 
@@ -288,6 +285,8 @@ São quatro espaços, e seis com a bolsa de ombro, que está em cima de um caixo
 | Curativo | devolve metade da vida; não deixa mais rápido | 3 s parado; dois no andar e dois nas caixas |
 | Chaves | depósito, despensa e escada de serviço; vão direto para o bolso | não se gastam |
 | Pé de cabra | força armário ou gaveta emperrada | faz barulho; o vilão ouve |
+| Revólver | atira mirando; mirar já a põe na mão | os tiros que tem; só ao examiná-la se vê quantos |
+| Cartuchos | vão com a arma, sem ocupar espaço. Quem os acha antes dela gasta um espaço por caixa, até pegá-la | quatro por caixa |
 | Caneca e grampeador | arremessar | ver abaixo |
 
 A mochila aberta é o inventário inteiro: os espaços, o que há de examinável nos bolsos (chaves, crachás, adaptador, pendrive e disco) e, numa segunda fileira, todo papel ou objeto de pista já lido, que se reabre quantas vezes quiser. À direita fica a ficha do escolhido. Examinar põe o item diante dos olhos, na tela inteira, sobre o andar escurecido, que continua (sem painel nem lista de teclas: o nome e a frase ficam numa legenda no pé, e a fala e os avisos passam no alto): ele gira em degraus, vira e chega perto, e a frase de baixo muda com o lado à vista. Arrastado com o mouse, acompanha a mão (0,6 grau por ponto da janela, mesmo com o cursor fora do item ou parado na beirada) e só o desenho anda de cinco em cinco graus. Girar, virar e aproximar não fazem som; só abrir, fechar, escolher e a primeira vez que aparece um verso com alguma coisa. Alguns só mostram o que importa do outro lado: a chave do depósito tem uma fita colada, o recibo e o crachá esquecido têm um recado atrás, e o cartão de aniversário tem a frente impressa e o dia do bolo no verso. O que está escrito atrás só entra na anotação ao lado do painel depois de virado. Um papel lido pela primeira vez no andar abre nessa mesma tela. As regras estão em `src/world/exam.rs`; o desenho, feito na memória e mandado pelo mesmo rebaixamento dos painéis, em `src/gfx/turntable.rs` e `src/gfx/exam_screen.rs`.
@@ -316,19 +315,74 @@ A tela só avisa o que não dá para perceber de outro jeito, em poucas palavras
 
 Sem a lanterna só aparecem telas, placas, o celular e as poucas lâmpadas de emergência. A energia acende as que não queimaram. Portas, itens e avisos só respondem com luz: a da lanterna ou a de uma lâmpada por perto. O que brilha sozinho, como as telas, responde sempre. Armários, mesas e disjuntores também, a até 1 m: quem foge com a lanterna apagada consegue se esconder. A pilha dura 300 s; quando acaba, sobra a luz do celular, fraca e curta, que ainda serve para tudo.
 
-## O confronto
+## As armas
 
-Fora desta fase: a caixa da arma não abre em jogo, e as regras abaixo só rodam nos testes. A luta volta na fase 2, com outro papel.
+Nenhuma mata o monstro: elas compram tempo.
 
-| No confronto | Como é |
+| Arma | Como é |
 | --- | --- |
-| Vilão | espera 2 s e vem de onde estiver, sempre sabendo onde você está, também nos esconderijos e na escada. Cada acerto o para por 0,45 s e o deixa mais rápido |
-| Tiro | 4 tiros por carga, um a cada 0,7 s; paredes, vidros e portas param a bala. Não há mira na tela: o tiro vai no alvo travado ou, sem mirar, perdoa 12 graus |
-| Vida dele | nada na tela mostra. Vê-se nele: sangra, corre mais e, a certa altura, cai de joelhos por 2 s, a hora de recarregar |
-| Recarga | 7 caixas de munição pelo andar, que não brilham: a tela diz a distância da mais próxima quando a arma está vazia. Basta passar por cima. Voltam depois de 15 s |
-| Ser atingido | vale a vida, como no resto da noite: o primeiro golpe tira metade |
+| Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 0,75 s, que chega aos 0,3 s, até 1,6 m à frente. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
+| Arma de fogo | na prateleira do armário emperrado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
+| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; é bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
+| Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
-O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo showdown_ -- --include-ignored --nocapture` mostra quantas lutas os robôs vencem.
+A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na prateleira. Na tela nada conta tiros: só examinando a arma, com o tambor aberto, se vê quantos restam. O modelo dela é um só, `Mesh::gun` (`src/world/arms.rs`; a malha está em `revolver.rs`), na mão, no chão, na mochila e no exame. Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
+
+## As criaturas menores
+
+O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, dois golpes ou um tiro. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. Os corpos são `glitch.glb` e `daemon_pequeno.glb`, ligados em `role_of` (`bevy/src/personagens.rs`).
+
+Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive.
+
+- Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas, a não ser com quem joga à vista ou a menos de 5 m. No máximo duas vão atrás de quem joga ao mesmo tempo.
+- **As portas:** o Glitch Man abre a que está destrancada: mexe na maçaneta por 1,8 s, com barulho, e a folha leva mais uns 2 s. Trancada, ou segura por quem joga, ela o detém, e ele desiste. O Data Daemon pequeno não abre nenhuma. Nenhum dos dois encosta numa porta fechada: a cabeça a atravessaria.
+- O golpe tem 0,9 s de aviso e tira um quarto da vida. No aviso a tela do Glitch Man clareia, com um som, e fica assim até o fim do golpe. Quem cai por uma delas tem um fim próprio.
+- Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
+
+- **Data Daemon pequeno:** são dois. Saem da máquina velha depois do corte do primeiro pendrive e da fala, um de cada vez; andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta. A seta leva 1,5 s para travar: até lá, dá para sair da vista dele ou derrubá-lo. Travada, o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
+
+Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
+
+## Ele cresce
+
+O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele já fazia. Os números estão em `GROWTH` (`src/rules/tuning.rs`); as regras, em `src/world/crescer.rs`.
+
+| Etapa | Começa | O que muda |
+| --- | --- | --- |
+| 1 | no início | corre a 3,8 m/s |
+| 2 | quando a energia volta | com as luzes, vê ao dobro da distância quem anda de lanterna apagada |
+| 3 | com o crachá 2 | corre a 4,0 m/s; a garra desce duas vezes: 0,43 s depois da que errou, vem a esquerda, e ele se vira antes dela. Sair de lado não basta; sair do alcance, sim. No vão de uma porta não há a segunda |
+| 4 | no corte de 3 s do primeiro pendrive, depois de o texto se ler e as portas se soltarem | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
+
+- **Porta arrombada:** segura por 1 s, batida ou só fechada, e cai. Não existe mais: não fecha, não bate, e continua no chão depois de abrir o salvamento. Rondando, ele ainda abre portas pela maçaneta. As trancadas à chave continuam fechadas para ele.
+- **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` mostra. O tamanho dela conta (`FORMS`): na segunda, um tiro o acerta até 2,75 m de altura, e a varredura alcança 0,64 m mais longe. Os sons também são dela: cascos no lugar dos passos, e o guincho mais grave.
+- `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1, 3 e 4 e exige ao menos 40%.
+
+### As vezes em que ele vem
+
+O monstro não ronda a noite toda. Ele vem num momento marcado ou por um barulho alto, e cada vez acaba: passado o tempo dela, se não vê quem joga, vai embora de verdade, fora da vista, e ouvem-se os passos saindo do andar. Segue uma trégua de 3 min e meio, que só um momento marcado quebra. Ele não chega por tempo.
+
+- **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. É a primeira vez da noite. Quem religa a energia sem olhar para lá não a vê mais.
+- **Quando a luz volta:** ele vem pela copa, vendo mais longe.
+- **Quando a saída volta a trancar:** a recepção se apaga por fileiras (`scenes.rs`), e ele vem pelo corredor principal. As luzes não voltam neste ato.
+- **No segundo pedaço da chave:** só se ouvem os passos dele, pela galeria, que se aproximam e param do outro lado da parede. Ninguém aparece.
+- **No terceiro pedaço da chave:** ele vem até o data center antigo.
+- **No primeiro pendrive:** ele está lá, troca de corpo no corte e fica até o fim.
+
+Com um painel, um papel, a planta ou um exame aberto, nenhuma dessas começa; a máquina velha é a exceção. Se ele já está no andar, ler não protege.
+
+| Barulho | O que acontece |
+| --- | --- |
+| tiro | ele chega ao lugar em uns 15 s |
+| disco ou momento errado, alavanca errada, coisa arrombada | vem conferir em uns 30 s, e vai embora se não acha ninguém |
+| porta batida, objeto atirado, corrida, golpe de pé de cabra | só importa com ele no andar |
+| senha ou cabo errado | só importa com ele no andar |
+| qualquer um, na trégua | os passos se aproximam, param e se afastam |
+| qualquer um, antes da primeira vez | os passos no teto param e mudam de rumo |
+
+Ele sempre se refaz fora da vista, com o aviso de som. O tempo está em `src/rules/ondas.rs`, os números em `WaveTuning`, de onde ele vem em `src/world/visitas.rs`, e os passos sem ele em `src/world/passos_dele.rs`. `cargo test --release -p nucleo medida_da_presenca -- --ignored --nocapture` mede quanto da noite ele passa no andar.
+
+**O vislumbre** (`src/world/vislumbre.rs`): atrás do vidro fosco da sala da chave, a sombra dele passa em 4 s, e os passos sobem. É só cena: não conta como visita. Começa com `Office::begin_glimpse(sala)`, que ainda ninguém chama.
 
 ## Onde está cada coisa
 
@@ -350,6 +404,6 @@ O sangue são no máximo 44 gotas e uma poça. Os números ficam em `ShowdownTun
 
 ## Números do vilão e da luz
 
-- **Fuga:** correr não cansa. Na perseguição, o vilão para 0,4 s antes de correr, corre a 4,2 m/s (o jogador, a 4,6), enxerga até 10 m e desiste 1,3 s depois de perder você de vista. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
+- **Fuga:** corre-se uns 6 segundos por vez (veja "O fôlego"). Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s no começo (o jogador, a 4,6; veja "Ele cresce"), enxerga até 10 m e, sem ver você, ainda segue o rastro por 6 s antes de desistir. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
 - **Lanterna:** com ela, o vilão vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
 - **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.

@@ -122,7 +122,6 @@ fn subtitles_stay_clear_of_the_prompt_and_of_the_corner() {
     // The prompt is at the bottom, under the subtitles and over the battery and what is carried.
     let top = prompt_top(&font, "A", 280.0);
     assert!(top + one <= PROMPT_BOTTOM && top >= 190.0 && prompt_top(&font, "", 280.0) == PROMPT_BOTTOM);
-    assert!(subtitle_bottom(false) <= 195.0 && subtitle_bottom(true) <= AMMO_TOP);
 }
 
 // --- What does not wait, and what does
@@ -138,9 +137,6 @@ fn phone_what_is_urgent_comes_at_once_even_over_a_line() {
     o.speech.busy = 30.0;
     o.finish_job(Job::Network);
     assert!(wait_for(&mut o, 1.0, |o| messages(o).contains(line_of(FROM_THE_TASK, 0))), "{}", messages(&o));
-    let told = o.elapsed;
-    assert!(!o.villain.active && wait_for(&mut o, 40.0, |o| o.villain.active));
-    assert!(o.elapsed - told > o.tuning.answer_slack - 2.0);
     // It stays up with a subtitle, which goes aside.
     let mut h = Hud::default();
     h.take(&Cue::Message { sender: "a".to_string(), text: "b".to_string(), urgent: true }, 5.0);

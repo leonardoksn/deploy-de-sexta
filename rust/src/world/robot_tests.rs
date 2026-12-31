@@ -370,3 +370,102 @@ fn robot_never_stands_stuck_in_72_nights() {
     });
     assert!(stuck.is_empty(), "{stuck:?}");
 }
+
+/// O que o monstro fez de uma noite, em segundos.
+#[derive(Clone, Default, Debug)]
+pub struct Presence {
+    pub night: f32,
+    pub there: f32,
+    pub chasing: f32,
+    /// O maior trecho seguido sem perseguição, e o maior sem ele no prédio.
+    pub calm: f32,
+    pub away: f32,
+    /// Quando começou cada vez dele no andar, e quanto durou.
+    pub visits: Vec<(f32, f32)>,
+    pub first: Option<f32>,
+    pub first_chase: Option<f32>,
+    pub won: bool,
+}
+
+/// Quem acompanha uma noite passo a passo.
+#[derive(Default)]
+struct Watcher {
+    all: Presence,
+    calm: f32,
+    away: f32,
+}
+
+impl Watcher {
+    fn see(&mut self, o: &Office, delta: f32) {
+        let p = &mut self.all;
+        p.night += delta;
+        let is_there = o.villain.active || o.is_reforming();
+        let chases = o.villain.active && o.villain.brain.mood == Mood::Chase;
+        // Entre se desfazer e se refazer passam uns segundos: é a mesma visita.
+        if is_there && (p.first.is_none() || self.away > 10.0) {
+            p.visits.push((o.elapsed, 0.0))
+        }
+        if is_there {
+            p.first = p.first.or(Some(o.elapsed));
+            p.there += delta;
+            if let Some(last) = p.visits.last_mut() {
+                last.1 = o.elapsed - last.0
+            }
+        }
+        if chases {
+            p.first_chase = p.first_chase.or(Some(o.elapsed));
+            p.chasing += delta
+        }
+        self.away = if is_there { 0.0 } else { self.away + delta };
+        self.calm = if chases { 0.0 } else { self.calm + delta };
+        p.away = p.away.max(self.away);
+        p.calm = p.calm.max(self.calm)
+    }
+}
+
+/// Uma noite de um robô, vigiada.
+pub fn watched_night(seed: usize, lost: bool, seconds: f32) -> Presence {
+    let watcher = std::sync::Arc::new(std::sync::Mutex::new(Watcher::default()));
+    let mut o = Office::new(empty_plan(), seed);
+    o.begin();
+    let seen = watcher.clone();
+    let clock: crate::world::robot::Clock = Box::new(move |o, c| {
+        o.tick(crate::world::robot::STEP_SECONDS, c);
+        seen.lock().unwrap().see(o, crate::world::robot::STEP_SECONDS)
+    });
+    let mut r = Robot { lost, seed, order: order_for(seed), clock: Some(clock), ..Default::default() };
+    r.play(&mut o, seconds);
+    let mut all = watcher.lock().unwrap().all.clone();
+    all.won = has_won(&o);
+    all
+}
+
+/// `cargo test --release medida_da_presenca -- --ignored --nocapture`
+#[test]
+#[ignore = "medida: cargo test --release medida_ -- --ignored --nocapture"]
+fn medida_da_presenca_dele() {
+    for lost in [false, true] {
+        let nights: Vec<Presence> = std::thread::scope(|all| {
+            let parts: Vec<_> = (0..12).map(|i| all.spawn(move || watched_night(1 + i, lost, 1800.0))).collect();
+            parts.into_iter().map(|part| part.join().unwrap()).collect()
+        });
+        let of = |what: fn(&Presence) -> f32| nights.iter().map(what).sum::<f32>();
+        for p in &nights {
+            eprintln!("  {p:.0?}")
+        }
+        let n = nights.len() as f32;
+        eprintln!(
+            "PRESENÇA perdido {lost}: em cena {:.0}% ({:.0} s), em perseguição {:.0}%, visitas {:.1} de {:.0} s, maior calma {:.0} s, maior ausência {:.0} s, noite de {:.0} s, venceu {} de {}",
+            100.0 * of(|p| p.there) / of(|p| p.night),
+            of(|p| p.there) / n,
+            100.0 * of(|p| p.chasing) / of(|p| p.night),
+            of(|p| p.visits.len() as f32) / n,
+            of(|p| p.there) / of(|p| p.visits.len() as f32).max(1.0),
+            of(|p| p.calm) / n,
+            of(|p| p.away) / n,
+            of(|p| p.night) / n,
+            nights.iter().filter(|p| p.won).count(),
+            nights.len()
+        )
+    }
+}

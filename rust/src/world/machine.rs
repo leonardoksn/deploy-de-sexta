@@ -250,6 +250,7 @@ impl Office {
             self.machine.refused = 1.0;
             self.sound(S_MACHINE_THROW, mouth, 0.0);
             self.call_him_to(MACHINE.at);
+            self.raise_a_din(MACHINE.at, Din::Forced);
             let line = match self.puzzles.solutions.beat_near(self.machine.at).map(|beat| beat as u8) {
                 Some(beat) if beat < self.machine.pieces => 8,
                 Some(beat) if beat < PIECES => 7,
@@ -275,7 +276,8 @@ impl Office {
             _ => {
                 self.mark(Marco::ThirdPiece);
                 // Desta vez ela chama de verdade.
-                self.sound(S_MACHINE_CALL, mouth, 6.0);
+                // Perto do ouvido e com o som inteiro, seria mais alto do que o guincho do corte que vem depois.
+                self.sound(S_MACHINE_CALL, mouth, -9.0);
                 self.call_him_to(MACHINE.at)
             }
         }
@@ -294,7 +296,8 @@ impl Office {
         self.discs.carried = Some(disc);
         self.panel_alarm = ALARM_SECONDS;
         self.sound(S_MACHINE_THROW, mouth, 4.0);
-        self.call_him_to(MACHINE.at)
+        self.call_him_to(MACHINE.at);
+        self.raise_a_din(MACHINE.at, Din::Forced)
     }
 
     /// A noite como se vê agora: a que está na mão, apagada enquanto ela recusa.

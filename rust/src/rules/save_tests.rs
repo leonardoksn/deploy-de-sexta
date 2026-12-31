@@ -13,7 +13,6 @@ fn filled() -> Snapshot {
         pack: [Some(Carried { thing: Thing::Bandage }), None, None, None, Some(Carried { thing: Thing::Crowbar }), None],
         hand: Some(0),
         breakers: vec![SavedBreaker { dark_left: 3.0, rest_left: 8.0, is_powered: true }],
-        pending_noise: Some([1.0, 0.0, 2.0]),
         marks: vec![SavedMark { spot: 3, armed: true, seen: 12.5, wear: Wear::Again }],
         doors_seen: vec![None, Some(false), None, Some(true)],
         last_throw: Some(9.0),

@@ -28,9 +28,8 @@ impl Office {
         [Job::Power, Job::Network].into_iter().filter(|job| self.sabotage.is_done(*job)).count()
     }
 
-    /// In the fight he always knows where the player is, and has no time for any of this.
     fn has_habit(&self, habit: Habit) -> bool {
-        self.showdown.stage == Stage::Peace && knows(self.stage(), habit)
+        knows(self.stage(), habit)
     }
 
     /// Every step, after he decided what to do with what he sensed.
@@ -72,8 +71,7 @@ impl Office {
     fn search_remembered(&mut self) {
         let brain = &self.villain.brain;
         let free = !matches!(brain.mood, Mood::Chase | Mood::Inspect)
-            && !brain.is_suspicious()
-            && self.showdown.stage == Stage::Peace;
+            && !brain.is_suspicious();
         let learned = self.has_habit(Habit::Hideouts);
         let (him, hideouts, inside) = (self.villain.at, &self.hideouts, self.player.spot);
         let gap = |i: usize| flat_distance(him, hideouts[i].place.entrance);

@@ -4,10 +4,11 @@
 use crate::prelude::*;
 
 /// Fileiras de luz da recepção: a primeira a apagar é a do lado do corredor principal, e a última, a da saída.
-const ROW: f32 = 5.25;
-const ROW_SECONDS: f32 = 0.9;
+pub(super) const ROW: f32 = 5.25;
+pub(super) const LIGHT_ROWS: usize = 4;
+pub(super) const ROW_SECONDS: f32 = 0.9;
 /// Entre a trava voltar e a primeira fileira.
-const BEFORE_ROWS: f32 = 1.4;
+pub(super) const BEFORE_ROWS: f32 = 1.4;
 
 /// Quanto a câmera fica no monstro. Tudo o mais espera.
 pub const HIS_SECONDS: f32 = 3.0;
@@ -26,6 +27,15 @@ pub enum Reading {
     Over,
 }
 
+/// Quanto ele se vira da lente no corte, em radianos.
+const THREE_QUARTERS: f32 = 0.75;
+
+/// O guincho do corte, dentro da cabeça.
+const CUT_SCREECH_DB: f32 = 3.0;
+/// A força da luz do corte, e a altura em que ela bate nele.
+const CUT_TORCH: f32 = 3.2;
+const LIT_AT: f32 = 2.4;
+
 /// Uma câmera parada, para uma cena.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Shot {
@@ -33,8 +43,9 @@ pub struct Shot {
     pub look: Vec3,
     /// Longe de quem joga: o andar e a luz são os de lá.
     pub is_apart: bool,
-    /// A força da luz que sai dessa câmera, quando está longe dele.
+    /// A força da luz que sai dessa câmera, quando está longe dele, e para onde ela aponta.
     pub torch: f32,
+    pub lit: Vec3,
 }
 
 impl Office {
@@ -89,24 +100,28 @@ impl Office {
         }
         self.reading = Reading::Him(0.0);
         self.close_panel();
-        if !self.villain.active || self.is_reforming() {
+        if self.with_villain && (!self.villain.active || self.is_reforming()) {
+            // O corte não espera por ele: já está ali em volta.
+            self.stand_by_the_machine()
+        }
+        if !self.villain.active {
             self.end_reading_scene();
             return;
         }
         self.villain.velocity = Vec3::ZERO;
+        self.take_second_form();
         // Inteiro: nem no meio de um golpe, nem no instante em que o corpo some do manto.
         (self.villain.strike.falter_left, self.villain.strike.stall_clock) = (0.0, 0.0);
         let shot = self.shot_of_him();
-        // Quase de frente para a lente.
-        self.villain.yaw = yaw_of(shot.eye.sub(self.villain.at)) + 0.25;
+        // De três quartos para a lente: de frente, encolhido sob o pano, ele parece uma tampa.
+        self.villain.yaw = yaw_of(shot.eye.sub(self.villain.at)) + THREE_QUARTERS;
         (self.villain.glide_clock, self.villain.pose_clock) = (1.0, 1.0);
         self.scene_shot = Some(shot);
-        // De dois lugares ao mesmo tempo.
-        let him = self.villain.at.add(v3(0.0, 1.9, 0.0));
-        self.sound(S_SCREECH, him, 6.0);
-        self.sting(S_SCREECH, -9.0);
+        // De dois lugares ao mesmo tempo. Cada som só tem uma voz: o mesmo, pedido de novo, calaria o primeiro.
         let other = if is_upstairs(self.player.at) { v3(52.5, 1.9, -42.0) } else { v3(7.5, 1.9, -37.0) };
-        self.cues.push(Cue::Sound { id: S_SCREECH, at: Some(other), db: 4.0, pitch: 0.82 })
+        self.cues.push(Cue::Sound { id: S_SCREECH, at: Some(other), db: 4.0, pitch: 0.82 });
+        // É o mais alto da cena.
+        self.sting(self.his_screech(), CUT_SCREECH_DB)
     }
 
     /// O corte: nada anda, a não ser ele. Devolve se este passo foi da cena.
@@ -121,22 +136,25 @@ impl Office {
     }
 
     /// Ele arranca o pendrive e o leva.
-    fn end_reading_scene(&mut self) {
+    pub(crate) fn end_reading_scene(&mut self) {
         self.reading = Reading::Over;
         self.scene_shot = None;
+        self.come_after_the_cut();
         self.machine.plug = Plug::Away;
         self.sound(S_PANEL_UNPLUG, MACHINE.point(v3(0.0, 1.0, 0.4)), 0.0);
         self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[3])
     }
 
-    /// De frente e de baixo, de onde nada tape: o corpo inteiro no quadro.
+    /// De baixo, de onde nada tape. A 3,4 e a 2,7 m, a segunda forma cabe com o braço erguido, a 3,85 m; a 2,1 m, quase.
     fn shot_of_him(&self) -> Shot {
         let him = lifted(self.villain.at);
         let look = him.add(v3(0.0, 1.5, 0.0));
+        // A luz sobe para o peito e o rosto dela, que ali se vê pela primeira vez.
+        let lit = him.add(v3(0.0, LIT_AT, 0.0));
         let shots = [3.4_f32, 2.7, 2.1].into_iter().flat_map(|far| {
             [0.35_f32, -0.35, 0.0, 0.8, -0.8, 1.4, -1.4, 2.2, -2.2, PI].map(|turn| {
                 let away = forward_of(self.villain.yaw + turn).scale(far);
-                Shot { eye: him.add(v3(away.x, 0.75, away.z)), look, is_apart: true, torch: 1.5 }
+                Shot { eye: him.add(v3(away.x, 0.75, away.z)), look, is_apart: true, torch: CUT_TORCH, lit }
             })
         });
         let is_clear = |shot: &Shot| {
@@ -145,6 +163,6 @@ impl Office {
                 && sides.iter().all(|side| line_clear(&self.solids, shot.eye.add(*side), look, BLOCKS_SIGHT | BLOCKS_BODY))
         };
         let mut all = shots;
-        all.find(is_clear).unwrap_or(Shot { eye: him.add(v3(0.0, 2.4, 1.2)), look, is_apart: true, torch: 1.5 })
+        all.find(is_clear).unwrap_or(Shot { eye: him.add(v3(0.0, 2.4, 1.2)), look, is_apart: true, torch: CUT_TORCH, lit })
     }
 }

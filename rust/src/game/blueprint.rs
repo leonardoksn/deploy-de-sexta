@@ -94,7 +94,7 @@ pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
         (EXIT_AT, [210, 40, 30]),
         (ELEVATOR_AT, [10, 10, 10]),
         (TERMINAL.at, [0, 230, 120]),
-        (GUN_CASE.at, [255, 90, 0]),
+        (WEAPON_AT, [255, 90, 0]),
     ] {
         sheet.mark(at, 0.5, color)
     }

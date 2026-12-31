@@ -34,6 +34,10 @@ struct Balance {
     manager: ManagerTuning,
     player: PlayerTuning,
     strike: StrikeTuning,
+    /// A etapa em que ele está, de 1 a 4.
+    stage: usize,
+    /// Com os dois Data Daemon pequenos entre os dois, e há quantos segundos apontam.
+    pointed_for: Option<f32>,
 }
 
 /// One chase: where the player and the villain are when it begins.
@@ -235,6 +239,20 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     o.villain.tuning = balance.manager;
     o.villain.strike.tuning = balance.strike;
     o.villain.brain.retune(balance.manager, DirectorTuning::default());
+    crate::world::crescer_tests::reach_stage(&mut o, balance.stage);
+    // À vista desde o começo, ele não trocaria de corpo sozinho; e a varredura da segunda forma vai mais longe.
+    if balance.stage == GROWTH.len() {
+        o.villain.body = SECOND_FORM
+    }
+    // Só ele: as criaturas menores têm a medida delas.
+    o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
+    if let Some(time) = balance.pointed_for {
+        for (i, side) in [(6, -0.8), (7, 0.8)] {
+            let way = m.villain.sub(m.player).normalize_or_zero();
+            let at = o.grid.nearest_point(m.player.add(way.scale(3.0)).add(v3(-way.z, 0.0, way.x).scale(side)));
+            o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw: yaw_of(m.player.sub(at)), points: Some(time), ..Cloth::default() }
+        }
+    }
     o.villain.brain.start_chase(Reason::Sight);
     let mut r = Runaway { plan: what, delay: WARNED_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
@@ -324,6 +342,8 @@ fn new_balance() -> Balance {
         manager: ManagerTuning::default(),
         player: PlayerTuning::default(),
         strike: StrikeTuning::default(),
+        stage: 1,
+        pointed_for: None,
     }
 }
 
@@ -356,6 +376,62 @@ fn told(name: &str, balance: Balance, what: Conduct) -> Score {
 fn flees_today() -> &'static Score {
     static SCORE: std::sync::OnceLock<Score> = std::sync::OnceLock::new();
     SCORE.get_or_init(|| told("agora", new_balance(), Conduct::Flees))
+}
+
+/// Em cada etapa, quem reage escapa ao menos em 40%: abaixo disso, ajusta-se o recurso de quem joga, e não ele. A segunda
+/// só muda o alcance da vista no claro, que vem da energia: na perseguição é igual à primeira.
+fn they_still_get_away(stage: usize) {
+    let balance = Balance { stage, ..new_balance() };
+    for what in [Conduct::Flees, Conduct::OnlyRuns, Conduct::SlamsDoors] {
+        let escapes = told(&format!("etapa {stage}"), balance, what).escapes();
+        assert!(escapes >= 0.4, "etapa {stage}, {what:?}: {escapes}")
+    }
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_at_every_stage_the_first() {
+    they_still_get_away(1)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_at_every_stage_the_third() {
+    they_still_get_away(3)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_at_every_stage_the_fourth() {
+    they_still_get_away(4)
+}
+
+/// Na descida, com o monstro no fim do que cresce e os dois pequenos a três metros: com a seta já travada, que é o pior
+/// caso, e quando acabam de ver quem joga.
+fn they_get_away_from_the_two_that_point(what: Conduct) {
+    for (name, time) in [("travado", 10.0), ("visto agora", 0.0)] {
+        let balance = Balance { stage: GROWTH.len(), pointed_for: Some(time), ..new_balance() };
+        let escapes = told(&format!("etapa 4, {name}"), balance, what).escapes();
+        assert!(escapes >= 0.5, "{name}, {what:?}: {escapes}")
+    }
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_pointed_at_and_hiding() {
+    they_get_away_from_the_two_that_point(Conduct::Flees)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_pointed_at_and_only_running() {
+    they_get_away_from_the_two_that_point(Conduct::OnlyRuns)
+}
+
+#[test]
+#[ignore = "lento: ./test.sh --tudo"]
+fn escape_pointed_at_and_slamming_doors() {
+    they_get_away_from_the_two_that_point(Conduct::SlamsDoors)
 }
 
 /// Without any limit to running, being seen is still a risk: about one in two gets away.

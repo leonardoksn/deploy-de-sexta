@@ -470,6 +470,13 @@ impl Plan {
         self.items.push(ItemSpot { item: Item::Batteries, at, yaw: at.x * 40.0 })
     }
 
+    /// As caixas de cartuchos: no almoxarifado, no mostruário e no auditório.
+    pub(super) fn ammunition(&mut self) {
+        for at in AMMO_AT {
+            self.items.push(ItemSpot { item: Item::Rounds, at, yaw: at.x * 35.0 })
+        }
+    }
+
     /// What fell, leaked or was left behind: nothing that anybody bumps into.
     pub fn clutter(&mut self) {
         let mut rng = Rng::seeded(2247);

@@ -26,6 +26,10 @@ pub fn do_it(o: &mut Office, e: Errand, seconds: f32) -> bool {
     e.is_done(o)
 }
 
+pub fn has_won(o: &Office) -> bool {
+    o.cues.iter().any(|cue| matches!(cue, Cue::Won))
+}
+
 pub fn notices(o: &Office) -> String {
     let mut all = String::new();
     for cue in &o.cues {

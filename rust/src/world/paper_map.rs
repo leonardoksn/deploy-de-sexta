@@ -298,7 +298,7 @@ impl Office {
         let known = JOBS_IN_ORDER.into_iter().filter(|job| self.discovered[job.index()] || self.sabotage.is_done(*job));
         all.extend(known.map(|job| Note::Job { job, done: self.sabotage.is_done(job) }));
         all.extend((0..SAVE_ZONES.len()).filter(|i| self.visited[SAVE_ZONES[*i]]).map(Note::Save));
-        if self.mission.case_open && self.showdown.stage == Stage::Peace {
+        if self.is_gun_offered() {
             all.push(Note::Gun)
         }
         if self.visited[Z_RECEPTION] {
@@ -326,9 +326,7 @@ impl Office {
             && !self.has_something_in(zone)
         {
             self.searched[zone] = true;
-            if self.showdown.stage == Stage::Peace {
-                self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
-            }
+            self.chat_any(Speaker::Player, PLAYER_FINDS_NOTHING)
         }
     }
 
@@ -405,7 +403,7 @@ impl Office {
             if self.player.paper.wing != was {
                 self.sting(S_PICKUP, -20.0)
             }
-            let fights = self.showdown.holds_gun() && (c.aim || c.fire_pressed);
+            let fights = self.wants_to_aim(&c);
             // A porta se abre com o ombro.
             let handles = c.use_pressed && !matches!(self.target(), None | Some(Target::Door(_)));
             if busy || fights || handles || c.phone_pressed || c.throw_pressed || c.slot_pressed.is_some() {

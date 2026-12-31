@@ -161,11 +161,12 @@ fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
 }
 
 #[test]
-fn puzzle_a_mistake_before_he_arrives_is_where_he_goes_first() {
+fn puzzle_a_mistake_before_his_first_time_only_moves_the_steps_above() {
     let mut o = at_panel(6, Job::Power);
-    let when = o.arrival_time;
     err_once(&mut o);
-    assert!(o.pending_noise == Some(Job::Power.stand().at) && o.arrival_time == when);
+    assert!(o.waves.called.is_none() && !o.heard_steps.are_over());
+    stay(&mut o, 60.0);
+    assert!(!o.villain.active && !o.is_reforming())
 }
 
 #[test]

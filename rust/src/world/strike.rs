@@ -81,6 +81,9 @@ pub struct Strike {
     pub planted: Option<Vec3>,
     /// Até poder erguer a garra de novo.
     pub rest_left: f32,
+    /// Este golpe tem a segunda garra; e ela ainda não desceu.
+    pub is_double: bool,
+    pub second_waits: bool,
     /// O corpo falha: trava de tempos em tempos e some de dentro do manto. Nada na partida o liga por ora.
     pub is_failing: bool,
     /// Falhando: até o próximo tranco e o que falta deste.
@@ -113,13 +116,18 @@ impl Strike {
             Some(Blow::Warning) => t.warning_of(self.kind),
             Some(Blow::Rush) => f32::MAX,
             Some(Blow::Landed) if self.kind == BlowKind::Sweep => t.sweep.landed_seconds,
-            Some(Blow::Landed) => t.landed_seconds,
+            Some(Blow::Landed) => t.landed_seconds + self.later(),
             Some(Blow::Missed) if self.kind == BlowKind::Sweep => t.sweep.missed_seconds,
-            Some(Blow::Missed) => t.missed_seconds,
+            Some(Blow::Missed) => t.missed_seconds + self.later(),
             Some(Blow::Dazed) => t.charge.dazed_seconds,
             Some(Blow::Thrown) => t.shard.after_seconds,
             None => 0.0,
         }
+    }
+
+    /// Quanto a segunda garra atrasa o que vem depois do golpe.
+    fn later(&self) -> f32 {
+        if self.is_double { self.tuning.second_claw } else { 0.0 }
     }
 
     /// Travado pela falha, neste instante do ciclo dela.
@@ -148,7 +156,7 @@ impl Strike {
             Some(Blow::Rush) => Stance::Rush,
             Some(Blow::Dazed) => Stance::Dazed,
             Some(Blow::Thrown) => Stance::Hurl,
-            Some(_) if self.time < self.tuning.swing_seconds => self.down(),
+            Some(_) if self.time < self.tuning.swing_seconds + self.later() => self.down(),
             Some(Blow::Missed) if self.kind == BlowKind::Claw => Stance::Missed,
             _ => Stance::Walk,
         }
@@ -173,6 +181,9 @@ impl Strike {
         }
     }
 }
+
+/// Quanto o vermelho espera, no golpe de uma criatura menor.
+const RED_WAITS: f32 = 0.2;
 
 impl Office {
     /// O tranco de quem falha: enquanto dura, nada nele anda, nem o tempo do golpe. True se ele está travado.
@@ -236,6 +247,7 @@ impl Office {
             (Blow::Rush, _) => self.rush_on(delta),
             // O corpo vira junto com o braço.
             (Blow::Landed | Blow::Missed, BlowKind::Sweep) if time < t.swing_seconds => self.face_the_struck(delta),
+            (Blow::Missed, BlowKind::Claw) if self.villain.strike.second_waits => self.bring_the_second(delta),
             _ => {}
         }
         if blow == Blow::Warning {
@@ -252,7 +264,7 @@ impl Office {
             } else if kind == BlowKind::Shard && self.villain.strike.aimed.is_none() {
                 self.take_aim()
             }
-            if kind == BlowKind::Claw && self.villain.strike.planted.is_none() && time < t.lunge_of(self.showdown.is_on()) {
+            if kind == BlowKind::Claw && self.villain.strike.planted.is_none() && time < t.lunge() {
                 self.lunge(delta)
             }
         }
@@ -310,7 +322,7 @@ impl Office {
         if self.player.spot.is_some() {
             return;
         }
-        let step = t.step_of(self.villain.strike.on_the_heels, self.showdown.is_on());
+        let step = t.step_of(self.villain.strike.on_the_heels);
         let left = (step - flat_distance(planted, at)).min(self.prey().sub(at).dot(ahead) - t.arm);
         if left > 0.0 {
             self.villain.at = self.walked(at, ahead, (step / t.lock_seconds * delta).min(left))
@@ -337,9 +349,9 @@ impl Office {
         let way = self.prey().sub(self.villain.at);
         let way = v3(way.x, 0.0, way.z);
         let needed = way.length() - t.arm - self.player.tuning.radius + SPARE;
-        let (heels, fights) = (self.is_player_moving(), self.showdown.is_on());
+        let heels = self.is_player_moving();
         // O avanço vai para onde ele está virado.
-        let lunge = if heels && self.off_his_front() < radians(LUNGE_AHEAD) { t.lunge_of(fights) * self.villain.tuning.chase_speed } else { 0.0 };
+        let lunge = if heels && self.off_his_front() < radians(LUNGE_AHEAD) { t.lunge() * self.villain.tuning.chase_speed } else { 0.0 };
         if needed <= SPARE {
             return true;
         }
@@ -354,7 +366,7 @@ impl Office {
         }
         // De mais longe é o avanço que o leva, e ele pode sair um palmo para o lado.
         let aside = v3(-ahead.z, 0.0, ahead.x).scale(ASIDE);
-        needed <= lunge + t.step_of(heels, fights) - ASIDE
+        needed <= lunge + t.step_of(heels) - ASIDE
             && [Vec3::ZERO, aside, aside.scale(-1.0)].into_iter().all(|off| is_open(self.villain.at.add(off)))
     }
 
@@ -388,7 +400,7 @@ impl Office {
             (Stance::Rush, Some(Blow::Rush)) | (Stance::Dazed, Some(Blow::Dazed)) | (Stance::Hurl, Some(Blow::Thrown)) => Some(strike.time),
             (Stance::Sweep, Some(Blow::Landed | Blow::Missed)) => Some(strike.time),
             (Stance::Defeat, _) => self.downed.map(|_| (strike.bent_for - strike.tuning.swing_seconds).max(0.0)),
-            (Stance::Missed, Some(Blow::Missed)) => Some((strike.time - strike.tuning.swing_seconds).max(0.0)),
+            (Stance::Missed, Some(Blow::Missed)) => Some((strike.time - strike.tuning.swing_seconds - strike.later()).max(0.0)),
             _ => None,
         }
     }
@@ -408,8 +420,7 @@ impl Office {
             Some(BlowKind::Sweep)
         } else if self.may_warn() {
             Some(BlowKind::Claw)
-        } else if !self.is_after_player() || self.showdown.is_on() {
-            // No confronto só há a garra: parado para mirar ou correndo reto, ele seria um alvo.
+        } else if !self.is_after_player() {
             None
         } else if self.may_throw_shard() {
             Some(BlowKind::Shard)
@@ -437,14 +448,15 @@ impl Office {
 
     fn may_sweep(&self) -> bool {
         let t = self.villain.strike.tuning.sweep;
-        !self.showdown.is_on() && self.is_after_player() && self.off_his_front() > radians(t.beside) && self.sweep_hits()
+        self.is_after_player() && self.off_his_front() > radians(t.beside) && self.sweep_hits()
     }
 
     /// Se a varredura de agora pega quem joga: de qualquer lado, até onde o braço dá a volta.
     fn sweep_hits(&self) -> bool {
         self.grace <= 0.0
             && self.player.spot.is_none()
-            && flat_distance(self.villain.at, self.prey()) <= self.villain.strike.tuning.sweep.reach
+            && flat_distance(self.villain.at, self.prey())
+                <= self.villain.strike.tuning.sweep.reach + FORMS[self.villain.body - 1].longer
             && self.is_way_clear()
     }
 
@@ -566,6 +578,7 @@ impl Office {
         strike.begin(Blow::Warning);
         strike.kind = kind;
         strike.is_thrust = false;
+        (strike.is_double, strike.second_waits) = (false, false);
         (strike.planted, strike.aimed) = (None, None);
         strike.run = 0.0;
         // Um golpe de longe nunca vem logo atrás do outro.
@@ -586,13 +599,6 @@ impl Office {
             BlowKind::Shard => S_SHARD_UP,
         };
         self.sound(sound, self.villain.at.add(v3(0.0, 1.8, 0.0)), 2.0)
-    }
-
-    /// Um tiro que acerta durante o aviso.
-    pub fn cancel_warning(&mut self) {
-        if matches!(self.villain.strike.blow, Some(Blow::Warning | Blow::Rush)) {
-            self.villain.strike.blow = None
-        }
     }
 
     /// Se a garra que desce agora pega quem joga.
@@ -631,12 +637,39 @@ impl Office {
             }
         };
         if !hits {
-            self.villain.strike.begin(Blow::Missed);
+            // No vão de uma porta não há lugar para a outra.
+            let strike = &mut self.villain.strike;
+            strike.is_double = t.double_claw && strike.kind == BlowKind::Claw && !strike.is_thrust && self.player.spot.is_none();
+            strike.second_waits = strike.is_double;
+            strike.begin(Blow::Missed);
             self.sound(sound, point, 4.0);
             return;
         }
         self.sound(sound, point, 0.0);
         self.connect(damage)
+    }
+
+    /// A esquerda vem atrás da direita: ele se vira para onde quem joga foi, trava e desce. Sair de lado já não basta; sair
+    /// do alcance, sim.
+    fn bring_the_second(&mut self, delta: f32) {
+        let t = self.villain.strike.tuning;
+        let time = self.villain.strike.time;
+        if time < t.second_claw - t.second_lock {
+            self.face_the_struck(delta)
+        }
+        if time < t.second_claw {
+            return;
+        }
+        self.villain.strike.second_waits = false;
+        self.villain.strike.planted = Some(self.villain.at);
+        let hits = self.claw_hits();
+        let point = self.villain.at.add(forward_of(self.villain.yaw).scale(t.arm));
+        self.sound(S_CLAW_DOWN, point, if hits { 0.0 } else { 4.0 });
+        if hits {
+            self.connect(t.damage);
+            // O corpo continua de onde estava, em vez de repetir a primeira.
+            self.villain.strike.time = time
+        }
     }
 
     /// O corpo dele chegou em quem joga.
@@ -647,7 +680,16 @@ impl Office {
         self.hurt_player(damage)
     }
 
+    /// O golpe de uma criatura menor. O monstro não fica sabendo de nada por ele.
+    pub fn hurt_by_cloth(&mut self, from: Vec3, damage: u8) {
+        self.cloths.struck_from = Some(from);
+        self.sting(S_HURT_GASP, 0.0);
+        self.let_go();
+        if self.life.hurt(damage) { self.reel() } else { self.knock_down() }
+    }
+
     pub fn hurt_player(&mut self, damage: u8) {
+        self.cloths.struck_from = None;
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();
         if self.life.hurt(damage) { self.wound() } else { self.knock_down() }
@@ -677,6 +719,11 @@ impl Office {
         self.villain.brain.start_chase(self.villain.brain.reason);
         self.villain.brain.events.clear();
         self.villain.strike.rest_left = t.rest_seconds;
+        self.reel()
+    }
+
+    fn reel(&mut self) {
+        let t = self.villain.strike.tuning;
         self.grace = self.grace.max(t.protection_seconds);
         self.helpless_left = t.helpless_seconds;
         self.breath_left = FIRST_HURT_BREATH_SECONDS;
@@ -684,6 +731,13 @@ impl Office {
             self.notice("Ferido. Mais um desses é o fim: um curativo segura.")
         }
         self.cues.push(Cue::Struck)
+    }
+
+    /// Quanto do vermelho de quem foi atingido se vê, de 0 a 1. O de uma criatura menor espera a garra acabar de descer.
+    pub fn struck_red(&self) -> f32 {
+        let waits = if self.cloths.struck_from.is_some() { RED_WAITS } else { 0.0 };
+        let shown = self.villain.strike.tuning.helpless_seconds - waits;
+        if self.helpless_left > shown { 0.0 } else { self.helpless_left.max(0.0) / shown }
     }
 
     /// O segundo golpe: quem joga cai, e a noite acaba com ele curvado por cima.
@@ -707,7 +761,7 @@ impl Office {
     /// Quanto quem caiu ergue os olhos: quanto mais perto ele está, mais, para o rosto não sair do quadro.
     fn fallen_pitch(&self) -> f32 {
         let (height, ahead) = BENT_FACE;
-        let gap = (flat_distance(self.him(), self.player.at) - ahead).max(0.2);
+        let gap = (flat_distance(self.struck_by(), self.player.at) - ahead).max(0.2);
         ((height - EYES_DOWN).atan2(gap) - FACE_ABOVE).max(FALL_PITCH)
     }
 
@@ -717,9 +771,13 @@ impl Office {
         self.downed = Some(time + delta);
         self.push_back(delta);
         let turn = 1.0 - (-FALL_TURN * delta).exp();
-        let to_him = yaw_of(self.him().sub(self.player.at));
+        let to_him = yaw_of(self.struck_by().sub(self.player.at));
         self.player.yaw += angle_difference(self.player.yaw, to_him) * turn;
         self.player.pitch += (self.fallen_pitch() - self.player.pitch) * turn;
+        if self.cloths.struck_from.is_some() {
+            self.lie_under_the_cloth(delta);
+            return true;
+        }
         self.villain.strike.time += delta;
         // Quem caiu de longe o vê vir andando.
         let is_far = flat_distance(self.villain.at, self.prey()) > COMES_TO && time < LONGEST_WALK;
@@ -761,13 +819,29 @@ impl Office {
         self.villain_steps(flat_distance(before, self.villain.at))
     }
 
+    /// Quem deu o último golpe.
+    fn struck_by(&self) -> Vec3 {
+        self.cloths.struck_from.unwrap_or_else(|| self.him())
+    }
+
+    /// Caído por uma criatura menor: ela fica de pé ali, imóvel, até a tela se apagar.
+    fn lie_under_the_cloth(&mut self, delta: f32) {
+        self.villain.strike.bent_for += delta;
+        self.tick_lamps(delta);
+        if self.villain.strike.bent_for >= self.villain.strike.tuning.defeat_seconds {
+            self.villain.active = false;
+            self.running = false;
+            self.cues.push(Cue::Caught(Reason::Cloth))
+        }
+    }
+
     /// O empurrão do acerto, até onde as paredes deixam.
     pub fn push_back(&mut self, delta: f32) {
         let t = self.villain.strike.tuning;
         if self.downed.is_some_and(|time| time > t.helpless_seconds) {
             return;
         }
-        let away = self.player.at.sub(self.him());
+        let away = self.player.at.sub(self.struck_by());
         let away = v3(away.x, 0.0, away.z);
         if away.length() < 0.01 {
             return;

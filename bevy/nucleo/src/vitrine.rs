@@ -29,11 +29,19 @@ pub enum Shape {
     LockerFront,
     Badge,
     Thing(usize),
-    Gun,
+    /// A arma, com tantas balas e o tambor para fora ou não.
+    Gun(usize, bool),
     GunShutter,
+    /// O visor da divisa de cima, preso à folha, e a linha acesa atrás dele.
+    Visor,
+    VisorSlit,
+    /// A sombra dele no vidro fosco.
+    Glimpse,
+    /// A que ele joga pela sala: no chão e na parede do outro lado.
+    GlimpseFloor,
+    GlimpseWall,
     AmmoBox,
     BloodDrop,
-    BloodPool,
     BulletHole,
     /// A tira do manto que ele atira.
     CloakStrip,
@@ -72,6 +80,8 @@ pub enum Shape {
     Market(MarketPart),
     /// O que rola pelo chão: quem o move é a física de quem desenha.
     Litter(Litter),
+    /// Uma parte do corpo provisório de uma criatura menor.
+    Creature(ClothPart),
     /// Do catálogo: pessoas, telas, luzinhas e balões.
     Prop(usize),
 }
@@ -160,11 +170,14 @@ impl Shape {
             ElevatorLeaf,
             LockerFront,
             Badge,
-            Gun,
             GunShutter,
+            Visor,
+            VisorSlit,
+            Glimpse,
+            GlimpseFloor,
+            GlimpseWall,
             AmmoBox,
             BloodDrop,
-            BloodPool,
             BulletHole,
             CloakStrip,
             Batteries,
@@ -191,9 +204,11 @@ impl Shape {
         all.extend((0..LEVERS).map(DoorSheet));
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
+        all.extend((0..=6).flat_map(|rounds| [Gun(rounds, false), Gun(rounds, true)]));
         all.extend((0..CLUES.len()).map(Paperwork));
         all.extend(MARKET_PARTS.map(Market));
         all.extend(self::Litter::ALL.map(Shape::Litter));
+        all.extend(ClothPart::ALL.map(Shape::Creature));
         all
     }
 
@@ -219,11 +234,15 @@ impl Shape {
             Shape::LockerFront => m.locker_front(here),
             Shape::Badge => m.badge(here),
             Shape::Thing(i) => m.thing_of(THINGS[i]),
-            Shape::Gun => m.pistol(here),
+            Shape::Gun(rounds, open) => m.gun(here, rounds, open),
             Shape::GunShutter => m.gun_shutter(here),
+            Shape::Visor => m.visor(),
+            Shape::VisorSlit => m.visor_slit(),
+            Shape::Glimpse => m.glimpse(),
+            Shape::GlimpseFloor => m.glimpse_floor(),
+            Shape::GlimpseWall => m.glimpse_shape(),
             Shape::AmmoBox => m.ammo_box(here),
             Shape::BloodDrop => m.blood_drop(here),
-            Shape::BloodPool => m.blood_pool(here),
             Shape::BulletHole => m.bullet_hole(here),
             Shape::CloakStrip => cloak_strip(&mut m),
             Shape::Batteries => m.batteries(here),
@@ -250,6 +269,7 @@ impl Shape {
             Shape::Cloth(frame) => m.cloth(frame),
             Shape::Market(part) => m.market_part(part),
             Shape::Litter(litter) => litter.build(&mut m),
+            Shape::Creature(part) => part.build(&mut m),
             Shape::Prop(_) => return None,
         }
         m.bake_parts();
@@ -352,13 +372,16 @@ pub fn foes(o: &Office) -> Vec<Foe> {
         let (has_slit, has_body) = (undoing.has_slit(), undoing.has_body());
         return vec![Foe { id: 0, pose, wounds: 0, undoing: Some(undoing), has_slit, has_body }];
     }
+    if let Some(glimpse) = o.glimpse {
+        return vec![Foe { id: 0, pose: glimpse.pose(), wounds: 0, undoing: None, has_slit: true, has_body: true }];
+    }
     let strike = &o.villain.strike;
     let (has_slit, has_body) = (strike.has_slit(), !strike.is_stalled());
     // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
     let pose = Pose { at: seen_from(o.player.at, lifted(o.villain.pose.at)), ..o.villain.pose };
-    let villain = Foe { id: 0, pose, wounds: o.showdown.hits, undoing: None, has_slit, has_body };
+    let villain = Foe { id: 0, pose, wounds: o.arms.wounds, undoing: None, has_slit, has_body };
     // Na descida ele ficou do outro lado da porta.
-    (o.arrived && !o.is_reforming() && o.descent.is_none()).then_some(villain).into_iter().collect()
+    (o.villain.active && o.descent.is_none()).then_some(villain).into_iter().collect()
 }
 
 /// O que se mexe ou muda no andar, onde quer que esteja: quem desenha descarta o que não se vê.
@@ -402,7 +425,9 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
         all.push(Shown { glow, ..one(shape, at) })
     }
     loose_things(o, &mut all);
-    showdown(o, &mut all);
+    gun_and_blood(o, &mut all);
+    let parts = o.cloth_figures().into_iter().flat_map(cloth_parts);
+    all.extend(parts.map(|(part, at)| one(Shape::Creature(part), at)));
     scene.view = None;
     o.set_scene(scene);
     all.extend(scene.clusters().flat_map(|(_, props)| props).map(|p| one(Shape::Prop(p.mesh), p.at)));
@@ -430,6 +455,17 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
         openings_of_lockers(o, all);
         return;
     }
+    let divide = o.doors[D_DIVIDE].leaf();
+    all.push(one(Shape::Visor, divide));
+    if o.visor_glow() > 0.0 {
+        all.push(Shown { glow: o.visor_glow(), ..one(Shape::VisorSlit, divide) })
+    }
+    if let Some((at, yaw)) = o.glimpse_on_glass() {
+        all.push(one(Shape::Glimpse, placed_yaw(at, yaw * 180.0 / PI)))
+    }
+    if let Some([floor, wall]) = o.glimpse_cast() {
+        all.extend([one(Shape::GlimpseFloor, floor), one(Shape::GlimpseWall, wall)])
+    }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // A descida, e o que se vê do fundo dela.
     let now = o.descent.unwrap_or_default();
@@ -456,6 +492,7 @@ fn loose_things(o: &Office, all: &mut Vec<Shown>) {
     for p in o.pickups.iter().filter(|p| !p.taken) {
         let shape = match p.spot.item {
             Item::Batteries => Shape::Batteries,
+            Item::Rounds => Shape::AmmoBox,
         };
         all.push(one(shape, placed_yaw(p.spot.at, p.spot.yaw)))
     }
@@ -467,18 +504,17 @@ fn loose_things(o: &Office, all: &mut Vec<Shown>) {
     }
 }
 
-/// A arma na caixa dela, a munição para pegar e o sangue.
-fn showdown(o: &Office, all: &mut Vec<Shown>) {
-    let case = GUN_CASE.place();
+/// A arma na caixa dela, os buracos de bala e o sangue.
+fn gun_and_blood(o: &Office, all: &mut Vec<Shown>) {
+    // A caixa do corredor continua fechada: a arma está no armário da Vigilância.
+    all.push(one(Shape::GunShutter, GUN_CASE.place()));
     if o.is_gun_offered() {
-        let at = case.mul(placed(v3(0.05, 1.33, 0.13), v3(0.0, 90.0, 0.0)));
-        all.push(Shown { glow: 1.6, ..one(Shape::Gun, at) })
-    } else if o.showdown.stage == Stage::Peace {
-        all.push(one(Shape::GunShutter, case))
+        // Deitada na prateleira, de lado para quem abre.
+        let turn = v3(0.0, STASHES[ST_WATCH].stand.yaw + 102.0, -90.0);
+        let at = placed(v3(WEAPON_AT.x + 0.005, 1.012, WEAPON_AT.z), turn);
+        all.push(Shown { glow: 1.6, ..one(Shape::Gun(o.arms.tuning.found_with, false), at) })
     }
-    let boxes = AMMO_BOXES.into_iter().enumerate().filter(|(i, _)| o.is_box_there(*i));
-    all.extend(boxes.map(|(i, at)| one(Shape::AmmoBox, placed_yaw(at, i as f32 * 35.0))));
-    for s in &o.showdown.specks {
+    for s in &o.arms.specks {
         let on_floor = s.rests && s.at.y < 0.02;
         let (shape, size) = match s.stuff {
             Stuff::Hole => (Shape::BulletHole, v3(s.size, s.size, s.size)),
@@ -486,9 +522,6 @@ fn showdown(o: &Office, all: &mut Vec<Shown>) {
             Stuff::Blood => (Shape::BloodDrop, v3(s.size, s.size, s.size)),
         };
         all.push(one(shape, stretched(s.at, size)))
-    }
-    if let Some((at, spread)) = o.blood_pool() {
-        all.push(one(Shape::BloodPool, stretched(at, v3(spread * 1.25, 1.0, spread * 1.25))))
     }
 }
 

@@ -282,6 +282,8 @@ impl Office {
     pub(crate) fn market_parts(&self) -> Vec<(LockPart, Transform, f32)> {
         let mut all = Vec::new();
         let q = &self.quest;
+        // O gerador os alimenta por fora do quadro da cozinha.
+        all.extend(self.reader_lights());
         let mut part = |part: MarketPart, at: Transform, glow: f32| all.push((LockPart::Market(part), at, glow));
         for (way, door) in market_door_ways().zip(&self.doors).filter(|(_, door)| door.spot.leaves == Leaves::Rolling) {
             let kind = if way.at == DOCK_GATE || way.asks == Asks::Authorize { MarketPart::GatePanel } else { MarketPart::Grille };

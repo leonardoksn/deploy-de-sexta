@@ -76,6 +76,18 @@ fn prop_of(act: jogo::Act, done: f32) -> Option<usize> {
     (from..=to).contains(&done).then_some(prop)
 }
 
+/// Segundos para o corpo entrar no golpe do pé de cabra.
+const SWING_BLEND: f32 = 0.08;
+/// Até haver gesto próprio do golpe, ele é um tranco do gesto de forçar: recua, desce de uma vez e volta.
+const SWING_POSES: [(f32, f32); 4] = [(0.0, 0.1), (0.3, 0.04), (0.42, 0.5), (1.0, 0.3)];
+
+/// O ponto do gesto de forçar em cada parte do golpe, as duas de 0 a 1.
+fn swing_point(part: f32) -> f32 {
+    let next = SWING_POSES.iter().position(|(at, _)| *at >= part).unwrap_or(SWING_POSES.len() - 1).max(1);
+    let ((from, a), (to, b)) = (SWING_POSES[next - 1], SWING_POSES[next]);
+    a + (b - a) * ((part - from) / (to - from)).clamp(0.0, 1.0)
+}
+
 /// O ponto do arquivo de onde sai o facho: a lâmpada do celular.
 pub const LAMP: &str = "facho";
 
@@ -152,15 +164,16 @@ impl Arms {
     pub fn step(&mut self, o: &jogo::Office, delta: f32, instant: bool) -> Hands {
         let p = &o.player;
         // Atingido, mirando ou com a mochila aberta, as mãos são de outra coisa.
-        let free = o.helpless_left <= 0.0 && !p.aiming && !o.showdown.holds_gun() && !o.pack.is_open;
+        let free = o.helpless_left <= 0.0 && !p.aiming && !o.pack.is_open;
         let hidden = p.spot.is_some() || p.passage.is_some();
         // Guardando o aparelho para reacender a lanterna, o braço vai direto para ela, sem passar pelo bolso.
         let coming_back = !p.handset.is_out && p.handset.relight && p.handset.raise > 0.0;
-        let doing = o.doing().filter(|_| free && !hidden);
-        let step = if instant { 1.0 } else { delta / BLEND };
+        let swings = o.arms.swung().map(|part| (jogo::Act::Pry, swing_point(part)));
+        let doing = o.doing().map(|now| (now.act, now.done)).or(swings).filter(|_| free && !hidden);
+        let step = if instant { 1.0 } else { delta / if swings.is_some() { SWING_BLEND } else { BLEND } };
         match doing {
             Some(now) => {
-                self.act = Some((now.act, now.done));
+                self.act = Some(now);
                 self.work = (self.work + step).min(1.0)
             }
             None => {
@@ -247,6 +260,17 @@ mod tests {
             arms.step(&o, 0.02, false);
         }
         assert_eq!(arms.step(&o, 0.02, false), Hands::default())
+    }
+
+    #[test]
+    fn the_crowbar_shows_in_the_hands_for_the_whole_swing() {
+        let mut o = office();
+        o.hold_only(jogo::Thing::Crowbar);
+        o.start_swing();
+        let hands = Arms::default().step(&o, 1.0, true);
+        assert!(hands.props[5] && hands.steps == 0.0);
+        let points: Vec<f32> = (0..=20).map(|i| swing_point(i as f32 / 20.0)).collect();
+        assert!(points.iter().all(|at| (0.0..=1.0).contains(at)) && points[9] > points[6] + 0.3)
     }
 
     #[test]

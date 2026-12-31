@@ -220,9 +220,8 @@ fn strike_he_does_not_warn_over_furniture_he_cannot_step_through() {
 fn strike_a_shot_that_hits_takes_the_claw_down() {
     let mut o = faced(5);
     until_warned(&mut o);
-    o.showdown.stage = Stage::Fight;
     let at = o.villain.at.add(v3(0.0, 1.3, 0.0));
-    o.hit_villain(at);
+    o.shoot_him(at);
     assert!(!o.villain.strike.is_warning());
     stay(&mut o, 0.3);
     assert!(strikes(&o) == 0 && sounds_of(&o, S_CLAW_DOWN) == 0)

@@ -335,7 +335,7 @@ impl Office {
         // Nas salas grandes, mais para dentro: o canto fica longe da lâmpada.
         let eye = v3((look.x - 4.6).max(a.x + 0.8), 2.35, (look.z + 4.2).min(a.z + a.depth - 0.8));
         self.hand.showing = ROOM_CUT_SECONDS;
-        self.scene_shot = Some(Shot { eye, look, is_apart: true, torch: 0.0 })
+        self.scene_shot = Some(Shot { eye, look, is_apart: true, torch: 0.0, lit: look })
     }
 
     /// De volta ao quadro, ou ao andar.

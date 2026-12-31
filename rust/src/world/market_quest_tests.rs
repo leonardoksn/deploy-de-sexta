@@ -237,3 +237,84 @@ fn market_quest_the_save_keeps_the_steps_and_the_same_cards() {
     }
     assert_eq!(got, wanted)
 }
+
+/// Quem lê "leitor" numa porta do mercado vê o leitor dela, dos dois lados e aceso; e não há leitor em porta que não fale
+/// dele.
+#[test]
+fn market_quest_every_door_that_talks_of_a_reader_shows_one() {
+    let plan = plan();
+    let drawn: Vec<Vec3> = plan
+        .pieces
+        .iter()
+        .filter(|p| plan.models[p.model].name == "leitor")
+        .map(|p| p.at.transform_point3(v3(READER_X, 0.0, READER_FRONT)))
+        .collect();
+    let mut readers = 0;
+    for (i, way) in market_door_ways().enumerate() {
+        let mut words = String::from(lock_note(way));
+        for order in [false, true] {
+            for side in [-1.0_f32, 1.0] {
+                let mut o = market(3);
+                if order {
+                    o.mark_market(MarketMarco::Order)
+                }
+                o.doors[i].tried = true;
+                o.player.at = way.at.add(turn_y(v3(0.0, 0.0, 0.8 * side), radians(way.yaw())));
+                words += &format!(" {} {}", o.door_prompt(i), o.market_refusal(i))
+            }
+        }
+        let words = words.to_lowercase();
+        let o = market(3);
+        let talks = ["leitor", "crachá", "cartão"].iter().any(|word| words.contains(word));
+        assert_eq!(talks, o.has_reader(i), "{:?} diz: {words}", way.at);
+        if !talks {
+            continue;
+        }
+        let lights: Vec<Vec3> =
+            o.lock_parts().iter().filter(|(part, ..)| *part == LockPart::ReaderLight).map(|(_, at, _)| at.translation).collect();
+        for place in o.readers_of(i) {
+            let face = place.transform_point3(v3(READER_X, 0.0, READER_FRONT));
+            assert!(drawn.iter().any(|at| at.distance(face) < 0.01), "{:?} não tem leitor desenhado", way.at);
+            assert!(lights.iter().any(|at| flat_distance(*at, face) < 0.05), "{:?} tem o leitor apagado", way.at);
+            // Dá para chegar à frente dele, e o vão da porta fica livre.
+            let front = place.transform_point3(v3(READER_X, 0.0, 0.7));
+            assert!(flat_distance(o.grid.nearest_point(front), front) < 0.4, "não se chega ao leitor de {:?}", way.at);
+            assert!(flat_distance(face, way.at) > way.width * 0.5 + 0.13 + 0.09, "o leitor de {:?} tapa o batente", way.at);
+            readers += 1
+        }
+    }
+    assert_eq!(readers, drawn.len(), "há leitor longe de uma porta que fale dele");
+    assert_eq!(readers, 4)
+}
+
+/// Elas soam como as de leitor do escritório: recusa, trava elétrica e folha de aço. As outras, não.
+#[test]
+fn market_quest_only_the_doors_with_a_reader_sound_of_steel() {
+    fn heard(o: &mut Office) -> Vec<usize> {
+        let all = o.cues.drain(..).filter_map(|cue| if let Cue::Sound { id, .. } = cue { Some(id) } else { None });
+        all.filter(|id| [S_DENIED, S_CARD_DONE, S_STRIKE, S_STEEL_OPEN, S_STEEL_SHUT, S_DOOR_OPEN, S_DOOR_CLOSE].contains(id)).collect()
+    }
+    let mut o = market(3);
+    let order = market_door(13.0, 42.5);
+    o.player.at = v3(12.2, 0.0, 42.5);
+    o.cues.clear();
+    o.use_door(order);
+    assert_eq!(heard(&mut o), [S_DENIED]);
+    o.mark_market(MarketMarco::Order);
+    o.cues.clear();
+    o.use_door(order);
+    assert_eq!(heard(&mut o), [S_CARD_DONE, S_STRIKE, S_STEEL_OPEN]);
+    for i in 0..o.doors.len() {
+        let steel = o.has_reader(i);
+        for open in [true, false] {
+            o.swing_door(i, open);
+            let wanted = match (steel, open) {
+                (true, true) => S_STEEL_OPEN,
+                (true, false) => S_STEEL_SHUT,
+                (false, true) => S_DOOR_OPEN,
+                (false, false) => S_DOOR_CLOSE,
+            };
+            assert_eq!(heard(&mut o), [wanted], "porta {i}")
+        }
+    }
+}
