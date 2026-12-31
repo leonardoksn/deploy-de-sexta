@@ -63,3 +63,6 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | Energia: a sala começa escura no corte | 0,3 s no escuro, 0,7 s acesa | `ROOM_LIT_AT`, em `world/panel_hand.rs` |
 | Crachá: o som da recusa | O mesmo toque dos outros painéis, baixo, que não passa da sala | `REFUSED_DB`, em `world/puzzles.rs` |
 | Crachá: a escala entra inteira no anotado | Sim, com as cinco linhas. Só a da recepção diria de quem é a data | `clue_jotting`, em `world/papers.rs` |
+| Disco: a data da entrega ao lado da foto, nas gavetas | Sim, para quem já olhou a caixa; a conta continua com quem joga | `NOTE`, em `gfx/discs_screen.rs` |
+| Disco: por que o calendário não mostra o ano | O clarão do flash bate no alto da folha | `first_day`, em `gfx/sheets.rs` |
+| Disco: a tela treme até ter o disco certo | Tremor de 1,6 ponto, sem apagar nem acender | `cell_of`, em `world/machine.rs` |

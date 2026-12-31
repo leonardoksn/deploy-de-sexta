@@ -572,15 +572,14 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
             }
-            Clue::Photo => self.first_day(line(0), line(1)),
+            Clue::Photo => self.first_day(line(0)),
         }
     }
 
     /// A metade de cima da foto da máquina, que é onde está o calendário: os pontos e a largura.
     pub(super) fn top_of_the_photo(letters: &Letters, first_night: u8) -> (Vec<[u8; 4]>, usize) {
         let mut e = Easel::on(letters, (CANVAS.0 as usize, CANVAS.1 as usize), 86);
-        let (month, year) = disc_date(first_night);
-        e.first_day(&capital(MONTHS[month]), &year.to_string());
+        e.first_day(&capital(MONTHS[disc_date(first_night).0]));
         let (left, top, width, height) = (14, 15, 900, 460);
         let all = super::exam_screen::bytes(&e.leaf);
         let rows = all.chunks(e.leaf.width).skip(top).take(height);
@@ -588,7 +587,7 @@ impl<'a> Easel<'a> {
     }
 
     /// A máquina velha no primeiro dia: ligada, sozinha na sala, com o calendário na parede.
-    fn first_day(&mut self, month: &str, year: &str) {
+    fn first_day(&mut self, month: &str) {
         self.slab((464.0, 360.0), (900.0, 690.0), 4.0, 0.0, tint(0xd9d3bd, 1.0));
         let (left, top, wide, tall) = (46, 46, 836, 600);
         let (x0, y0) = (left as f32, top as f32);
@@ -634,7 +633,10 @@ impl<'a> Easel<'a> {
             }
         }
         self.low_res((left, top), (wide, tall), 6);
-        self.center(Face::Type, year, (697.0, 126.0), 230.0, 62.0, tint(0xf0e6c8, 1.0));
+        // O clarão do flash bate no alto da folha, onde estaria o ano.
+        for (wide, thick) in [(230.0, 46.0), (170.0, 34.0), (100.0, 22.0)] {
+            self.glaze((697.0, 124.0), (wide, thick), thick * 0.5, 1.2, tint(0xfff4d6, 0.3))
+        }
         self.center(Face::Type, month, (693.0, 218.0), 240.0, 62.0, BLACK);
         self.age(1.4)
     }
@@ -747,7 +749,7 @@ impl<'a> Easel<'a> {
                 self.stain((420.0, 330.0), 210.0, tint(0x5a4420, 0.03))
             }
             Clue::Photo => {
-                self.write(Hand, line(2), (130.0, 330.0), 660.0, 84.0, 90.0, PEN);
+                self.write(Hand, line(1), (130.0, 330.0), 660.0, 84.0, 90.0, PEN);
                 for (x, y) in [(90.0, 80.0), (838.0, 80.0), (90.0, 640.0), (838.0, 640.0)] {
                     self.stain((x, y), 50.0, tint(0x7a6a3a, 0.06))
                 }

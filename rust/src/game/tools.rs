@@ -409,6 +409,7 @@ impl Shots<'_> {
             }
             if i == 1 {
                 self.office().puzzles.read_clue(Clue::Photo);
+                self.office().jot(Jot::Seen(Evidence::Crate));
             }
             self.wait(30);
             self.session().hud = Hud::default();
@@ -540,6 +541,7 @@ impl Shots<'_> {
             o.puzzles.read_clue(Clue::Install);
         });
         shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
+        shot("1-disco-certo", &|o| (o.machine.disc, o.machine.thrown, o.machine.pulled, o.panel_alarm) = (Some(s.first_night), 0.0, 1.0, 0.0));
         let at = |time: f32| {
             move |o: &mut Office| {
                 (o.machine.disc, o.machine.plug, o.machine.at, o.machine.thrown) = (Some(s.first_night), Plug::Slot, time, 0.0)

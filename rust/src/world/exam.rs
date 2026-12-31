@@ -205,8 +205,8 @@ impl Exam {
 /// A linha de `clue_text` em que começa o que está escrito no verso. Quem não tem nada atrás devolve o fim.
 pub fn clue_back_from(clue: Clue) -> usize {
     match clue {
-        Clue::Card => 1,
-        Clue::Receipt | Clue::Badge | Clue::Photo => 2,
+        Clue::Card | Clue::Photo => 1,
+        Clue::Receipt | Clue::Badge => 2,
         _ => usize::MAX,
     }
 }

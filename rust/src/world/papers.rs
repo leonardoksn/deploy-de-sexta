@@ -198,9 +198,9 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             ]),
         ),
         Clue::Photo => {
-            // O que se lê no calendário, e o que se escreveu atrás.
-            let (month, year) = disc_date(s.first_night);
-            ("Foto da máquina", vec![capital(MONTHS[month]), year.to_string(), "O primeiro dia dela.".into()])
+            // O que se lê no calendário, e o que se escreveu atrás. O ano não aparece: sai da data da entrega.
+            let (month, _) = disc_date(s.first_night);
+            ("Foto da máquina", vec![capital(MONTHS[month]), "O primeiro dia dela.".into()])
         }
     }
 }
@@ -225,7 +225,6 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
             lines[1..].iter().map(short).collect::<Vec<_>>().join("\n")
         }
         Clue::Legend => middle(0, LEVERS),
-        Clue::Photo => lines[..2].join(" de "),
         _ => String::new(),
     }
 }

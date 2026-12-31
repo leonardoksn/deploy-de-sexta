@@ -66,6 +66,8 @@ pub struct Machine {
     pub settling: f32,
     /// A gaveta que volta, depois do tranco.
     pub thrown: f32,
+    /// Quanto ela já puxou para dentro o disco certo, de 0 a 1.
+    pub pulled: f32,
     /// A luz do pendrive, enquanto grava.
     pub writing: f32,
     /// De 1 a 0: copiou-se fora de hora, e o que ainda não foi copiado se apaga e volta aos poucos.
@@ -83,8 +85,7 @@ impl Machine {
 
     /// O disco certo na gaveta, o pendrive na boca e os pedaços. Um disco que ela ainda ia recusar não se guarda aqui.
     pub(crate) fn saved(&self) -> [u8; 3] {
-        let is_in = self.disc.is_some() && self.settling <= 0.0;
-        [u8::from(is_in), u8::from(self.plug == Plug::Slot), self.pieces]
+        [u8::from(self.is_fed()), u8::from(self.plug == Plug::Slot), self.pieces]
     }
 
     pub(crate) fn restored([disc, plug, pieces]: [u8; 3], first_night: u8, is_read: bool) -> Machine {
@@ -93,6 +94,7 @@ impl Machine {
             plug: if plug == 1 { Plug::Slot } else { Plug::Away },
             pieces: pieces.min(PIECES),
             seen: disc == 1,
+            pulled: f32::from(disc),
             decoded: if is_read { READ_LINES } else { 0.0 },
             ..Machine::default()
         }
@@ -107,9 +109,14 @@ impl Machine {
         }
     }
 
+    /// Com o disco daquela noite: o errado ela devolve assim que acaba de pesar.
+    pub fn is_fed(&self) -> bool {
+        self.disc.is_some() && self.settling <= 0.0
+    }
+
     /// Refazendo a noite, à espera da mão de quem joga.
     pub fn is_playing(&self) -> bool {
-        self.disc.is_some() && self.settling <= 0.0 && self.plug == Plug::Slot && !self.has_written()
+        self.is_fed() && self.plug == Plug::Slot && !self.has_written()
     }
 }
 
@@ -289,6 +296,7 @@ impl Office {
         let mouth = Office::machine_mouth();
         if disc == self.puzzles.solutions.first_night {
             self.sound(S_PANEL_RIGHT, mouth, -4.0);
+            self.sound(S_DRAWER_SHUT, mouth, 0.0);
             return;
         }
         self.machine.disc = None;
@@ -348,6 +356,7 @@ impl Office {
     pub fn tick_machine(&mut self, delta: f32) {
         let t = self.tuning.machine;
         self.machine.thrown = (self.machine.thrown - delta * 1.6).max(0.0);
+        self.machine.pulled = move_toward(self.machine.pulled, f32::from(self.machine.is_fed()), delta * 1.6);
         self.machine.writing = (self.machine.writing - delta).max(0.0);
         self.machine.refused = (self.machine.refused - delta / t.refuse_seconds).max(0.0);
         if self.panel != Some(Panel::Machine) {
@@ -478,9 +487,15 @@ pub fn cell_of(o: &Office, row: usize, column: usize) -> Option<Cell> {
     }
     let turn = (o.elapsed * 7.0) as usize;
     if !m.is_playing() {
-        // Embaralha-se sem pressa: de cada vez, poucas casas.
+        // Com o disco certo, cada um para no lugar dele.
+        if m.is_fed() {
+            return cell(symbol_of(own));
+        }
+        // Embaralha-se sem pressa, de cada vez poucas casas, e treme.
         let wait = 5 + own % 23;
-        return cell(symbol_of(chance(row, column, (turn + own % wait) / wait)));
+        let shiver = |pace: f32, from: usize| 1.6 * (o.elapsed * pace + (from % 628) as f32 * 0.01).sin();
+        let letter = symbol_of(chance(row, column, (turn + own % wait) / wait));
+        return Some(Cell { letter, is_word: false, is_kept: false, off: (shiver(9.0, own), shiver(11.0, own / 7)) });
     }
     let n = o.machine_night();
     if (own % 997) as f32 / 997.0 >= n.shown * (LOOSE + (1.0 - LOOSE) * (1.0 - n.trembling)) {

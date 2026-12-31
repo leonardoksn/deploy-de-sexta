@@ -242,3 +242,11 @@ pede que o ponto recuse sem barulho. O que mede os passos dele com o painel aber
 
 **Texto meu, para conferir:** "Dia e mês: aniversário de quem recebe todo mundo", "Folga no mês em que nasceu" (anotado) e
 "Do outro lado, à caneta: um dia, e quem assina." (legenda do cartão).
+
+## Enigma do disco
+
+A foto mostra só o mês. O ano sai da caixa de madeira: o primeiro mês da foto depois da entrega. Às vezes o ano vira no meio.
+Quem já olhou a caixa tem a data anotada ao lado da foto, com as gavetas abertas. O disco certo é puxado para dentro, e os
+símbolos param; o errado volta com o tranco e o barulho de antes. Nada se perde.
+Testes: uma resposta só em 2000 sorteios, nenhum papel diz o ano do disco em 60, e o ano vira no meio em alguns deles.
+Nenhum teste mudou de limite.
