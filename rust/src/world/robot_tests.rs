@@ -50,9 +50,9 @@ fn play_as(first: usize, last: usize, how: Robot, with_villain: bool, seconds: f
         let ending = if has_won(&o) {
             "venceu".to_string()
         } else if let Some(why) = caught_by(&o) {
-            format!("pego({why:?})")
+            format!("pego({why:?},{:?},{:.0},{:.0})", o.goal(), o.player.at.x, o.player.at.z)
         } else {
-            format!("tempo({:?})", o.goal())
+            format!("tempo({:?},{:.0},{:.0})", o.goal(), o.player.at.x, o.player.at.z)
         };
         t.times = format!("{} {seed}:{ending}/{}/{:.0}s/{:.0}", t.times, done(&o), o.elapsed, r.quietest);
         t.wins += usize::from(has_won(&o));

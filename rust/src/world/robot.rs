@@ -37,6 +37,8 @@ pub struct Robot {
     /// The longest time without any sign of the villain, once he is on the floor.
     pub quietest: f32,
     pub seed: usize,
+    /// Até que segundo da noite ele joga.
+    pub until: f32,
     /// Hurt and with no bandage within reach: it goes on as it is.
     pub no_cure: bool,
     /// Não sabe onde estão os papéis: segue o lampejo à vista e procura de sala em sala.
@@ -73,6 +75,7 @@ impl Default for Robot {
             chases: 0,
             quietest: 0.0,
             seed: 1,
+            until: f32::MAX,
             no_cure: false,
             lost: false,
             seen: Vec::new(),
@@ -186,8 +189,8 @@ fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
 impl Robot {
     /// Plays until the end, a capture or the time limit.
     pub fn play(&mut self, o: &mut Office, seconds: f32) {
-        let limit = o.elapsed + seconds;
-        while o.running && o.elapsed < limit {
+        self.until = o.elapsed + seconds;
+        while self.goes_on(o) {
             let before = o.elapsed;
             // Ao lado do que ele queria havia um papel por ler, que vem antes: já leu, fecha.
             o.close_panel();
@@ -198,6 +201,12 @@ impl Robot {
             }
         }
         self.release()
+    }
+
+    /// A noite segue, e o tempo dado a ele não acabou. Todo laço dele para por aqui: em volta de uma criatura, ele pode andar
+    /// para sempre sem chegar nem ficar parado.
+    fn goes_on(&self, o: &Office) -> bool {
+        o.running && o.elapsed < self.until
     }
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
@@ -279,20 +288,20 @@ impl Robot {
 
     /// As mãos levam tempo. Se ele aparece, larga com outro toque.
     fn finish_work(&mut self, o: &mut Office) {
-        while o.running && o.working.is_some() {
+        while self.goes_on(o) && o.working.is_some() {
             self.keys.use_pressed = !self.careless && (self.is_in_danger(o) || self.is_chased(o));
             self.step(o)
         }
         // E o braço leva uns décimos de segundo até a mão fechar no que se pega.
         self.keys.use_pressed = false;
-        while o.running && o.reaching.is_some_and(|now| !now.has_grabbed()) {
+        while self.goes_on(o) && o.reaching.is_some_and(|now| !now.has_grabbed()) {
             self.step(o)
         }
     }
 
     /// In or out of a hiding place, there is nothing else to do.
     fn finish_passage(&mut self, o: &mut Office) {
-        while o.running && o.player.passage.is_some() {
+        while self.goes_on(o) && o.player.passage.is_some() {
             self.step(o)
         }
     }
@@ -330,7 +339,7 @@ impl Robot {
         if !self.travel(o, errand.stand(o), 0.35) {
             return;
         }
-        while o.running && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
+        while self.goes_on(o) && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
             self.look(o, errand.aim(o));
             self.keys.use_held = true;
             // Um toque começa, e outro larga.
@@ -569,7 +578,7 @@ impl Robot {
         self.cursor = self.way.len();
         self.use_it(o, errand.aim(o));
         let mut wait = 0.0;
-        while o.running && o.panel.is_some() && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
+        while self.goes_on(o) && o.panel.is_some() && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
             let c = if errand == Errand::Machine {
                 o.machine_hands(!self.lost)
             } else {
@@ -600,7 +609,7 @@ impl Robot {
         match o.exit.lock {
             Lock::Open => {
                 let _ = self.travel(o, STAIRS_AT, 0.4);
-                while o.running && o.descent.is_some() {
+                while self.goes_on(o) && o.descent.is_some() {
                     self.keys = o.descent_hands();
                     self.step(o)
                 }
@@ -654,7 +663,7 @@ impl Robot {
         self.set_course(o, target);
         let mut stalled: usize = 0;
         let mut last = o.player.at;
-        while o.running {
+        while self.goes_on(o) {
             if flat_distance(o.player.at, target) <= tolerance {
                 self.release();
                 return true;
@@ -845,7 +854,7 @@ impl Robot {
         self.release();
         self.light(o, false);
         self.unseen = 0.0;
-        while o.running && self.is_chased(o) {
+        while self.goes_on(o) && self.is_chased(o) {
             let (way, spot) = way_out(o, |i| self.is_fresh(o, i)).unwrap_or_default();
             let goal = way.last().copied().unwrap_or_else(|| self.point_away(o, 15.0));
             self.set_course(o, goal);
@@ -1122,7 +1131,7 @@ impl Robot {
     /// Until his steps have been far for a while.
     pub fn stay_hidden(&mut self, o: &mut Office) {
         let mut calm: f32 = 0.0;
-        while o.running && o.player.spot.is_some() && calm < 1.5 {
+        while self.goes_on(o) && o.player.spot.is_some() && calm < 1.5 {
             self.step(o);
             calm = if self.hears(o) && gap_to_him(o) < 10.0 { 0.0 } else { calm + STEP_SECONDS };
         }

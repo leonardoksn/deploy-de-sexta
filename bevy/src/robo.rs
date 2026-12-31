@@ -15,8 +15,8 @@ use nucleo::prelude::{Controls, Input, Office, Plan, Screen};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::time::{Duration, Instant};
 
-/// Com ela o robô costuma vencer em uns oito minutos. O tempo real muda um pouco a cada vez, e a noite também.
-pub const SEED: usize = 20;
+/// Com ela o robô vence em uns doze minutos, em três ritmos de quadro. O tempo real muda um pouco a cada vez, e a noite também.
+pub const SEED: usize = 8;
 /// Quanto o título e a tela do fim ficam à vista.
 const TITLE_SECONDS: f32 = 2.0;
 const ENDING_SECONDS: f32 = 6.0;
