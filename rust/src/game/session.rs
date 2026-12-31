@@ -637,6 +637,10 @@ impl Session {
         self.office.crouch_toggle = self.settings.crouch_toggle;
         self.play_time += delta;
         self.tell_of_the_camera();
+        // Com a planta aberta, `V` é dela, e ela o diz: as duas dicas não ficam juntas.
+        if self.office.player.paper.is_open && self.hud.notice == CAMERA_NOTICE {
+            self.hud.notice_left = 0.0
+        }
         // After a hitch the game slows down instead of jumping.
         self.left_over += delta.min(0.1);
         while self.left_over >= TICK {

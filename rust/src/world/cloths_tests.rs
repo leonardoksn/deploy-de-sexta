@@ -179,16 +179,87 @@ fn cloths_only_two_go_after_the_player_at_once() {
     assert!(o.cloths.all[0].is_after)
 }
 
+/// Quanto falta entre ela e a porta fechada mais perto, na planta.
+fn gap_to_a_shut_door(o: &Office, at: Vec3) -> f32 {
+    let shut = o.doors.iter().map(|d| o.solids[d.solid]).filter(|leaf| leaf.layer != 0);
+    shut.map(|leaf| (at.x - at.x.clamp(leaf.lo.x, leaf.hi.x)).hypot(at.z - at.z.clamp(leaf.lo.z, leaf.hi.z))).fold(f32::MAX, f32::min)
+}
+
+/// O Glitch Man abre a que está destrancada, devagar e com barulho, e passa. O Data Daemon pequeno não abre nenhuma.
 #[test]
-fn cloths_a_shut_door_stops_them_and_a_hiding_place_loses_them() {
+fn cloths_the_glitch_man_opens_a_door_slowly_and_the_small_one_never_does() {
+    let door = crate::world::locks::D_FIRE_SOUTH;
+    for (i, opens) in [(0, true), (6, false)] {
+        let mut o = quiet_office(5);
+        o.unlock_door(door);
+        o.set_door(door, false);
+        // Mais longe do que isto do lugar dela, ela desistiria.
+        o.player.at = v3(7.5, 0.0, -33.0);
+        awake_at(&mut o, i, v3(7.5, 0.0, -30.2));
+        o.cloths.all[i].goal = Some(o.player.at);
+        o.cues.clear();
+        stay(&mut o, 1.5);
+        assert!(!o.doors[door].is_open, "{i}: abriu depressa demais");
+        let knob = o.doors[door].spot.at;
+        let rattles = |cue: &Cue| matches!(cue, Cue::Sound { id: S_DOOR_LOCKED, at: Some(at), .. } if flat_distance(*at, knob) < 1.5);
+        assert_eq!(o.cues.iter().any(rattles), opens, "{i}");
+        stay(&mut o, 1.5);
+        assert_eq!(o.doors[door].is_open, opens, "{i}");
+        // A folha leva o tempo dela, e ele a espera.
+        assert!(!opens || o.doors[door].angle != o.doors[door].spot.open_degrees && o.cloths.all[i].at.z > o.doors[door].spot.at.z + 0.5);
+        o.cloths.all[i].goal = Some(o.player.at);
+        stay(&mut o, 7.0);
+        assert_eq!(o.cloths.all[i].at.z < o.doors[door].spot.at.z - 0.5, opens, "{i}: {:?}", o.cloths.all[i].at)
+    }
+}
+
+/// Em todas as portas dos dois andares, trancadas e destrancadas, dos dois lados: posta rente à folha, empurrada contra ela
+/// ou indo para o outro lado, nenhuma fica no volume de uma porta fechada, nem com a cabeça.
+#[test]
+fn cloths_none_is_ever_inside_a_shut_door() {
+    let mut tried = 0;
+    let mut o = quiet_office(5);
+    let doors = o.doors.len();
+    for door in 0..doors {
+        for (side, i, unlocks) in [(1.0, 0, false), (-1.0, 0, true), (1.0, 6, true), (-1.0, 6, false)] {
+            o.doors[door].locked &= !unlocks;
+            o.set_door(door, false);
+            let spot = o.doors[door].spot;
+            let across = |z: f32| spot.at.add(turn_y(v3(0.0, 0.0, z), radians(spot.yaw)));
+            let at = across(side * 0.3);
+            if flat_distance(o.grid.nearest_point(across(side * 1.1)), across(side * 1.1)) > 0.3 {
+                continue;
+            }
+            tried += 1;
+            o.player.at = across(-side * 3.0);
+            o.grace = 1e6;
+            awake_at(&mut o, i, v3(at.x, 0.0, at.z));
+            (o.cloths.all[i].goal, o.cloths.all[i].is_after) = (Some(o.grid.nearest_point(across(-side * 2.5))), false);
+            for tick in 0..(5.0 / STEP) as usize {
+                o.tick_cloths(STEP);
+                o.tick_doors(STEP);
+                let gap = gap_to_a_shut_door(&o, o.cloths.all[i].at);
+                assert!(tick < 30 || gap > 0.5, "porta {door}, lado {side}, criatura {i}, aos {:.1} s: a {gap}", tick as f32 * STEP);
+            }
+            o.cloths.all[i] = Cloth::default();
+            o.doors[door].locked |= unlocks
+        }
+    }
+    assert!(tried > doors * 2, "{tried} de {doors} portas")
+}
+
+/// Fechada nela, no vão, a porta não a pega: espera ela sair. E a trancada a detém, e ela desiste.
+#[test]
+fn cloths_a_locked_door_stops_them_and_a_hiding_place_loses_them() {
     let mut o = facing(3.0);
     awake_at(&mut o, 0, v3(7.5, 0.0, -28.0));
     let i = crate::world::locks::D_FIRE_SOUTH;
     o.set_door(i, false);
+    o.doors[i].locked = true;
     o.player.at = v3(7.5, 0.0, -32.0);
     o.cloths_hear(o.player.at, 40.0);
     stay(&mut o, 8.0);
-    assert!(!o.doors[i].is_open && o.cloths.all[0].at.z > -30.5);
+    assert!(!o.doors[i].is_open && o.cloths.all[0].at.z > -30.5 && o.cloths.all[0].goal.is_none());
 
     let mut o = facing(3.0);
     o.player.battery.is_on = true;

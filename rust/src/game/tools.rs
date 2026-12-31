@@ -1166,6 +1166,16 @@ impl Shots<'_> {
             clean(self, &format!("68-recepcao-{i}"));
             (0..120).for_each(|_| self.session().play(TICK, Controls::default()))
         }
+        // O Glitch Man diante de uma porta destrancada: para, mexe na maçaneta, abre devagar e passa.
+        self.pose(v3(12.6, 0.0, -29.4), v3(9.0, 1.3, -29.0), true);
+        let o = self.office();
+        o.unlock_door(D_STORAGE);
+        o.cloths.all[0] = Cloth { state: ClothState::Awake, at: v3(7.4, 0.0, -29.0), goal: Some(v3(12.0, 0.0, -29.0)), ..Cloth::default() };
+        for i in 0..5 {
+            clean(self, &format!("66-glitch-{i}"));
+            (0..70).for_each(|_| self.session().play(TICK, Controls::default()))
+        }
+        self.office().cloths.all[0] = Cloth::default();
         // A câmera de ombro: no corredor, sem recuo, numa sala, no vão de uma porta, na escada e mirando.
         self.session().settings.own_camera = Some(true);
         let places = [

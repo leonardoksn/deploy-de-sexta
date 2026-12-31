@@ -333,6 +333,7 @@ O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tun
 Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive.
 
 - Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas, a não ser com quem joga à vista ou a menos de 5 m. No máximo duas vão atrás de quem joga ao mesmo tempo.
+- **As portas:** o Glitch Man abre a que está destrancada: mexe na maçaneta por 1,8 s, com barulho, e a folha leva mais uns 2 s. Trancada, ou segura por quem joga, ela o detém, e ele desiste. O Data Daemon pequeno não abre nenhuma. Nenhum dos dois encosta numa porta fechada: a cabeça a atravessaria.
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. No aviso a tela do Glitch Man clareia, com um som, e fica assim até o fim do golpe. Quem cai por uma delas tem um fim próprio.
 - Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
 

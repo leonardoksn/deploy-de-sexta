@@ -656,6 +656,9 @@ pub struct ClothTuning {
     pub drag_every: f32,
     /// De até onde o que aponta começa a apontar.
     pub points_from: f32,
+    /// Quanto leva para abrir uma porta destrancada, e a pressa da folha, em graus por segundo. Zero: não abre nenhuma.
+    pub opens_in: f32,
+    pub door_speed: f32,
 }
 
 /// Os números de cada tipo, na ordem de `ClothKind`. São propostas. Os do ato 2 só têm o que o roteiro já diz.
@@ -672,6 +675,7 @@ pub fn cloth_tunings() -> [ClothTuning; 4] {
         points_from: 9.0,
         keeps: 12.0,
         leash: 40.0,
+        opens_in: 0.0,
         ..glitch_man
     };
     [glitch_man, small_daemon, process, ClothTuning { hits: 6, ..glitch_man }]
@@ -712,6 +716,8 @@ impl Default for ClothTuning {
             push: 0.6,
             drag_every: 1.3,
             points_from: 0.0,
+            opens_in: 1.8,
+            door_speed: 45.0,
         }
     }
 }

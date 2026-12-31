@@ -473,6 +473,11 @@ fn session_v_gives_the_camera_to_whoever_plays_and_it_is_told_once() {
     assert!(s.settings.own_camera == Some(true) && s.must_save);
     s.advance(TICK, press);
     assert_eq!(s.settings.own_camera, Some(false));
+    // Com a planta aberta, ele é dela.
+    s.office.player.paper.is_open = true;
+    s.advance(TICK, press);
+    assert_eq!(s.settings.own_camera, Some(false));
+    s.office.player.paper.is_open = false;
     // No inventário, `V` vira o item.
     s.office.pack.is_open = true;
     s.advance(TICK, press);

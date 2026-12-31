@@ -97,6 +97,12 @@ const STAYS_ON: f32 = 5.0;
 const FALLS_BACK: f32 = 0.4;
 const FALLS_ASIDE: f32 = 1.6;
 
+/// O mais perto que chegam de uma porta fechada: a cabeça vai à frente dos pés, e atravessaria a folha.
+pub const OFF_DOORS: f32 = 0.7;
+/// De onde param para abri-la, e com que pressa se afastam de uma que se fecha.
+const AT_A_DOOR: f32 = 1.15;
+const BACKS_OFF: f32 = 3.0;
+
 /// A que está no fundo do Treinamento, e a porta que aparece aberta com ela.
 const IN_TRAINING: usize = 3;
 pub const D_TRAINING: usize = 38;
@@ -129,6 +135,8 @@ pub struct Cloth {
     pub thrown: Vec3,
     /// Há quanto tempo a seta dele está em quem joga.
     pub points: Option<f32>,
+    /// A porta que ele abre, e há quanto tempo.
+    pub opens: Option<(usize, f32)>,
     /// Quantos metros arrastou, e se anda agora.
     pub stride: f32,
     pub moving: bool,
@@ -142,13 +150,13 @@ impl Cloth {
 
     fn become_(&mut self, state: ClothState) {
         (self.state, self.time) = (state, 0.0);
-        (self.blow, self.moving, self.waking, self.points) = (None, false, 0.0, None)
+        (self.blow, self.moving, self.waking, self.points, self.opens) = (None, false, 0.0, None, None)
     }
 
     /// Volta a não saber de ninguém.
     pub(crate) fn calm(&mut self) {
         (self.is_after, self.unseen, self.stuck) = (false, 0.0, 0.0);
-        self.goal = None;
+        (self.goal, self.opens) = (None, None);
         self.path.clear()
     }
 }
@@ -218,6 +226,7 @@ impl Office {
                 ClothState::Awake if CLOTHS[i].kind == ClothKind::SmallDaemon => self.tick_daemon(i, delta),
                 ClothState::Awake => self.tick_awake(i, delta),
             }
+            self.back_from_doors(i, delta)
         }
     }
 
@@ -483,7 +492,16 @@ impl Office {
             c.stuck += delta;
             return;
         };
+        // Um ponto do caminho rente a uma porta fechada fica fora do alcance dela.
+        let next = self.off_doors(next);
+        if flat_distance(at, next) < 0.15 {
+            let _ = self.cloths.all[i].path.pop();
+            return;
+        }
         let way = v3(next.x - at.x, 0.0, next.z - at.z).normalize_or_zero();
+        if self.is_at_a_door(i, way, delta) {
+            return;
+        }
         let to = slide(&self.solids, at, way.scale(pace * delta), RADIUS, 1.6, BLOCKS_BODY);
         let is_crowded = |p: Vec3| {
             let others = self.cloths.all.iter().enumerate().filter(|(k, other)| *k != i && other.is_up());
@@ -502,6 +520,79 @@ impl Office {
         if (c.stride / t.drag_every).floor() > before {
             self.sound(S_CLOTH_DRAG, to.add(v3(0.0, 0.1, 0.0)), 0.0)
         }
+    }
+
+    // --- As portas
+    /// O ponto mais perto deste que não está rente a uma porta fechada.
+    fn off_doors(&self, at: Vec3) -> Vec3 {
+        let shut = self.doors.iter().map(|d| self.solids[d.solid]).filter(|leaf| leaf.layer != 0);
+        shut.fold(at, |at, leaf| slide(&[leaf], at, Vec3::ZERO, OFF_DOORS, 1.6, BLOCKS_BODY))
+    }
+
+    /// Nenhuma fica enfiada numa porta fechada: nem empurrada, nem com a porta se fechando nela.
+    fn back_from_doors(&mut self, i: usize, delta: f32) {
+        let c = &self.cloths.all[i];
+        if !c.is_up() && c.state != ClothState::Fallen {
+            return;
+        }
+        let gap = self.off_doors(c.at).sub(c.at);
+        if gap != Vec3::ZERO {
+            let step = gap.normalize_or_zero().scale(gap.length().min(BACKS_OFF * delta));
+            self.cloths.all[i].at = slide(&self.solids, c.at, step, RADIUS, 1.6, BLOCKS_BODY)
+        }
+    }
+
+    /// Diante de uma porta fechada, para. O Glitch Man mexe na maçaneta, abre devagar e espera a folha; trancada, segura por
+    /// quem joga ou diante de quem não abre portas, ela o detém, e ele acaba desistindo.
+    fn is_at_a_door(&mut self, i: usize, way: Vec3, delta: f32) -> bool {
+        let t = self.cloths.tuning(i);
+        let c = &self.cloths.all[i];
+        let (at, was) = (c.at, c.opens);
+        // A que já se abre para ele: espera a folha sair do caminho.
+        if let Some((k, _)) = was.filter(|(k, _)| self.doors[*k].is_open) {
+            let d = &self.doors[k];
+            if !d.is_down() && d.angle != d.spot.open_degrees {
+                self.stands_at_the_door(i, way, delta);
+                return true;
+            }
+            self.cloths.all[i].opens = None
+        }
+        let from = at.add(Vec3::Y);
+        let to = from.add(way.scale(AT_A_DOOR));
+        let shut = |k: &usize| {
+            let leaf = self.solids[self.doors[*k].solid];
+            leaf.layer != 0 && leaf.hit(from, to).is_some()
+        };
+        let Some(k) = (0..self.doors.len()).find(shut) else {
+            self.cloths.all[i].opens = None;
+            return false;
+        };
+        self.stands_at_the_door(i, way, delta);
+        if t.opens_in <= 0.0 || self.doors[k].locked || self.doors[k].is_held() {
+            let c = &mut self.cloths.all[i];
+            c.opens = None;
+            c.stuck += delta;
+            return true;
+        }
+        let time = was.filter(|(door, _)| *door == k).map_or(0.0, |(_, time)| time);
+        self.cloths.all[i].opens = Some((k, time + delta));
+        let knob = self.doors[k].spot.at.add(Vec3::Y);
+        if time == 0.0 {
+            self.sound(S_DOOR_LOCKED, knob, 0.0)
+        }
+        if time + delta >= t.opens_in {
+            self.swing_door(k, true);
+            (self.doors[k].speed, self.doors[k].close_left) = (t.door_speed, 0.0);
+            self.sound(S_CLOTH_DRAG, knob, 3.0)
+        }
+        true
+    }
+
+    fn stands_at_the_door(&mut self, i: usize, way: Vec3, delta: f32) {
+        let turn = self.cloths.tuning(i).turn;
+        let c = &mut self.cloths.all[i];
+        c.moving = false;
+        c.yaw += angle_difference(c.yaw, yaw_of(way)) * (1.0 - (-turn * delta).exp())
     }
 
     // --- O que se faz a elas
