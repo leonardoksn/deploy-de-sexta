@@ -378,6 +378,8 @@ Com um painel, um papel, a planta ou um exame aberto, nenhuma dessas começa; a 
 
 Ele sempre se refaz fora da vista, com o aviso de som. O tempo está em `src/rules/ondas.rs`, os números em `WaveTuning`, de onde ele vem em `src/world/visitas.rs`, e os passos sem ele em `src/world/passos_dele.rs`. `cargo test --release -p nucleo medida_da_presenca -- --ignored --nocapture` mede quanto da noite ele passa no andar.
 
+**O vislumbre** (`src/world/vislumbre.rs`): atrás do vidro fosco da sala da chave, a sombra dele passa em 4 s, e os passos sobem. É só cena: não conta como visita. Começa com `Office::begin_glimpse(sala)`, que ainda ninguém chama.
+
 ## Onde está cada coisa
 
 | Pasta | Conteúdo |

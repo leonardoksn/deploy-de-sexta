@@ -242,6 +242,7 @@ pub struct Office {
     /// Quanto ele ainda fica, e quanto falta da trégua.
     pub waves: Waves,
     pub heard_steps: HeardSteps,
+    pub glimpse: Option<Glimpse>,
     /// The zones the player has been in, for the map.
     pub visited: [bool; ZONES.len()],
     /// As que ele revistou até não sobrar nada que sirva.
@@ -415,6 +416,7 @@ impl Office {
             visits: Visits::default(),
             waves: Waves::default(),
             heard_steps: HeardSteps::default(),
+            glimpse: None,
             visited: [false; ZONES.len()],
             searched: [false; ZONES.len()],
             discovered: [false; JOBS.len()],
@@ -528,6 +530,7 @@ impl Office {
             self.tick_growth(delta);
             self.tick_visits(delta);
             self.tick_waves(delta);
+            self.tick_glimpse(delta);
             self.tick_reform(delta);
             self.tick_villain(delta)
         }

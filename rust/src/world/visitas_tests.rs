@@ -196,6 +196,29 @@ fn visits_the_time_left_is_saved() {
     assert!(!again.villain.active && again.arrived && again.waves.truce_left > 0.0)
 }
 
+/// O vislumbre passa e some: ninguém entra no andar, nada se gasta, e quem joga continua andando.
+#[test]
+fn glimpse_is_only_a_scene_behind_the_glass_of_each_key_room() {
+    for room in [Z_ROOM_2, Z_ROOM_3, Z_ROOM_4, Z_ROOM_5] {
+        let mut o = before_him(2);
+        let a = ZONES[room].area;
+        put(&mut o, v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5));
+        o.begin_glimpse(room);
+        let (mut shown, mut was) = (0, None::<Vec3>);
+        while let Some(now) = o.glimpse {
+            let at = now.pose().at;
+            assert!(zone_of(at) != Some(room) && zone_of(at).is_some(), "{room}: {at:?}");
+            assert!(was.is_none_or(|was| flat_distance(was, at) < 0.1));
+            shown += usize::from(o.glimpse_on_glass().is_some());
+            was = Some(at);
+            assert!(!o.villain.active && !o.life.is_hurt());
+            o.tick(STEP, Controls::default())
+        }
+        assert!(shown as f32 * STEP > 2.0, "{room}: só {shown} quadros no vidro");
+        assert!(!o.arrived && o.waves.truce_left == 0.0 && !o.heard_steps.are_over())
+    }
+}
+
 /// Na primeira subida, antes da ordem de serviço: passos até a porta corta-fogo, uma vez, e ninguém.
 #[test]
 fn visits_before_the_first_somebody_walks_behind_the_fire_door() {

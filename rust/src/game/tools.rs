@@ -1156,6 +1156,23 @@ impl Shots<'_> {
             o.mark(Marco::ServiceOrder);
             clean(self, &format!("67-visor-{i}"))
         }
+        // O vislumbre, visto de dentro de cada sala da chave.
+        for (room, from, to) in [
+            (Z_ROOM_2, v3(1.0, 0.0, -51.5), v3(0.8, 1.5, -56.5)),
+            (Z_ROOM_3, v3(-7.5, 0.0, -64.5), v3(-7.5, 1.5, -59.5)),
+            (Z_ROOM_4, v3(1.5, 0.0, -64.0), v3(6.0, 1.5, -64.0)),
+            (Z_ROOM_5, v3(-20.5, 0.0, -62.5), v3(-16.0, 1.5, -62.5)),
+        ] {
+            for (i, seconds) in [1.3, 2.0, 2.9].into_iter().enumerate() {
+                self.pose(from, to, true);
+                let o = self.office();
+                o.with_villain = true;
+                o.begin_glimpse(room);
+                self.session().play(seconds, Controls::default());
+                self.save(&format!("67-vislumbre-{room}-{i}"));
+                self.office().glimpse = None
+            }
+        }
         self.pose(v3(-7.4, 0.0, -34.4), v3(7.5, 1.6, -34.2), false);
         self.office().without_villain();
         self.office().finish_job(Job::Power);

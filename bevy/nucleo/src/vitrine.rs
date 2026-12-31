@@ -29,6 +29,8 @@ pub enum Shape {
     /// O visor da divisa de cima, preso à folha, e a linha acesa atrás dele.
     Visor,
     VisorSlit,
+    /// A sombra dele no vidro fosco.
+    Glimpse,
     AmmoBox,
     BloodDrop,
     BulletHole,
@@ -160,6 +162,7 @@ impl Shape {
             GunShutter,
             Visor,
             VisorSlit,
+            Glimpse,
             AmmoBox,
             BloodDrop,
             BulletHole,
@@ -216,6 +219,7 @@ impl Shape {
             Shape::GunShutter => m.gun_shutter(here),
             Shape::Visor => m.visor(),
             Shape::VisorSlit => m.visor_slit(),
+            Shape::Glimpse => m.glimpse(),
             Shape::AmmoBox => m.ammo_box(here),
             Shape::BloodDrop => m.blood_drop(here),
             Shape::BulletHole => m.bullet_hole(here),
@@ -347,6 +351,9 @@ pub fn foes(o: &Office) -> Vec<Foe> {
         let (has_slit, has_body) = (undoing.has_slit(), undoing.has_body());
         return vec![Foe { id: 0, pose, wounds: 0, undoing: Some(undoing), has_slit, has_body }];
     }
+    if let Some(glimpse) = o.glimpse {
+        return vec![Foe { id: 0, pose: glimpse.pose(), wounds: 0, undoing: None, has_slit: true, has_body: true }];
+    }
     let strike = &o.villain.strike;
     let (has_slit, has_body) = (strike.has_slit(), !strike.is_stalled());
     // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
@@ -427,6 +434,9 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
     all.push(one(Shape::Visor, divide));
     if o.visor_glow() > 0.0 {
         all.push(Shown { glow: o.visor_glow(), ..one(Shape::VisorSlit, divide) })
+    }
+    if let Some((at, yaw)) = o.glimpse_on_glass() {
+        all.push(one(Shape::Glimpse, placed_yaw(at, yaw * 180.0 / PI)))
     }
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // A descida, e o que se vê do fundo dela.

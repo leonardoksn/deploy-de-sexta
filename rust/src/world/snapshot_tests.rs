@@ -39,6 +39,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         waves,
         // Never saved: é só som.
         heard_steps: _,
+        // Never saved: uma cena de quatro segundos.
+        glimpse: _,
         visited,
         searched,
         discovered,

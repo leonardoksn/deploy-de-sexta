@@ -206,6 +206,7 @@ mod tricks;
 mod tricks_tests;
 mod passos_dele;
 mod visitas;
+mod vislumbre;
 #[cfg(test)]
 mod visitas_tests;
 mod voices;
@@ -293,6 +294,7 @@ pub use strike::*;
 pub use tricks::*;
 pub use passos_dele::*;
 pub use visitas::*;
+pub use vislumbre::*;
 pub use voices::*;
 pub use walls::*;
 pub use undoing::*;
