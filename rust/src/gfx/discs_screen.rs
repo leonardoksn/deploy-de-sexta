@@ -26,12 +26,15 @@ const LIFT: f32 = 9.0;
 
 type Pixels = Vec<[u8; 4]>;
 
+/// A foto que se desenha à parte, e o tamanho dela.
+type PhotoInTheMaking = Early<Option<(Pixels, usize)>>;
+
 #[derive(Default)]
 pub struct DiscArt {
     painted: Option<Early<Option<(Pixels, Pixels)>>>,
     shown: Option<(Texture, Texture, Texture)>,
     /// A foto, que muda com o mês sorteado.
-    photo: Option<(u8, Early<Option<(Pixels, usize)>>)>,
+    photo: Option<(u8, PhotoInTheMaking)>,
     shown_photo: Option<Texture>,
 }
 
