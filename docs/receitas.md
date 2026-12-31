@@ -18,6 +18,13 @@ Os arquivos a mexer em cada tarefa repetida. Caminhos sem prefixo são de `rust/
 - quem o põe no andar e o usa, em `world/`
 - `rust/README.md`
 
+## Som
+
+- o `.wav` em `rust/sounds` (função em `tools/generate_sounds.py` ou `rust/sounds/generate.py`); asset externo vai em `assets/sounds_novos`, só CC0 ou CC BY, com `CREDITS.md`
+- `world/sounds.rs`: uma linha no fim de `table!`: `S_NOME = "arquivo", pasta, unit, reach;` (pasta: `jogo` = `rust/sounds`, `novos` = `assets/sounds_novos`, `godot` = `assets/sounds`; `unit` e `reach` 0.0 = toca na cabeça do jogador)
+- `docs/audios.md`
+- quem toca, por `S_NOME`; laço (chunk `smpl`) sem nome terminado em `_hum` entra na lista de laços de `audio/mixer_tests.rs`
+
 ## Cena de foto
 
 - `game/shots_<tema>.rs`: um método `pub(super) fn` em `impl Shots`

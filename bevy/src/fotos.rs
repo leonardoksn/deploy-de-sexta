@@ -1,9 +1,11 @@
-//! O jogo sem janela: as mesmas cenas, partidas e medições de `rust/src/game/tools.rs`, desenhadas aqui.
+//! O jogo sem janela: as mesmas cenas (`rust/src/game/shots_*.rs`) e medições (`measure.rs`), desenhadas aqui.
 
 use crate::camera::Onto;
 use crate::partida::Match;
+use bevy::anti_alias::taa::TemporalAntiAliasing;
 use bevy::app::SubApps;
 use bevy::asset::RenderAssetUsages;
+use bevy::diagnostic::FrameCount;
 use bevy::input::ButtonState;
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::prelude::*;
@@ -15,14 +17,19 @@ use bevy::render::render_resource::{
 use bevy::render::renderer::{RenderDevice, RenderQueue};
 use bevy::render::texture::GpuImage;
 use bevy::render::{RenderApp, RenderSystems};
+use bevy::time::TimeUpdateStrategy;
 use nucleo::prelude as jogo;
 use nucleo::prelude::rl;
 use nucleo::prelude::{Palco, Pilot, Session};
 use std::sync::atomic::Ordering;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Quadros para a luz e as sombras assentarem antes de uma foto.
 const SETTLE: usize = 16;
+/// Nas fotos, o que cada quadro anda no relógio, em vez do tempo que levou.
+const STILL_STEP: Duration = Duration::from_nanos(16_666_667);
+/// Cada foto começa num quadro múltiplo disto: o tremor e os ruídos da imagem repetem em períodos que o dividem.
+const FRAME_CYCLE: u32 = 1024;
 
 /// O Bevy inteiro, um quadro por pedido.
 pub struct Studio {
@@ -74,6 +81,9 @@ impl Studio {
         target.texture_descriptor.usage |= TextureUsages::COPY_SRC;
         let target = app.world_mut().resource_mut::<Assets<Image>>().add(target);
         app.insert_resource(Onto(Some(target.clone())));
+        if still {
+            app.insert_resource(TimeUpdateStrategy::ManualDuration(STILL_STEP));
+        }
         app.finish();
         app.cleanup();
         let settle = std::env::var("DEPLOY_QUADROS").ok().and_then(|n| n.parse().ok()).unwrap_or(SETTLE);
@@ -96,7 +106,7 @@ impl Studio {
         let began = Instant::now();
         while !self.apps.main.world().resource::<crate::interface::Opening>().done && began.elapsed().as_secs() < 120 {
             self.frame();
-            std::thread::sleep(std::time::Duration::from_millis(5))
+            std::thread::sleep(Duration::from_millis(5))
         }
         eprintln!("pronto em {:.1} s", began.elapsed().as_secs_f32())
     }
@@ -125,6 +135,21 @@ impl Studio {
         self.spent.0 += made.as_secs_f32();
         self.spent.1 += (began.elapsed() - made).as_secs_f32();
         self.spent.2 += 1
+    }
+
+    /// Zera o que a espera pela carga deixa diferente de uma execução para outra: o quadro, o relógio e o
+    /// histórico da imagem. Sem isto, a mesma foto sai com outros pixels a cada vez.
+    fn rewind(&mut self) {
+        let world = self.world();
+        let frame = &mut world.resource_mut::<FrameCount>().0;
+        // Para a frente: o desenho guarda o número do quadro em que viu cada coisa.
+        *frame = frame.wrapping_add(1).next_multiple_of(FRAME_CYCLE);
+        world.insert_resource(Time::<Real>::default());
+        world.insert_resource(Time::<Virtual>::default());
+        world.insert_resource(Time::<()>::default());
+        for mut smoothing in world.query::<&mut TemporalAntiAliasing>().iter_mut(world) {
+            smoothing.reset = true
+        }
     }
 
     /// Empresta a partida ao mundo do Bevy durante `during`.
@@ -195,6 +220,9 @@ impl Palco for Studio {
         if self.still && !self.wanted.has(self.asked) {
             return 0;
         }
+        if self.still {
+            self.rewind()
+        }
         let mut drawn = 0;
         // Uma foto não espera o plano entrar.
         let still = self.still;
@@ -208,11 +236,12 @@ impl Palco for Studio {
             // Um material novo ainda pode estar sendo preparado.
             let mut more = 0;
             while studio.still && (studio.preparing() > 0 || studio.is_making()) && more < 400 {
-                std::thread::sleep(std::time::Duration::from_millis(5));
+                std::thread::sleep(Duration::from_millis(5));
                 studio.frame();
                 more += 1
             }
             if more > 0 {
+                studio.rewind();
                 (0..studio.settle).for_each(|_| studio.frame())
             }
             drawn = studio.meshes();

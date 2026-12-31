@@ -40,6 +40,7 @@ cargo fmt -p deploy-de-sexta-bevy      # sempre com -p: sem ele, reformata rust/
 ```
 
 Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-sexta-bevy fotos <pasta> [nomes]`. Olhe as imagens antes de dizer que ficou certo. `fotos --lista [nomes] 2>/dev/null` diz os nomes, por grupo, sem desenhar; `fotos --ajuda` explica as variáveis `DEPLOY_*`.
+Para achar o que mudou: `python3 tools/comparar_fotos.py <antes> <depois>`, com as duas pastas tiradas com os mesmos nomes (outro filtro muda a imagem; a rodada completa leva mais de 20 min).
 
 ## Regras que os testes cobram
 
