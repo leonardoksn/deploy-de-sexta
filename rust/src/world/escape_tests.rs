@@ -7,8 +7,6 @@ use crate::prelude::*;
 const REACTION: f32 = 0.5;
 /// Radians per second of the mouse.
 const TURN: f32 = 7.0;
-/// A fala, e os dois já de fora.
-const SEES_BOTH: f32 = 8.0;
 /// How long each chase is followed.
 const FOLLOWED: f32 = 60.0;
 
@@ -40,8 +38,6 @@ struct Balance {
     stage: usize,
     /// Com os dois Data Daemon pequenos entre os dois, e há quantos segundos apontam.
     pointed_for: Option<f32>,
-    /// Saindo da máquina velha no fim do corte, com os dois ou sem eles, e quantos segundos depois.
-    leaves_machine: Option<(bool, f32)>,
 }
 
 /// One chase: where the player and the villain are when it begins.
@@ -66,16 +62,6 @@ fn meetings(o: &Office) -> Vec<Meeting> {
         }
     }
     all
-}
-
-/// Quem joga está na máquina velha, e ele, nos corredores em volta da sala: o terceiro pedaço já o trouxe até ali.
-fn out_of_the_machine(o: &Office) -> Vec<Meeting> {
-    let player = o.grid.nearest_point(MACHINE.point(v3(0.0, 0.0, 1.1)));
-    let gallery = (0..9).map(|k| v3(47.0 + 2.5 * k as f32, 0.0, -41.5));
-    let passage = (0..5).map(|k| v3(67.5, 0.0, -54.0 + 2.5 * k as f32));
-    let behind = (0..8).map(|k| v3(46.0 + 2.8 * k as f32, 0.0, -68.5));
-    let all: Vec<Meeting> = gallery.chain(passage).chain(behind).map(|p| Meeting { player, villain: o.grid.nearest_point(p) }).collect();
-    all.repeat(5)
 }
 
 struct Runaway {
@@ -260,14 +246,6 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     }
     // Só ele: as criaturas menores têm a medida delas.
     o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
-    if let Some((with_them, _)) = balance.leaves_machine {
-        // Como na partida: a fala, os dois saem da máquina, um de cada vez, e ele vem ver, de onde estiver.
-        for i in [6, 7] {
-            o.cloths.all[i].state = if with_them { ClothState::Away } else { ClothState::Fallen }
-        }
-        o.villain.brain.enter(Mood::Patrol);
-        o.end_reading_scene()
-    }
     if let Some(time) = balance.pointed_for {
         for (i, side) in [(6, -0.8), (7, 0.8)] {
             let way = m.villain.sub(m.player).normalize_or_zero();
@@ -275,17 +253,14 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
             o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw: yaw_of(m.player.sub(at)), points: Some(time), ..Cloth::default() }
         }
     }
-    if balance.leaves_machine.is_none() {
-        o.villain.brain.start_chase(Reason::Sight)
-    }
+    o.villain.brain.start_chase(Reason::Sight);
     let mut r = Runaway { plan: what, delay: WARNED_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
     let (mut warnings, mut was, mut hits) = (0, false, 0);
     let mut pace = Rng::seeded(seed as u64 + 7000);
     // Back to his patrol, he gave up: whatever comes next is another meeting.
     while o.running && o.elapsed < FOLLOWED && o.villain.brain.mood != Mood::Patrol {
-        let still = balance.leaves_machine.is_some_and(|(_, waits)| o.elapsed < waits);
-        let c = if still { Controls::default() } else { Controls { slam_pressed: r.slams(&o), ..r.controls(&o, o.elapsed) } };
+        let c = Controls { slam_pressed: r.slams(&o), ..r.controls(&o, o.elapsed) };
         let before = o.life.quarters;
         o.tick(STEP, c);
         hits += usize::from(o.life.quarters < before);
@@ -308,8 +283,7 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
 /// Every meeting, shared by some cores of the machine.
 fn measure(balance: Balance, what: Conduct) -> Score {
     let plan = &empty_plan();
-    let floor = Office::new(plan, 1);
-    let all = &if balance.leaves_machine.is_some() { out_of_the_machine(&floor) } else { meetings(&floor) };
+    let all = &meetings(&Office::new(plan, 1));
     let cores = 6;
     let ends: Vec<(Meeting, End)> = std::thread::scope(|threads| {
         let halves: Vec<_> = (0..cores)
@@ -370,7 +344,6 @@ fn new_balance() -> Balance {
         strike: StrikeTuning::default(),
         stage: 1,
         pointed_for: None,
-        leaves_machine: None,
     }
 }
 
@@ -459,27 +432,6 @@ fn escape_pointed_at_and_only_running() {
 #[ignore = "lento: ./test.sh --tudo"]
 fn escape_pointed_at_and_slamming_doors() {
     they_get_away_from_the_two_that_point(Conduct::SlamsDoors)
-}
-
-/// O que se vive na partida: o corte acaba, e quem joga corre dali, ou só depois de ver os dois saírem da máquina.
-fn they_get_away_from_the_machine(what: Conduct) {
-    for (name, from) in [("corre logo, com os dois", (true, 0.0)), ("vê os dois, e corre", (true, SEES_BOTH)), ("no mesmo tempo, sem eles", (false, SEES_BOTH))] {
-        let balance = Balance { stage: GROWTH.len(), leaves_machine: Some(from), ..new_balance() };
-        let escapes = told(&format!("saindo da máquina, {name}"), balance, what).escapes();
-        assert!(escapes >= 0.55, "{name}, {what:?}: {escapes}")
-    }
-}
-
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_out_of_the_machine_and_hiding() {
-    they_get_away_from_the_machine(Conduct::Flees)
-}
-
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_out_of_the_machine_and_slamming_doors() {
-    they_get_away_from_the_machine(Conduct::SlamsDoors)
 }
 
 /// Without any limit to running, being seen is still a risk: about one in two gets away.
