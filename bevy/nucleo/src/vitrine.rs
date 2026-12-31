@@ -21,6 +21,8 @@ pub enum Shape {
     /// O interfone da recepção, pela cor do fio.
     Intercom(usize),
     DoorSheet(usize),
+    CrateLabel(usize),
+    KeyNote(usize),
     /// A faixa molhada de cada corredor por onde o vislumbre passa.
     WetTrail(usize),
     SwingLeaf,
@@ -204,6 +206,8 @@ impl Shape {
         all.extend([BarDoor(false), BarDoor(true), DoorBar]);
         all.extend((0..CABLES).map(Intercom));
         all.extend((0..LEVERS).map(DoorSheet));
+        all.extend((0..DISCS).map(CrateLabel));
+        all.extend((0..ROOMS_FOR_PIECES).map(KeyNote));
         all.extend((0..TRAILS).map(WetTrail));
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
@@ -229,6 +233,8 @@ impl Shape {
             Shape::Scratches => m.lock_scratches(),
             Shape::Intercom(cable) => m.intercom(cable),
             Shape::DoorSheet(booked) => m.door_sheet(booked),
+            Shape::CrateLabel(disc) => m.crate_label(disc as u8),
+            Shape::KeyNote(room) => m.key_note(room),
             Shape::WetTrail(pane) => m.wet_trail(&trail_of(pane), 5501 + pane as u64),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
@@ -420,6 +426,8 @@ pub fn shown(o: &Office, scene: &mut Scene, papers: &[Paper]) -> Vec<Shown> {
             LockPart::Scratches => Shape::Scratches,
             LockPart::Intercom(cable) => Shape::Intercom(usize::from(cable)),
             LockPart::DoorSheet(booked) => Shape::DoorSheet(usize::from(booked)),
+            LockPart::CrateLabel(disc) => Shape::CrateLabel(usize::from(disc)),
+            LockPart::KeyNote(room) => Shape::KeyNote(usize::from(room)),
             LockPart::AidLid => Shape::AidLid,
             LockPart::Bag => Shape::ShoulderBag,
             LockPart::Gouges => Shape::Gouges,

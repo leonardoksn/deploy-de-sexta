@@ -694,7 +694,7 @@ pub fn direct(
             // Com a câmera encostada numa parede, o corpo taparia a tela inteira.
             // Na derrota ela fica rente a quem caiu de propósito: é ele que se quer ver.
             // Diante de um ponto que se examina, só ele importa.
-            let looks = matches!(now.office().panel, Some(jogo::Panel::Evidence(_)));
+            let looks = now.office().is_examining();
             let close = looks
                 || now.office().downed.is_none()
                     && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < crate::terceira::HIDES_BODY;
