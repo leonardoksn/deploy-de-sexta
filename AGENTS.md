@@ -52,6 +52,14 @@ Fotos sem janela, para conferir mudança visual: `bevy/target/release/deploy-de-
 - Asset externo novo só vale CC0 ou CC BY, registrado em `CREDITS.md` (e em `docs/audios.md`, se for som).
 - Mudou tecla ou regra: atualize `rust/README.md` e, se couber, `README.md`.
 
+## Economia de contexto
+
+- Saída de comando vai filtrada: só erros, falhas e o resumo.
+- Leia o trecho que precisa, não o arquivo inteiro.
+- Busca que varre muitos arquivos vai para um subagente, que devolve só a conclusão.
+- Olhe fotos apenas em mudança visual, e só as cenas afetadas.
+- Terminou a tarefa: registre o que faltar e avise o dono que é hora do `/clear`.
+
 ## Git e publicação
 
 - Conventional commits em português, no imperativo, com linhas de até 72 caracteres.

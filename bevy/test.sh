@@ -11,5 +11,5 @@ if [ "${1:-}" = "--tudo" ]; then
         *) set -- "$@" -- --include-ignored ;;
     esac
 fi
-cargo test --release --workspace --locked "$@"
-cargo clippy --release --workspace --all-targets --locked -- -D warnings
+cargo test -q --release --workspace --locked "$@"
+cargo clippy -q --release --workspace --all-targets --locked -- -D warnings
