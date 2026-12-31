@@ -1,14 +1,13 @@
-//! O painel em close: o objeto diante dos olhos, as peças dele em movimento, o papel preso ao lado e a mão. Tudo no
+//! O painel em close: o objeto diante dos olhos, as peças dele em movimento e a mão. Tudo no
 //! miolo de 320 por 240, por cima do jogo, que continua.
 
 use super::coarse::figure;
-use super::early::{Early, make_behind, with_letters};
 use super::interface::{Anchor, Interface, ink};
 use super::objects::*;
 use super::pen::Letters;
 use super::relief::GRAIN;
 use super::rl::{self, Color, Owner, Rect, Texture};
-use super::scrap::{Said, Scrap, paint_scrap};
+use super::scrap::{Scrap, paint_scrap};
 use crate::prelude::*;
 use std::sync::{Once, OnceLock};
 
@@ -56,9 +55,6 @@ struct Tools {
     flash: Texture,
 }
 
-/// Uma figura e quantos pontos de largura.
-type Painted = (Vec<[u8; 4]>, usize);
-
 /// O que já foi pintado para os painéis e fica guardado entre um quadro e outro.
 #[derive(Default)]
 pub struct Bench {
@@ -66,10 +62,6 @@ pub struct Bench {
     tools: Option<Tools>,
     shown: Option<Shown>,
     scrap: Option<(Scrap, Texture)>,
-    /// O papel de cada painel, pintado por trás assim que muda o que se sabe dele.
-    scraps: [Option<(Scrap, Early<Option<Painted>>)>; JOBS.len()],
-    /// De qual deles é a vez de conferir: um por quadro.
-    turn: usize,
 }
 
 impl Bench {
@@ -114,39 +106,14 @@ impl Bench {
         Some(())
     }
 
-    /// Adianta o papel de cada painel. Vale a cada quadro.
-    pub(super) fn prepare(&mut self, o: &Office) {
-        self.turn = (self.turn + 1) % JOBS.len();
-        let job = JOBS[self.turn];
-        if o.sabotage.is_done(job) {
-            return;
-        }
-        let scrap = scrap_of(o, job);
-        if self.scraps[self.turn].as_ref().is_none_or(|(of, _)| *of != scrap) {
-            let of = scrap.clone();
-            let paper = Early::new(move || with_letters(|letters| paint_scrap(letters, &of, of.seed())));
-            make_behind([paper.clone()]);
-            self.scraps[self.turn] = Some((scrap, paper))
-        }
-    }
-
     /// O papel com isto escrito.
     pub(super) fn paper(&mut self, scrap: Scrap) -> Option<Texture> {
         if let Some((_, texture)) = self.scrap.as_ref().filter(|(now, _)| *now == scrap) {
             return Some(*texture);
         }
         rl::release(Owner::Panel(1));
-        let ahead = self.scraps.iter().flatten().find(|(of, _)| *of == scrap).map(|(_, paper)| paper.clone());
-        let texture = match &ahead {
-            Some(paper) => {
-                let (pixels, width) = paper.get().as_ref()?;
-                rl::owned_by(Owner::Panel(1), || figure(pixels, *width))
-            }
-            None => {
-                let (pixels, width) = paint_scrap(self.letters()?, &scrap, scrap.seed());
-                rl::owned_by(Owner::Panel(1), || figure(&pixels, width))
-            }
-        };
+        let (pixels, width) = paint_scrap(self.letters()?, &scrap, scrap.seed());
+        let texture = rl::owned_by(Owner::Panel(1), || figure(&pixels, width));
         self.scrap = Some((scrap, texture));
         Some(texture)
     }
@@ -164,25 +131,6 @@ fn to_rect(a: Area) -> Rect {
 fn colored(code: u32, light: f32, cover: f32) -> Color {
     let part = |shift: u32| (code >> shift & 255) as f32 / 255.0 * light;
     ink(part(16).min(1.0), part(8).min(1.0), part(0).min(1.0), cover)
-}
-
-/// O que o papel ao lado diz: o que ele anotou dos objetos lidos ou, sem nada, o que o painel pede e a suspeita dele.
-fn scrap_of(o: &Office, job: Job) -> Scrap {
-    let mut said = Vec::new();
-    if let Some(card) = o.clue_card(job) {
-        said.push(Said::Title(card.heading.to_lowercase()));
-        said.extend(card.text.lines().map(|line| Said::Text(line.to_string())))
-    } else {
-        let (title, hints) = o.briefing_text(job);
-        said.push(Said::Title(title.to_lowercase()));
-        said.extend(hints.into_iter().map(|hint| Said::Doubt(hint.to_string())));
-        // No de rede, o cabo errado só não acende a porta; o ponto só recusa.
-        if !matches!(job, Job::Network | Job::Mail) {
-            said.push(Said::Warning("Errar aqui faz barulho.".to_string()))
-        }
-    }
-    let yellow = job == Job::Screen && o.puzzles.knows(job);
-    Scrap { width: NOTE.width, height: NOTE.depth, yellow, said }
 }
 
 impl Interface {
@@ -205,7 +153,6 @@ impl Interface {
         // Sem a lanterna sobra a luz que houver.
         let light = if o.player.battery.is_on { 1.0 } else { 0.62 };
         let is_open = o.panel.is_some();
-        let paper = if is_open { bench.paper(scrap_of(o, job)) } else { None };
         let Some(shown) = &bench.shown else {
             return;
         };
@@ -215,10 +162,6 @@ impl Interface {
                     let stage = Stage { ui: self, o, job, shown, tools, light, alarm, solved: !is_open };
                     stage.draw()
                 });
-                if let Some(paper) = paper {
-                    let whole = Rect { x: 0.0, y: 0.0, width: paper.width as f32, height: paper.height as f32 };
-                    rl::draw_texture(paper, whole, to_rect(NOTE), ink(light, light, light, 1.0))
-                }
             });
             if is_open && raise >= 1.0 {
                 self.draw_keys(o, job)
@@ -235,7 +178,6 @@ impl Interface {
 
     fn draw_keys(&self, o: &Office, job: Job) {
         let keys = match job {
-            _ if o.briefing => "[E] ir procurar   Setas ou mouse: tentar",
             Job::Mail => "Mouse ou números   [Enter] confirma",
             Job::Screen => "Mouse, números ou setas e [Enter]",
             Job::Network => "Mouse, ou setas e [Enter]: pegar e ligar",

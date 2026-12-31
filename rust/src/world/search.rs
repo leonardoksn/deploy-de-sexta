@@ -59,15 +59,4 @@ impl Office {
             .map(|(at, _)| at)
             .min_by(|a, b| flat_distance(p.at, *a).total_cmp(&flat_distance(p.at, *b)))
     }
-
-    /// O que o painel pede, a quem ainda não sabe a resposta. Onde procurar é com quem joga.
-    pub fn briefing_text(&self, job: Job) -> (String, Vec<&'static str>) {
-        let (title, text) = match job {
-            Job::Mail => ("PEDE 4 NÚMEROS", "Trocaram a senha. Alguém avisou por escrito."),
-            Job::Network => ("4 CABOS, 4 PORTAS", "Nada marcado aqui. Quem cuida disso é o suporte."),
-            Job::Power => ("6 ALAVANCAS", "Tem uma ordem certa. Alguém já tentou religar isso hoje."),
-            Job::Screen => ("PEDE 4 NÚMEROS", "Senha de telão sempre está colada por perto."),
-        };
-        (title.to_string(), vec![text])
-    }
 }

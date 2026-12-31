@@ -540,7 +540,10 @@ impl Shots<'_> {
         shot("0-com-o-papel", &|o| {
             o.puzzles.read_clue(Clue::Install);
         });
-        shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
+        shot("1-disco-errado", &|o| {
+            (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS);
+            o.machine.rejected = true
+        });
         shot("1-disco-certo", &|o| (o.machine.disc, o.machine.thrown, o.machine.pulled, o.panel_alarm) = (Some(s.first_night), 0.0, 1.0, 0.0));
         let at = |time: f32| {
             move |o: &mut Office| {
@@ -748,27 +751,6 @@ impl Shots<'_> {
             }
             (self.office().pack.exam, self.office().pack.is_open) = (None, false)
         }
-        let (front, aim) = (Errand::Task(Job::Network).stand(self.office()), Errand::Task(Job::Network).aim(self.office()));
-        self.pose(front, aim, true);
-        self.office().without_villain();
-        self.office().jot(Jot::Seen(Evidence::Intercom));
-        self.office().open_panel(Job::Network);
-        self.wait(30);
-        self.session().hud = Hud::default();
-        self.save("caderno-painel-cabos");
-        self.office().close_panel();
-        let (front, aim) = (Errand::Task(Job::Mail).stand(self.office()), Errand::Task(Job::Mail).aim(self.office()));
-        self.pose(front, aim, true);
-        let o = self.office();
-        o.without_villain();
-        o.finish_job(Job::Power);
-        [Clue::Email, Clue::Card, Clue::Roster].into_iter().for_each(|clue| o.puzzles.read_clue(clue));
-        o.pack.unturned = Default::default();
-        o.open_panel(Job::Mail);
-        self.wait(30);
-        self.session().hud = Hud::default();
-        self.save("caderno-painel-ponto");
-        self.office().close_panel();
     }
 
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.

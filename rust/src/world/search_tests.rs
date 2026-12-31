@@ -118,50 +118,6 @@ fn search_the_night_begins_by_telling_about_the_papers_once() {
     assert_eq!(told, 1);
 }
 
-/// O painel diz o que pede e nunca onde procurar.
-#[test]
-fn search_a_panel_without_the_clue_tells_what_it_asks_for_and_never_where() {
-    let mut o = quiet_office(2);
-    for job in JOBS {
-        super::puzzles_tests::turn_on(&mut o, job);
-        o.open_panel(job);
-        assert!(o.briefing, "{job:?}");
-        let (title, said) = o.briefing_text(job);
-        let all = format!("{title} {}", said.join(" ")).to_uppercase();
-        for word in ["GAVETA", "SALA", "JURÍDICO", "MURAL", "ESTANTE", "MESA", "ARMÁRIO", "CELULAR", "PLANTA"] {
-            assert!(!all.contains(word), "{job:?}: {all}");
-        }
-        o.close_panel();
-    }
-}
-
-#[test]
-fn search_the_list_of_what_is_missing_closes_with_use_and_steps_aside_for_the_arrows() {
-    let mut o = quiet_office(2);
-    let front = Errand::Task(Job::Screen).stand(&o);
-    put(&mut o, front);
-    o.open_panel(Job::Screen);
-    o.tick(STEP, controls_of(Press::Use));
-    assert!(o.panel.is_none(), "E fecha");
-    o.open_panel(Job::Screen);
-    o.tick(STEP, controls_of(Press::Right));
-    assert!(!o.briefing && o.panel.is_some(), "a seta passa para o teclado");
-    assert_eq!(o.puzzles.cursor, 0, "o primeiro toque só tira a lista");
-    o.tick(STEP, controls_of(Press::Right));
-    assert_eq!(o.puzzles.cursor, 1);
-}
-
-#[test]
-fn search_a_known_panel_opens_straight() {
-    let mut o = quiet_office(2);
-    for clue in [Clue::Email, Clue::Card, Clue::Roster] {
-        o.puzzles.read_clue(clue)
-    }
-    super::puzzles_tests::turn_on(&mut o, Job::Mail);
-    o.open_panel(Job::Mail);
-    assert!(!o.briefing);
-}
-
 #[test]
 fn search_the_head_turns_to_an_unread_paper_from_six_metres() {
     let mut o = quiet_office(5);

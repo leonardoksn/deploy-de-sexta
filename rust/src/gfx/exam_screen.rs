@@ -410,7 +410,7 @@ pub(super) fn page_of(lines: &[Written], number: usize) -> Scrap {
         Written::Fact(hour, text) => Said::Text(format!("{hour}  {text}")),
     });
     let said = said.chain([Said::Foot(number.to_string())]).collect();
-    Scrap { width: LEAF.width, height: LEAF.depth, yellow: false, said }
+    Scrap { width: LEAF.width, height: LEAF.depth, said }
 }
 
 impl ExamArt {

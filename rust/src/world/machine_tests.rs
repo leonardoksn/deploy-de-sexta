@@ -210,9 +210,43 @@ fn machine_no_paper_tells_the_year_of_the_disc() {
         let year = disc_date(s.first_night).1.to_string();
         for clue in CLUES {
             let (_, lines) = clue_text(clue, &s);
-            assert!(!lines.join(" ").contains(&year) && !clue_jotting(clue, &s).contains(&year), "{clue:?} semente {seed}")
+            assert!(!lines.join(" ").contains(&year), "{clue:?} semente {seed}")
         }
         turned += usize::from(disc_date(s.delivered).1 != disc_date(s.first_night).1)
     }
     assert!(turned > 3, "o ano nunca vira no meio: {turned}")
+}
+
+/// O que a tela diz em cada passo, para quem não sabe se o disco foi aceito nem o que fazer com ele.
+#[test]
+fn machine_screen_says_what_happened_to_the_disc_and_what_is_left() {
+    let mut o = quiet_office(5);
+    let right = o.puzzles.solutions.first_night;
+    assert_eq!(o.machine_status(), "SEM DISCO.");
+    let insert = |o: &mut Office, disc: u8| {
+        o.discs.carried = Some(disc);
+        o.use_machine();
+        assert_eq!(o.machine_status(), "LENDO O DISCO...");
+        let t = o.tuning.machine.settle_seconds + 0.1;
+        o.tick_machine(t)
+    };
+    insert(&mut o, (right + 1) % DISCS_IN_A_ROW as u8);
+    assert_eq!(o.machine_status(), "DISCO RECUSADO. DEVOLVIDO.");
+    insert(&mut o, right);
+    assert_eq!(o.machine_status(), "DISCO ACEITO. SEM UNIDADE.");
+    o.machine.plug = Plug::Slot;
+    assert!(o.machine_status() == "DISCO ACEITO. COPIA" && o.is_machine_waiting());
+    assert_eq!(o.machine_tape(), (0.0, vec![]), "o que falta não se marca");
+    // D anda, a régua acompanha e a fita se ouve antes de haver o que ver.
+    o.cues.clear();
+    o.panel = Some(Panel::Machine);
+    for _ in 0..120 {
+        o.tick_machine_panel(1.0 / 60.0, Controls { right: 1.0, ..Controls::default() })
+    }
+    assert!(o.machine_tape().0 > 0.0);
+    assert!(o.cues.iter().any(|c| matches!(c, Cue::Sound { id: S_SWITCH, .. })));
+    o.machine.pieces = 1;
+    assert!(o.machine_tape().1.len() == 1 && !o.is_machine_waiting());
+    o.machine.pieces = PIECES;
+    assert_eq!(o.machine_status(), "COPIA COMPLETA.");
 }

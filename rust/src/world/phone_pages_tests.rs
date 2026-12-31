@@ -200,9 +200,8 @@ fn phone_never_puts_an_answer_together() {
         let digits = |all: &[u8], add: u8| all.iter().map(|d| (d + add).to_string()).collect::<String>();
         let cables: String = CABLE_NAMES.iter().zip(s.cables).map(|(name, port)| format!("{name}{}", port + 1)).collect();
         let answers = [digits(&s.terminal, 0), digits(&s.breakers, 1), cables];
-        let mut entries: Vec<Entry> =
+        let entries: Vec<Entry> =
             [PhonePage::Objectives, PhonePage::Messages].into_iter().flat_map(|p| o.page_entries(p)).collect();
-        entries.extend(JOBS.iter().filter_map(|job| o.clue_card(*job)));
         for e in entries {
             let bare: String = format!("{}{}", e.heading, e.text).to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect();
             for answer in &answers {
@@ -241,18 +240,4 @@ fn phone_tab_with_the_panel_open_closes_it_and_shows_the_home_screen() {
     o.open_panel(Job::Network);
     press(&mut o, Controls { phone_pressed: true, ..Controls::default() });
     assert!(o.panel.is_none() && o.player.handset.is_out && o.player.handset.page == PhonePage::Home);
-}
-
-#[test]
-fn phone_panel_has_its_clue_beside_it_once_read() {
-    let mut o = night();
-    assert!(JOBS.iter().all(|job| o.clue_card(*job).is_none()));
-    // Saber o que procurar não é saber a resposta.
-    o.open_panel(Job::Network);
-    o.close_panel();
-    assert!(o.clue_card(Job::Network).is_none());
-    read_everything(&mut o);
-    for job in JOBS_IN_ORDER {
-        assert!(o.clue_card(job).is_some_and(|e| e.job == Some(job) && !e.text.is_empty()), "{job:?}");
-    }
 }

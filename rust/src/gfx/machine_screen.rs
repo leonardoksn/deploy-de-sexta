@@ -14,14 +14,20 @@ const FINE: f32 = 3.0;
 const BLOCK: (usize, usize) = (320, 240);
 /// O vidro da tela, e onde começam as linhas.
 const GLASS: Area = Area { x: 17.0, z: 13.0, width: 206.0, depth: 122.0 };
-const FIRST: (f32, f32) = (22.0, 16.0);
-const CELL: (f32, f32) = (7.0, 9.0);
-const BLOCK_GAP: f32 = 4.0;
+const FIRST: (f32, f32) = (22.0, 14.0);
+const CELL: (f32, f32) = (7.0, 8.0);
+/// A faixa de baixo do vidro, onde ela diz em que pé está: duas linhas.
+const BAND: f32 = 116.0;
+/// A régua da gravação, na segunda linha da faixa.
+const TAPE: Area = Area { x: 40.0, z: 127.0, width: 160.0, depth: 6.0 };
+const BLOCK_GAP: f32 = 2.0;
 /// A janela redonda do disco, e o quadrado das luzes embaixo dela.
 const WINDOW: Area = Area { x: 240.0, z: 11.0, width: 64.0, depth: 64.0 };
 const BANK: (f32, f32) = (239.0, 86.0);
 const LAMP_STEP: f32 = 9.6;
 const HELD: &str = "SAIDA RETIDA. TAREFA 0001.";
+/// O que o vidro preto diz no começo da gravação.
+const WAITING: [&str; 3] = ["DISCO ACEITO.", "GRAVACAO DAQUELA NOITE.", "[D] AVANCA >>>"];
 
 const BAY: Area = Area { x: 20.0, z: 178.0, width: 72.0, depth: 25.0 };
 const SLOT: Area = Area { x: 101.0, z: 190.0, width: 20.0, depth: 7.0 };
@@ -241,21 +247,60 @@ impl Interface {
         }
         let bright = |part: f32| ink(0.33 + 0.3 * part, 0.36 + 0.34 * part, 0.29 + 0.22 * part, 1.0);
         let (word, cipher) = (ink(0.925, 0.91, 0.745, 1.0), bright(lit));
-        let is_held = o.has_power() && !m.is_playing() && !m.has_written() && !o.marcos.has(Marco::FirstDrive);
-        // A última linha cede o lugar à que ela nunca escondeu.
-        for row in 0..ROWS - usize::from(is_held) {
+        for row in 0..ROWS {
             let y = FIRST.1 + CELL.1 * row as f32 + BLOCK_GAP * (row / 4) as f32;
             for column in 0..COLUMNS {
                 if let Some(cell) = cell_of(o, row, column) {
                     let x = (FIRST.0 + CELL.0 * column as f32 + cell.off.0).clamp(GLASS.x + 1.0, GLASS.x + GLASS.width - 7.0);
-                    let y = (y + cell.off.1).clamp(GLASS.z + 1.0, GLASS.z + GLASS.depth - 9.0);
+                    let y = (y + cell.off.1).clamp(GLASS.z + 1.0, BAND - CELL.1);
                     let color = if cell.is_word || cell.is_kept { word } else { cipher };
                     self.symbol(cell.letter, x + shake, y, color)
                 }
             }
         }
-        if is_held {
-            self.text(HELD, FIRST.0 + shake, 123.0, 0.0, Anchor::Left, 1.0, word);
+        if o.is_machine_waiting() {
+            for (i, words) in WAITING.into_iter().enumerate() {
+                // A última, a do que fazer, pisca.
+                if i < 2 || (o.elapsed * 1.6).fract() < 0.65 {
+                    self.text(words, GLASS.x + GLASS.width * 0.5 + shake, 46.0 + 16.0 * i as f32, 0.0, Anchor::Middle, 1.0, word);
+                }
+            }
+        }
+        self.draw_band(o, shake, word);
+    }
+
+    /// Embaixo do programa: o estado em palavras, as três partes e a régua da gravação.
+    fn draw_band(&self, o: &Office, shake: f32, word: Color) {
+        let m = &o.machine;
+        let dim = ink(0.55, 0.55, 0.45, 1.0);
+        self.fill(GLASS.x + 3.0 + shake, BAND, GLASS.width - 6.0, 1.0, dim);
+        let is_refused = m.disc.is_none() && m.rejected;
+        let status = if is_refused { ink(1.0, 0.55, 0.4, 1.0) } else { word };
+        self.text(o.machine_status(), FIRST.0 + shake, BAND + 1.0, 0.0, Anchor::Left, 1.0, status);
+        if m.is_playing() || m.has_written() {
+            for part in 0..PIECES {
+                let x = 184.0 + 12.0 * f32::from(part) + shake;
+                self.fill(x, BAND + 2.0, 8.0, 6.0, dim);
+                if part >= m.pieces {
+                    self.fill(x + 1.0, BAND + 3.0, 6.0, 4.0, ink(0.05, 0.06, 0.05, 1.0))
+                } else {
+                    self.fill(x + 1.0, BAND + 3.0, 6.0, 4.0, word)
+                }
+            }
+        }
+        if m.is_playing() {
+            let (at, copied) = o.machine_tape();
+            self.text("A<", FIRST.0 + shake, BAND + 9.0, 0.0, Anchor::Left, 1.0, word);
+            self.text(">D", TAPE.x + TAPE.width + 4.0 + shake, BAND + 9.0, 0.0, Anchor::Left, 1.0, word);
+            self.fill(TAPE.x + shake, TAPE.z + 2.0, TAPE.width, 2.0, dim);
+            for place in copied {
+                self.fill(TAPE.x + TAPE.width * place - 2.0 + shake, TAPE.z + 1.0, 4.0, 4.0, word)
+            }
+            self.fill(TAPE.x + TAPE.width * at - 1.0 + shake, TAPE.z - 1.0, 3.0, 8.0, ink(1.0, 0.95, 0.75, 1.0))
+        } else if m.has_written() && !o.marcos.has(Marco::FirstDrive) {
+            self.text("FALTA O ESCRITORIO.", FIRST.0 + shake, BAND + 9.0, 0.0, Anchor::Left, 1.0, word);
+        } else if o.has_power() && !o.marcos.has(Marco::FirstDrive) {
+            self.text(HELD, FIRST.0 + shake, BAND + 9.0, 0.0, Anchor::Left, 1.0, word);
         }
     }
 

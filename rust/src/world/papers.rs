@@ -205,30 +205,6 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
     }
 }
 
-/// O mesmo em poucas palavras, para o canto do painel aberto. Vazio: não cabe ali, ou não serve.
-pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
-    let (_, lines) = clue_text(clue, s);
-    let middle = |from: usize, many: usize| lines[from..from + many].join("\n");
-    match clue {
-        Clue::Email => "Dia e mês: aniversário de quem recebe todo mundo".into(),
-        Clue::Card => format!("Recepção: dia {}", s.birthday().0),
-        // A escala inteira: dizer de quem é a linha seria dar a resposta.
-        Clue::Roster => format!("Folga no mês em que nasceu\n{}", lines[1..].join("\n")),
-        Clue::Tag => lines[1..=CABLES].iter().map(|line| line.replace("Porta ", "")).collect::<Vec<_>>().join("\n"),
-        Clue::Planner => format!("{}\nHoje trocou dois. O dos ramais era um.", middle(1, CABLES)),
-        Clue::WorkOrder => "Na ordem de hoje".into(),
-        Clue::Minutes => {
-            let short = |line: &String| {
-                let (when, room) = line.split_once(' ').unwrap_or(("", ""));
-                format!("{} {}", room.replace("Auditório", "Audit."), if when.is_empty() { "apagado" } else { when })
-            };
-            lines[1..].iter().map(short).collect::<Vec<_>>().join("\n")
-        }
-        Clue::Legend => middle(0, LEVERS),
-        _ => String::new(),
-    }
-}
-
 impl CluePlace {
     /// Onde desenhar: o modelo é feito de pé, virado para +Z.
     pub fn place(&self) -> Transform {
