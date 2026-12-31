@@ -176,11 +176,21 @@ impl Office {
 
     /// As portas de leitor, de aço e com trava elétrica: só elas têm esses sons.
     pub fn has_reader(&self, i: usize) -> bool {
-        self.map != Map::Market && READER_DOORS.contains(&i)
+        if self.map == Map::Market { self.door_asks(i).has_reader() } else { READER_DOORS.contains(&i) }
+    }
+
+    /// Onde estão os dois leitores de uma porta que os tem.
+    pub fn readers_of(&self, i: usize) -> [Transform; 2] {
+        if self.map == Map::Market { self.door_asks(i).reader_places() } else { reader_places(&self.doors[i].spot) }
+    }
+
+    /// Os visores acesos dos leitores das portas.
+    pub(crate) fn reader_lights(&self) -> impl Iterator<Item = (LockPart, Transform, f32)> + '_ {
+        (0..self.doors.len()).filter(|i| self.has_reader(*i)).flat_map(|i| self.readers_of(i)).map(reader_light)
     }
 
     /// A trava elétrica que solta, por cima do som de quem a soltou.
-    fn sound_the_strike(&mut self, i: usize) {
+    pub(crate) fn sound_the_strike(&mut self, i: usize) {
         if self.has_reader(i) {
             self.sound(S_STRIKE, self.doors[i].spot.at.add(Vec3::Y), 3.0)
         }
@@ -614,10 +624,7 @@ impl Office {
             all.push((LockPart::Plan, placed_yaw(at, PLAN_TURN), 2.2))
         }
         if self.has_power() {
-            let exit = EXIT.place();
-            let places = READER_DOORS.iter().flat_map(|door| reader_places(&self.doors[*door].spot)).chain([exit]);
-            let window = v3(READER_X, READER_Y + READER_WINDOW, READER_FRONT + 0.004);
-            all.extend(places.map(|place| (LockPart::ReaderLight, place.mul(placed_yaw(window, 0.0)), 1.0)))
+            all.extend(self.reader_lights().chain([reader_light(EXIT.place())]))
         }
         let has_handle = |i: usize, spot: &DoorSpot| !spot.has_blinds || READER_DOORS.contains(&i);
         for (i, door) in self.doors.iter().enumerate().filter(|(i, door)| has_handle(*i, &door.spot)) {
@@ -628,6 +635,12 @@ impl Office {
         all.extend(self.act_parts());
         all
     }
+}
+
+/// O visor aceso do leitor que está ali.
+fn reader_light(place: Transform) -> (LockPart, Transform, f32) {
+    let window = v3(READER_X, READER_Y + READER_WINDOW, READER_FRONT + 0.004);
+    (LockPart::ReaderLight, place.mul(placed_yaw(window, 0.0)), 1.0)
 }
 
 /// A folha de um armário emperrado. Fechada, está torta; forçada, cede aos trancos, cada um um pouco mais, e volta quase

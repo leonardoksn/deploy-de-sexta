@@ -43,7 +43,7 @@ fn map_name(zone: usize) -> String {
 }
 
 /// O que se anotou de uma porta que não cedeu.
-fn lock_note(way: &Way) -> &'static str {
+pub(crate) fn lock_note(way: &Way) -> &'static str {
     if way.at == CONTROL_DOOR {
         return "Porta com corrente.";
     }

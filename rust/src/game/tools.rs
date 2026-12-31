@@ -158,6 +158,10 @@ impl Shots<'_> {
             ("portao-docas", 107.0, 12.0, -1.6, 0.0),
             ("camara", 35.0, 14.0, 1.2, 0.0),
             ("vestiario", 10.0, 17.0, -2.4, 0.0),
+            ("leitor-monitoramento-a", 13.0, 42.5, -1.5, 0.0),
+            ("leitor-monitoramento-b", 13.0, 42.5, 1.5, 0.0),
+            ("leitor-rack-a", 13.0, 50.0, -1.5, 0.0),
+            ("leitor-rack-b", 13.0, 50.0, 1.5, 0.0),
         ] {
             self.pose(MARKET_START, MARKET_START_LOOK, true);
             let o = self.office();

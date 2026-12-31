@@ -406,6 +406,7 @@ impl Office {
                 let rack = market_door(13.0, 50.0);
                 self.doors[rack].locked = false;
                 self.doors[rack].tried = false;
+                self.sound_the_strike(rack);
                 self.notice("Acesso à sala do rack: liberado.")
             }
             Station::ReceivingDesk if has(self, MarketMarco::Released) => self.nothing_there(at, "Acesso à sala do rack: liberado."),
