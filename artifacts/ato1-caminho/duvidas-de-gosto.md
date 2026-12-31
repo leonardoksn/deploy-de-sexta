@@ -15,3 +15,18 @@ O pedido era um commit separado por escolha. As três partes já estavam escrita
 | Linha da tela de título | "Sexta, 21:47. O Koeche Retail parou." | `d46b827` | `gfx/screens.rs` |
 | Segunda fala do jogo | "O sistema parou. Eu conserto e vou embora." Ficou murmurada: a gravação antiga falava em rollback e saiu | `d46b827` | `roteiro.json` |
 | Tempo do segundo enigma | Quem procura leva uns 30 s, e o roteiro sugere de 1 a 2 min. O robô sabe o que procura; gente deve levar mais | `aaa321f` | `MachineTuning`, em `tuning.rs` |
+
+## Do conserto dos enigmas
+
+Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
+
+| Dúvida | O que escolhi | Commit | Onde se muda |
+| --- | --- | --- | --- |
+| A foto junto das gavetas deixa o primeiro enigma fácil demais? | Fica à vista, com o mês e o ano legíveis. Quem não a viu não a tem | `2bfabb1` | `PHOTO`, em `gfx/discs_screen.rs` |
+| Os três momentos escritos na máquina o tempo todo | Sim, numa tira do papel, e só para quem já o leu | `539b10a` | `PAPER`, em `gfx/machine_screen.rs` |
+| O pendrive com três segmentos que acendem | Não fiz: as três faixas da tela já dizem isso, e repetir pareceria um contador | `6817e9f` | `draw_machine` |
+| Três faixas claras são um contador? | Achei que não: não há número nem lugar vazio marcado; é o próprio texto que fica legível | `6817e9f` | `kept_rows`, em `world/machine.rs` |
+| Falas das respostas ("Um pedaço. Faltam os outros dois momentos.", "Nada. Não foi nesse momento.") | Curtas, cada uma uma vez por partida; depois só a imagem e o som respondem | `6817e9f` | `roteiro.json`, "Máquina velha" |
+| Som do pedaço gravado | Um baque, seis batidas secas e um fecho. Gerado aqui; ninguém ouviu | `6817e9f` | `machine_copy`, em `sounds/generate.py` |
+| Onde a foto está dito com todas as letras ("No estoque de informática, lá em cima") | Sim: sem isso achá-la dependia de sorte. Nenhum texto diz qual disco | `5422dd0` | `roteiro.json`, "Lendo" e "Máquina velha" |
+| Folha de aço nas portas com leitor, e a luz do visor branca e morna | Sim: nem verde nem vermelha, para não ser lida como aberta ou trancada | `901d0f4` | `steel_leaf` e `reader_light` |
