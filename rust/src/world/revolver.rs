@@ -1,13 +1,13 @@
 //! O revólver do vigilante. A malha vem pronta de `bevy/modelos/gerador/revolver.py`; aqui se escolhe quais câmaras têm bala
-//! e quanto o tambor está para fora.
+//! e quanto o tambor está para fora. O pé de cabra se desenha do mesmo jeito: `GunPart` e `painted` servem aos dois.
 
 use super::revolver_malha::PARTS;
 use crate::prelude::*;
 
-/// Uma parte da arma: os cantos (ponto em centésimos de milímetro e cor vista) e os triângulos.
+/// Uma parte da arma, ou o pé de cabra inteiro: os cantos (ponto em centésimos de milímetro e cor vista) e os triângulos.
 pub(super) struct GunPart {
     pub name: &'static str,
-    pub corners: &'static [[i16; 6]],
+    pub corners: &'static [[i32; 6]],
     pub faces: &'static [[u16; 3]],
 }
 
@@ -36,17 +36,22 @@ impl Mesh {
                 continue;
             }
             let here = if part.name == "tambor" || bullet.is_some() { at.mul(hinge) } else { at };
-            for face in part.faces {
-                let corners = face.map(|i| part.corners[i as usize].map(f32::from));
-                let spots = corners.map(|[x, y, z, ..]| here.transform_point3(v3(x, y, z).scale(0.00001)));
-                let normal = spots[1].sub(spots[0]).cross(spots[2].sub(spots[0])).normalize_or_zero();
-                let first = self.vertices.len();
-                for (spot, [.., r, g, b]) in spots.into_iter().zip(corners) {
-                    let look = if r > b * 1.6 { WARM } else { WORN };
-                    self.put(spot, normal, Vec2 { x: 0.5, y: 0.5 }, v3(r, g, b).scale(1.0 / 255.0), look)
-                }
-                self.triangles(first, &[0, 1, 2])
+            self.painted(part, here, WORN, WARM)
+        }
+    }
+
+    /// A malha de uma parte, com a cor de cada canto. `warm` é o material do que é vermelho, marrom ou dourado.
+    pub(super) fn painted(&mut self, part: &GunPart, at: Transform, plain: Look, warm: Look) {
+        for face in part.faces {
+            let corners = face.map(|i| part.corners[i as usize].map(|n| n as f32));
+            let spots = corners.map(|[x, y, z, ..]| at.transform_point3(v3(x, y, z).scale(0.00001)));
+            let normal = spots[1].sub(spots[0]).cross(spots[2].sub(spots[0])).normalize_or_zero();
+            let first = self.vertices.len();
+            for (spot, [.., r, g, b]) in spots.into_iter().zip(corners) {
+                let look = if r > b * 1.6 { warm } else { plain };
+                self.put(spot, normal, Vec2 { x: 0.5, y: 0.5 }, v3(r, g, b).scale(1.0 / 255.0), look)
             }
+            self.triangles(first, &[0, 1, 2])
         }
     }
 }
