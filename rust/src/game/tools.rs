@@ -84,6 +84,21 @@ impl Shots<'_> {
         }
     }
 
+    /// A mochila com os curativos empilhados, aberta e fechada.
+    fn bandage_stacks(&mut self) {
+        self.pose(v3(7.5, 0.0, -26.0), v3(7.5, 1.3, -30.0), true);
+        let o = self.office();
+        o.without_villain();
+        o.pack = Pack::default();
+        for thing in [Thing::Bandage, Thing::Bandage, Thing::Bandage, Thing::Bandage, Thing::Crowbar] {
+            o.stow(Carried { thing });
+        }
+        self.wait(30);
+        self.save("curativos-na-mao");
+        self.office().pack.is_open = true;
+        self.save("curativos-na-mochila")
+    }
+
     fn market(&mut self) {
         let extra = [(22.0, 28.4), (28.0, 36.0), (40.7, 33.0), (57.5, 47.0), (70.4, 37.0), (30.8, 57.0), (66.0, 55.0), (79.8, 10.0), (89.8, 27.0)];
         let stops: Vec<Vec3> = [MARKET_START].into_iter().chain(market_round()).chain(extra.map(|(x, z)| v3(x, 0.0, z))).collect();
@@ -3311,6 +3326,7 @@ impl Game {
         shots.saving();
         shots.locks();
         shots.pry_places();
+        shots.bandage_stacks();
         shots.badge_doors();
         shots.evidence();
         shots.finishing();

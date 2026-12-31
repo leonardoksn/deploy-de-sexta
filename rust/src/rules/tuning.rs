@@ -758,6 +758,8 @@ pub struct LifeTuning {
     /// In quarters: nothing on the screen counts them.
     pub full: u8,
     pub bandage_heal: u8,
+    /// Quantos curativos se empilham numa vaga da mochila.
+    pub bandage_stack: u8,
 }
 
 impl Default for LifeTuning {
@@ -765,6 +767,7 @@ impl Default for LifeTuning {
         LifeTuning {
             full: 4,
             bandage_heal: 2,
+            bandage_stack: 3,
         }
     }
 }

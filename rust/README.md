@@ -269,9 +269,9 @@ O jogador tem vida, em quatro quartos, e nada na tela a conta: ferido, ele respi
 | O quê | Como é |
 | --- | --- |
 | Golpe | a garra e a investida tiram metade; a varredura e o estilhaço, um quarto. O último derruba o jogador em 0,9 s; o monstro solta a garra e se curva por cima, e a noite acaba 2,9 s depois do golpe. Nesse tempo nenhuma tecla vale |
-| Curativo | gaze e faixa: cada um devolve metade da vida. São quatro na noite, e nenhum volta: dois soltos no andar e um em cada caixa de primeiros socorros |
+| Curativo | gaze e faixa: cada um devolve metade da vida. São quatro na noite, e nenhum volta: dois soltos no andar e um em cada caixa de primeiros socorros. Até três se empilham numa vaga da mochila, que mostra quantos há; largar ou enfaixar tira um |
 | Enfaixar | 3 s parado, com as duas mãos ocupadas. Andar, apertar `E` ou levar um golpe larga; o curativo não se perde, e recomeça do zero. Sem ferimento, ele não se gasta. Conta como movimento para quem procura o jogador no escuro |
-| Caixas de primeiros socorros | uma na parede leste da recepção e uma na cozinha, ao lado da porta. `E` abre e leva o curativo; com a mochila cheia, ele fica lá |
+| Caixas de primeiros socorros | uma na parede leste da recepção e uma na cozinha, ao lado da porta. `E` abre e leva o curativo; sem vaga nem pilha com lugar, ele fica lá |
 
 Os números ficam em `LifeTuning` (`src/rules/tuning.rs`). As medições de antes e de depois estão em [`artifacts/vida/relatorio.md`](../artifacts/vida/relatorio.md).
 

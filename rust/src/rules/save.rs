@@ -338,6 +338,8 @@ saved_fields! {
     pickups_taken: Vec<bool> = Vec::new(),
     loose: Vec<SavedLoose> = Vec::new(),
     pack: [Option<Carried>; PACK_SLOTS] = [None; PACK_SLOTS],
+    /// Os curativos empilhados em cada vaga, além do primeiro.
+    pack_extra: [u8; PACK_SLOTS] = [0; PACK_SLOTS],
     hand: Option<usize> = None,
     breakers: Vec<SavedBreaker> = Vec::new(),
     /// As caixas de primeiros socorros já esvaziadas.

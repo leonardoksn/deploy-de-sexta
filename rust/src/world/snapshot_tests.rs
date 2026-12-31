@@ -199,6 +199,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, loose);
     let Pack {
         slots,
+        extra,
         hand,
         is_open: _,
         cursor: _,
@@ -215,7 +216,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         touch: _,
         unturned: _,
     } = pack;
-    saved!(all, carried(slots), hand);
+    saved!(all, carried(slots), extra, hand);
     let breakers: Vec<_> = breakers
         .iter()
         .map(|Breaker { dark_left, rest_left, is_powered }| (*dark_left, *rest_left, *is_powered))
@@ -316,6 +317,7 @@ fn busy_night() -> Office {
     o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true });
     o.pack.slots = [None, Some(Carried { thing: Thing::Crowbar }), None, None, Some(Carried { thing: Thing::Bandage }), None];
     o.pack.hand = Some(1);
+    o.pack.extra[4] = 2;
     o.breakers[2] = Breaker { dark_left: 4.0, rest_left: 30.0, is_powered: true };
     o.player.at = v3(11.5, 0.0, -28.3);
     (o.player.yaw, o.player.pitch) = (1.25, -0.2);

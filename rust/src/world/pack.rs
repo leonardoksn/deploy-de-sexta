@@ -31,6 +31,8 @@ pub struct Carried {
 #[derive(Default)]
 pub struct Pack {
     pub slots: [Option<Carried>; PACK_SLOTS],
+    /// Quantos a mais há em cada vaga, além do primeiro: só os curativos se empilham.
+    pub extra: [u8; PACK_SLOTS],
     /// The slot whose thing is in the hand.
     pub hand: Option<usize>,
     pub is_open: bool,
@@ -67,8 +69,19 @@ impl Pack {
         self.slots.iter().position(|c| c.is_some_and(|c| c.thing == thing))
     }
 
+    /// As vagas ocupadas.
     pub fn count(&self) -> usize {
         self.slots.iter().flatten().count()
+    }
+
+    /// Tudo o que se carrega, contando as pilhas.
+    pub fn items(&self) -> usize {
+        self.count() + self.extra.iter().map(|n| usize::from(*n)).sum::<usize>()
+    }
+
+    /// Quantos há numa vaga.
+    pub fn amount(&self, slot: usize) -> usize {
+        self.slots[slot].map_or(0, |_| 1 + usize::from(self.extra[slot]))
     }
 }
 
@@ -89,7 +102,16 @@ impl Office {
             Thing::Gun => self.pack.has(Thing::Rounds),
             _ => false,
         };
-        joins || !self.is_pack_full()
+        joins || self.stack_of(thing).is_some() || !self.is_pack_full()
+    }
+
+    /// A vaga em que mais um se empilha.
+    fn stack_of(&self, thing: Thing) -> Option<usize> {
+        if thing != Thing::Bandage {
+            return None;
+        }
+        let limit = usize::from(self.life.tuning.bandage_stack);
+        (0..PACK_SLOTS).find(|i| self.pack.slots[*i].is_some_and(|c| c.thing == thing) && self.pack.amount(*i) < limit)
     }
 
     /// What is in the hand.
@@ -97,7 +119,12 @@ impl Office {
         Some(self.pack.slots[self.pack.hand?]?.thing)
     }
 
+    /// Tira um do que há na vaga.
     fn drop_from_slot(&mut self, slot: usize) -> Option<Carried> {
+        if self.pack.extra[slot] > 0 {
+            self.pack.extra[slot] -= 1;
+            return self.pack.slots[slot];
+        }
         let carried = self.pack.slots[slot].take()?;
         if self.pack.hand == Some(slot) {
             self.pack.hand = None;
@@ -130,6 +157,11 @@ impl Office {
                 self.drop_from_slot(slot);
                 self.arms.spare += self.arms.tuning.box_rounds
             }
+        }
+        if let Some(slot) = self.stack_of(carried.thing) {
+            self.pack.extra[slot] += 1;
+            self.pack.hand = self.pack.hand.or(Some(slot));
+            return Some(slot);
         }
         let slot = self.pack.slots[..self.pack_slots()].iter().position(Option::is_none)?;
         self.pack.slots[slot] = Some(carried);
@@ -258,6 +290,7 @@ impl Office {
         } else {
             // Gasto antes de largar: some da mão.
             self.spend_held();
+            self.let_go_of_bandage();
             self.life.heal(self.life.tuning.bandage_heal)
         }
         Controls { crouch: c.crouch, turn: c.turn, tilt: c.tilt, ..Controls::default() }
