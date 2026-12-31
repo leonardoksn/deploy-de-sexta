@@ -140,6 +140,8 @@ mod overlap_tests;
 mod pack;
 #[cfg(test)]
 mod pack_tests;
+mod pe_de_cabra;
+mod pe_de_cabra_malha;
 mod pieces;
 mod plan;
 #[cfg(test)]
