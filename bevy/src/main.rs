@@ -2,11 +2,13 @@
 //!
 //!   deploy-de-sexta-bevy                          joga
 //!   deploy-de-sexta-bevy mercado                  joga já no segundo ato, no mercado: só para testar
+//!   deploy-de-sexta-bevy print <arquivo>          abre o `.save` de um print do F12, pausado, sem gravar a partida
 //!   deploy-de-sexta-bevy robo [semente]           um robô joga a noite inteira em uma janela, até o fim dela
 //!   deploy-de-sexta-bevy janela <cena> <segundos> joga sozinho em uma janela e diz a velocidade
 //!   deploy-de-sexta-bevy fotos [pasta] [nomes]    uma foto de cada situação, sem janela
 //!   deploy-de-sexta-bevy fotos --lista [nomes]    os nomes das fotos, sem desenhar
 //!   deploy-de-sexta-bevy fotos --ajuda            as variáveis `DEPLOY_*` das fotos
+//!   deploy-de-sexta-bevy fotos --print <arquivo> [pasta]  a foto do que o `.save` de um print guarda
 //!   deploy-de-sexta-bevy medir <cena> <segundos>  uma cena sem janela, na velocidade que der
 //!   deploy-de-sexta-bevy planta [arquivo]         o andar construído, visto de cima, para comparar com o aprovado
 //!   deploy-de-sexta-bevy percurso                 uma volta pelo andar, passo a passo
@@ -85,6 +87,7 @@ fn main() -> ExitCode {
             unsafe { std::env::set_var("DEPLOY_ATO", "2") };
             play()
         }
+        "print" => with_print(arg(1), play_print),
         "robo" => by_robot(arg(1).parse().unwrap_or(robo::SEED)),
         "janela" => watched(arg(1), arg(2).parse().unwrap_or(20.0)),
         "fotos" if arg(1) == "--ajuda" => {
@@ -92,6 +95,9 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         "fotos" if arg(1) == "--lista" => listed(args.get(2..).unwrap_or_default()),
+        "fotos" if arg(1) == "--print" => {
+            with_print(arg(2), |file, path| photo_of_print(file, path, Path::new(if args.len() > 3 { arg(3) } else { "." })))
+        }
         "fotos" if arg(1).starts_with("--") => {
             eprintln!("deploy: não conheço \"{}\"; veja fotos --ajuda", arg(1));
             ExitCode::FAILURE
@@ -102,7 +108,7 @@ fn main() -> ExitCode {
                 eprintln!("deploy: não consegui criar {}: {why}", folder.display());
                 return ExitCode::FAILURE;
             }
-            unseen(true, |game| game.shots(&folder, args.get(2..).unwrap_or_default()))
+            unseen(true, None, |_| {}, |game| game.shots(&folder, args.get(2..).unwrap_or_default()))
         }
         // Só precisa do mundo: nem placa de vídeo.
         "planta" => {
@@ -110,16 +116,76 @@ fn main() -> ExitCode {
             let drawn = jogo::save_blueprint(&Plan::build(interface::game_font()), Path::new(to));
             if drawn { ExitCode::SUCCESS } else { ExitCode::FAILURE }
         }
-        "medir" => unseen(false, |game| game.measure(arg(1), 1000, arg(2).parse().unwrap_or(20.0))),
-        "percurso" => unseen(false, |game| {
-            game.bench();
-            true
-        }),
+        "medir" => unseen(false, None, |_| {}, |game| game.measure(arg(1), 1000, arg(2).parse().unwrap_or(20.0))),
+        "percurso" => unseen(
+            false,
+            None,
+            |_| {},
+            |game| {
+                game.bench();
+                true
+            },
+        ),
         other => {
             eprintln!("deploy: não conheço \"{other}\"; sem nada, abre o jogo");
             ExitCode::FAILURE
         }
     }
+}
+
+/// Lê o `.save` de um print; serve também o nome do `.png` ou do `.txt` ao lado dele.
+fn with_print(name: &str, then: impl FnOnce(jogo::PrintFile, &Path) -> ExitCode) -> ExitCode {
+    let mut path = PathBuf::from(name);
+    if path.extension().is_some_and(|end| end == "png" || end == "txt") {
+        path.set_extension(jogo::PRINT_SAVE);
+    }
+    let read = std::fs::read_to_string(&path).map_err(|why| why.to_string());
+    match read.and_then(|text| jogo::PrintFile::parse(&text).ok_or("não é o salvamento de um print deste andar".to_string())) {
+        Ok(file) => then(file, &path),
+        Err(why) => {
+            eprintln!("deploy: não abri \"{}\": {why}", path.display());
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// O jogo no momento do print, pausado. Sem `partida::Kept`, nada se grava: nem a partida do dono nem as opções.
+fn play_print(file: jogo::PrintFile, _: &Path) -> ExitCode {
+    let settings_at = settings_path();
+    let first = mercado::first_plan();
+    let mut session = Session::new(&first, clock_seed());
+    session.settings = kept_settings(settings_at.as_deref());
+    file.open(&mut session);
+    session.hud.notice = "Print aberto: nada do que se fizer aqui é gravado.".to_string();
+    session.hud.notice_left = 6.0;
+    session.go(jogo::Screen::Paused);
+    let plan = session.plan.clone();
+    let mut app = in_window(plan, session, PresentMode::AutoVsync, true);
+    app.insert_resource(print::Folder(settings_at.as_deref().map(print::folder_beside)));
+    if let Some([yaw, pitch]) = file.seen().own {
+        app.world_mut().resource_mut::<terceira::Chase>().own = Some(terceira::Own { yaw, pitch });
+    }
+    let ended = app.run();
+    som::Sound::close();
+    if ended == AppExit::Success { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
+/// Uma foto só, do print, com a lente e o tamanho dele. `DEPLOY_TELA` e `DEPLOY_GRAFICOS` continuam mandando.
+fn photo_of_print(file: jogo::PrintFile, path: &Path, folder: &Path) -> ExitCode {
+    if let Err(why) = std::fs::create_dir_all(folder) {
+        eprintln!("deploy: não consegui criar {}: {why}", folder.display());
+        return ExitCode::FAILURE;
+    }
+    // Outro nome: na mesma pasta, o print original fica.
+    let name = format!("{}-reproducao", path.file_stem().unwrap_or_default().to_string_lossy());
+    let seen = file.seen();
+    let size = seen.window.map(|[width, height]| UVec2::new(width as u32, height as u32));
+    let lens = |studio: &mut fotos::Studio| studio.lens = seen.lens;
+    unseen(true, size, lens, |game| {
+        file.open(&mut game.session);
+        asked_graphics(&mut game.session.settings);
+        game.shot_as_it_is(folder, &name)
+    })
 }
 
 fn folder_of_program() -> PathBuf {
@@ -251,7 +317,12 @@ fn watched(scene: &str, seconds: f32) -> ExitCode {
     if game.measure(scene, 1000, seconds) { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
-fn unseen(still: bool, what: impl FnOnce(&mut Game) -> bool) -> ExitCode {
+fn unseen(
+    still: bool,
+    usual_size: Option<UVec2>,
+    prepare: impl FnOnce(&mut fotos::Studio),
+    what: impl FnOnce(&mut Game) -> bool,
+) -> ExitCode {
     let size = std::env::var("DEPLOY_TELA").ok().and_then(|text| {
         let (width, height) = text.split_once('x')?;
         Some(UVec2::new(width.parse().ok()?, height.parse().ok()?))
@@ -261,7 +332,9 @@ fn unseen(still: bool, what: impl FnOnce(&mut Game) -> bool) -> ExitCode {
     // Já na abertura: quem passa dos altos aos leves fica com a névoa deles, que o Bevy não tira do desenho.
     asked_graphics(&mut session.settings);
     let again = mercado::first_plan();
-    let studio = fotos::Studio::open(build(plan, session, None), size.unwrap_or(UVec2::new(1280, 720)), still);
+    let size = size.or(usual_size).unwrap_or(UVec2::new(1280, 720));
+    let mut studio = fotos::Studio::open(build(plan, session, None), size, still);
+    prepare(&mut studio);
     let mut game = Game::new(&again, 7, Box::new(studio));
     game.session.offers_retro = true;
     asked_graphics(&mut game.session.settings);
@@ -290,6 +363,9 @@ fn listed(wanted: &[String]) -> ExitCode {
 const PHOTO_HELP: &str = "\
 deploy-de-sexta-bevy fotos [pasta] [nomes]   grava as fotos cujo nome contém um dos nomes (sem nomes, todas)
 deploy-de-sexta-bevy fotos --lista [nomes]   só escreve os nomes, sob o grupo de cada um, sem desenhar
+deploy-de-sexta-bevy fotos --print <arquivo> [pasta]
+                                             a foto do `.save` que o F12 grava, em <pasta>/<nome>-reproducao.png,
+                                             com a câmera, o tamanho e os gráficos do print
 
 `escada`, `pisca`, `varredura` e `cintila` só saem se pedidos por um desses nomes.
 Os grupos estão em rust/src/game/tools.rs; as cenas, em rust/src/game/shots_*.rs.

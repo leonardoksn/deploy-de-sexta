@@ -38,6 +38,8 @@ pub struct Studio {
     size: UVec2,
     settle: usize,
     still: bool,
+    /// A lente de um print, no lugar da que a câmera escolheria.
+    pub lens: Option<jogo::Lens>,
     /// Quantas fotos já foram pedidas, e quais tirar.
     asked: usize,
     wanted: Wanted,
@@ -93,6 +95,7 @@ impl Studio {
             size,
             settle,
             still,
+            lens: None,
             asked: 0,
             wanted: Wanted::read(),
             spent: (0.0, 0.0, 0, 0.0, 0.0),
@@ -225,9 +228,10 @@ impl Palco for Studio {
         }
         let mut drawn = 0;
         // Uma foto não espera o plano entrar.
-        let still = self.still;
+        let (still, lens) = (self.still, self.lens);
         if let Some(mut chase) = self.world().get_resource_mut::<crate::terceira::Chase>() {
             chase.instant = still;
+            chase.forced = lens;
         }
         self.lend(session, |studio| {
             for _ in 0..if studio.still { studio.settle } else { 1 } {

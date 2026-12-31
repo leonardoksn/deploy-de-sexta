@@ -175,6 +175,13 @@ impl Game {
         self.run_shots(folder, wanted, false)
     }
 
+    /// Uma foto da partida como está, sem cena: a de um print reaberto.
+    pub fn shot_as_it_is(&mut self, folder: &Path, name: &str) -> bool {
+        let mut shots = Shots { game: self, folder, wanted: &[], all_saved: true, listing: false, heading: None };
+        shots.save(name);
+        shots.all_saved
+    }
+
     /// Escreve os nomes que `shots` gravaria, sob o grupo de cada um: a mesma simulação, sem desenhar.
     pub fn list_shots(&mut self, wanted: &[String]) {
         self.run_shots(Path::new(""), wanted, true);

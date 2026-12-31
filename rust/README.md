@@ -300,6 +300,19 @@ O depósito (sul) e a despensa (norte), trancados à chave até ela ser achada, 
 
 O salvamento é o `save.cfg`, ao lado do `settings.cfg`. Um salvamento de uma versão antiga é recusado com um aviso no título. O título ganha **Continuar**, e ficar sem vida volta ao último salvamento da partida ou, sem nenhum, ao último ponto de controle. Um campo novo no estado da partida precisa ser classificado em `src/world/snapshot_tests.rs` (salvo ou não) para o teste compilar.
 
+## Print
+
+`F12` grava, sem pausar nem mexer na partida, três arquivos de mesmo nome em `prints/`, ao lado do `save.cfg`: a tela (`.png`), o texto de estado (`.txt`) e o salvamento daquele instante (`.save`). O `.save` reabre o momento:
+
+```sh
+deploy-de-sexta-bevy print <arquivo.save>                  # o jogo, pausado
+deploy-de-sexta-bevy fotos --print <arquivo.save> [pasta]  # só a foto, em <pasta>/<nome>-reproducao.png
+```
+
+Um print aberto não grava nada: nem o `save.cfg`, mesmo usando uma impressora, nem as opções. Um `F12` dado nele grava outro print.
+
+O `.save` é o salvamento comum até a linha `end`; depois dela vão o vilão (posição, direção, postura e forma), a lente e a câmera de ombro, o esconderijo, a mira, o vermelho do perigo, o tamanho da janela, os gráficos e o visual retrô. Perde-se o que dura poucos segundos ou é de um painel: avisos, legendas e o celular na mão; painel, mochila, exame e planta abertos; porta, gaveta ou passagem no meio do movimento; golpe, recarga, arremesso no ar e ação em andamento; o humor, o alvo e a memória recente do vilão (ele volta em patrulha, com alguns segundos de trégua); o fôlego e o piscar da lanterna e das lâmpadas do teto. Nas fotos a lente é a do print; no jogo, a câmera se ajeita a partir de onde quem joga está. Print de outro andar (`version` antiga) não abre. As regras estão em `bevy/nucleo/src/game/print_file.rs`.
+
 ## As falas
 
 As falas vêm de `docs/roteiro.json`, por personagem e momento. As mensagens chegam no celular. Nem tudo o que está no arquivo é dito: `SPOKEN` (`src/world/script.rs`) escolhem as falas do jogo, e cada uma sai no máximo uma vez por partida. Só o jogador fala. As da Portaria aparecem na hora, mesmo com alguém falando; as outras esperam, e somem se o assunto já passou. As legendas trazem o nome de quem fala. As vozes são murmúrios gerados.

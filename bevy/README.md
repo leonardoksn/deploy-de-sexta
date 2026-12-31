@@ -78,7 +78,8 @@ Na derrota, a lente recua atrás de quem caiu, para o corpo e o monstro caberem 
 
 `F12` grava a tela em qualquer momento, sem pausar, em `prints/` ao lado do `settings.cfg` e do `save.cfg`
 (no Linux, `~/.config/deploy-de-sexta-bevy/prints/`), com um `.txt` de mesmo nome dizendo onde e como a partida
-estava.
+estava, e um `.save` que a reabre: `print <arquivo.save>` no jogo, `fotos --print <arquivo.save> [pasta]` para
+a foto. O que ele guarda e o que se perde está em [`../rust/README.md`](../rust/README.md#print).
 
 ## Para experimentar
 
