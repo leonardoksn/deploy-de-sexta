@@ -538,6 +538,10 @@ fn clear(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
 const AIM_TURN: f32 = 2.4;
 /// Com que pressa o corpo vira para onde se vai.
 const STEER: f32 = 14.0;
+/// Quanto o corpo pode ter virado, em radianos, para a mesma tecla ainda retomar o rumo de antes do corte.
+const RESUME_WITHIN: f32 = 1.0;
+/// Daqui para cima, em radianos, entre o rumo de antes e o da tela, apertar de novo seria voltar.
+const BACKWARD: f32 = 2.0;
 
 /// O rumo de quem está com uma tecla de andar apertada.
 #[derive(Clone, Copy)]
@@ -550,11 +554,14 @@ pub struct Heading {
     cut: bool,
     /// Para onde a câmera de ombro apontava.
     own: Option<f32>,
+    /// As teclas foram soltas depois de um corte.
+    released: bool,
 }
 
 /// Sem mouse, como no modo "2D" do Silent Hill: `WASD` valem em relação à tela, e o corpo vira para onde vai.
-/// Enquanto as mesmas teclas seguem apertadas, o giro da câmera não muda o rumo. Depois de um corte, a tela nova só passa a
-/// valer quando se soltam todas: trocar de tecla no meio da fuga ainda conta do lado de antes.
+/// Enquanto as mesmas teclas seguem apertadas, o giro da câmera não muda o rumo. Depois de um corte, trocar de tecla sem
+/// soltar ainda conta do lado de antes. Soltas todas, vale a tela nova, menos quando ela mandaria de volta quem aperta as mesmas
+/// teclas com o corpo ainda virado para onde ia: aí segue em frente. Um corte nunca inverte o rumo de quem insiste.
 pub fn steer(
     chase: Res<Chase>,
     now: Res<Match>,
@@ -576,21 +583,32 @@ pub fn steer(
     let is_free = !o.pack.is_open && o.doing().is_none() && o.reaching.is_none();
     let faces = |yaw: f32, haste: f32| jogo::angle_difference(o.player.yaw, yaw) * (1.0 - (-haste * time.delta_secs()).exp());
     let push = Vec2::new(c.right, c.ahead);
+    let way_of = |push: Vec2, base: f32| {
+        let ahead = jogo::forward_of(base);
+        ahead.scale(push.y).add(jogo::v3(-ahead.z, 0.0, ahead.x).scale(push.x))
+    };
     if push == Vec2::ZERO || o.pack.is_open {
-        *held = None;
+        *held = held.filter(|was| was.cut && !o.pack.is_open).map(|was| Heading { released: true, ..was });
         if let Some(yaw) = own.filter(|_| is_free && !(o.player.aiming && o.lockable().is_some())) {
             c.turn = faces(yaw, if o.player.aiming { STEER } else { OWN_TURN })
         }
         return;
     }
     let seen = own.unwrap_or_else(|| jogo::yaw_of(jogo::v3(chase.ahead.x, 0.0, chase.ahead.z)));
-    let cut = held.is_some_and(|was| was.cut || was.view != chase.view);
+    // Soltas depois de um corte, o rumo de antes só volta para não inverter o das mesmas teclas.
+    let resumes = |was: &Heading| {
+        let then = jogo::yaw_of(way_of(was.push, was.base));
+        was.push == push
+            && jogo::angle_difference(o.player.yaw, then).abs() < RESUME_WITHIN
+            && jogo::angle_difference(jogo::yaw_of(way_of(push, seen)), then).abs() > BACKWARD
+    };
+    let kept = held.filter(|was| !was.released || resumes(was));
+    let cut = kept.is_some_and(|was| was.cut || was.view != chase.view);
     // A de ombro é de quem joga: girá-la vira o rumo, mesmo o guardado.
     let turned = |was: &Heading| own.zip(was.own).map_or(0.0, |(now, then)| now - then);
-    let base = held.filter(|was| cut || own.is_none() && was.push == push).map_or(seen, |was| was.base + turned(&was));
-    *held = Some(Heading { push, base, view: chase.view, cut, own });
-    let ahead = jogo::forward_of(base);
-    let way = ahead.scale(push.y).add(jogo::v3(-ahead.z, 0.0, ahead.x).scale(push.x));
+    let base = kept.filter(|was| cut || own.is_none() && was.push == push).map_or(seen, |was| was.base + turned(&was));
+    *held = Some(Heading { push, base, view: chase.view, cut, own, released: false });
+    let way = way_of(push, base);
     // Mirando sem alvo (no escuro, ou sem o ver), `A` e `D` viram o corpo: sem mouse, é o que o aponta.
     if o.player.aiming && o.lockable().is_none() {
         if let Some(yaw) = own {
@@ -862,6 +880,43 @@ mod tests {
             }
             assert!(crossed >= 4, "{}: só {crossed} travessias", jogo::ZONES[zone].name)
         }
+    }
+
+    /// O relato: entrando numa sala com `W`, o plano dela olha de volta para a porta. Soltar e apertar de novo tem de
+    /// seguir em frente, e não voltar.
+    #[test]
+    fn letting_go_after_a_cut_and_pressing_again_never_walks_back() {
+        let now = Match::new(jogo::Session::new(&jogo::Plan::build(jogo::Font { glyphs: Vec::new() }), 3));
+        let area = jogo::ZONES[jogo::Z_AUDITORIUM].area;
+        let places = (1..12).flat_map(|i| (1..12).map(move |k| (i as f32 / 12.0, k as f32 / 12.0)));
+        let places = places.map(|(i, k)| jogo::v3(area.x + area.width * i, 0.0, area.z + area.depth * k));
+        let mut walk = Walk::new(now, jogo::v3(area.x + 1.0, 0.0, area.z + 1.0), 0.0);
+        let (mut crossed, mut against) = (0, 0);
+        let keys = [Vec2::Y, Vec2::X, Vec2::NEG_Y, Vec2::NEG_X];
+        for (at, key) in places.flat_map(|at| keys.map(|key| (at, key))) {
+            if crossed >= 40 || !walk.starts(at, key, 5.0) {
+                continue;
+            }
+            walk.steps(key, 40);
+            let (_, view) = walk.step(key);
+            if (0..160).any(|_| walk.step(key).1 != view) {
+                crossed += 1;
+                walk.steps(key, 10);
+                let going = walk.front();
+                walk.steps(Vec2::ZERO, 20);
+                let ahead = walk.ahead();
+                against += usize::from((ahead * key.y + ahead.cross(Vec3::Y) * key.x).dot(going) < -0.5);
+                walk.steps(key, 20);
+                let again = walk.front();
+                assert!(again.dot(going) > -0.45, "ia para {going} e voltou para {again}, desde {at:?}")
+            }
+            // Outra tecla esquece o rumo guardado.
+            walk.steps(Vec2::ZERO, 3);
+            walk.steps(Vec2::new(-key.y, key.x), 3);
+            walk.steps(Vec2::ZERO, 3)
+        }
+        // E a prova passa por telas que, sozinhas, mandariam de volta.
+        assert!(against >= 1, "{against} de {crossed}")
     }
 
     /// Escolhe a tecla uma vez por trecho, no saguão e no patamar, e só a segura: chega ao andar de cima nas duas escadas,
