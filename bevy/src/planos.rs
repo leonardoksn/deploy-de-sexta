@@ -1,111 +1,17 @@
-//! Os planos encenados, à moda do Silent Hill 3: em certas áreas do andar a câmera fica num canto e só gira
-//! atrás de quem joga. Aqui está só a escolha: que plano vale e quanto dele já entrou. Quem desenha é
-//! `terceira.rs`.
+//! Os planos fixos: um por sala fechada, num canto ou numa parede, de onde a câmera só gira atrás de quem joga; e um para
+//! quem está escondido. Fora das salas a câmera segue atrás. Aqui está só a escolha; quem desenha é `terceira.rs`.
 
 use crate::{planos_mercado, porta};
 use nucleo::prelude as jogo;
 use std::ops::Add;
 
-/// Um plano: onde vale e de onde se olha.
-#[derive(Clone, Copy)]
-pub struct Shot {
-    /// Só os testes dizem o nome.
-    #[cfg_attr(not(test), allow(dead_code))]
-    pub name: &'static str,
-    pub area: jogo::Area,
-    /// Onde a câmera fica; `y` é a altura.
-    pub eye: jogo::Vec3,
-}
-
-const fn shot(name: &'static str, (x, z, width, depth): (f32, f32, f32, f32), eye: (f32, f32, f32)) -> Shot {
-    Shot { name, area: jogo::Area { x, z, width, depth }, eye: jogo::Vec3 { x: eye.0, y: eye.1, z: eye.2 } }
-}
-
-/// A tabela: área (canto, largura e fundo, como em `ZONES`) e câmera (x, altura, z). O teto está a 4,2.
-pub const SHOTS: [Shot; 4] = [
-    // Só o canto do balcão: até uns 8 m da lente. No resto da recepção quem joga viraria um pontinho.
-    shot("entrada", (-1.5, -37.0, 7.5, 6.5), (4.5, 3.4, -31.1)),
-    // Só um trecho dele: inteiro, são 61 m, e a névoa fecha antes dos 15.
-    shot("corredor principal", (6.0, -24.0, 3.0, 12.0), (8.3, 3.4, -11.5)),
-    shot("sala de vidro", (-15.0, -56.5, 10.5, 9.0), (-5.1, 3.4, -48.0)),
-    shot("sala de reunião", (-12.0, -68.5, 9.0, 9.0), (-3.6, 3.4, -60.1)),
-];
-
-/// O que a câmera encenada não atravessa: o que tapa a vista e também o vidro.
+/// O que a lente não atravessa: o que tapa a vista e também o vidro.
 pub const WALLS: u32 = jogo::BLOCKS_SIGHT | jogo::BLOCKS_BODY;
 
-/// Para entrar é preciso passar tanto da borda para dentro, e para sair, tanto para fora.
-pub const ENTER_MARGIN: f32 = 0.6;
-pub const LEAVE_MARGIN: f32 = 0.3;
 /// Quanto a regra da fuga ainda vale depois de ninguém mais vir atrás: trocar a cada passo seria pior do que não trocar.
 pub const CALM_SECONDS: f32 = 4.0;
-/// Quanto leva para o plano entrar e para sair.
-pub const ENTER_SECONDS: f32 = 1.0;
-pub const LEAVE_SECONDS: f32 = 0.8;
-
-#[derive(Default)]
-pub struct Cut {
-    /// A área em que quem joga entrou.
-    area: Option<usize>,
-    /// A área cujo plano a tecla de recentrar dispensou.
-    dismissed: Option<usize>,
-    showing: Option<usize>,
-    weight: f32,
-    /// O plano que está na tela já está saindo.
-    leaves: bool,
-}
-
 fn holds(area: jogo::Area, at: jogo::Vec3, grown: f32) -> bool {
     at.x > area.x - grown && at.x < area.x + area.width + grown && at.z > area.z - grown && at.z < area.z + area.depth + grown
-}
-
-impl Cut {
-    /// Só o lugar em que quem joga está decide: nenhuma ameaça troca de plano.
-    pub fn step(&mut self, at: jogo::Vec3, recentre: bool, delta: f32) {
-        if self.area.is_some_and(|i| !holds(SHOTS[i].area, at, LEAVE_MARGIN)) {
-            (self.area, self.dismissed) = (None, None)
-        }
-        if self.area.is_none() {
-            self.area = SHOTS.iter().position(|s| holds(s.area, at, -ENTER_MARGIN))
-        }
-        if recentre {
-            self.dismissed = self.area
-        }
-        let wanted = self.area.filter(|_| self.area != self.dismissed);
-        if self.weight == 0.0 {
-            self.showing = wanted
-        }
-        self.leaves = wanted.is_none() || wanted != self.showing;
-        // De um plano a outro, passa pela câmera que segue.
-        self.weight = if wanted.is_some() && wanted == self.showing {
-            (self.weight + delta / ENTER_SECONDS).min(1.0)
-        } else {
-            (self.weight - delta / LEAVE_SECONDS).max(0.0)
-        }
-    }
-
-    /// O plano volta a entrar do começo.
-    pub fn rest(&mut self) {
-        self.weight = 0.0
-    }
-
-    /// Qual plano está na tela, ainda que só em parte.
-    pub fn shot(&self) -> Option<usize> {
-        self.showing
-    }
-
-    /// Para onde a câmera vai: o plano que entra ou já está, ou nenhum desde que ele começa a sair.
-    pub fn heading(&self) -> Option<usize> {
-        self.showing.filter(|_| self.weight > 0.0 && !self.leaves)
-    }
-
-    /// De 0, a câmera que segue, a 1, o plano; devagar no começo e no fim.
-    pub fn blend(&self) -> f32 {
-        if self.showing.is_none() {
-            return 0.0;
-        }
-        self.weight * self.weight * (3.0 - 2.0 * self.weight)
-    }
 }
 
 /// Altura da câmera nas salas fechadas, e quanto ela fica das paredes.
@@ -113,8 +19,7 @@ const HIGH: f32 = 2.9;
 const INSET: f32 = 0.7;
 /// Escondido, o que ela fica das paredes da sala, no mínimo.
 const WALL_ROOM: f32 = 0.3;
-/// Uma sala mais comprida do que isto tem mais de um plano, e só se troca passando tanto da divisa.
-const SPAN: f32 = 7.5;
+/// Nos planos do mercado, só se troca passando tanto da divisa.
 const PAST: f32 = 0.5;
 /// Quem está bem em cima da divisa também está num dos dois pedaços.
 const ON_THE_LINE: f32 = 0.01;
@@ -138,6 +43,10 @@ const CROWD: f32 = 2.0;
 const STILL_LEAVING: f32 = 1.3;
 /// A lente fica pelo menos isto do vão de uma porta.
 const CLEAR_OF_DOOR: f32 = 1.6;
+/// O cosseno, com a perpendicular da porta, a partir do qual a folha já mostra a largura dela.
+const FACING: f32 = 0.45;
+/// O que vale, na escolha do olho de uma sala, mostrar todas as portas dela.
+const DOORS_WORTH: f32 = 400.0;
 
 /// Um plano parado: de onde e para onde. Sem `look`, a câmera gira atrás de quem joga.
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -314,24 +223,6 @@ pub fn framing(eye: jogo::Vec3, at: jogo::Vec3, others: &[jogo::Vec3], lens: f32
     (yaw + turn.clamp(MARGIN - half, half - MARGIN), lens)
 }
 
-/// A sala cortada ao comprido, se ele for grande demais para um plano só.
-pub fn regions(area: jogo::Area) -> Vec<jogo::Area> {
-    let along = area.width >= area.depth;
-    let long = if along { area.width } else { area.depth };
-    let count = (long / SPAN).ceil().max(1.0);
-    let part = long / count;
-    (0..count as usize)
-        .map(|i| {
-            let off = part * i as f32;
-            if along {
-                jogo::Area { x: area.x + off, width: part, ..area }
-            } else {
-                jogo::Area { z: area.z + off, depth: part, ..area }
-            }
-        })
-        .collect()
-}
-
 /// Pontos encostados nas paredes da sala: os cantos, os meios e os quartos.
 pub(crate) fn perimeter(a: jogo::Area, height: f32, inset: f32) -> impl Iterator<Item = jogo::Vec3> {
     let (x0, x1, z0, z1) = (a.x + inset, a.x + a.width - inset, a.z + inset, a.z + a.depth - inset);
@@ -404,19 +295,29 @@ fn choose(
 #[derive(Clone, Copy)]
 struct Doorway {
     middle: jogo::Vec3,
+    /// Para onde a folha dá, deste lado.
+    out: jogo::Vec3,
     leaf: [jogo::Vec3; 9],
 }
 
 fn doorway(door: &jogo::Door, side: f32) -> Doorway {
     let at = |along: f32, y: f32| jogo::Vec3 { y, ..porta::beside(door, along, side * 0.35) };
     let leaf = std::array::from_fn(|i| at([-0.45, 0.0, 0.45][i % 3], [0.6, 1.3, 2.0][i / 3]));
-    Doorway { middle: at(0.0, 1.3), leaf }
+    let out = jogo::turn_y(jogo::v3(0.0, 0.0, side), jogo::radians(door.spot.yaw));
+    Doorway { middle: at(0.0, 1.3), out, leaf }
 }
 
 impl Doorway {
     /// Basta ver um pedaço dela.
     fn shown(&self, solids: &[jogo::Solid], eye: jogo::Vec3) -> bool {
         self.leaf.iter().filter(|at| sees(solids, eye, **at)).count() >= 2
+    }
+
+    /// Se dali ela se lê como porta, de 0 a 1: à vista, fora de baixo da lente e não de quina, da mesma parede.
+    fn reads(&self, solids: &[jogo::Solid], eye: jogo::Vec3) -> f32 {
+        let far = jogo::flat_distance(eye, self.middle);
+        let facing = ((eye.x - self.middle.x) * self.out.x + (eye.z - self.middle.z) * self.out.z) / far.max(0.1);
+        if far < CLEAR_OF_DOOR || !self.shown(solids, eye) { 0.0 } else { (facing / FACING).clamp(0.0, 1.0) }
     }
 }
 
@@ -459,34 +360,27 @@ pub(crate) fn crowded(solids: &[jogo::Solid], eye: jogo::Vec3, toward: jogo::Vec
     hit as f32 / rays as f32
 }
 
-/// A altura, sobre o piso de baixo, da lente que acompanha a subida inteira de uma escada.
+/// A altura, sobre o piso de baixo, da lente de cima, que desce a escada com o olhar.
 const OVER_THE_LANDING: f32 = 5.4;
 
-/// Os da escada são escolhidos à mão: as contas das salas supõem um piso só. São dois: o do saguão de baixo e o da subida.
+/// Os da escada são escolhidos à mão: as contas das salas supõem um piso só. Um por andar.
 fn stair_views(zone: usize) -> Vec<(jogo::Area, Still)> {
     let well = jogo::ZONES[zone].area;
     let is_flipped = jogo::WELLS.iter().any(|w| w.is_flipped && w.area().z == well.z);
     // Os números são os da escada interna; a de serviço é a mesma, espelhada do norte ao sul.
     let line = |z: f32| if is_flipped { well.z + well.depth - z } else { well.z + z };
-    let view = |(x, z, to_x, to_z): (f32, f32, f32, f32), (eye_x, height, eye_z): (f32, f32, f32)| {
-        let area = jogo::Area { x: well.x + x, z: line(z).min(line(to_z)), width: to_x - x, depth: to_z - z };
-        let eye = jogo::v3(well.x + eye_x, height, line(eye_z));
-        (area, Still { eye, look: None, reach: 8.0, keep: None, door: None, half: HALF_FRAME })
-    };
-    // Encostada na parede do patamar, no meio, ela vê os dois lances, um de cada lado da parede entre eles, e os dois saguões
-    // no fim deles. O bloco é igual nas duas cópias: na troca de andar, no patamar, a lente fica no mesmo lugar.
-    let height = OVER_THE_LANDING - if jogo::is_upstairs(jogo::v3(well.x, 0.0, well.z)) { jogo::STOREY } else { 0.0 };
-    let climb = |area| view(area, (2.0, height, 6.65));
-    if height < OVER_THE_LANDING {
-        vec![climb((0.0, 0.0, 4.0, 7.0))]
+    // Embaixo, da parede da porta, ela vê o saguão, o primeiro lance e o patamar; em cima, da parede do patamar, os dois lances
+    // e o saguão de cima.
+    let (eye_x, height, eye_z) = if jogo::is_upstairs(jogo::v3(well.x, 0.0, well.z)) {
+        (2.0, OVER_THE_LANDING - jogo::STOREY, 6.65)
     } else {
-        // Só a metade do saguão de baixo que fica debaixo do segundo lance tem outro plano.
-        // Os outros dois pedaços são um plano só; as folgas entre eles deixam o do saguão valer na volta.
-        vec![view((0.0, 0.0, 2.7, 1.5), (3.7, 2.9, 0.35)), climb((2.7, 0.0, 4.0, 1.5)), climb((0.0, 1.8, 4.0, 7.0))]
-    }
+        (2.9, 2.9, 1.0)
+    };
+    let eye = jogo::v3(well.x + eye_x, height, line(eye_z));
+    vec![(well, Still { eye, look: None, reach: 8.0, keep: None, door: None, half: HALF_FRAME })]
 }
 
-/// Para cada região da sala, o canto ou a parede de onde mais se vê dela.
+/// O canto ou a parede de onde mais se vê da sala e das portas dela.
 fn room_views(o: &jogo::Office, zone: usize) -> Vec<(jogo::Area, Still)> {
     let room = jogo::ZONES[zone].area;
     let corners = [jogo::v3(room.x, 0.0, room.z), jogo::v3(room.x + room.width, 0.0, room.z + room.depth)];
@@ -516,8 +410,7 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
     // O ponto logo acima de cada uma: o meio delas fica dentro da própria caixa.
     let kept = safe.map(kept_in);
     let view = |area: jogo::Area| {
-        // Só o plano do canto onde elas ficam tem de guardar as duas.
-        let keep = kept.filter(|things| things.iter().any(|at| holds(area, *at, 1.0)));
+        let keep = kept;
         let mut spots = Vec::new();
         let mut x = area.x + 0.4;
         while x < area.x + area.width {
@@ -548,7 +441,7 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
                 } else {
                     120.0 * seen as f32 - 200.0 * (apart - half * 2.0).max(0.0)
                 };
-                fits + 500.0 * inside as f32 / spots.len().max(1) as f32
+                fits + 1000.0 * inside as f32 / spots.len().max(1) as f32
             });
             let part = |height: f32| {
                 let seen = spots.iter().filter(|at| sees(solids, eye, jogo::Vec3 { y: height, ..**at })).count();
@@ -556,10 +449,10 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
             };
             // Bem em cima de quem passa, só se vê o alto da cabeça.
             let under = spots.iter().filter(|at| jogo::flat_distance(eye, **at) < 1.6).count() as f32;
-            let door = doors.iter().any(|door| door.shown(solids, eye));
+            let shown = doors.iter().map(|door| door.reads(solids, eye)).sum::<f32>() / doors.len().max(1) as f32;
             100.0 * part(1.4) + 50.0 * part(0.9) - 40.0 * under / spots.len().max(1) as f32
                 + 3.0 * jogo::flat_distance(eye, middle).min(6.0)
-                + if door { 8.0 } else { 0.0 }
+                + DOORS_WORTH * shown
                 - if doors.iter().any(|door| jogo::flat_distance(eye, door.middle) < CLEAR_OF_DOOR) { 15.0 } else { 0.0 }
                 - 260.0 * crowded(solids, eye, jogo::Vec3 { y: 1.0, ..middle })
                 + held
@@ -583,7 +476,7 @@ fn room_views_among(o: &jogo::Office, zone: usize, solids: &[jogo::Solid]) -> Ve
         let reach = corners.iter().map(|(x, z)| jogo::flat_distance(eye, jogo::v3(*x, 0.0, *z))).fold(0.0, f32::max);
         (area, Still { reach, ..still(eye) })
     };
-    regions(room).into_iter().map(view).collect()
+    vec![view(room)]
 }
 
 /// A boca do esconderijo: o primeiro ponto, de dentro para a entrada, que já está fora do móvel.
@@ -741,24 +634,6 @@ fn hideout_view_among(o: &jogo::Office, i: usize, all: Option<&[jogo::Solid]>) -
 mod tests {
     use super::*;
 
-    const STEP: f32 = 1.0 / 60.0;
-
-    fn run(cut: &mut Cut, at: jogo::Vec3, seconds: f32) {
-        for _ in 0..(seconds / STEP).ceil() as usize {
-            cut.step(at, false, STEP)
-        }
-    }
-
-    fn middle(shot: usize) -> jogo::Vec3 {
-        let a = SHOTS[shot].area;
-        jogo::v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5)
-    }
-
-    /// Um pouco para dentro (ou, negativo, para fora) da borda oeste.
-    fn by_the_edge(shot: usize, inside: f32) -> jogo::Vec3 {
-        jogo::v3(SHOTS[shot].area.x + inside, 0.0, middle(shot).z)
-    }
-
     /// Mais perto que a lente de sempre a qualquer distância, e nunca tanto que quem joga encha a tela.
     #[test]
     fn the_lens_of_a_room_is_a_quarter_closer_and_never_opens_with_distance() {
@@ -780,19 +655,6 @@ mod tests {
         // Sem ninguém por perto, quem joga fica no meio e a lente não abre.
         let (yaw, lens) = framing(eye, jogo::v3(0.0, 0.0, -5.0), &[], 0.75);
         assert!(yaw.abs() < 0.01 && lens == 0.75)
-    }
-
-    #[test]
-    fn each_area_has_its_shot_and_it_comes_in_smoothly() {
-        for (shot, its) in SHOTS.iter().enumerate() {
-            let mut cut = Cut::default();
-            cut.step(middle(shot), false, STEP);
-            cut.step(middle(shot), false, STEP);
-            assert_eq!(cut.shot(), Some(shot), "{}", its.name);
-            assert!(cut.blend() < 0.1, "sem corte seco");
-            run(&mut cut, middle(shot), ENTER_SECONDS);
-            assert_eq!(cut.blend(), 1.0)
-        }
     }
 
     /// Subindo e descendo, quem joga está sempre à vista do plano da vez, e a lente está no andar em que ele está.
@@ -830,63 +692,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn outside_of_every_area_the_camera_follows() {
-        let mut cut = Cut::default();
-        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), 2.0);
-        assert_eq!(cut.blend(), 0.0)
-    }
-
-    #[test]
-    fn the_edge_is_not_enough_to_enter_and_stepping_back_to_it_does_not_leave() {
-        let mut cut = Cut::default();
-        run(&mut cut, by_the_edge(0, ENTER_MARGIN * 0.5), 2.0);
-        assert_eq!(cut.blend(), 0.0);
-        run(&mut cut, middle(0), 2.0);
-        for inside in [0.1, -LEAVE_MARGIN * 0.5, 0.2, -LEAVE_MARGIN * 0.5] {
-            run(&mut cut, by_the_edge(0, inside), 0.3);
-            assert_eq!((cut.shot(), cut.blend()), (Some(0), 1.0), "{inside}")
-        }
-        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), 2.0);
-        assert_eq!(cut.blend(), 0.0)
-    }
-
-    /// Quem anda guarda o rumo desde o primeiro quadro do giro, para entrar no plano e para sair dele.
-    #[test]
-    fn the_swing_counts_as_a_cut_from_its_first_frame() {
-        let mut cut = Cut::default();
-        run(&mut cut, middle(0), STEP);
-        assert_eq!((cut.heading(), cut.blend() < 0.1), (Some(0), true));
-        run(&mut cut, middle(0), 2.0);
-        run(&mut cut, by_the_edge(0, -LEAVE_MARGIN - 0.1), STEP);
-        assert_eq!((cut.heading(), cut.blend() > 0.5), (None, true))
-    }
-
-    #[test]
-    fn recentring_dismisses_the_shot_until_the_area_is_left() {
-        let mut cut = Cut::default();
-        run(&mut cut, middle(0), 2.0);
-        cut.step(middle(0), true, STEP);
-        run(&mut cut, middle(0), 3.0);
-        assert_eq!(cut.blend(), 0.0);
-        run(&mut cut, jogo::v3(-3.0, 0.0, -27.0), 0.5);
-        run(&mut cut, middle(0), 2.0);
-        assert_eq!(cut.blend(), 1.0)
-    }
-
-    #[test]
-    fn from_one_shot_to_another_it_passes_through_the_following_camera() {
-        let mut cut = Cut::default();
-        run(&mut cut, middle(2), 2.0);
-        let mut last = (cut.shot(), cut.blend());
-        for _ in 0..180 {
-            cut.step(middle(3), false, STEP);
-            assert!(cut.shot() == last.0 || last.1 == 0.0 || cut.blend() < 0.01, "trocou no meio");
-            last = (cut.shot(), cut.blend())
-        }
-        assert_eq!(last, (Some(3), 1.0))
-    }
-
     fn floor() -> jogo::Office {
         let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
         jogo::Office::new(&plan, 7)
@@ -897,32 +702,46 @@ mod tests {
     }
 
     #[test]
-    fn a_closed_room_holds_still_shots_that_see_it_and_cuts_past_the_line() {
+    fn a_closed_room_holds_one_still_shot_from_end_to_end() {
         let mut o = floor();
         assert!(closed().contains(&jogo::Z_HR));
         for zone in closed() {
-            let views = room_views(&o, zone);
-            let area = jogo::ZONES[zone].area;
-            assert_eq!(views.len(), regions(area).len());
+            let views = if jogo::is_stairwell(zone) { stair_views(zone) } else { room_views(&o, zone) };
+            assert_eq!(views.len(), 1, "{}", jogo::ZONES[zone].name);
             for (_, still) in &views {
                 assert!(porta::room_of(still.eye) == Some(zone) && is_free(&o.solids, still.eye), "{}", jogo::ZONES[zone].name)
             }
         }
         let mut fixed = Fixed::default();
-        let halves = regions(jogo::ZONES[jogo::Z_HR].area);
-        assert_eq!(halves.len(), 2);
-        let line = halves[1].z;
-        let mut at = |o: &mut jogo::Office, z: f32| {
-            o.player.at = jogo::v3(12.0, 0.0, z);
-            fixed.step(o, 0.1).unwrap().eye
-        };
-        let first = at(&mut o, line - 2.0);
-        assert_eq!(at(&mut o, line + PAST * 0.5), first, "a borda não basta");
-        let second = at(&mut o, line + PAST + 0.1);
-        assert_ne!(first, second);
-        assert_eq!(at(&mut o, line - PAST * 0.5), second);
+        let eyes: Vec<_> = (0..20)
+            .map(|i| {
+                o.player.at = jogo::v3(12.0, 0.0, -25.5 + 0.5 * i as f32);
+                fixed.step(&o, 0.1).unwrap().eye
+            })
+            .collect();
+        assert!(eyes.iter().all(|eye| *eye == eyes[0]), "{eyes:?}");
         o.player.at = jogo::v3(-3.0, 0.0, -27.0);
         assert_eq!(fixed.step(&o, 0.1), None);
+    }
+
+    /// De cada sala, o plano dela mostra todas as portas como portas: nenhuma embaixo da lente nem de quina.
+    #[test]
+    fn every_door_of_a_room_reads_from_its_shot() {
+        let mut o = floor();
+        for i in 0..o.doors.len() {
+            let door = o.doors[i].solid;
+            o.solids[door].layer = 0
+        }
+        let mut hidden = Vec::new();
+        for zone in closed().into_iter().filter(|zone| !jogo::is_stairwell(*zone)) {
+            let eye = room_views(&o, zone)[0].1.eye;
+            for door in doors_of(&o, zone) {
+                if door.reads(&o.solids, eye) < 0.7 {
+                    hidden.push((jogo::ZONES[zone].name, door.middle, eye))
+                }
+            }
+        }
+        assert!(hidden.is_empty(), "{hidden:?}")
     }
 
     #[test]
@@ -989,50 +808,6 @@ mod tests {
         }
         assert_eq!(desks, 0, "mesas de onde não se vê o corpo");
         assert!(with_door * 10 >= in_rooms * 8, "porta à vista em {with_door} de {in_rooms}")
-    }
-
-    /// O corpo tem 1,75 m; além disto, ocupa menos de 15% da altura da tela.
-    const ENTRANCE_FAR: f32 = 8.4;
-
-    #[test]
-    fn at_the_entrance_the_player_is_never_a_dot() {
-        let Shot { area: a, eye, .. } = SHOTS[0];
-        for x in [a.x, a.x + a.width] {
-            for z in [a.z, a.z + a.depth] {
-                assert!(jogo::flat_distance(eye, jogo::v3(x, 0.0, z)) <= ENTRANCE_FAR + 0.05)
-            }
-        }
-        // Junto do elevador e da saída a câmera segue.
-        for at in [jogo::ELEVATOR_AT, jogo::EXIT_AT, jogo::v3(-6.0, 0.0, -32.0)] {
-            assert!(!SHOTS.iter().any(|s| holds(s.area, at, LEAVE_MARGIN)))
-        }
-    }
-
-    /// No andar de verdade, de quase todo lugar onde se anda na área a câmera enxerga a cabeça de quem joga.
-    #[test]
-    fn every_shot_sees_almost_all_of_its_area() {
-        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
-        let office = jogo::Office::new(&plan, 7);
-        for shot in SHOTS {
-            let (mut all, mut seen) = (0, 0);
-            let a = shot.area;
-            let mut x = a.x + ENTER_MARGIN;
-            while x <= a.x + a.width - ENTER_MARGIN {
-                let mut z = a.z + ENTER_MARGIN;
-                while z <= a.z + a.depth - ENTER_MARGIN {
-                    let at = jogo::v3(x, 0.0, z);
-                    if jogo::flat_distance(office.grid.nearest_point(at), at) < 0.1 {
-                        all += 1;
-                        let head = jogo::v3(x, 1.55, z);
-                        seen += usize::from(jogo::line_clear(&office.solids, head, shot.eye, WALLS));
-                    }
-                    z += 0.5
-                }
-                x += 0.5
-            }
-            eprintln!("{}: {seen}/{all}", shot.name);
-            assert!(all > 0 && seen * 100 >= all * 80, "{}: {seen}/{all}", shot.name)
-        }
     }
 
     /// O andar com as portas como nascem, todas fechadas e todas abertas: uma porta aberta deixa de tapar a vista.
@@ -1106,23 +881,10 @@ mod tests {
         (cuts, blind)
     }
 
-    /// Fugindo, o plano fica enquanto vê quem joga: indo e voltando por cima da divisa ele não troca, e numa corrida reta
-    /// pela área de venda troca muito menos do que sem ameaça.
+    /// Fugindo, o plano fica enquanto vê quem joga: no mercado, onde uma sala tem vários, uma corrida reta pela área de venda
+    /// troca muito menos do que sem ameaça.
     #[test]
     fn whoever_flees_keeps_the_shot_while_it_sees_them() {
-        let mut o = floor();
-        o.without_villain();
-        let line = regions(jogo::ZONES[jogo::Z_HR].area)[1].z;
-        let swing = |i: usize| jogo::v3(12.0, 0.0, line + 1.5 * (i as f32 * 0.15).sin());
-        let there_and_back: Vec<jogo::Vec3> = (0..200).map(swing).collect();
-        let calm = cuts_along(&mut o, &there_and_back).0;
-        (o.villain.active, o.villain.brain.mood) = (true, jogo::Mood::Chase);
-        assert!(calm >= 5 && cuts_along(&mut o, &there_and_back).0 == 0, "{calm}");
-        // Uma criatura acordada atrás de quem joga vale o mesmo.
-        o.villain.active = false;
-        (o.cloths.all[0].state, o.cloths.all[0].is_after) = (jogo::ClothState::Awake, true);
-        assert_eq!(cuts_along(&mut o, &there_and_back).0, 0);
-
         let mut o = jogo::Office::new(&jogo::Plan::market(jogo::Font { glyphs: Vec::new() }), 1);
         o.without_villain();
         let run: Vec<jogo::Vec3> = (0..330).map(|i| jogo::v3(20.0 + 0.153 * i as f32, 0.0, 28.6)).collect();

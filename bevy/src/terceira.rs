@@ -2,11 +2,11 @@
 //! que o segue com atraso e encosta quando há uma parede no caminho. No esconderijo, continua do lado de onde se veio. Só muda o que se vê: mira, lanterna e o que o gerente
 //! enxerga continuam saindo dos olhos de quem joga.
 //!
-//! Em certas áreas, um plano encenado toma o lugar dela (`planos.rs`); `X` a traz de volta para as costas.
+//! Numa sala fechada, o plano fixo dela toma o lugar (`planos.rs`). Nas opções ou com `V`, no lugar das duas, a de ombro.
 
 use crate::materiais::vec;
 use crate::partida::Match;
-use crate::planos::{Cut, Fixed, SHOTS, Still, WALLS, framing, lens_at};
+use crate::planos::{Fixed, Still, WALLS, framing, lens_at};
 use crate::porta;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
@@ -96,8 +96,6 @@ pub enum View {
     Own,
     /// Um plano fixo: o de número tal da sala.
     Fixed(Option<usize>, usize),
-    /// Um dos planos encenados de `SHOTS`.
-    Staged(usize),
     /// O de uma cena, o de dentro de um móvel ou o da derrota.
     Special,
 }
@@ -153,11 +151,8 @@ pub struct Chase {
     reach: f32,
     anchor: Vec3,
     height: f32,
-    cut: Cut,
     /// Os das salas fechadas e os dos esconderijos, que cortam secos.
     fixed: Fixed,
-    /// Como `reach`, para o plano encenado.
-    staged: f32,
     snap_left: f32,
 }
 
@@ -189,9 +184,7 @@ impl Default for Chase {
             reach: 1.0,
             anchor: Vec3::ZERO,
             height: 0.0,
-            cut: Cut::default(),
             fixed: Fixed::default(),
-            staged: 1.0,
             snap_left: 0.0,
         }
     }
@@ -281,8 +274,7 @@ fn over_the_shoulder(chase: &mut Chase, o: &jogo::Office, own: Own, head: Vec3, 
     (chase.yaw, chase.height) = (own.yaw, chase.eye.y);
     (chase.view, chase.interior) = (View::Own, false);
     (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
-    (chase.room_of_shot, chase.staged) = (None, 1.0);
-    chase.cut.rest()
+    chase.room_of_shot = None
 }
 
 pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<ButtonInput<KeyCode>>>, time: Res<Time<Real>>) {
@@ -295,7 +287,6 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     let place = o.player.spot.or_else(|| o.player.passage.map(|way| way.place)).map(|i| o.hideouts[i].place);
     chase.hiding = chase.active && place.is_some();
     if !chase.active {
-        chase.cut.rest();
         (chase.room_of_shot, chase.lens, chase.interior) = (None, 1.0, false);
         return;
     }
@@ -331,10 +322,6 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     // Entrar numa sala fechada e sair dela é um corte: nada da câmera de lá vale mais.
     let room = chase.fixed.room();
     let crossed = std::mem::replace(&mut chase.room_of_shot, room) != room;
-    if crossed {
-        chase.cut = Cut::default();
-        chase.staged = 1.0;
-    }
     if !was || crossed || chase.instant || chase.anchor.distance(head) > JUMP {
         chase.yaw = yaw;
         chase.reach = 1.0;
@@ -417,8 +404,6 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     // A derrota, de baixo, junto da cabeça de quem caiu: corte seco.
     chase.view = View::Special;
     if o.downed.is_some() {
-        chase.cut.rest();
-        chase.staged = 1.0;
         (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
         (chase.eye, chase.ahead) = defeat_shot(o);
         return;
@@ -426,8 +411,6 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
 
     // Uma cena tem a câmera dela: corte seco.
     if let Some(shot) = o.scene_shot {
-        chase.cut.rest();
-        chase.staged = 1.0;
         (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (shot.eye.distance(shot.look) + 5.0, 0.0, None);
         chase.eye = vec(shot.eye);
         chase.ahead = (vec(shot.look) - chase.eye).normalize_or(ahead);
@@ -442,8 +425,6 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     chase.door_of_shot = still.and_then(|still| still.door).map(vec);
     // Diante de um armário ou de uma gaveta abertos, um plano de cima e de perto, com o interior na tela: corte seco.
     if let Some((eye, look)) = o.cupboard_shot().filter(|_| !long) {
-        chase.cut.rest();
-        chase.staged = 1.0;
         (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
         chase.eye = vec(eye);
         chase.ahead = (vec(look) - chase.eye).normalize_or(ahead);
@@ -452,8 +433,6 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     }
     if let Some(still) = still {
         chase.view = View::Fixed(chase.room_of_shot, chase.fixed.current());
-        chase.cut.rest();
-        chase.staged = 1.0;
         chase.eye = vec(still.eye);
         let look = match still.look {
             Some(look) => vec(look),
@@ -463,32 +442,9 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
         return;
     }
 
-    let step = if chase.instant { 10.0 } else { delta };
-    chase.cut.step(o.player.at, recentre, step);
-    // Do plano encenado ela também vem.
-    let blend = chase.cut.blend() * (1.0 - chase.work);
-    chase.view = match chase.cut.heading().filter(|_| blend > 0.0) {
-        Some(shot) => View::Staged(shot),
-        None => View::Behind,
-    };
-    let Some(shot) = chase.cut.shot().filter(|_| blend > 0.0) else {
-        chase.staged = 1.0;
-        let looks = (at - chase.eye).normalize_or(ahead);
-        chase.ahead = keep_in_frame(chase.eye, looks, head - Vec3::Y * BODY, 1.0);
-        return;
-    };
-    // O plano só gira: olha para o peito de quem joga.
-    let chest = head - Vec3::Y * 0.4;
-    let eye = chase.eye.lerp(vec(SHOTS[shot].eye), blend);
-    let look = at.lerp(chest, blend);
-    chase.lens = 1.0 + (lens_at(vec(SHOTS[shot].eye).distance(chest)) * (1.0 - (1.0 - SPECIAL_LENS) * close) - 1.0) * blend;
-    let from = jogo::v3(head.x, head.y, head.z);
-    let to = jogo::v3(eye.x, eye.y, eye.z);
-    let free = o.solids.iter().filter(|s| s.layer & WALLS != 0).filter_map(|s| s.hit(from, to)).fold(1.0_f32, f32::min);
-    let free = if free < 1.0 { (free - 0.12).max(0.0) } else { 1.0 };
-    chase.staged = if free < chase.staged { free } else { chase.staged + (free - chase.staged) * (1.0 - (-PULL * step).exp()) };
-    chase.eye = head.lerp(eye, chase.staged);
-    chase.ahead = (look - chase.eye).normalize_or(ahead)
+    chase.view = View::Behind;
+    let looks = (at - chase.eye).normalize_or(ahead);
+    chase.ahead = keep_in_frame(chase.eye, looks, head - Vec3::Y * BODY, 1.0)
 }
 
 /// O olhar vira o que falta para este ponto caber no quadro. Encostada numa parede, a câmera fica por cima de quem joga, e
