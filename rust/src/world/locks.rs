@@ -503,6 +503,9 @@ impl Office {
         if find == Find::Card {
             self.mark(Marco::SecondBadge)
         }
+        if find == Find::ServiceKey {
+            self.begin_glimpse(Z_ROOM_2 + usize::from(self.puzzles.solutions.rooms[0]))
+        }
         if find == Find::StorageKey {
             self.jot(Jot::Of(Event::StorageKey))
         }

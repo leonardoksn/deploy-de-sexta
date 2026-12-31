@@ -21,6 +21,8 @@ pub enum Shape {
     /// O interfone da recepção, pela cor do fio.
     Intercom(usize),
     DoorSheet(usize),
+    /// A faixa molhada de cada corredor por onde o vislumbre passa.
+    WetTrail(usize),
     SwingLeaf,
     SlidingLeaf,
     GlassLeaf,
@@ -202,6 +204,7 @@ impl Shape {
         all.extend([BarDoor(false), BarDoor(true), DoorBar]);
         all.extend((0..CABLES).map(Intercom));
         all.extend((0..LEVERS).map(DoorSheet));
+        all.extend((0..TRAILS).map(WetTrail));
         all.extend((0..CLOTH_FRAMES).map(Cloth));
         all.extend((0..THINGS.len()).map(Thing));
         all.extend((0..=6).flat_map(|rounds| [Gun(rounds, false), Gun(rounds, true)]));
@@ -226,6 +229,7 @@ impl Shape {
             Shape::Scratches => m.lock_scratches(),
             Shape::Intercom(cable) => m.intercom(cable),
             Shape::DoorSheet(booked) => m.door_sheet(booked),
+            Shape::WetTrail(pane) => m.wet_trail(&trail_of(pane), 5501 + pane as u64),
             Shape::SwingLeaf => m.swing_leaf(here),
             Shape::SlidingLeaf => m.sliding_leaf(here),
             Shape::GlassLeaf => m.glass_door_leaf(here),
@@ -462,6 +466,9 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
     }
     if let Some((at, yaw)) = o.glimpse_on_glass() {
         all.push(one(Shape::Glimpse, placed_yaw(at, yaw * 180.0 / PI)))
+    }
+    if let Some(pane) = o.glimpse_trail() {
+        all.push(one(Shape::WetTrail(pane), Transform::IDENTITY))
     }
     if let Some([floor, wall]) = o.glimpse_cast() {
         all.extend([one(Shape::GlimpseFloor, floor), one(Shape::GlimpseWall, wall)])

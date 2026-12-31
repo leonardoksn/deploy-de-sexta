@@ -198,3 +198,34 @@ Com 1.800 s de limite quase nenhuma noite dele cabia, e o robô não estava pres
 - **Esconderijo:** numa sala acesa, o monstro vê de mais longe, como em qualquer lugar com energia.
 - **Robôs:** quem joga sozinho lê os três papéis e depois vai à porta da sala sem hora.
 - **Textos meus, para quem cuida da história conferir:** ao olhar o papel, "Reservada: {hora}."; no caderno, "Porta da sala {n}: {hora}."; anotado, "Na ordem de hoje".
+
+## A junção com o combate (`terceira-pessoa` em `2892ab1`)
+
+**Ligado:** pegar a chave da escada de serviço chama o vislumbre na sala dela; o corredor por onde ele passou fica com a
+faixa molhada, que vale do caderno e por isso se salva. As quatro linhas do caderno que esperavam o combate:
+
+| Linha | Quando se escreve |
+| --- | --- |
+| Passos no teto | na primeira vez em que se ouvem os passos de cima |
+| Primeiro Glitch Man | quando um de pé entra na vista, a até 11 m (p); não quando chega ao andar |
+| Ele passou pela porta | depois da fenda no visor da divisa, quando se vê o monstro do lado de cá |
+| Vulto no vidro | no vislumbre |
+
+**As 48 noites.** Mesmas sementes, contra o combate sozinho (`2fb4ae2`):
+
+| Robô | Combate sozinho | Com a investigação |
+| --- | --- | --- |
+| Sabe o caminho | vence 46, de 667 a 878 s | vence 40, de 684 a 928 s |
+| Perdido, até 3600 s | vence 43, de 804 a 1135 s | vence 27, de 1417 a 2239 s |
+| Perdido, sem o monstro | vence 48, de 698 a 763 s | vence 44; as outras 4 perdem para um Glitch Man |
+| Passeia em cima | não medido | vence 39, pego em 6, sem tempo em 3 |
+
+- **Quem sabe é pego sempre no mesmo trecho:** as 8 derrotas são logo depois do primeiro pendrive, em volta do data center
+  antigo. A suspeita é a Casa de máquinas, que agora está trancada e antes servia de rota e de esconderijo. Falta provar.
+- **O perdido demora mais do dobro**, porque nada mais diz onde estão os papéis, e cai no mesmo trecho.
+- **Dois testes lentos reprovam hoje, e nenhum limite foi mudado:** o perdido com o monstro (27 contra 40; o piso é três
+  quartos, 30) e o perdido sem ninguém (44; o piso é 45). Os 240 sorteios fecham em 239: a semente 16 perde para um Glitch
+  Man em Móveis Parados. Fica para a parte dos robôs.
+- **Laço sem fim no robô, consertado:** o limite de tempo só valia entre uma tarefa e outra. Em volta de uma criatura, o robô
+  andava para sempre sem chegar nem ficar parado, e uma medida rodou quase seis horas. Agora todo laço dele respeita o prazo.
+- **A semente do robô do Bevy** passou de 20 para 8: com as ondas, a noite 20 virou derrota. A 8 vence em três ritmos de quadro.

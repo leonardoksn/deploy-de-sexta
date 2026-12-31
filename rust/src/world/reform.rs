@@ -38,6 +38,8 @@ pub struct Reform {
 const HEIGHTS: [f32; 3] = [0.3, 1.2, 2.1];
 /// Quem joga vê de trás do corpo, e um passo muda o que se vê de uma quina.
 const AROUND: [f32; 2] = [1.3, 2.6];
+/// Até onde se distingue quem está em pé no escuro (p).
+const IN_VIEW: f32 = 11.0;
 const WAYS: usize = 32;
 const LOOKS_EVERY: f32 = 1.0;
 
@@ -192,6 +194,13 @@ impl Office {
                 let way = self.his_grid.path(at, self.player.at);
                 way.first().is_some_and(|end| flat_distance(*end, self.player.at) < t.gets_near)
             }
+    }
+
+    /// Quem joga tem alguém em pé ali diante de si, à luz da lanterna ou perto dela.
+    pub(crate) fn has_in_view(&self, at: Vec3) -> bool {
+        let head = at.add(v3(0.0, 1.5, 0.0));
+        let to = head.sub(self.eye());
+        to.length() < IN_VIEW && self.player.gaze().dot(to.normalize_or_zero()) > 0.5 && line_clear(&self.solids, self.eye(), head, BLOCKS_SIGHT)
     }
 
     /// Nem dos olhos de quem joga, nem de um passo em volta dele, se vê alguém em pé ali.

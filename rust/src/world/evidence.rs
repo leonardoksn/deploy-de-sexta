@@ -255,36 +255,50 @@ const SMEAR: Look = Look { tint: v3(0.2, 0.024, 0.02), energy: 0.12, ..BLOOD };
 /// A poeira da mesa, pisada: mais clara do que o piso.
 const FOOT: Look = Look { tint: grey(1.5), glow: WHITE, energy: 0.012, ..stuff(T_PLASTIC, WHITE, 1.0) };
 
+/// As manchas de uma faixa molhada: onde, com que tamanho e com que forma cada uma se põe.
+fn wet_marks(path: &[(f32, f32)], width: f32, seed: u64, mut put: impl FnMut(Vec3, Transform, (f32, f32), f32, Look)) {
+    let mut rng = Rng::seeded(seed);
+    for two in path.windows(2) {
+        let (from, to) = (v3(two[0].0, 0.0, two[0].1), v3(two[1].0, 0.0, two[1].1));
+        let long = from.distance(to);
+        let steps = (long / 0.35).ceil() as usize;
+        let yaw = yaw_of(to.sub(from)).to_degrees();
+        for step in 0..steps {
+            let part = (step as f32 + 0.5) / steps as f32;
+            let at = from.add(to.sub(from).scale(part));
+            // Manchas compridas por cima umas das outras, com falhas: pano molhado, e não um tapete.
+            for thread in 0..4 {
+                if rng.unit_f32() < 0.25 {
+                    continue;
+                }
+                let side = (thread as f32 - 1.5) * width * 0.24 + rng.range_f32(-0.05, 0.05);
+                let wide = width * rng.range_f32(0.16, 0.42);
+                // Cada uma numa altura sua: duas no mesmo plano disputariam a figura.
+                let high = 0.0032 + 0.0008 * thread as f32 + 0.0004 * (step % 2) as f32;
+                let place = placed_yaw(v3(at.x, high, at.z), yaw + rng.range_f32(-9.0, 9.0));
+                let place = place.mul(placed(v3(side, 0.0, 0.0), v3(-90.0, 0.0, 0.0)));
+                let look = Look { tint: SMEAR.tint.scale(rng.range_f32(0.6, 1.1)), ..SMEAR };
+                put(at, place, (wide, long / steps as f32 * rng.range_f32(1.1, 2.2)), rng.range_f32(0.0, 9.0), look)
+            }
+        }
+    }
+}
+
+impl Mesh {
+    /// A mesma faixa, no chão, num objeto que ainda não estava ali.
+    pub fn wet_trail(&mut self, path: &[(f32, f32)], seed: u64) {
+        wet_marks(path, 0.6, seed, |_, place, size, shape, look| self.blot(place, size, shape, look))
+    }
+}
+
 impl Plan {
     /// Uma faixa de quem arrasta pano molhado, pelos pontos dados. Rala nas beiradas e falha em alguns trechos.
     pub(crate) fn smear(&mut self, path: &[(f32, f32)], width: f32, seed: u64) {
-        let mut rng = Rng::seeded(seed);
-        for two in path.windows(2) {
-            let (from, to) = (v3(two[0].0, 0.0, two[0].1), v3(two[1].0, 0.0, two[1].1));
-            let long = from.distance(to);
-            let steps = (long / 0.35).ceil() as usize;
-            let yaw = yaw_of(to.sub(from)).to_degrees();
-            for step in 0..steps {
-                let part = (step as f32 + 0.5) / steps as f32;
-                let at = from.add(to.sub(from).scale(part));
-                let layers = zone_of(at).map_or(L_OPEN, layers_of);
-                let i = self.chunk(layers, at, Reach::Always);
-                // Manchas compridas por cima umas das outras, com falhas: pano molhado, e não um tapete.
-                for thread in 0..4 {
-                    if rng.unit_f32() < 0.25 {
-                        continue;
-                    }
-                    let side = (thread as f32 - 1.5) * width * 0.24 + rng.range_f32(-0.05, 0.05);
-                    let wide = width * rng.range_f32(0.16, 0.42);
-                    // Cada uma numa altura sua: duas no mesmo plano disputariam a figura.
-                    let high = 0.0032 + 0.0008 * thread as f32 + 0.0004 * (step % 2) as f32;
-                    let place = placed_yaw(v3(at.x, high, at.z), yaw + rng.range_f32(-9.0, 9.0));
-                    let place = place.mul(placed(v3(side, 0.0, 0.0), v3(-90.0, 0.0, 0.0)));
-                    let look = Look { tint: SMEAR.tint.scale(rng.range_f32(0.6, 1.1)), ..SMEAR };
-                    self.chunks[i].mesh.blot(place, (wide, long / steps as f32 * rng.range_f32(1.1, 2.2)), rng.range_f32(0.0, 9.0), look)
-                }
-            }
-        }
+        wet_marks(path, width, seed, |at, place, size, shape, look| {
+            let layers = zone_of(at).map_or(L_OPEN, layers_of);
+            let i = self.chunk(layers, at, Reach::Always);
+            self.chunks[i].mesh.blot(place, size, shape, look)
+        })
     }
 
     /// Pegadas compridas demais, de quem sai do primeiro ponto e vai pelos outros.

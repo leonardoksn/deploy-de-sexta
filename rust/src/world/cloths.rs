@@ -228,6 +228,10 @@ impl Office {
             }
             self.back_from_doors(i, delta)
         }
+        let is_glitch = |i: usize| CLOTHS[i].kind == ClothKind::GlitchMan && self.cloths.all[i].is_up();
+        if (0..CLOTHS.len()).any(|i| is_glitch(i) && self.has_in_view(self.cloths.all[i].at)) {
+            self.jot(Jot::Of(Event::FirstGlitch))
+        }
     }
 
     // --- Quando aparecem

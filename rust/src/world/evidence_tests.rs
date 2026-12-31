@@ -23,6 +23,8 @@ fn evidence_each_point_is_reached_and_says_its_line_once_in_the_notebook() {
             // Só enquanto o armário segura a porta.
             o.set_locks()
         }
+        // A arma, no armário aberto, vem antes dos riscos dele.
+        o.take_gun();
         facing(&mut o, evidence);
         assert_eq!(o.target(), Some(Target::Evidence(evidence)), "não se alcança {evidence:?}");
         for _ in 0..2 {

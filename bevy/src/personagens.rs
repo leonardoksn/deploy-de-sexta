@@ -695,7 +695,9 @@ pub fn direct(
             // Na derrota ela fica rente a quem caiu de propósito: é ele que se quer ver.
             // Diante de um ponto que se examina, só ele importa.
             let looks = matches!(now.office().panel, Some(jogo::Panel::Evidence(_)));
-            let close = looks || now.office().downed.is_none() && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < crate::terceira::HIDES_BODY;
+            let close = looks
+                || now.office().downed.is_none()
+                    && chase.eye.distance(crate::materiais::vec(now.camera.eye)) < crate::terceira::HIDES_BODY;
             commands.entity(entity).insert(if close { Visibility::Hidden } else { Visibility::Inherited });
             let p = &now.office().player;
             let figure = now.office().figure();

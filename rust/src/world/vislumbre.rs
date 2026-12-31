@@ -73,7 +73,8 @@ impl Office {
     pub fn begin_glimpse(&mut self, room: usize) {
         let Some(pane) = PANES.iter().position(|pane| pane.0 == room) else { return };
         if self.with_villain && !self.villain.active && !self.is_reforming() && self.glimpse.is_none() {
-            self.glimpse = Some(Glimpse { pane, time: 0.0 })
+            self.glimpse = Some(Glimpse { pane, time: 0.0 });
+            self.jot(Jot::Of(Event::BehindTheGlass))
         }
     }
 
@@ -89,6 +90,13 @@ impl Office {
         if self.glimpse.is_none() {
             self.steps_overhead()
         }
+    }
+
+    /// Por onde ele passou, o piso do corredor fica molhado: em que parede de vidro. Vale do caderno, que se salva.
+    pub fn glimpse_trail(&self) -> Option<usize> {
+        let room = Z_ROOM_2 + usize::from(self.puzzles.solutions.rooms[0]);
+        let was_seen = self.notebook.has(Jot::Of(Event::BehindTheGlass));
+        PANES.iter().position(|pane| was_seen && pane.0 == room)
     }
 
     pub fn glimpse_on_glass(&self) -> Option<(Vec3, f32)> {
@@ -117,6 +125,18 @@ impl Office {
         ])
     }
 }
+
+/// A faixa molhada de um corredor, de uma ponta do vidro à outra.
+pub fn trail_of(pane: usize) -> [(f32, f32); 4] {
+    let (_, vertical, line, from, to, side) = PANES[pane];
+    // Como quem anda, ela não é reta.
+    [(0.0, 0.0), (0.3, 0.12), (0.7, -0.1), (1.0, 0.05)].map(|(part, off)| {
+        let (along, across) = ((from + HALF_WIDE).lerp(to - HALF_WIDE, part), line + (BEYOND + off) * side);
+        if vertical { (across, along) } else { (along, across) }
+    })
+}
+
+pub const TRAILS: usize = PANES.len();
 
 impl Mesh {
     /// A sombra comprida no chão, de 1 m para +Z, que se alarga ao se afastar do vidro.

@@ -1253,6 +1253,15 @@ impl Shots<'_> {
                 self.save(&format!("67-vislumbre-{room}-{i}"));
                 self.office().glimpse = None
             }
+            // E o corredor, depois: vazio, com a faixa.
+            let [a, .., b] = trail_of([Z_ROOM_2, Z_ROOM_3, Z_ROOM_4, Z_ROOM_5].iter().position(|r| *r == room).unwrap_or(0));
+            let (a, b) = (v3(a.0, 0.0, a.1), v3(b.0, 0.0, b.1));
+            self.pose(a.lerp(b, 0.15), a.lerp(b, 0.6), true);
+            let o = self.office();
+            o.puzzles.solutions.rooms[0] = (room - Z_ROOM_2) as u8;
+            o.jot(Jot::Of(Event::BehindTheGlass));
+            self.session().hud = Hud::default();
+            self.save(&format!("67-faixa-{room}"));
         }
         self.pose(v3(-7.4, 0.0, -34.4), v3(7.5, 1.6, -34.2), false);
         self.office().without_villain();
