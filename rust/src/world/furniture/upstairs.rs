@@ -39,12 +39,24 @@ impl Plan {
     /// O que sobrou de cada troca de máquinas.
     fn computer_stock(&mut self) {
         let layers = layers_of(Z_IT_STOCK);
-        self.shelf(v3(56.6, 0.0, -30.95), 0.0, 4.0, UPSTAIRS_SHELF, layers);
         self.bulk(v3(1.8, 0.76, 0.7), v3(56.0, 0.0, -39.4), Bulk::Table, layers);
         for (x, turn) in [(55.4_f32, 184.0_f32), (55.95, 171.0), (56.5, 178.0)] {
             self.thing("computador", 0, placed_yaw(v3(x, 0.76, -39.4), turn), layers, Mesh::old_computer)
         }
-        self.bulk(v3(0.7, 0.8, 0.7), v3(53.6, 0.0, -38.9), Bulk::Carton, layers)
+        // A prateleira dos monitores e a tampa desta são de `evidence.rs`.
+        self.bulk(v3(0.7, 0.6, 0.7), v3(53.6, 0.0, -38.9), Bulk::Crate, layers);
+        // Luz de emergência nos dois lados da porta, que está aberta: quem passa na galeria, mesmo sem lanterna, vê o vão
+        // e as marcas que saem dele.
+        let inside = v3(59.94, 1.98, -38.3);
+        self.case(v3(0.09, 0.18, 0.5), inside, PLASTIC_LIGHT, layers);
+        self.case(v3(0.02, 0.11, 0.42), inside.sub(v3(0.05, 0.0, 0.0)), EMERGENCY, layers);
+        self.light(inside.sub(v3(0.3, 0.05, 0.0)), v3(0.8, 0.92, 0.86), 3.5, 6.5, layers);
+        let outside = v3(57.6, HEIGHT - 1.3, -41.3);
+        self.emergency_lamp(outside, L_OPEN);
+        for x in [-0.2_f32, 0.2] {
+            self.case(v3(0.02, 1.3, 0.02), outside.add(v3(x, 0.65, 0.0)), IRON, L_OPEN)
+        }
+        self.light(outside.sub(v3(0.0, 0.3, 0.0)), v3(0.8, 0.92, 0.86), 6.0, 6.5, L_OPEN | layers)
     }
 
     /// Fileiras de caixas de papel, e a gaveta que emperrou.

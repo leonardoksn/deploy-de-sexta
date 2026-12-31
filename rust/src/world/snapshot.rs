@@ -46,6 +46,8 @@ impl Office {
             rounds: self.arms.rounds,
             spare: self.arms.spare,
             marcos: self.marcos.saved(),
+            notes: self.notebook.saved(),
+            looked: self.looked.seen.to_vec(),
             cloths: self.cloths.saved(),
             visits: std::array::from_fn(|i| self.visits.done[i]),
             later_visits: std::array::from_fn(|i| self.visits.done[i + 3]),
@@ -54,7 +56,6 @@ impl Office {
             doors_fallen: self.doors.iter().map(|d| d.fallen).collect(),
             jobs_done: JOBS.map(|job| self.sabotage.is_done(job)),
             papers_read: self.puzzles.read.to_vec(),
-            papers_wanted: self.puzzles.wanted.to_vec(),
             terminal: self.puzzles.terminal,
             typed: self.puzzles.typed,
             typed_len: self.puzzles.typed_len,
@@ -107,7 +108,6 @@ impl Office {
         // Um arquivo mexido à mão não pode levar os painéis para fora deles.
         let q = &mut o.puzzles;
         flags(&mut q.read, &s.papers_read);
-        flags(&mut q.wanted, &s.papers_wanted);
         q.terminal = s.terminal.map(|digit| digit % 10);
         q.typed = s.typed.map(|digit| digit % 10);
         q.typed_len = s.typed_len.min(CODE - 1);
@@ -118,6 +118,8 @@ impl Office {
         o.arms.rounds = s.rounds.min(o.arms.tuning.magazine);
         o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
+        o.notebook = Notebook::restored(&s.notes);
+        flags(&mut o.looked.seen, &s.looked);
         o.cloths = Cloths::restored(&s.cloths);
         o.visits.done = std::array::from_fn(|i| if i < 3 { s.visits[i] } else { s.later_visits[i - 3] });
         o.elapsed = s.elapsed;

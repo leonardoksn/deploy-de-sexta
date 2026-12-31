@@ -4,7 +4,7 @@ Jogo de terror 3D escrito em **Rust**, com visual entre o PS1 e o PS2. Para Linu
 
 Versão atual: **0.11.0** ([releases](https://github.com/leonardoksn/deploy-de-sexta/releases)).
 
-Sexta, 21:47. Você volta ao escritório porque o sistema parou, e a porta da escada bate atrás de você. O andar está sem luz e sem rede. Numa sala, um servidor velho repete a mesma linha há onze anos: "sem resposta". Para sair:
+Sexta. O sistema parou às 21:47, e às 22:40 você volta ao escritório, porque o plantão não atende. A porta da escada bate atrás de você. O andar está sem luz e sem rede. Numa sala, um servidor velho repete a mesma linha há onze anos: "sem resposta". Para sair:
 
 1. **Religar a rede**, nos servidores. Ela solta a porta do norte. É também quando alguma coisa responde.
 2. **Religar a energia**, no quadro geral da copa. As luzes voltam, e com elas você é visto de mais longe.

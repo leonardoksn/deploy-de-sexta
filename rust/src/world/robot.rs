@@ -37,14 +37,16 @@ pub struct Robot {
     /// The longest time without any sign of the villain, once he is on the floor.
     pub quietest: f32,
     pub seed: usize,
+    /// Até que segundo da noite ele joga.
+    pub until: f32,
     /// Hurt and with no bandage within reach: it goes on as it is.
     pub no_cure: bool,
-    /// Não sabe onde estão os papéis: segue o lampejo à vista e a marca do mapa.
+    /// Não sabe onde estão os papéis: segue o lampejo à vista e procura de sala em sala.
     pub lost: bool,
     /// Os lampejos de papel que já viu, e onde.
     pub seen: Vec<(Clue, Vec3)>,
-    /// Os pontos de cada marca por onde já passou.
-    pub searched: Vec<(Clue, Vec3)>,
+    /// Os pontos em que já parou para olhar em volta.
+    pub searched: Vec<Vec3>,
     /// Com o crachá 2, que abre todas, anda pelas salas de cima antes de sair.
     pub tours: bool,
     /// Por quantos pontos de `ROUND_UPSTAIRS` já passou.
@@ -53,6 +55,8 @@ pub struct Robot {
     pub first_job: Option<f32>,
     /// Quantas vezes errou num painel.
     pub mistakes: usize,
+    /// Só procurando: larga um ponto que uma criatura guarda, em vez de andar em volta dela.
+    pub gives_way: bool,
 }
 
 impl Default for Robot {
@@ -73,6 +77,7 @@ impl Default for Robot {
             chases: 0,
             quietest: 0.0,
             seed: 1,
+            until: f32::MAX,
             no_cure: false,
             lost: false,
             seen: Vec::new(),
@@ -81,6 +86,7 @@ impl Default for Robot {
             toured: 0,
             first_job: None,
             mistakes: 0,
+            gives_way: false,
         }
     }
 }
@@ -142,6 +148,14 @@ fn is_cloth_upon(o: &Office) -> bool {
     o.cloths.all.iter().any(|c| c.state == ClothState::Awake && c.is_after && flat_distance(c.at, o.player.at) < 2.6)
 }
 
+/// Sem com que se defender, e com uma criatura atrás dele na sala aonde ia.
+fn is_guarded(o: &Office, goal: Vec3) -> bool {
+    let is_armed = o.has_gun() && o.arms.rounds > 0 || o.held() == Some(Thing::Crowbar);
+    let room = zone_of(goal);
+    let is_there = |c: &Cloth| c.state == ClothState::Awake && c.is_after && zone_of(c.at) == room && flat_distance(c.at, o.player.at) < 4.0;
+    !is_armed && room.is_some() && o.cloths.all.iter().any(is_there)
+}
+
 /// Diante de uma criatura menor: bate com o pé de cabra ou atira, se tem com quê, e senão dá a volta sem parar.
 fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
     if o.player.spot.is_some() || o.player.passage.is_some() || o.working.is_some() || o.panel.is_some() {
@@ -186,8 +200,8 @@ fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
 impl Robot {
     /// Plays until the end, a capture or the time limit.
     pub fn play(&mut self, o: &mut Office, seconds: f32) {
-        let limit = o.elapsed + seconds;
-        while o.running && o.elapsed < limit {
+        self.until = o.elapsed + seconds;
+        while self.goes_on(o) {
             let before = o.elapsed;
             // Ao lado do que ele queria havia um papel por ler, que vem antes: já leu, fecha.
             o.close_panel();
@@ -198,6 +212,12 @@ impl Robot {
             }
         }
         self.release()
+    }
+
+    /// A noite segue, e o tempo dado a ele não acabou. Todo laço dele para por aqui: em volta de uma criatura, ele pode andar
+    /// para sempre sem chegar nem ficar parado.
+    fn goes_on(&self, o: &Office) -> bool {
+        o.running && o.elapsed < self.until
     }
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
@@ -279,20 +299,20 @@ impl Robot {
 
     /// As mãos levam tempo. Se ele aparece, larga com outro toque.
     fn finish_work(&mut self, o: &mut Office) {
-        while o.running && o.working.is_some() {
+        while self.goes_on(o) && o.working.is_some() {
             self.keys.use_pressed = !self.careless && (self.is_in_danger(o) || self.is_chased(o));
             self.step(o)
         }
         // E o braço leva uns décimos de segundo até a mão fechar no que se pega.
         self.keys.use_pressed = false;
-        while o.running && o.reaching.is_some_and(|now| !now.has_grabbed()) {
+        while self.goes_on(o) && o.reaching.is_some_and(|now| !now.has_grabbed()) {
             self.step(o)
         }
     }
 
     /// In or out of a hiding place, there is nothing else to do.
     fn finish_passage(&mut self, o: &mut Office) {
-        while o.running && o.player.passage.is_some() {
+        while self.goes_on(o) && o.player.passage.is_some() {
             self.step(o)
         }
     }
@@ -316,7 +336,9 @@ impl Robot {
     fn tour(&mut self, o: &mut Office) {
         let (x, z) = ROUND_UPSTAIRS[self.toured];
         let began = o.elapsed;
-        if self.travel(o, v3(x, 0.0, z), 0.6) {
+        // Sem o pé de cabra na mão, a Casa de máquinas não abre: a volta segue sem ela.
+        let is_shut = zone_of(v3(x, 0.0, z)) == Some(Z_ENGINE_ROOM) && !o.opens_for_player(D_ENGINE);
+        if is_shut || self.travel(o, v3(x, 0.0, z), 0.6) {
             self.toured += 1
         } else if o.elapsed == began {
             self.step(o)
@@ -328,7 +350,7 @@ impl Robot {
         if !self.travel(o, errand.stand(o), 0.35) {
             return;
         }
-        while o.running && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
+        while self.goes_on(o) && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
             self.look(o, errand.aim(o));
             self.keys.use_held = true;
             // Um toque começa, e outro larga.
@@ -445,7 +467,7 @@ impl Robot {
             return;
         }
         if self.lost && (!o.puzzles.knows(job) || self.seen.iter().any(|(clue, _)| !o.puzzles.has_read(*clue))) {
-            self.seek(o, job)
+            self.seek(o)
         } else if let Some(clue) = o.puzzles.missing(job) {
             // O que falta ler, o mais perto primeiro.
             let here = o.player.at;
@@ -456,6 +478,10 @@ impl Robot {
                 .min_by(|a, b| gap(a).total_cmp(&gap(b)))
                 .unwrap_or(clue);
             self.read(o, clue)
+        } else if let Some(point) = o.unseen_point(job) {
+            // O fio do interfone, na recepção, por onde todo mundo passa; ou a porta da sala que o quadro branco deixou
+            // sem hora.
+            self.examine(o, point)
         } else if self.travel(o, Errand::Task(job).stand(o), 0.35) {
             self.solve(o, job)
         }
@@ -484,17 +510,41 @@ impl Robot {
             }
             return;
         }
-        if o.held() != Some(Thing::Crowbar) {
-            let slot = o.pack.slots.iter().position(|c| c.is_some_and(|c| c.thing == Thing::Crowbar));
-            self.keys.slot_pressed = slot;
-            self.step(o);
-            self.keys.slot_pressed = None;
-            for _ in 0..40 {
+        if self.holds_the_bar(o) {
+            self.open_up(o, stash)
+        }
+    }
+
+    /// Com o pé de cabra na mão; se está na mochila, tira.
+    fn holds_the_bar(&mut self, o: &mut Office) -> bool {
+        if o.held() == Some(Thing::Crowbar) {
+            return true;
+        }
+        self.keys.slot_pressed = o.pack.slots.iter().position(|c| c.is_some_and(|c| c.thing == Thing::Crowbar));
+        self.step(o);
+        self.keys.slot_pressed = None;
+        for _ in 0..40 {
+            self.step(o)
+        }
+        false
+    }
+
+    /// A Casa de máquinas, com o pé de cabra que abriu a gaveta: força a porta do cano, olha a do armário e o empurra. É a
+    /// outra saída do antigo data center, para quando ele vier.
+    fn open_the_way_back(&mut self, o: &mut Office) {
+        if o.doors[D_ENGINE].locked {
+            if self.holds_the_bar(o) {
+                let inside = o.grid.nearest_point(WARDROBE.point(v3(0.0, 0.0, 0.8)));
+                self.travel(o, inside, 0.35);
+            }
+        } else if !o.looked.has(Evidence::BlockedDoor) {
+            self.examine(o, Evidence::BlockedDoor)
+        } else if self.travel(o, o.grid.nearest_point(WARDROBE.point(v3(0.0, 0.0, 0.8))), 0.35) {
+            self.use_it(o, WARDROBE.point(v3(0.0, 1.0, 0.2)));
+            while self.goes_on(o) && o.working.is_some() && !self.is_in_danger(o) && !self.is_chased(o) {
                 self.step(o)
             }
-            return;
         }
-        self.open_up(o, stash)
     }
 
     /// Vai até a gaveta ou o armário e usa.
@@ -517,10 +567,19 @@ impl Robot {
 
     /// Vai até o papel, lê com calma e fecha.
     pub fn read(&mut self, o: &mut Office, clue: Clue) {
-        if !self.travel(o, Errand::Read(clue).stand(o), 0.35) {
+        self.take_a_look(o, Errand::Read(clue))
+    }
+
+    /// Olha de perto um ponto do cenário. Um papel por ler, ao lado, vem antes: na volta seguinte é a vez dele.
+    fn examine(&mut self, o: &mut Office, evidence: Evidence) {
+        self.take_a_look(o, Errand::Examine(evidence))
+    }
+
+    fn take_a_look(&mut self, o: &mut Office, errand: Errand) {
+        if !self.travel(o, errand.stand(o), 0.35) {
             return;
         }
-        self.use_it(o, Errand::Read(clue).aim(o));
+        self.use_it(o, errand.aim(o));
         for _ in 0..(READING_SECONDS / STEP_SECONDS) as usize {
             if !o.running || o.panel.is_none() || self.is_in_danger(o) || self.is_chased(o) {
                 break;
@@ -531,7 +590,7 @@ impl Robot {
     }
 
     /// O pendrive da gaveta de aço, o disco da primeira noite e a máquina velha. Quem está perdido abre as duas gavetas, lê
-    /// o papel e a foto antes, e procura os momentos devagar.
+    /// o papel, a foto e a data da caixa antes, e procura os momentos devagar.
     fn first_drive(&mut self, o: &mut Office) {
         let right = o.puzzles.solutions.first_night;
         if !o.pockets.has(Find::Drive) {
@@ -547,6 +606,16 @@ impl Robot {
             self.read(o, clue);
             return;
         }
+        let has_bar = o.pack.slots.iter().flatten().any(|c| c.thing == Thing::Crowbar);
+        if !self.careless && has_bar && o.doors[D_ENGINE_SIDE].locked {
+            self.open_the_way_back(o);
+            return;
+        }
+        // A foto só tem o mês: o ano está na caixa em que a máquina veio.
+        if self.lost && !o.looked.has(Evidence::Crate) {
+            self.examine(o, Evidence::Crate);
+            return;
+        }
         let errand = if Errand::Disc.is_done(o) { Errand::Machine } else { Errand::Disc };
         if !self.travel(o, errand.stand(o), 0.35) {
             return;
@@ -554,7 +623,7 @@ impl Robot {
         self.cursor = self.way.len();
         self.use_it(o, errand.aim(o));
         let mut wait = 0.0;
-        while o.running && o.panel.is_some() && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
+        while self.goes_on(o) && o.panel.is_some() && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
             let c = if errand == Errand::Machine {
                 o.machine_hands(!self.lost)
             } else {
@@ -585,7 +654,7 @@ impl Robot {
         match o.exit.lock {
             Lock::Open => {
                 let _ = self.travel(o, STAIRS_AT, 0.4);
-                while o.running && o.descent.is_some() {
+                while self.goes_on(o) && o.descent.is_some() {
                     self.keys = o.descent_hands();
                     self.step(o)
                 }
@@ -639,10 +708,14 @@ impl Robot {
         self.set_course(o, target);
         let mut stalled: usize = 0;
         let mut last = o.player.at;
-        while o.running {
+        while self.goes_on(o) {
             if flat_distance(o.player.at, target) <= tolerance {
                 self.release();
                 return true;
+            }
+            if self.gives_way && is_guarded(o, target) {
+                self.release();
+                return false;
             }
             if self.careless {
                 self.light(o, true);
@@ -830,7 +903,7 @@ impl Robot {
         self.release();
         self.light(o, false);
         self.unseen = 0.0;
-        while o.running && self.is_chased(o) {
+        while self.goes_on(o) && self.is_chased(o) {
             let (way, spot) = way_out(o, |i| self.is_fresh(o, i)).unwrap_or_default();
             let goal = way.last().copied().unwrap_or_else(|| self.point_away(o, 15.0));
             self.set_course(o, goal);
@@ -1107,7 +1180,7 @@ impl Robot {
     /// Until his steps have been far for a while.
     pub fn stay_hidden(&mut self, o: &mut Office) {
         let mut calm: f32 = 0.0;
-        while o.running && o.player.spot.is_some() && calm < 1.5 {
+        while self.goes_on(o) && o.player.spot.is_some() && calm < 1.5 {
             self.step(o);
             calm = if self.hears(o) && gap_to_him(o) < 10.0 { 0.0 } else { calm + STEP_SECONDS };
         }
@@ -1272,8 +1345,8 @@ impl Gunslinger {
 // --- Sem saber onde estão os papéis
 /// Até que ângulo da frente um papel se nota andando.
 const SIGHT_SIDE: f32 = 1.0;
-/// De quanto em quanto, dentro de uma marca, para e olha em volta.
-const SEARCH_GRID: f32 = 3.0;
+/// De quanto em quanto para e olha em volta: a lanterna mostra um papel a oito metros.
+const SEARCH_GRID: f32 = 6.0;
 
 impl Robot {
     /// Guarda os papéis que entram na vista: ao alcance, na frente e sem nada na frente.
@@ -1294,9 +1367,8 @@ impl Robot {
         }
     }
 
-    /// Um passo da procura: lê o que já viu; se não viu nada, abre o painel para saber o que falta e
-    /// vasculha a marca mais perto.
-    pub fn seek(&mut self, o: &mut Office, job: Job) {
+    /// Um passo da procura: lê o que já viu; se não viu nada, anda pelo que ainda não olhou.
+    pub fn seek(&mut self, o: &mut Office) {
         let here = o.player.at;
         let near = |a: &Vec3, b: &Vec3| flat_distance(*a, here).total_cmp(&flat_distance(*b, here));
         let found = self.seen.iter().copied().filter(|(clue, _)| !o.puzzles.has_read(*clue)).min_by(|a, b| near(&a.1, &b.1));
@@ -1304,45 +1376,46 @@ impl Robot {
             self.read_seen(o, clue, at);
             return;
         }
-        let mark = o.marks().into_iter().filter(|(clue, _)| clue.job() == Some(job)).min_by(|a, b| near(&a.1.center, &b.1.center));
-        let Some((clue, region)) = mark else {
-            // Ninguém disse ainda o que esta pede.
-            if self.travel(o, Errand::Task(job).stand(o), 0.35) {
-                self.use_it(o, Errand::Task(job).aim(o));
-                o.close_panel()
-            }
-            return;
-        };
-        let mut points = Vec::new();
-        let (area, mut z) = (region.area, region.area.z + 1.0);
-        while z < area.z + area.depth {
-            let mut x = area.x + 1.0;
-            while x < area.x + area.width {
-                let at = o.grid.nearest_point(v3(x, 0.0, z));
-                if region.holds(at) && !self.searched.iter().any(|(c, p)| *c == clue && flat_distance(*p, at) < 1.5) {
-                    points.push(at)
-                }
-                x += SEARCH_GRID;
-            }
-            z += SEARCH_GRID;
-        }
-        let Some(goal) = points.into_iter().min_by(near) else {
-            // Deu a volta sem ver: de novo.
-            self.searched.retain(|(c, _)| *c != clue);
+        let Some(goal) = self.unsearched(o) else {
+            // Deu a volta em tudo o que abre sem ver: de novo.
+            self.searched.clear();
             self.step(o);
             return;
         };
         let began = o.elapsed;
-        if self.travel(o, goal, 0.5) {
+        self.gives_way = true;
+        let is_there = self.travel(o, goal, 0.5);
+        self.gives_way = false;
+        if is_there {
             self.look_around(o)
         }
         // Interrompido no caminho, volta a ele; parado por um móvel, desiste do ponto.
         if o.running && !self.is_chased(o) && !self.is_in_danger(o) {
-            self.searched.push((clue, goal))
+            self.searched.push(goal)
         }
         if o.elapsed == began {
             self.step(o)
         }
+    }
+
+    /// O ponto mais perto em que ele ainda não olhou em volta, de tudo a que se chega com as portas de agora. Nada lhe diz
+    /// em que sala procurar.
+    fn unsearched(&self, o: &Office) -> Option<Vec3> {
+        let mut points = Vec::new();
+        for zone in &ZONES[Map::Office.zones()] {
+            let a = zone.area;
+            let along = |from: f32, long: f32| {
+                let many = (long / SEARCH_GRID).ceil();
+                (0..many as usize).map(move |i| from + long * (i as f32 + 0.5) / many)
+            };
+            for z in along(a.z, a.depth) {
+                points.extend(along(a.x, a.width).map(|x| o.grid.nearest_point(v3(x, 0.0, z))))
+            }
+        }
+        let here = o.player.at;
+        points.retain(|at| !self.searched.iter().any(|been| flat_distance(*been, *at) < SEARCH_GRID * 0.5));
+        points.sort_by(|a, b| flat_distance(*a, here).total_cmp(&flat_distance(*b, here)));
+        points.into_iter().find(|at| forward_way(o, here, *at).last().is_some_and(|end| flat_distance(*end, *at) < 0.3))
     }
 
     /// Uma volta inteira no lugar, olhando.

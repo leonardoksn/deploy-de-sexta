@@ -8,6 +8,8 @@ pub enum Errand {
     Task(Job),
     /// Ir até um papel e lê-lo.
     Read(Clue),
+    /// Olhar de perto um ponto do cenário.
+    Examine(Evidence),
     /// Abrir a gaveta ou forçar o armário.
     Open(usize),
     /// Pegar para os bolsos.
@@ -47,6 +49,7 @@ impl Errand {
         match *self {
             Errand::Task(job) => o.sabotage.is_done(job),
             Errand::Read(clue) => o.puzzles.has_read(clue),
+            Errand::Examine(evidence) => o.looked.has(evidence),
             Errand::Open(i) => o.stashes[i],
             Errand::Take(find) => o.pockets.has(find),
             Errand::Crowbar => o.pack.has(Thing::Crowbar),
@@ -71,6 +74,11 @@ impl Errand {
             Errand::Open(i) => STASHES[i].stand.point(v3(0.0, 0.0, 0.9)),
             Errand::Task(job) => job.stand().point(v3(0.0, 0.0, if job == Job::Mail { 1.1 } else { 0.9 })),
             Errand::Read(clue) => o.clue_place(clue).front,
+            Errand::Examine(evidence) => {
+                let spot = evidence.spot(o);
+                let away = v3(spot.eye.x - spot.at.x, 0.0, spot.eye.z - spot.at.z).normalize_or_zero();
+                v3(spot.at.x, 0.0, spot.at.z).add(away.scale(1.1))
+            }
             Errand::Disc => DISC_BANK.point(v3(0.0, 0.0, 0.95)),
             Errand::Machine => MACHINE.point(v3(0.0, 0.0, 1.0)),
             Errand::Reader | Errand::Force => EXIT.point(v3(0.4, 0.0, 0.9)),
@@ -83,6 +91,7 @@ impl Errand {
     pub fn aim(&self, o: &Office) -> Vec3 {
         match *self {
             Errand::Read(clue) => o.clue_place(clue).at,
+            Errand::Examine(evidence) => evidence.spot(o).at,
             Errand::Open(i) => {
                 let b = stash_box(i);
                 b.lo.add(b.hi).scale(0.5)

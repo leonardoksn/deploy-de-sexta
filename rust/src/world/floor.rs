@@ -327,7 +327,12 @@ pub const D_WELL_ABOVE: usize = 24;
 pub const D_SERVICE: usize = 25;
 pub const D_SERVICE_ABOVE: usize = 26;
 pub const D_DIVIDE: usize = 27;
+/// A do estoque de informática para a galeria, entreaberta desde o começo.
+pub const D_STOCK: usize = 44;
 pub const D_OLD_DATA_CENTER: usize = 48;
+/// As da Casa de máquinas: a do corredor do fundo e a do almoxarifado.
+pub const D_ENGINE: usize = 52;
+pub const D_ENGINE_SIDE: usize = 55;
 /// Quantas de `DOORS` são do andar de baixo, sem as escadas internas.
 pub const APPROVED_DOORS: usize = 23;
 
@@ -386,7 +391,7 @@ pub const DOORS: [(f32, f32, bool, f32, bool); 58] = [
     (61.5, -30.5, false, 1.0, false),
     (47.0, -40.0, false, 1.0, false),
     (53.0, -32.0, true, 1.0, false),
-    (58.0, -40.0, false, 1.0, false),
+    (58.0, -40.0, false, 1.0, true),
     (60.0, -32.0, true, -1.0, false),
     (63.0, -43.0, false, -1.0, false),
     (66.0, -54.0, true, -1.0, false),
@@ -615,7 +620,7 @@ impl Plan {
                     continue;
                 }
                 let look = match kind {
-                    Kind::Window if sides.contains(&None) => NIGHT_WINDOW,
+                    Kind::Window if sides.contains(&None) && has_view(zone) => NIGHT_WINDOW,
                     Kind::Blind => BLINDS,
                     Kind::Fire => CONCRETE,
                     Kind::Frosted => FROSTED,
@@ -624,7 +629,11 @@ impl Plan {
                 if sides[side].is_none() {
                     middle_line = line + off
                 }
-                self.pierced(vertical, line + off, from, to, &inside, look, layers_of(zone))
+                if look.tile == NIGHT_WINDOW.tile {
+                    self.window_wall(vertical, (line + off, -off.signum()), from, to, zone)
+                } else {
+                    self.pierced(vertical, line + off, from, to, &inside, look, layers_of(zone))
+                }
             }
             self.hide(vertical, middle_line, from, to, inside.clone());
             if matches!(kind, Kind::Frosted | Kind::Blind) {
@@ -646,6 +655,31 @@ impl Plan {
                 };
                 self.slab(sill, 0.004, WOOD_DARK, lit | L_OPEN, false)
             }
+        }
+    }
+
+    /// A parede de janelas: peitoril, vidro com montantes e verga. Sem eles as luzes da cidade pareciam pintadas na
+    /// parede. `inward` é o lado de dentro. Nenhuma porta dá para fora por ela.
+    fn window_wall(&mut self, vertical: bool, (line, inward): (f32, f32), from: f32, to: f32, zone: usize) {
+        let layers = layers_of(zone);
+        let bands = [(0.0, SILL, ZONES[zone].wall), (SILL, HEAD, NIGHT_WINDOW), (HEAD, HEIGHT, ZONES[zone].wall)];
+        self.wall_in_bands(WallRun { vertical, line, from, to, bottom: 0.0, top: HEIGHT }, &bands, layers);
+        let panes = ((to - from) / PANE).round().max(1.0);
+        let wide = (to - from) / panes;
+        // O ferro sai um dedo da face da parede, cada peça num plano, para nenhuma piscar.
+        let deep = WALL * 0.5 + 0.02;
+        let yaw = if vertical { 90.0 } else { 0.0 };
+        for i in 0..panes as usize {
+            let along = from + wide * (i as f32 + 0.5);
+            let across = line + inward * deep * 0.5;
+            let place = placed_yaw(if vertical { v3(across, 0.0, along) } else { v3(along, 0.0, across) }, yaw);
+            let chunk = self.chunk(layers, place.translation, Reach::Always);
+            let mesh = &mut self.chunks[chunk].mesh;
+            for y in [SILL, HEAD] {
+                mesh.box_of(place, v3(wide, 0.09, deep), v3(0.0, y, 0.0), IRON)
+            }
+            mesh.box_of(place, v3(0.07, HEAD - SILL, deep), v3(wide * 0.5, (SILL + HEAD) * 0.5, -0.006), IRON);
+            mesh.box_of(place, v3(wide, 0.05, deep), v3(0.0, DOOR_HEIGHT, -0.011), IRON)
         }
     }
 
@@ -713,6 +747,16 @@ impl Plan {
             }
         }
     }
+}
+
+/// O peitoril e a verga das janelas, e a largura de cada vidro.
+const SILL: f32 = 0.95;
+const HEAD: f32 = 3.3;
+const PANE: f32 = 1.5;
+
+/// Se a parede de fora desta sala tem janela. Depósito e sala de máquina são cegos.
+pub(crate) fn has_view(zone: usize) -> bool {
+    ZONES[zone].wall.tile != T_CONCRETE && ZONES[zone].layers != L_STORAGE
 }
 
 /// The floor of a zone without what another one inside it covers: the ones inside come before it.

@@ -14,6 +14,7 @@ fn open(job: Job) -> Session {
     for clue in CLUES {
         s.office.puzzles.read_clue(clue)
     }
+    s.office.looked.seen = [true; EVIDENCES.len()];
     super::puzzles_tests::turn_on(&mut s.office, job);
     s.office.cues.clear();
     s.office.open_panel(job);
@@ -27,6 +28,7 @@ fn at((pointer_x, pointer_y): (f32, f32)) -> Input {
 /// Um clique inteiro, pela mesma entrada que a janela preenche.
 fn click(s: &mut Session, part: Part) {
     let job = s.office.shown_job().expect("há um painel");
+    s.office.end_room_cut();
     let here = at(middle(job, part));
     s.advance(STEP, Input { pointer_moved: true, click: true, drag: true, ..here });
     s.advance(STEP, here)
@@ -52,7 +54,7 @@ fn hand_the_mouse_alone_solves_every_panel() {
         }
         assert!(s.office.panel.is_none() && s.office.sabotage.is_done(job), "{job:?}");
         assert_eq!(s.office.shown_job(), Some(job), "o acerto fica à vista");
-        for _ in 0..(FAREWELL_SECONDS / STEP) as usize + 3 {
+        for _ in 0..((FAREWELL_SECONDS + ROOM_CUT_SECONDS) / STEP) as usize + 3 {
             s.advance(STEP, Input::default())
         }
         assert_eq!(s.office.shown_job(), None)
@@ -133,12 +135,15 @@ fn hand_drags_a_cable_to_its_port_and_drops_it_nowhere_without_harm() {
 #[test]
 fn hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor() {
     for job in JOBS {
+        if job == Job::Network {
+            // O cabo errado só não acende a porta.
+            continue;
+        }
         let mut s = open(job);
         let p = s.office.puzzles.solutions;
         let wrong = match job {
             Job::Power => vec![Part::Lever(p.breakers[3] as usize)],
-            // Só com os quatro ligados é que ela tenta subir.
-            Job::Network => (0..CABLES).flat_map(|i| [Part::Plug(i), Part::Port((p.cables[i] as usize + 1) % CABLES)]).collect(),
+            Job::Network => Vec::new(),
             Job::Mail => vec![Part::Digit((p.terminal[0] + 1) % 10), Part::Enter],
             Job::Screen => (0..CODE).map(|i| Part::Digit((p.keypad[i] + 1) % 10)).collect(),
         };
@@ -146,7 +151,7 @@ fn hand_a_wrong_answer_shakes_the_panel_and_is_heard_on_the_floor() {
         for part in wrong {
             click(&mut s, part)
         }
-        assert!(s.office.panel.is_some() && s.office.panel_alarm > 0.0 && s.office.puzzle_noise.is_some(), "{job:?}")
+        assert!(s.office.panel.is_some() && s.office.panel_alarm > 0.0 && s.office.puzzle_noise.is_some() == (job != Job::Mail), "{job:?}")
     }
 }
 
@@ -192,10 +197,9 @@ fn hand_his_steps_arrive_while_the_panel_is_open() {
     let (mut steps, far) = (0, o.villain.pose.at.distance(front));
     for _ in 0..(12.0 / STEP) as usize {
         o.cues.clear();
-        // Um erro o chama; daí em diante é só esperar de cara no painel.
-        if steps == 0 && o.panel_alarm == 0.0 {
-            o.puzzles.terminal[0] = (o.puzzles.solutions.terminal[0] + 1) % 10;
-            o.press_panel(Job::Mail, Press::Use)
+        // Um barulho o chama; daí em diante é só esperar de cara no painel. A senha errada não o chamaria.
+        if steps == 0 && o.villain.noise.is_none() {
+            o.call_him_to(front)
         }
         o.tick(STEP, Controls::default());
         if o.panel.is_none() {

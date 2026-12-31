@@ -11,6 +11,11 @@ pub fn read_for(o: &mut Office, job: Job) {
         o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
         assert!(o.panel.is_none());
     }
+    if let Some(point) = o.unseen_point(job) {
+        assert!(do_it(o, Errand::Examine(point), 240.0), "não deu para ver {point:?}");
+        o.tick(STEP, Controls { use_pressed: true, ..Default::default() });
+        assert!(o.panel.is_none());
+    }
 }
 
 /// O que cada painel precisa para acender.
@@ -32,6 +37,7 @@ fn at_panel(seed: usize, job: Job) -> Office {
 }
 
 fn read_all(o: &mut Office) {
+    o.looked.seen = [true; EVIDENCES.len()];
     for clue in CLUES {
         o.puzzles.read_clue(clue)
     }
@@ -114,7 +120,6 @@ fn puzzle_while_it_is_open_time_runs_and_the_player_stays() {
 fn get_it_wrong(o: &mut Office, job: Job) {
     o.briefing = false;
     let mut answer = o.puzzles.solutions;
-    answer.cables.swap(0, 1);
     answer.breakers.swap(0, 1);
     for code in [&mut answer.terminal, &mut answer.keypad] {
         code[3] = (code[3] + 1) % 10
@@ -122,7 +127,7 @@ fn get_it_wrong(o: &mut Office, job: Job) {
     for _ in 0..200 {
         let press = o.puzzles.next_press(job, &answer).expect("há o que tocar");
         o.press_panel(job, press);
-        if o.cues.iter().any(|c| matches!(c, Cue::Mistake { .. })) {
+        if o.panel_alarm > 0.0 {
             return;
         }
     }
@@ -131,8 +136,8 @@ fn get_it_wrong(o: &mut Office, job: Job) {
 
 /// Em qualquer um deles, por mais longe que ele esteja.
 #[test]
-fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
-    for job in JOBS {
+fn puzzle_a_mistake_in_a_loud_panel_calls_him_there() {
+    for job in [Job::Power, Job::Screen] {
         let mut o = at_panel(6, job);
         let stand = job.stand().at;
         let far = if stand.z < -45.0 { v3(-3.0, 0.0, -12.0) } else { v3(-3.0, 0.0, -72.0) };
@@ -152,6 +157,46 @@ fn puzzle_a_mistake_in_any_panel_is_loud_and_calls_him_there() {
             flat_distance(o.villain.at, stand) < before - 12.0
         });
         assert!(came, "{job:?}: ele não veio, está em {:?}", o.villain.at);
+    }
+}
+
+/// O ponto recusa a senha errada sem chamar ninguém, e com a certa o crachá já está na bandeja.
+#[test]
+fn puzzle_the_time_clock_refuses_quietly_and_prints_at_once() {
+    let mut o = new_office(6);
+    o.finish_job(Job::Power);
+    let front = Errand::Task(Job::Mail).stand(&o);
+    put(&mut o, front);
+    o.open_panel(Job::Mail);
+    o.summon(v3(-3.0, 0.0, -72.0), 0.0);
+    o.villain.noise = None;
+    get_it_wrong(&mut o, Job::Mail);
+    assert!(o.panel_alarm > 0.0 && o.panel.is_some());
+    assert!(o.puzzle_noise.is_none() && o.villain.noise.is_none() && o.waves.called.is_none());
+    assert!(o.find_at(Find::Card).is_none());
+    o.puzzles.terminal = o.puzzles.solutions.terminal;
+    o.press_panel(Job::Mail, Press::Use);
+    assert!(o.sabotage.is_done(Job::Mail) && o.find_at(Find::Card).is_some())
+}
+
+/// Quem lê tudo tem uma resposta só; e nenhum papel diz de quem é o aniversário nem onde está outro.
+#[test]
+fn puzzle_the_birthday_is_worked_out_and_never_told() {
+    for seed in 0..60 {
+        let s = Solutions::draw(seed);
+        let email = clue_text(Clue::Email, &s).1.join(" ").to_lowercase();
+        assert!(!email.contains("recep") && !clue_jotting(Clue::Email, &s).to_lowercase().contains("recep"));
+        for clue in [Clue::Email, Clue::Card, Clue::Roster] {
+            let text = clue_text(clue, &s).1.join(" ").to_lowercase();
+            assert!(!["diretoria", "financeiro", "escala", "cartão"].iter().any(|place| text.contains(place)), "{clue:?}: {text}")
+        }
+        // Na escala, a recepção aparece uma vez, e o mês dela também: não há outra data possível.
+        let roster = clue_text(Clue::Roster, &s).1;
+        let month = MONTHS[s.birthday().1 - 1];
+        assert_eq!(roster.iter().filter(|line| line.contains(BIRTHDAY_OF)).count(), 1);
+        assert_eq!(roster.iter().filter(|line| line.ends_with(month)).count(), 1);
+        // O que se anota leva a escala inteira: juntar é de quem joga.
+        assert_eq!(clue_jotting(Clue::Roster, &s).lines().count(), roster.len())
     }
 }
 
@@ -222,7 +267,7 @@ fn puzzle_a_new_match_forgets_the_papers_and_draws_again() {
 }
 
 /// O que se sabe só de ler: a resposta de cada painel tirada das frases, sem olhar as soluções.
-fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS]) {
+fn worked_out(said: impl Fn(Clue) -> Vec<String>, wire: &str, door: &str) -> ([u8; CODE], [u8; CABLES], [u8; LEVERS]) {
     let number = |text: &str| -> u8 {
         text.chars().filter(char::is_ascii_digit).collect::<String>().parse().expect("um número")
     };
@@ -232,7 +277,7 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], 
     };
     // O e-mail diz de quem; o cartão, o dia; a escala, o mês.
     let who = BIRTHDAY_OF;
-    assert!(said(Clue::Email).iter().any(|l| l.contains(&format!("aniversário da {}", "recepcionista"))));
+    assert!(said(Clue::Email).iter().any(|l| l.contains("aniversário de quem recebe todo mundo")));
     let card = said(Clue::Card);
     // A frente é impressa; o nome e o dia estão escritos atrás.
     assert!(card[clue_back_from(Clue::Card)].starts_with(who));
@@ -243,13 +288,22 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], 
     // A cor dá o serviço, e o serviço dá a porta.
     let (planner, tag) = (said(Clue::Planner), said(Clue::Tag));
     let cables = CABLE_NAMES.map(|color| {
-        let service = after(&planner, color);
+        // Dois trocaram, e um era o dos ramais: o fio do interfone diz onde ele está agora.
+        let then = |color: &str| after(&planner, color);
+        let phones_then = CABLE_NAMES.into_iter().find(|color| then(color) == "ramais").expect("os ramais");
+        let service = match color {
+            _ if color == wire => "ramais".to_string(),
+            _ if color == phones_then => then(wire),
+            _ => then(color),
+        };
         let port = tag.iter().find(|l| l.starts_with("Porta") && l.ends_with(&service)).expect("a porta");
         number(port) - 1
     });
     // A hora dá a ordem das salas, e a sala dá a alavanca.
     let (minutes, legend) = (said(Clue::Minutes), said(Clue::Legend));
-    let mut booked = minutes[1..].to_vec();
+    // A que se apagou está na porta da sala.
+    let fill = |line: &String| if line.starts_with(' ') { format!("{door}{line}") } else { line.clone() };
+    let mut booked: Vec<String> = minutes[1..].iter().map(fill).collect();
     booked.sort();
     let breakers = std::array::from_fn(|i| {
         let room = booked[i].split_once(' ').expect("hora e sala").1;
@@ -263,7 +317,7 @@ fn worked_out(said: impl Fn(Clue) -> Vec<String>) -> ([u8; CODE], [u8; CABLES], 
 fn puzzle_the_objects_and_nothing_else_solve_every_panel_of_the_floor() {
     for seed in 0..300 {
         let answer = Solutions::draw(seed);
-        let (terminal, cables, breakers) = worked_out(|clue| clue_text(clue, &answer).1);
+        let (terminal, cables, breakers) = worked_out(|clue| clue_text(clue, &answer).1, CABLE_NAMES[usize::from(answer.phone_cable())], answer.booked_at(answer.erased_room()));
         let found = Solutions { terminal, cables, breakers, ..answer };
         let mut p = Puzzles::new(seed);
         for job in JOBS_IN_ORDER {
@@ -340,5 +394,108 @@ fn puzzle_he_says_one_line_the_first_time_he_reads_each_object() {
         let when = said(&mut o);
         assert!(when.is_some_and(|t| t < 2.0), "{clue:?}: {when:?}");
         assert!(said(&mut o).is_none(), "{clue:?} repetiu");
+    }
+}
+
+/// Os ramais tocam o interfone uma vez, o wi-fi faz o celular vibrar, e o cabo errado não faz nada.
+#[test]
+fn puzzle_each_cable_answers_on_the_floor_and_a_wrong_one_is_silent() {
+    for seed in 1..6 {
+        let mut o = at_panel(seed, Job::Network);
+        o.briefing = false;
+        let right = o.puzzles.solutions;
+        let rings = |o: &Office| o.cues.iter().filter(|c| matches!(c, Cue::Sound { id: S_INTERCOM, .. })).count();
+        for cable in 0..CABLES {
+            let service = SERVICES[usize::from(right.services[cable])];
+            // Antes na porta errada, se houver uma livre.
+            for port in [(right.cables[cable] + 1) % CABLES as u8, right.cables[cable]] {
+                if o.puzzles.cables.contains(&Some(port)) {
+                    continue;
+                }
+                o.cues.clear();
+                for part in [Part::Plug(cable), Part::Port(usize::from(port))] {
+                    let before = o.puzzles;
+                    let outcome = o.puzzles.touch(Job::Network, part);
+                    o.settle_press(Job::Network, Some(part), before, outcome)
+                }
+                let is_right = port == right.cables[cable];
+                assert_eq!(rings(&o), usize::from(is_right && service == "ramais"), "{seed} {service}");
+                assert_eq!(o.cues.iter().any(|c| matches!(c, Cue::Vibrate)), is_right && service == "wi-fi", "{seed} {service}");
+                assert!(o.puzzle_noise.is_none() && o.panel_alarm == 0.0)
+            }
+        }
+        assert!(o.sabotage.is_done(Job::Network))
+    }
+}
+
+/// O quadro branco não está em ordem de hora e tem uma sala sem hora, que não é a dele; o papel está na porta dela.
+#[test]
+fn puzzle_the_whiteboard_lacks_the_time_of_another_room() {
+    let mut rooms = [0; LEVERS];
+    for seed in 0..400 {
+        let s = Solutions::draw(seed);
+        assert!(s.erased != s.rooms[1] && usize::from(s.erased) < ROOMS_FOR_PIECES);
+        rooms[s.erased_room()] += 1;
+        let (_, lines) = clue_text(Clue::Minutes, &s);
+        let blank: Vec<_> = lines[1..].iter().filter(|line| line.starts_with(' ')).collect();
+        assert_eq!(blank, [&format!(" {}", BOOKED[s.erased_room()])]);
+        assert!(!lines.join(" ").contains(s.booked_at(s.erased_room())), "o quadro já diz a hora que falta")
+    }
+    assert!(rooms[1..5].iter().all(|many| *many > 60) && rooms[0] + rooms[5] == 0, "{rooms:?}");
+    for seed in 0..12 {
+        let o = quiet_office(seed);
+        let sheet = o.door_sheet();
+        let (front, back) = (sheet.transform_point3(v3(0.0, 0.0, 0.5)), sheet.transform_point3(v3(0.0, 0.0, -0.6)));
+        assert_eq!(zone_of(back), Some(piece_zone(o.puzzles.solutions.erased)), "o papel é da porta da sala");
+        assert_ne!(zone_of(front), zone_of(back), "e fica do lado de fora")
+    }
+}
+
+/// Cada alavanca certa acende a sala dela, que se vê num corte de um segundo; a errada apaga todas.
+#[test]
+fn puzzle_each_lever_lights_its_room_and_a_wrong_one_darkens_them_all() {
+    for seed in 1..5 {
+        let mut o = at_panel(seed, Job::Power);
+        (o.briefing, o.powered) = (false, false);
+        let (order, levers) = (o.puzzles.solutions.bookings(), o.puzzles.solutions.breakers);
+        // Quanto se vê debaixo das lâmpadas dela.
+        let lit = |o: &Office, room: usize| {
+            let area = ZONES[BOOKED_ZONES[room]].area;
+            let under = o.lamps.iter().map(|l| v3(l.spot.at.x, 0.8, l.spot.at.z)).filter(|at| area.holds(*at));
+            under.map(|at| o.light_at(at)).fold(0.0, f32::max)
+        };
+        let before: Vec<f32> = order.iter().map(|room| lit(&o, *room)).collect();
+        let flip = |o: &mut Office, lever: usize| {
+            o.puzzles.cursor = lever;
+            o.press_panel(Job::Power, Press::Use)
+        };
+        for step in 0..LEVERS - 1 {
+            flip(&mut o, usize::from(levers[step]));
+            assert!(lit(&o, order[step]) <= before[step] + 0.02, "{seed}: já se via acesa");
+            for _ in 0..(0.4 / STEP) as usize {
+                o.tick(STEP, Controls::default())
+            }
+            assert!(lit(&o, order[step]) > before[step] + 0.3, "{seed}: {} não acendeu", BOOKED[order[step]]);
+            let shot = o.scene_shot.expect("o corte para a sala");
+            assert_eq!(zone_of(v3(shot.eye.x, 0.5, shot.eye.z)), Some(BOOKED_ZONES[order[step]]));
+            for _ in 0..(1.2 / STEP) as usize {
+                o.tick(STEP, Controls::default())
+            }
+            assert!(o.scene_shot.is_none() && o.panel == Some(Panel::Job(Job::Power)));
+            // As que já tinham acendido continuam, e as outras não.
+            for (i, room) in order.into_iter().enumerate() {
+                assert_eq!(!o.is_dark_at(o.lamps.iter().map(|l| l.spot.at).find(|at| zone_of(v3(at.x, 0.5, at.z)) == Some(BOOKED_ZONES[room])).expect("uma lâmpada")), i <= step)
+            }
+        }
+        flip(&mut o, usize::from(levers[0]));
+        assert!(!o.has_power(), "a que já subiu não faz nada");
+        // Uma fora de hora: refaz o quadro com duas e erra a terceira.
+        o.puzzles.flipped = 2;
+        flip(&mut o, usize::from(levers[4]));
+        assert!(o.puzzles.flipped == 0 && o.puzzle_noise.is_some() && o.scene_shot.is_none());
+        for _ in 0..(0.5 / STEP) as usize {
+            o.tick(STEP, Controls::default())
+        }
+        assert!(order.iter().zip(&before).all(|(room, was)| lit(&o, *room) <= was + 0.02), "{seed}: sobrou uma acesa")
     }
 }

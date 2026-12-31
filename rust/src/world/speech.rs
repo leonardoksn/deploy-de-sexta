@@ -135,6 +135,13 @@ impl Office {
         self.chat_one_of(who, pool, &[i]);
     }
 
+    /// O que se diz toda vez, e na hora: a fala de um ponto examinado, ou uma linha relida.
+    pub(crate) fn say_again(&mut self, pool: Pool, i: usize) {
+        self.speech.waiting.clear();
+        let text = self.with_the_draw(line_of(pool, i));
+        self.utter(Speaker::Player, text)
+    }
+
     /// Any line of the moment.
     pub fn chat_any(&mut self, who: Speaker, pool: Pool) {
         self.chat_one_of(who, pool, spoken(pool));
@@ -155,7 +162,7 @@ impl Office {
         self.utter(who, line_of(pool, i).to_string())
     }
 
-    fn utter(&mut self, who: Speaker, text: String) {
+    pub(crate) fn utter(&mut self, who: Speaker, text: String) {
         let seconds = line_seconds(who, &text);
         self.speech.busy = seconds + PAUSE;
         self.cues.push(Cue::Line { who, text, seconds, subtitle: true })

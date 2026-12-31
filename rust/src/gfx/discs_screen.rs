@@ -1,6 +1,6 @@
 //! As gavetas de discos em close: à esquerda, a frente de cada ano; à direita, a do ano escolhido, aberta, com um disco
 //! por mês. O arquivo se pinta uma vez, por trás; o resto são pedaços dele. Quem já viu a foto da máquina a tem ali,
-//! enfiada na beirada da gaveta.
+//! debaixo da gaveta, e ao lado dela o que anotou da caixa em que a máquina veio.
 
 use super::close_up::cut;
 use super::coarse::figure;
@@ -10,6 +10,7 @@ use super::interface::{Anchor, Interface, ink};
 use super::objects::{FINGERTIP, HAND_SIZE, paint_hand};
 use super::pen::{Face, Letters, tint};
 use super::rl::{self, Owner, Rect, Texture};
+use super::scrap::{Said, Scrap};
 use super::sheets::Easel;
 use crate::prelude::*;
 
@@ -20,7 +21,9 @@ const BLOCK: (usize, usize) = (320, 240);
 const WELL: Area = Area { x: 98.0, z: 42.0, width: 214.0, depth: 74.0 };
 const LIP: Area = Area { x: 98.0, z: 108.0, width: 214.0, depth: 22.0 };
 /// A foto da máquina no primeiro dia, embaixo da gaveta aberta.
-const PHOTO: Area = Area { x: 135.0, z: 134.0, width: 141.0, depth: 72.0 };
+const PHOTO: Area = Area { x: 99.0, z: 136.0, width: 125.0, depth: 64.0 };
+/// O que se anotou da caixa de madeira, ao lado da foto.
+const NOTE: Area = Area { x: 228.0, z: 134.0, width: 85.0, depth: 72.0 };
 /// Quanto o disco escolhido se levanta.
 const LIFT: f32 = 9.0;
 
@@ -147,6 +150,11 @@ impl Interface {
         self.cover(ink(0.0, 0.0, 0.0, 0.72));
         let Some((bank, spines, hand)) = self.disc_art.borrow_mut().textures() else { return };
         let photo = self.disc_art.borrow_mut().photo(o);
+        let delivery = Jot::Seen(Evidence::Crate);
+        let note = o.notebook.has(delivery).then(|| {
+            let said = vec![Said::Text(o.jot_text(delivery))];
+            self.bench.borrow_mut().paper(Scrap { width: NOTE.width, height: NOTE.depth, yellow: false, said })
+        });
         // Sem a lanterna sobra a luz que houver.
         let light = if o.player.battery.is_on { 1.0 } else { 0.62 };
         let lit = |by: f32| ink(light * by, light * by, light * by, 1.0);
@@ -187,6 +195,10 @@ impl Interface {
                 self.fill(PHOTO.x + 2.0, PHOTO.z + 2.0, PHOTO.width, PHOTO.depth, ink(0.0, 0.0, 0.0, 0.5));
                 let whole = Rect { x: 0.0, y: 0.0, width: photo.width as f32, height: photo.height as f32 };
                 rl::draw_texture(photo, whole, to(PHOTO), lit(1.0))
+            }
+            if let Some(Some(note)) = note {
+                let whole = Rect { x: 0.0, y: 0.0, width: note.width as f32, height: note.height as f32 };
+                rl::draw_texture(note, whole, to(NOTE), lit(1.0))
             }
             let chosen = discs.chosen();
             let said = if discs.carried == Some(chosen) { "O lugar do que eu levo".to_string() } else { capital(&disc_label(chosen)) };

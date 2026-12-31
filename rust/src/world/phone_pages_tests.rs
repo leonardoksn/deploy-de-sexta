@@ -138,7 +138,7 @@ fn phone_counts_the_unread_messages_until_their_page_is_seen() {
     // A mais nova primeiro, as duas marcadas como novas desta vez, cada uma com a hora em que chegou.
     let entries = o.page_entries(PhonePage::Messages);
     assert!(entries[0].heading == "Diretoria" && entries[1].heading == "Portaria");
-    assert!(entries[..2].iter().all(|e| e.tone == Tone::Gold && e.hour.starts_with("21:")));
+    assert!(entries[..2].iter().all(|e| e.tone == Tone::Gold && e.hour.starts_with("22:")));
     assert!(entries[2..].iter().all(|e| e.tone == Tone::Plain));
 }
 

@@ -409,6 +409,7 @@ impl Shots<'_> {
             }
             if i == 1 {
                 self.office().puzzles.read_clue(Clue::Photo);
+                self.office().jot(Jot::Seen(Evidence::Crate));
             }
             self.wait(30);
             self.session().hud = Hud::default();
@@ -540,6 +541,7 @@ impl Shots<'_> {
             o.puzzles.read_clue(Clue::Install);
         });
         shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
+        shot("1-disco-certo", &|o| (o.machine.disc, o.machine.thrown, o.machine.pulled, o.panel_alarm) = (Some(s.first_night), 0.0, 1.0, 0.0));
         let at = |time: f32| {
             move |o: &mut Office| {
                 (o.machine.disc, o.machine.plug, o.machine.at, o.machine.thrown) = (Some(s.first_night), Plug::Slot, time, 0.0)
@@ -677,6 +679,94 @@ impl Shots<'_> {
                 }
             }
         }
+    }
+
+    /// Cada ponto que se examina: de longe, como quem chega, e no plano de perto.
+    fn evidence(&mut self) {
+        self.session().start_attempt();
+        for evidence in EVIDENCES {
+            let spot = evidence.spot(self.office());
+            let away = v3(spot.eye.x - spot.at.x, 0.0, spot.eye.z - spot.at.z).normalize_or_zero();
+            let floor = v3(spot.at.x, 0.0, spot.at.z);
+            self.pose(floor.add(away.scale(1.9)), spot.at, true);
+            self.wait(40);
+            self.session().hud = Hud::default();
+            self.office().cues.clear();
+            let name = format!("{evidence:?}").to_lowercase();
+            self.save(&format!("exame-{name}-chegando"));
+            self.office().look_at_evidence(evidence);
+            self.wait(6);
+            self.save(&format!("exame-{name}-perto"));
+            self.office().close_panel()
+        }
+        // O estoque, para quem passa pela galeria: sem a lanterna e com ela.
+        for (name, lit) in [("sem-lanterna", false), ("com-lanterna", true)] {
+            for (from, at) in [("leste", v3(62.0, 0.0, -41.5)), ("oeste", v3(51.0, 0.0, -41.5))] {
+                self.pose(at, v3(57.6, 0.4, -40.8), lit);
+                self.wait(40);
+                self.session().hud = Hud::default();
+                self.office().cues.clear();
+                self.save(&format!("exame-galeria-{from}-{name}"))
+            }
+        }
+        self.notebook()
+    }
+
+    /// O caderno: com pouca coisa, na bolsa, cheio, e o canto do painel que ele preenche.
+    fn notebook(&mut self) {
+        self.session().start_attempt();
+        self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
+        self.office().without_villain();
+        for (evidence, at) in [(Evidence::Dinner, 95.0), (Evidence::Intercom, 140.0)] {
+            self.office().elapsed = at;
+            self.office().jot(Jot::Seen(evidence))
+        }
+        for (name, is_full) in [("comeco", false), ("cheio", true)] {
+            if is_full {
+                for (i, evidence) in EVIDENCES.into_iter().enumerate() {
+                    self.office().elapsed = 200.0 + 40.0 * i as f32;
+                    self.office().jot(Jot::Seen(evidence))
+                }
+                EVENTS.into_iter().for_each(|event| self.office().jot(Jot::Of(event)));
+                self.office().puzzles.read_clue(Clue::Planner)
+            }
+            self.office().pack.is_open = true;
+            self.office().pack.row = Tier::Papers;
+            self.wait(10);
+            self.session().hud = Hud::default();
+            self.save(&format!("caderno-bolsa-{name}"));
+            let pages = self.office().notebook_pages().len();
+            for page in 0..pages {
+                self.office().examine(Kept::Notebook, false);
+                if let Some(exam) = &mut self.office().pack.exam {
+                    exam.page = page
+                }
+                self.wait(10);
+                self.save(&format!("caderno-{name}-{}", page + 1))
+            }
+            (self.office().pack.exam, self.office().pack.is_open) = (None, false)
+        }
+        let (front, aim) = (Errand::Task(Job::Network).stand(self.office()), Errand::Task(Job::Network).aim(self.office()));
+        self.pose(front, aim, true);
+        self.office().without_villain();
+        self.office().jot(Jot::Seen(Evidence::Intercom));
+        self.office().open_panel(Job::Network);
+        self.wait(30);
+        self.session().hud = Hud::default();
+        self.save("caderno-painel-cabos");
+        self.office().close_panel();
+        let (front, aim) = (Errand::Task(Job::Mail).stand(self.office()), Errand::Task(Job::Mail).aim(self.office()));
+        self.pose(front, aim, true);
+        let o = self.office();
+        o.without_villain();
+        o.finish_job(Job::Power);
+        [Clue::Email, Clue::Card, Clue::Roster].into_iter().for_each(|clue| o.puzzles.read_clue(clue));
+        o.pack.unturned = Default::default();
+        o.open_panel(Job::Mail);
+        self.wait(30);
+        self.session().hud = Hud::default();
+        self.save("caderno-painel-ponto");
+        self.office().close_panel();
     }
 
     /// The villain behind a door of glass, shut and open, and a box of ammunition from close.
@@ -1177,6 +1267,15 @@ impl Shots<'_> {
                 self.save(&format!("67-vislumbre-{room}-{i}"));
                 self.office().glimpse = None
             }
+            // E o corredor, depois: vazio, com a faixa.
+            let [a, .., b] = trail_of([Z_ROOM_2, Z_ROOM_3, Z_ROOM_4, Z_ROOM_5].iter().position(|r| *r == room).unwrap_or(0));
+            let (a, b) = (v3(a.0, 0.0, a.1), v3(b.0, 0.0, b.1));
+            self.pose(a.lerp(b, 0.15), a.lerp(b, 0.6), true);
+            let o = self.office();
+            o.puzzles.solutions.rooms[0] = (room - Z_ROOM_2) as u8;
+            o.jot(Jot::Of(Event::BehindTheGlass));
+            self.session().hud = Hud::default();
+            self.save(&format!("67-faixa-{room}"));
         }
         self.pose(v3(-7.4, 0.0, -34.4), v3(7.5, 1.6, -34.2), false);
         self.office().without_villain();
@@ -1728,6 +1827,11 @@ impl Shots<'_> {
         for clue in CLUES.into_iter().filter(|_| knows) {
             self.office().puzzles.read_clue(clue);
         }
+        if knows {
+            self.office().looked.seen = [true; EVIDENCES.len()];
+            self.office().jot(Jot::Seen(Evidence::Intercom));
+            self.office().jot(Jot::Seen(Evidence::DoorSheet))
+        }
         if self.office().lacks(job).is_some() {
             self.office().finish_job(Job::Power);
             self.office().pockets.take(Find::Card)
@@ -1761,6 +1865,8 @@ impl Shots<'_> {
                 self.known_touch(job);
                 self.wait(6);
             }
+            self.office().end_room_cut();
+            self.wait(20);
             self.panel_photo(name, "teclado");
             // O mesmo com o mouse, que segura ou aperta alguma coisa.
             let (part, grip) = match job {
@@ -1800,6 +1906,17 @@ impl Shots<'_> {
                 self.wait(3);
             }
             self.panel_photo(name, "erro");
+            // Cada alavanca e a sala que ela acende.
+            if job == Job::Power {
+                self.at_panel(job, true);
+                for lever in self.office().puzzles.solutions.breakers {
+                    self.office().puzzles.cursor = usize::from(lever);
+                    self.office().press_panel(job, Press::Use);
+                    self.wait(28);
+                    let room = self.office().puzzles.solutions.lever_rooms[usize::from(lever)];
+                    self.panel_photo(name, &format!("sala-{}", room + 1))
+                }
+            }
             // E o acerto, que fica um instante à vista.
             self.at_panel(job, true);
             for _ in 0..200 {
@@ -1809,6 +1926,7 @@ impl Shots<'_> {
                 self.known_touch(job);
                 self.wait(3);
             }
+            self.office().end_room_cut();
             self.wait(12);
             self.panel_photo(name, "acerto");
         }
@@ -2126,8 +2244,8 @@ impl Shots<'_> {
             self.office().open_panel(job);
             self.office().close_panel();
         }
+        // Ler um papel não põe lugar nenhum na planta.
         self.office().puzzles.read_clue(Clue::Email);
-        self.office().puzzles.wanted[Clue::Photo as usize] = true;
         self.office().visited = [true; ZONES.len()];
         self.session().hud = Hud::default();
         for (wing, name) in [(Wing::Floor, "andar"), (Wing::South, "sul"), (Wing::North, "norte"), (Wing::Upper, "de-cima"), (Wing::UpperCentre, "de-cima-centro")] {
@@ -3177,6 +3295,7 @@ impl Game {
         shots.saving();
         shots.locks();
         shots.badge_doors();
+        shots.evidence();
         shots.finishing();
         shots.sweep();
         shots.shimmer();

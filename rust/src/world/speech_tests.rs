@@ -6,7 +6,7 @@ use crate::prelude::*;
 pub fn every_pool() -> Vec<Pool> {
     let all = vec![
         PLAYER_START,
-        PLAYER_READS_THE_PLAN,
+        NOTES_OF_EVENTS,
         PLAYER_FINDS_NOTHING,
         PLAYER_READS,
         PLAYER_FINDS_IT_LOCKED,
@@ -17,6 +17,7 @@ pub fn every_pool() -> Vec<Pool> {
         PLAYER_FIGHT,
         PLAYER_UNDERSTANDS,
         PLAYER_LACKS,
+        PLAYER_STUCK,
         PLAYER_AT_THE_EXIT,
         FROM_THE_SYSTEM,
         FROM_THE_DOORMAN,
@@ -40,6 +41,7 @@ fn script_every_line_fits_in_two_rows_and_has_every_letter() {
     let one = font.layout("A", 0.0, false).height;
     for pool in every_pool().into_iter().filter(|pool| pool.0 == PLAYER_START.0) {
         for line in lines_of(pool) {
+            let line = line.replace("{mês da foto}", "setembro");
             let text = format!("{}: {line}", Speaker::Player.name());
             let height = font.layout(&text, SUBTITLE_WIDTH, true).height;
             assert!(height <= one * 2.0 + 0.1, "{text}");

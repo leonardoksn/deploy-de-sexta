@@ -30,3 +30,41 @@ Uma parte por commit: a coluna "Commit" sai inteira com um `git revert`.
 | Som do pedaço gravado | Um baque, seis batidas secas e um fecho. Gerado aqui; ninguém ouviu | `6817e9f` | `machine_copy`, em `sounds/generate.py` |
 | Onde a foto está dito com todas as letras ("No estoque de informática, lá em cima") | Sim: sem isso achá-la dependia de sorte. Nenhum texto diz qual disco | `5422dd0` | `roteiro.json`, "Lendo" e "Máquina velha" |
 | Folha de aço nas portas com leitor, e a luz do visor branca e morna | Sim: nem verde nem vermelha, para não ser lida como aberta ou trancada | `901d0f4` | `steel_leaf` e `reader_light` |
+
+## Da investigação, parte 1: as cenas de exame
+
+| Dúvida | O que escolhi | Onde se muda |
+| --- | --- | --- |
+| O que `E` faz diante da saída no começo | Mostra as marcas de mão. Com o crachá 2 no bolso, é sempre o leitor | `comes_first`, em `world/assist.rs` |
+| Legenda da mão ("Olhar de perto") | Só depois de quem joga já estar diante do ponto, como nas gavetas e nos papéis. Nada pisca nem brilha | `prompt`, em `world/player.rs` |
+| Como o estoque chama a atenção sem ninguém dizer | A porta da galeria fica aberta, e as pegadas compridas saem dela para o corredor | `STOCK_PATH`, em `world/evidence.rs` |
+| Cor das pegadas | Poeira clara, e não sangue: saíram de um lugar empoeirado | `FOOT` |
+| O corpo | Sentado, cabeça baixa, só cabelo à vista; nenhuma ferida nem poça. A câmera fica de lado e não chega perto do rosto | `on_duty` |
+| Arrastar o armário | 3,2 s, com o som da barra que já existia | `act_seconds`, em `world/acts.rs` |
+
+## Da investigação, parte 2: o caderno
+
+| Dúvida | O que escolhi | Onde se muda |
+| --- | --- | --- |
+| Onde fica o caderno | Na bolsa, à frente dos papéis, sem tecla própria | `paper_items`, em `world/exam.rs` |
+| Avisar quando uma linha entra | Não. A fala já disse; quem quiser confere | `jot`, em `world/notebook.rs` |
+| Número da página no pé | Sim, só ele, sem "de quantas" | `page_of`, em `gfx/exam_screen.rs` |
+| A planta circula o painel já visto | Sim: foi quem joga que o achou | `plan_notes`, em `world/paper_map.rs` |
+| Luz de emergência no corredor, diante do estoque | Sim, fraca e fria. Sem ela o vão não se via | `computer_stock`, em `world/furniture/upstairs.rs` |
+
+## Da investigação, parte 3: os enigmas
+
+| Dúvida | O que escolhi | Onde se muda |
+| --- | --- | --- |
+| Rede: o cabo errado cai sozinho? | Não: fica na porta, apagado, até quem joga tirar | `press_cables`, em `rules/puzzle.rs` |
+| Rede: cor da luz da porta | O mesmo verde das luzinhas do rack, firme | `port_lamp`, em `gfx/objects.rs` |
+| Energia: onde fica o papel | Preso embaixo da plaquinha com o número, e não na folha da porta, que se abre: número e hora se leem juntos | `door_sheet`, em `world/evidence.rs` |
+| Energia: o corte não diz qual sala é | Deixei assim: vê-se uma sala acender, e quem subiu a alavanca sabe qual queria. Se confundir, a câmera pode começar na plaquinha | `cut_to_the_room`, em `world/panel_hand.rs` |
+| Energia: a sala começa escura no corte | 0,3 s no escuro, 0,7 s acesa | `ROOM_LIT_AT`, em `world/panel_hand.rs` |
+| Crachá: o som da recusa | O mesmo toque dos outros painéis, baixo, que não passa da sala | `REFUSED_DB`, em `world/puzzles.rs` |
+| Crachá: a escala entra inteira no anotado | Sim, com as cinco linhas. Só a da recepção diria de quem é a data | `clue_jotting`, em `world/papers.rs` |
+| Disco: a data da entrega ao lado da foto, nas gavetas | Sim, para quem já olhou a caixa; a conta continua com quem joga | `NOTE`, em `gfx/discs_screen.rs` |
+| Disco: por que o calendário não mostra o ano | O clarão do flash bate no alto da folha | `first_day`, em `gfx/sheets.rs` |
+| Disco: a tela treme até ter o disco certo | Tremor de 1,6 ponto, sem apagar nem acender | `cell_of`, em `world/machine.rs` |
+| Empacar: painel aberto e monstro no andar | A conta para, e não zera | `tick_stuck`, em `world/stuck.rs` |
+| Empacar: com uma linha só do assunto | Alterna com a do roteiro para quem não tem nenhuma; na saída, repete | `read_over`, em `world/stuck.rs` |

@@ -264,3 +264,43 @@ fn visits_in_the_truce_a_door_that_was_shut_is_found_open() {
         assert_eq!(o.doors[D_LEGAL].is_open, opens, "{at:?}")
     }
 }
+
+/// Pegar a chave da escada é o que o traz ao vidro: uma vez, com a linha no caderno e a faixa no corredor, que ficam no
+/// arquivo salvo.
+#[test]
+fn glimpse_comes_with_the_key_and_leaves_a_trail() {
+    for room in 0..4 {
+        let mut o = before_him(2);
+        o.puzzles.solutions.rooms[0] = room;
+        assert!(o.glimpse_trail().is_none());
+        o.take_find(Find::ServiceKey);
+        assert!(o.glimpse.is_some() && o.notebook.has(Jot::Of(Event::BehindTheGlass)));
+        let pane = o.glimpse_trail().expect("a faixa");
+        // No corredor, e nunca dentro da sala nem numa parede.
+        for (x, z) in trail_of(pane) {
+            let zone = zone_of(v3(x, 0.0, z));
+            assert!(zone.is_some_and(|zone| zone != Z_ROOM_2 + usize::from(room)), "{room}: {x} {z}")
+        }
+        (0..300).for_each(|_| o.tick(STEP, Controls::default()));
+        assert!(o.glimpse.is_none() && o.glimpse_trail().is_some());
+        // Os passos seguem no teto.
+        assert!(o.notebook.has(Jot::Of(Event::StepsAbove)))
+    }
+}
+
+/// O primeiro Glitch Man entra no caderno quando se vê, e não quando chega ao andar.
+#[test]
+fn glitch_is_noted_only_when_seen() {
+    let mut o = before_him(2);
+    let i = CLOTHS.iter().position(|spot| spot.kind == ClothKind::GlitchMan).unwrap();
+    let at = v3(7.5, 0.0, -44.0);
+    (o.cloths.all[i].at, o.cloths.all[i].state) = (at, ClothState::Still);
+    put(&mut o, v3(7.5, 0.0, -36.0));
+    let yaw = yaw_of(at.sub(o.player.at));
+    o.player.yaw = yaw + PI;
+    o.tick(STEP, Controls::default());
+    assert!(!o.notebook.has(Jot::Of(Event::FirstGlitch)), "de costas");
+    o.player.yaw = yaw;
+    o.tick(STEP, Controls::default());
+    assert!(o.notebook.has(Jot::Of(Event::FirstGlitch)))
+}

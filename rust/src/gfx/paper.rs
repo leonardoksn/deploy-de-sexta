@@ -582,17 +582,12 @@ fn pencilled(layout: &PlanLayout, notes: &[Note]) -> Leaf {
 /// O que as anotações precisam saber do andar, para se escrever longe dele.
 struct Ground {
     doors: Vec<DoorSpot>,
-    /// Onde está cada papel, na ordem de `Clue`.
-    clues: Vec<Vec3>,
 }
 
 impl Ground {
     fn of(o: &Office) -> Ground {
-        let mut clues = CLUES;
-        clues.sort_by_key(|clue| *clue as usize);
         Ground {
             doors: o.doors.iter().map(|door| door.spot).collect(),
-            clues: clues.map(|clue| o.clue_place(clue).at).to_vec(),
         }
     }
 }
@@ -607,17 +602,6 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
     // Os lugares das anotações pequenas, procurados na ordem em que elas vêm.
     let mut room = PlanLayout { taken: layout.taken.clone(), walls: layout.walls.clone(), names: Vec::new(), ..*layout };
     let here = |at: Vec3| view.wing.holds(at).then(|| view.to_sheet(at));
-    // O marca-texto vai por baixo de tudo.
-    for note in notes {
-        if let Note::Job { job, next: true, .. } = *note
-            && let Some(label) = layout.jobs[job.index()]
-        {
-            highlight(&mut leaf, &mut dice_of(41, job.index()), label.ring);
-            if !contains(label.ring, label.text) {
-                highlight(&mut leaf, &mut dice_of(42, job.index()), label.text)
-            }
-        }
-    }
     for note in notes {
         match *note {
             // A lápis, por baixo: `pencilled`.
@@ -643,14 +627,11 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 leaf.stroke(&mut dice, &[(x - n, y - n), (x + n, y + n)], 4.0, RED, 1.2);
                 leaf.stroke(&mut dice, &[(x + n + off, y - n), (x - n, y + n + off)], 4.0, RED, 1.2)
             }
-            Note::Job { job, done, next } => {
+            Note::Job { job, done } => {
                 let Some(label) = layout.jobs[job.index()] else { continue };
                 let mut dice = dice_of(40, job.index());
                 let (ring, size) = (label.ring, job_size(view));
                 leaf.ring(&mut dice, middle(ring), (ring.width * 0.47, ring.depth * 0.45), 4.0, RED);
-                if next {
-                    leaf.ring(&mut dice, middle(ring), (ring.width * 0.51, ring.depth * 0.5), 4.0, RED)
-                }
                 leaf.hand(letters, &mut dice, job_text(job), middle(label.text), size, RED_TEXT);
                 if done {
                     // No canto do laço, para o nome continuar à vista.
@@ -659,29 +640,6 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                     let points = [(x - 24.0 * k, y - 4.0 * k), (x - 4.0 * k, y + 20.0 * k), (x + 44.0 * k, y - 40.0 * k)];
                     leaf.stroke(&mut dice, &points, 7.0, GREEN, 1.4)
                 }
-            }
-            Note::Wanted(clue) => {
-                let region = Region::around(ground.clues[clue as usize]);
-                let Some((x, y)) = here(region.center) else { continue };
-                let mut dice = dice_of(50, clue as usize);
-                let a = view.area(region.area);
-                let size = if view.is_whole() { 34.0 } else { 40.0 };
-                let (rx, ry) = ((a.width * 0.43).max(15.0), (a.depth * 0.43).max(15.0));
-                // Já dentro do laço de um painel, basta a interrogação.
-                let is_ringed = notes.iter().any(|note| match note {
-                    Note::Job { job, .. } => {
-                        layout.jobs[job.index()].is_some_and(|label| meet(label.ring, boxed((x, y), 2.0, 2.0)))
-                    }
-                    _ => false,
-                });
-                if !is_ringed {
-                    leaf.ring(&mut dice, (x, y), (rx, ry), 3.0, RED)
-                }
-                let mark = (size * 0.6, size * 0.85);
-                let ring = boxed((x, y), rx * 2.0 + 14.0, ry * 2.0 + 14.0);
-                let at = room.nearest((x, y), mark, |a| contains(ring, a)).unwrap_or(boxed((x, y), mark.0, mark.1));
-                room.taken.push(at);
-                leaf.hand(letters, &mut dice, "?", middle(at), size, RED_TEXT)
             }
             Note::Gun => {
                 let Some((x, y)) = here(WEAPON_AT) else { continue };
@@ -695,10 +653,10 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 }
                 leaf.ring(&mut dice, (x, y), (size * 0.45, size * 0.45), 4.0, RED)
             }
-            Note::Save(_) | Note::Exit { .. } => {
-                let (home, text, what, next) = match *note {
-                    Note::Save(i) => (SAVE_ZONES[i], "salvar", i, false),
-                    Note::Exit { next } => (Z_STAIRS, "saída", 9, next),
+            Note::Save(_) | Note::Exit => {
+                let (home, text, what) = match *note {
+                    Note::Save(i) => (SAVE_ZONES[i], "salvar", i),
+                    Note::Exit => (Z_STAIRS, "saída", 9),
                     _ => continue,
                 };
                 let (x, z) = middle(ZONES[home].area);
@@ -711,9 +669,6 @@ fn written(letters: &Letters, layout: &PlanLayout, ground: &Ground, notes: &[Not
                 let Some(place) = room.nearest(spot, tall, fits) else { continue };
                 room.taken.push(place);
                 let mut dice = dice_of(60, what);
-                if next {
-                    highlight(&mut leaf, &mut dice, place)
-                }
                 leaf.hand(letters, &mut dice, text, middle(place), size, BLUE);
                 if zone_at(place).is_none() {
                     let (x, y) = middle(place);

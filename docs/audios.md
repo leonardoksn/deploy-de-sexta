@@ -132,6 +132,7 @@ Todos gerados pelos scripts do repositório.
 | `machine_throw`, `machine_copy`, `machine_run` | O tranco com que ela recusa, o pedaço que se grava e trava, e o disco girando (loop) | a gaveta de discos é só deste jogo. **Ninguém ouviu** |
 | `door_held` (mais quatro vozes) | As portas que se soltam depois da leitura: uma voz por porta, em rodízio de três, e uma na cabeça | o mesmo arquivo; numa voz só, cada pedido calava o anterior |
 | `door_strike`, `steel_open`, `steel_shut` | Só nas portas de leitor: a trava elétrica que solta, a folha de aço que abre e a que fecha e prende de novo | pedido; o material só tem porta de madeira, que continua nas outras. **Ninguém ouviu**: conferidos por duração e envelope |
+| `intercom_ring` | O interfone da recepção toca uma vez quando o cabo dos ramais entra na porta certa | o material só tem discagem. **Ninguém ouviu** |
 | `cloak_falls` | O manto vazio cai no chão, na cena em que ele se desfaz (sem uso por ora) | nenhum pano pesado no material |
 | `gauze` | Curativo: o papel que se rasga em dois puxões, a fita que descola, a gaze em três voltas que se aperta e um sopro curto de dor | refeito a pedido. **Ninguém ouviu** |
 | `aid_open` | Tampa da caixa de primeiros socorros | feito para o curativo |

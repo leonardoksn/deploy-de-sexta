@@ -426,8 +426,6 @@ impl<'a> Easel<'a> {
                     self.fill(x, 480.0, w, 86.0, BLACK);
                     x += w + self.dice.range_f32(3.0, 8.0)
                 }
-                self.tape((690.0, 508.0), (360.0, 150.0), -1.5);
-                self.write(Hand, line(5), (524.0, 484.0), 330.0, 54.0, 58.0, BLACK);
                 self.age(1.0)
             }
             Clue::Planner => {
@@ -445,9 +443,9 @@ impl<'a> Easel<'a> {
                     self.disc((484.0, y), 7.0, tint(0x1a1210, 1.0));
                     self.stroke(&[(444.0, y), (464.0, y - 9.0), (484.0, y)], 6.0, tint(0x9a9c9c, 1.0), 0.0)
                 }
-                self.write(Type, "PENDÊNCIAS", (76.0, 84.0), 340.0, 40.0, 40.0, tint(0x8a2a22, 1.0));
-                let y = self.write(Hand, line(0), (78.0, 150.0), 350.0, 60.0, 62.0, PEN);
-                self.write(Hand, line(5), (78.0, y + 60.0), 350.0, 50.0, 56.0, BLACK);
+                self.write(Type, "SEXTA", (76.0, 84.0), 340.0, 40.0, 40.0, tint(0x8a2a22, 1.0));
+                self.write(Hand, line(5), (78.0, 160.0), 350.0, 60.0, 62.0, PEN);
+                self.write(Type, line(0), (522.0, 78.0), 340.0, 40.0, 40.0, tint(0x8a2a22, 1.0));
                 for cable in 0..CABLES {
                     let y = 136.0 + 128.0 * cable as f32;
                     let (color, service) = text[cable + 1].split_once(": ").unwrap_or(("", ""));
@@ -522,6 +520,12 @@ impl<'a> Easel<'a> {
                 for (i, booked) in text[1..].iter().enumerate() {
                     let (when, room) = booked.split_once(' ').unwrap_or(("", ""));
                     let y = 200.0 + 80.0 * i as f32;
+                    if when.is_empty() {
+                        // Passaram a mão no que estava escrito.
+                        for (dy, w) in [(-14.0, 120.0), (0.0, 150.0), (13.0, 104.0)] {
+                            self.slab((164.0, y + dy), (w, 15.0), 7.0, -5.0, tint(0x3a4048, 0.2))
+                        }
+                    }
                     self.write(Hand, when, (92.0, y), 190.0, 66.0, 40.0, tint(0x3a4048, 1.0));
                     self.write(Hand, room, (300.0, y), 400.0, 78.0, 40.0, BLACK);
                 }
@@ -568,15 +572,14 @@ impl<'a> Easel<'a> {
                     self.tape((x, y), (150.0, 50.0), turn)
                 }
             }
-            Clue::Photo => self.first_day(line(0), line(1)),
+            Clue::Photo => self.first_day(line(0)),
         }
     }
 
     /// A metade de cima da foto da máquina, que é onde está o calendário: os pontos e a largura.
     pub(super) fn top_of_the_photo(letters: &Letters, first_night: u8) -> (Vec<[u8; 4]>, usize) {
         let mut e = Easel::on(letters, (CANVAS.0 as usize, CANVAS.1 as usize), 86);
-        let (month, year) = disc_date(first_night);
-        e.first_day(&capital(MONTHS[month]), &year.to_string());
+        e.first_day(&capital(MONTHS[disc_date(first_night).0]));
         let (left, top, width, height) = (14, 15, 900, 460);
         let all = super::exam_screen::bytes(&e.leaf);
         let rows = all.chunks(e.leaf.width).skip(top).take(height);
@@ -584,7 +587,7 @@ impl<'a> Easel<'a> {
     }
 
     /// A máquina velha no primeiro dia: ligada, sozinha na sala, com o calendário na parede.
-    fn first_day(&mut self, month: &str, year: &str) {
+    fn first_day(&mut self, month: &str) {
         self.slab((464.0, 360.0), (900.0, 690.0), 4.0, 0.0, tint(0xd9d3bd, 1.0));
         let (left, top, wide, tall) = (46, 46, 836, 600);
         let (x0, y0) = (left as f32, top as f32);
@@ -630,7 +633,10 @@ impl<'a> Easel<'a> {
             }
         }
         self.low_res((left, top), (wide, tall), 6);
-        self.center(Face::Type, year, (697.0, 126.0), 230.0, 62.0, tint(0xf0e6c8, 1.0));
+        // O clarão do flash bate no alto da folha, onde estaria o ano.
+        for (wide, thick) in [(230.0, 46.0), (170.0, 34.0), (100.0, 22.0)] {
+            self.glaze((697.0, 124.0), (wide, thick), thick * 0.5, 1.2, tint(0xfff4d6, 0.3))
+        }
         self.center(Face::Type, month, (693.0, 218.0), 240.0, 62.0, BLACK);
         self.age(1.4)
     }
@@ -660,9 +666,8 @@ impl<'a> Easel<'a> {
             Clue::Card => {
                 // O lado em que todos escreveram.
                 self.center(Hand, line(1), (464.0, 128.0), 380.0, 116.0, tint(0x9c1f3a, 1.0));
-                let y = self.write(Hand, line(2), (294.0, 236.0), 350.0, 70.0, 70.0, PEN);
-                let y = self.write(Hand, line(3), (294.0, y + 14.0), 350.0, 52.0, 56.0, tint(0x1f6a33, 1.0));
-                self.write(Hand, line(4), (302.0, y + 20.0), 340.0, 48.0, 52.0, tint(0x5a2a7a, 1.0));
+                let y = self.write(Hand, line(2), (294.0, 250.0), 350.0, 76.0, 78.0, PEN);
+                self.write(Hand, line(3), (302.0, y + 20.0), 340.0, 48.0, 52.0, tint(0x5a2a7a, 1.0));
             }
             Clue::Roster => {
                 for (x, y) in [(40.0, 54.0), (888.0, 54.0), (42.0, 664.0), (886.0, 664.0)] {
@@ -744,7 +749,7 @@ impl<'a> Easel<'a> {
                 self.stain((420.0, 330.0), 210.0, tint(0x5a4420, 0.03))
             }
             Clue::Photo => {
-                self.write(Hand, line(2), (130.0, 330.0), 660.0, 84.0, 90.0, PEN);
+                self.write(Hand, line(1), (130.0, 330.0), 660.0, 84.0, 90.0, PEN);
                 for (x, y) in [(90.0, 80.0), (838.0, 80.0), (90.0, 640.0), (838.0, 640.0)] {
                     self.stain((x, y), 50.0, tint(0x7a6a3a, 0.06))
                 }

@@ -51,7 +51,7 @@ fn click(o: &mut Office, at: (f32, f32)) {
 fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
     let mut o = quiet_office(3);
     o.tick(STEP, OPEN);
-    assert!(o.paper_items().is_empty() && o.row_items(Tier::Pack).len() == BARE_SLOTS);
+    assert!(o.paper_items() == [Kept::Notebook] && o.row_items(Tier::Pack).len() == BARE_SLOTS);
     o.tick(STEP, OPEN);
     // Lido no andar, ele já vem na tela de exame; `E` guarda.
     o.read_clue(Clue::Email);
@@ -60,11 +60,12 @@ fn exam_a_paper_that_was_read_is_in_the_inventory_and_opens_again() {
     assert!(o.panel.is_none() && o.exam().is_none());
     o.read_clue(Clue::Minutes);
     o.tick(STEP, USE);
-    assert_eq!(o.paper_items(), vec![Kept::Paper(Clue::Email), Kept::Paper(Clue::Minutes)]);
+    assert_eq!(o.paper_items(), vec![Kept::Notebook, Kept::Paper(Clue::Email), Kept::Paper(Clue::Minutes)]);
     // Quantas vezes quiser: da mochila desce-se até os papéis, e `E` abre o escolhido.
     for _ in 0..3 {
         o.tick(STEP, OPEN);
         o.tick(STEP, Controls { lift: 1, ..NOTHING });
+        o.tick(STEP, Controls { step: 1, ..NOTHING });
         o.tick(STEP, Controls { step: 1, ..NOTHING });
         assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Minutes)));
         o.tick(STEP, USE);
@@ -158,6 +159,7 @@ fn exam_what_is_written_behind_only_counts_after_the_paper_is_turned() {
     o.tick(STEP, OPEN);
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
     o.tick(STEP, Controls { step: 1, ..NOTHING });
+    o.tick(STEP, Controls { step: 1, ..NOTHING });
     assert_eq!(o.chosen_item(), Some(Kept::Paper(Clue::Card)));
     o.tick(STEP, USE);
     assert!(!o.has_read_whole(Clue::Card));
@@ -212,9 +214,9 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     click(&mut o, middle(cell_area(Tier::Pack, 1)));
     assert!(o.chosen_item() == Some(Kept::Carried(Thing::Stapler)) && o.exam().is_none());
     // Só passar por cima realça, sem escolher.
-    let over = middle(cell_area(Tier::Papers, 0));
+    let over = middle(cell_area(Tier::Papers, 1));
     touch(&mut o, PackTouch { at: over, moved: true, ..PackTouch::default() });
-    assert!(o.pack.pointer == Some(over) && o.spot_at(over) == Some(Spot::Cell(Tier::Papers, 0)));
+    assert!(o.pack.pointer == Some(over) && o.spot_at(over) == Some(Spot::Cell(Tier::Papers, 1)));
     assert_eq!(o.chosen_item(), Some(Kept::Carried(Thing::Stapler)));
     click(&mut o, over);
     click(&mut o, over);
@@ -244,7 +246,9 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
 fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     let mut o = quiet_office(3);
     o.tick(STEP, OPEN);
-    // Sem nada nos bolsos nem papéis, as setas ficam na mochila.
+    // Sem nada nos bolsos nem papéis, só há o caderno além da mochila.
+    o.tick(STEP, Controls { lift: 1, ..NOTHING });
+    assert_eq!(o.chosen_item(), Some(Kept::Notebook));
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
     assert_eq!(o.chosen_cell(), (Tier::Pack, 0));
     for clue in CLUES {
@@ -256,7 +260,7 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
     assert_eq!(o.chosen_cell(), (Tier::Papers, 0));
     // Com mais papéis do que cabem numa linha, as outras vêm antes de sair deles.
-    for line in 1..CLUES.len().div_ceil(PAPER_COLUMNS) {
+    for line in 1..(CLUES.len() + 1).div_ceil(PAPER_COLUMNS) {
         o.tick(STEP, Controls { lift: 1, ..NOTHING });
         assert_eq!(o.chosen_cell(), (Tier::Papers, line * PAPER_COLUMNS))
     }
@@ -264,16 +268,16 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     assert_eq!(o.chosen_cell().0, Tier::Pack);
     // Para os lados, passa de uma fileira à outra pelas pontas.
     let mut seen = Vec::new();
-    for _ in 0..BARE_SLOTS + 1 + CLUES.len() {
+    for _ in 0..BARE_SLOTS + 2 + CLUES.len() {
         seen.push(o.chosen_cell());
         o.tick(STEP, Controls { step: 1, ..NOTHING })
     }
     assert_eq!(o.chosen_cell(), seen[0]);
-    assert!(seen.contains(&(Tier::Pockets, 0)) && seen.contains(&(Tier::Papers, CLUES.len() - 1)));
+    assert!(seen.contains(&(Tier::Pockets, 0)) && seen.contains(&(Tier::Papers, CLUES.len())));
     // Todo papel cabe nas vagas desenhadas, e nenhuma vaga cai em cima de outra nem da ficha.
     let all: Vec<Area> = [Tier::Pack, Tier::Pockets, Tier::Papers]
         .into_iter()
-        .flat_map(|row| (0..if row == Tier::Papers { CLUES.len() } else { PACK_SLOTS }).map(move |i| cell_area(row, i)))
+        .flat_map(|row| (0..if row == Tier::Papers { CLUES.len() + 1 } else { PACK_SLOTS }).map(move |i| cell_area(row, i)))
         .collect();
     for (i, a) in all.iter().enumerate() {
         assert!(a.x >= 0.0 && a.x + a.width <= CARD.x && a.z + a.depth <= 168.0, "{a:?}");
@@ -312,7 +316,7 @@ fn exam_a_paper_taken_from_the_floor_opens_after_the_hand_closes_on_it() {
     }
     assert!(o.exam().is_some_and(|exam| exam.yaw == 200 && exam.shows_back()));
     o.tick(STEP, USE);
-    assert!(o.exam().is_none() && o.panel.is_none() && o.paper_items() == vec![Kept::Paper(clue)])
+    assert!(o.exam().is_none() && o.panel.is_none() && o.paper_items() == vec![Kept::Notebook, Kept::Paper(clue)])
 }
 
 #[test]
@@ -466,9 +470,10 @@ fn exam_turning_flipping_and_zooming_make_no_sound() {
     o.tick(STEP, USE);
     assert!(o.exam().is_none() && sounds(&o) == 1);
     o.tick(STEP, Controls { lift: 1, ..NOTHING });
-    assert!(o.chosen_item() == Some(Kept::Paper(Clue::Card)) && sounds(&o) == 2);
+    o.tick(STEP, Controls { step: 1, ..NOTHING });
+    assert!(o.chosen_item() == Some(Kept::Paper(Clue::Card)) && sounds(&o) == 3);
     o.tick(STEP, USE);
-    assert!(o.exam().is_some() && sounds(&o) == 3)
+    assert!(o.exam().is_some() && sounds(&o) == 4)
 }
 
 /// Toda vaga e todo botão do inventário e do exame cabe no bloco, com folga, e responde ao clique no meio e nos
@@ -610,4 +615,30 @@ fn exam_the_drag_turns_the_item_from_any_point_of_the_whole_screen() {
     }
     assert!(stuck.is_empty(), "{} de {tried} arrastos não giraram o que deviam:\n{}", stuck.len(), stuck[..stuck.len().min(12)].join("\n"));
     assert_eq!(tried, 5 * 9 * 7 * 3)
+}
+
+/// O caderno se folheia: as setas, a roda e o `V` passam a página, parando na primeira e na última, e `E` o guarda.
+#[test]
+fn exam_the_notebook_is_leafed_through_and_does_not_turn() {
+    let mut o = quiet_office(3);
+    EVIDENCES.into_iter().for_each(|evidence| o.jot(Jot::Seen(evidence)));
+    EVENTS.into_iter().for_each(|event| o.jot(Jot::Of(event)));
+    o.tick(STEP, OPEN);
+    o.tick(STEP, Controls { lift: 1, ..NOTHING });
+    o.tick(STEP, USE);
+    let page = |o: &Office| o.exam().map(|exam| (exam.item, exam.page, exam.yaw)).expect("aberto");
+    let last = o.notebook_pages().len() - 1;
+    let yaw = page(&o).2;
+    for _ in 0..=last {
+        o.tick(STEP, Controls { step: -1, ..NOTHING })
+    }
+    assert_eq!(page(&o), (Kept::Notebook, 0, yaw));
+    touch(&mut o, PackTouch { flip: true, ..PackTouch::default() });
+    assert_eq!(page(&o), (Kept::Notebook, 1, yaw));
+    for _ in 0..=last {
+        touch(&mut o, PackTouch { wheel: -1, ..PackTouch::default() })
+    }
+    assert_eq!(page(&o), (Kept::Notebook, last, yaw));
+    o.tick(STEP, USE);
+    assert!(o.exam().is_none() && o.pack.is_open)
 }

@@ -113,8 +113,6 @@ pub fn clue_verb(clue: Clue) -> &'static str {
 
 /// O nome dos cabos, na agenda e no painel.
 pub const CABLE_NAMES: [&str; CABLES] = ["vermelho", "amarelo", "azul", "branco"];
-/// A que horas se reservou cada sala.
-const BOOKED_AT: [&str; LEVERS] = ["07:50", "08:05", "08:20", "08:40", "09:15", "09:30"];
 
 /// De quem é o aniversário, e os outros da escala com a distância, em meses, até o dele. Ninguém tem nome.
 pub const BIRTHDAY_OF: &str = "Recepção";
@@ -131,7 +129,7 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             lines(&[
                 "De: TI. Para: RH.",
                 "O ponto agora pede uma senha de 4 números para imprimir segunda via: dia e mês de uma data que a equipe saiba.",
-                "Pus o aniversário da recepcionista. O cartão dela está na diretoria, falta assinar.",
+                "Pus o aniversário de quem recebe todo mundo que chega.",
             ]),
         ),
         Clue::Card => (
@@ -141,7 +139,6 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
                 "Parabéns!".into(),
                 format!("{BIRTHDAY_OF},"),
                 format!("no dia {day} a gente comemora."),
-                "A folga do mês já está na escala, no financeiro.".into(),
                 "Todos do RH".into(),
             ],
         ),
@@ -158,31 +155,34 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
         Clue::Tag => {
             let mut all = lines(&["Patrimônio 004417"]);
             all.extend(s.ports().iter().enumerate().map(|(port, of)| format!("Porta {}: {}", port + 1, SERVICES[*of])));
-            all.push("Cores: ver a agenda do suporte.".into());
             ("Etiqueta de patrimônio", all)
         }
         Clue::Planner => {
-            let mut all = lines(&["Sexta: refazer os cabos."]);
-            all.extend((0..CABLES).map(|i| format!("{}: {}", CABLE_NAMES[i], SERVICES[s.services[i] as usize])));
-            all.push("As portas estão na etiqueta do aparelho, na estante.".into());
+            let mut all = lines(&["Cabos"]);
+            all.extend((0..CABLES).map(|i| format!("{}: {}", CABLE_NAMES[i], SERVICES[s.services_before()[i] as usize])));
+            all.push("Hoje troquei dois entre si. O dos ramais era um deles.".into());
             ("Agenda do suporte", all)
         }
         Clue::Badge => (
             "Crachá esquecido",
-            lines(&["Suporte", "Tecnologia da Informação", "Se a rede cair: está tudo na minha agenda, na mesa do plantão, na TI."]),
+            lines(&["Suporte", "Tecnologia da Informação", "Se a rede cair: está tudo na minha agenda."]),
         ),
         Clue::WorkOrder => (
             "Ordem de serviço",
             lines(&[
                 "Quadro geral da copa",
-                "Religar: subir as alavancas na ordem em que as salas foram reservadas hoje.",
-                "Reservas: quadro branco da reunião. Alavancas: cartão ao lado do quadro.",
+                "Religar uma sala por vez, na ordem em que foram usadas hoje.",
+                "Todas juntas derrubam o quadro.",
                 "Consumo dos servidores triplicou às 21:47. O resto do andar apagou.",
             ]),
         ),
         Clue::Minutes => {
             let mut all = lines(&["Reservas de hoje"]);
-            all.extend(s.bookings().iter().zip(BOOKED_AT).map(|(room, when)| format!("{when} {}", BOOKED[*room])));
+            // Pela ordem das salas, e não das horas; a que se apagou fica em branco.
+            all.extend((0..LEVERS).map(|room| {
+                let when = if room == s.erased_room() { "" } else { s.booked_at(room) };
+                format!("{when} {}", BOOKED[room])
+            }));
             ("Ata no quadro branco", all)
         }
         Clue::Legend => {
@@ -198,9 +198,9 @@ pub fn clue_text(clue: Clue, s: &Solutions) -> (&'static str, Vec<String>) {
             ]),
         ),
         Clue::Photo => {
-            // O que se lê no calendário, e o que se escreveu atrás.
-            let (month, year) = disc_date(s.first_night);
-            ("Foto da máquina", vec![capital(MONTHS[month]), year.to_string(), "O primeiro dia dela.".into()])
+            // O que se lê no calendário, e o que se escreveu atrás. O ano não aparece: sai da data da entrega.
+            let (month, _) = disc_date(s.first_night);
+            ("Foto da máquina", vec![capital(MONTHS[month]), "O primeiro dia dela.".into()])
         }
     }
 }
@@ -210,15 +210,21 @@ pub fn clue_jotting(clue: Clue, s: &Solutions) -> String {
     let (_, lines) = clue_text(clue, s);
     let middle = |from: usize, many: usize| lines[from..from + many].join("\n");
     match clue {
-        Clue::Email => "Dia e mês: aniversário da recepcionista".into(),
+        Clue::Email => "Dia e mês: aniversário de quem recebe todo mundo".into(),
         Clue::Card => format!("Recepção: dia {}", s.birthday().0),
-        Clue::Roster => lines[2].clone(),
+        // A escala inteira: dizer de quem é a linha seria dar a resposta.
+        Clue::Roster => format!("Folga no mês em que nasceu\n{}", lines[1..].join("\n")),
         Clue::Tag => lines[1..=CABLES].iter().map(|line| line.replace("Porta ", "")).collect::<Vec<_>>().join("\n"),
-        Clue::Planner => middle(1, CABLES),
-        Clue::WorkOrder => "Ordem das reservas".into(),
-        Clue::Minutes => s.bookings().map(|room| BOOKED[room].replace("Sala ", "").replace("Auditório", "Aud")).join(" "),
+        Clue::Planner => format!("{}\nHoje trocou dois. O dos ramais era um.", middle(1, CABLES)),
+        Clue::WorkOrder => "Na ordem de hoje".into(),
+        Clue::Minutes => {
+            let short = |line: &String| {
+                let (when, room) = line.split_once(' ').unwrap_or(("", ""));
+                format!("{} {}", room.replace("Auditório", "Audit."), if when.is_empty() { "apagado" } else { when })
+            };
+            lines[1..].iter().map(short).collect::<Vec<_>>().join("\n")
+        }
         Clue::Legend => middle(0, LEVERS),
-        Clue::Photo => lines[..2].join(" de "),
         _ => String::new(),
     }
 }

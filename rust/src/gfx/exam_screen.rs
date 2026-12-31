@@ -7,6 +7,7 @@ use super::early::{Early, make_behind, with_letters};
 use super::interface::{Anchor, Interface, SUBTITLE_WIDTH, ink, notice_ink};
 use super::objects::{FINGERTIP, HAND_SIZE, paint_hand};
 use super::pen::{Face, Leaf, Letters, tint};
+use super::scrap::{Said, Scrap};
 use super::rl::{self, Color, Owner, Rect, Texture};
 use super::sheets::{Easel, painted};
 use super::turntable::Model;
@@ -14,6 +15,8 @@ use crate::prelude::*;
 
 /// Pontos da figura para cada ponto do bloco: o rebaixamento tira a média.
 const FINE: usize = 3;
+/// Onde a página do caderno aparece.
+pub(super) const LEAF: Area = Area { x: 40.0, z: 0.0, width: 240.0, depth: 210.0 };
 /// O lado em que se pinta uma figurinha.
 const ICON: usize = 132;
 
@@ -23,7 +26,7 @@ type Painted = Vec<(Kept, Early<Option<Pixels>>)>;
 
 /// Tudo o que cabe numa vaga do inventário.
 fn every_item() -> impl Iterator<Item = Kept> {
-    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket)).chain([Kept::Disc(0)]);
+    let things = THINGS.map(Kept::Carried).into_iter().chain(FINDS.map(Kept::Pocket)).chain([Kept::Disc(0), Kept::Notebook]);
     CLUES.map(Kept::Paper).into_iter().chain(things)
 }
 
@@ -45,6 +48,11 @@ fn icon_of(letters: &Letters, item: Kept) -> Pixels {
         Kept::Paper(clue) => {
             let mut e = Easel::on(letters, (ICON, ICON), 7);
             paper_icon(&mut e, clue);
+            bytes(&e.leaf)
+        }
+        Kept::Notebook => {
+            let mut e = Easel::on(letters, (ICON, ICON), 7);
+            notebook_icon(&mut e);
             bytes(&e.leaf)
         }
         // De três quartos, sem depender do que as respostas da partida escrevem nele.
@@ -239,10 +247,23 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
             model.settle();
             model
         }
-        Kept::Pocket(Find::Card | Find::Plan) => {
+        // Pinta-se como página, em `draw_exam`; aqui só a capa, que ninguém vira.
+        Kept::Pocket(Find::Card | Find::Plan) | Kept::Notebook => {
             let (front, back, _) = pass_faces(letters);
             Model::sheet(front, back)
         }
+    }
+}
+
+/// O caderno fechado: capa preta, espiral e uma etiqueta.
+fn notebook_icon(e: &mut Easel) {
+    e.slab((68.0, 68.0), (88.0, 112.0), 5.0, -4.0, tint(0x050505, 1.0));
+    e.slab((72.0, 70.0), (78.0, 102.0), 2.0, -4.0, tint(0xcfc6a8, 1.0));
+    e.slab((66.0, 66.0), (80.0, 104.0), 4.0, -4.0, tint(0x23262b, 1.0));
+    e.slab((70.0, 46.0), (46.0, 20.0), 1.0, -4.0, tint(0xcfc6a8, 1.0));
+    e.stroke(&[(54.0, 48.0), (66.0, 44.0), (84.0, 45.0)], 4.0, tint(0x1d2f7d, 1.0), 1.0);
+    for i in 0..8 {
+        e.slab((27.0 + 0.9 * i as f32, 24.0 + 12.4 * i as f32), (15.0, 5.0), 2.0, -4.0, tint(0x9a9c9c, 1.0))
     }
 }
 
@@ -382,6 +403,16 @@ fn paper_icon(e: &mut Easel, clue: Clue) {
     }
 }
 
+/// O que vai escrito numa página do caderno.
+pub(super) fn page_of(lines: &[Written], number: usize) -> Scrap {
+    let said = lines.iter().map(|line| match line {
+        Written::Title(title) => Said::Title(title.to_string()),
+        Written::Fact(hour, text) => Said::Text(format!("{hour}  {text}")),
+    });
+    let said = said.chain([Said::Foot(number.to_string())]).collect();
+    Scrap { width: LEAF.width, height: LEAF.depth, yellow: false, said }
+}
+
 impl ExamArt {
     /// Adianta o que se sabe que vai ser aberto. Vale a cada quadro: só trabalha quando as respostas mudam.
     pub(super) fn prepare(&mut self, s: &Solutions) {
@@ -505,13 +536,25 @@ impl Interface {
         rl::draw_texture(hand, whole, to, ink(1.0, 1.0, 1.0, 1.0))
     }
 
+    /// A página aberta do caderno, escrita à mão. O número dela fica no pé, como em qualquer caderno.
+    fn draw_notebook(&self, o: &Office, page: usize) {
+        let pages = o.notebook_pages();
+        let page = page.min(pages.len() - 1);
+        let Some(paper) = self.bench.borrow_mut().paper(page_of(&pages[page], page + 1)) else { return };
+        let whole = Rect { x: 0.0, y: 0.0, width: paper.width as f32, height: paper.height as f32 };
+        let light = if o.player.battery.is_on { 1.0 } else { 0.82 };
+        rl::draw_texture(paper, whole, to_rect(LEAF), ink(light, light, light, 1.0))
+    }
+
     /// O item diante dos olhos, por cima do andar escurecido, que continua.
     pub(super) fn draw_exam(&self, o: &Office, h: &Hud, exam: &Exam) {
         self.cover(ink(0.012, 0.016, 0.02, 0.9));
         let (left, wide) = (-self.frame.middle().0, self.frame.width);
         self.in_middle(|| {
             let s = &o.puzzles.solutions;
-            if let Some(texture) = self.exam.borrow_mut().picture(exam, s, o.arms.rounds) {
+            if exam.item == Kept::Notebook {
+                self.draw_notebook(o, exam.page)
+            } else if let Some(texture) = self.exam.borrow_mut().picture(exam, s, o.arms.rounds) {
                 let whole = Rect { x: 0.0, y: 0.0, width: texture.width as f32, height: texture.height as f32 };
                 let light = if o.player.battery.is_on { 1.0 } else { 0.82 };
                 rl::draw_texture(texture, whole, to_rect(STAGE), ink(light, light, light, 1.0))

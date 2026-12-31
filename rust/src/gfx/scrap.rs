@@ -20,6 +20,8 @@ pub enum Said {
     Doubt(String),
     /// O que ele não quer esquecer, em vermelho.
     Warning(String),
+    /// O número da página, no pé.
+    Foot(String),
 }
 
 /// Um papel: o tamanho dele no bloco, a cor e o que diz.
@@ -101,6 +103,13 @@ impl Writer<'_> {
                 Said::Text(text) => self.write(&legible(text), 15.0, BLUE, false),
                 Said::Doubt(text) => self.write(&legible(text), 14.0, PENCIL, false),
                 Said::Warning(text) => self.write(&legible(text), 14.0, RED, false),
+                Said::Foot(text) => {
+                    let (above, scale) = (self.y, std::mem::replace(&mut self.scale, 1.0));
+                    self.y = self.leaf.height as f32 - 24.0 * FINE_GRAIN;
+                    self.write(text, 13.0, PENCIL, true);
+                    (self.y, self.scale) = (above, scale);
+                    continue
+                }
             }
             self.y += gap
         }
@@ -122,6 +131,12 @@ fn written<'a>(letters: &'a Letters, scrap: &Scrap, scale: f32, seed: u64) -> Wr
     };
     w.all(&scrap.said);
     w
+}
+
+/// Que parte da altura o texto ocupa no tamanho normal, sem contar o número da página.
+#[cfg(test)]
+pub(super) fn foot_of(letters: &Letters, scrap: &Scrap) -> f32 {
+    written(letters, scrap, 1.0, 1).y / ((scrap.height - 24.0) * FINE_GRAIN)
 }
 
 /// O papel pronto, com a sombra dele, a beirada rasgada e a fita em cima. Os pontos têm `FINE_GRAIN` por medida.

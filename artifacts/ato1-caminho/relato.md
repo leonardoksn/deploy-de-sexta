@@ -70,7 +70,7 @@ Base `14cd62d`. Um commit por ponto. Fotos em `fotos/enigma-*.png`.
 
 `./test.sh --tudo` em `b31d192`: **92 testes do Bevy e 708 das regras passaram, nenhum falhou.** O clippy, rodado à parte no mesmo commit, ficou limpo.
 
-**Robôs antes e depois dos consertos dos enigmas** (`14cd62d` contra `2bfabb1`): o que sabe o caminho jogou as mesmas 48 noites com o mesmo fim em todas, 34 vencidas e 14 pegas. O perdido, nas 40 comparadas, também: 26 e 14. Faltam as 8 últimas dele. Os tempos do vídeo da noite 12 são de antes disto.
+**Robôs antes e depois dos consertos dos enigmas** (`14cd62d` contra `2bfabb1`): o que sabe o caminho jogou as mesmas 48 noites com o mesmo fim em todas, 34 vencidas e 14 pegas. O perdido também, nas 48: 32 e 16. Os tempos são iguais ao segundo. Os tempos do vídeo da noite 12 são de antes disto.
 
 **Arquivos comuns que mexi:** `interface.rs`, `scenery.rs`, `sheets.rs`, `tools.rs`, `tuning.rs`, `sounds.rs`, `script.rs`, `locks.rs`, `office.rs`, `scenes.rs`, `floor.rs`, `market_rooms.rs`, `paper_map.rs`, `vitrine.rs`, `encaixe.rs`, `paper.rs`, `entrada.rs`, `session.rs`.
 
@@ -142,3 +142,147 @@ O monstro e o limite do teste não mudaram. A porta que ele tranca continua demo
 - **Planta aprovada:** a "Sala de fitas" virou "Sala de backups" no JSON, como no roteiro. A agenda está na mesa de quem joga, como no roteiro, e não onde a planta a punha.
 - **Salvamento** na versão 8.
 - **Arquivos comuns:** `office.rs`, `floor.rs`, `stairs.rs`, `breakers.rs`, `way_out.rs`, `robot.rs`, `errands.rs`, e no Bevy `terceira.rs`, `luzes.rs`, `vitrine.rs`, `window.rs`.
+
+## Investigação, parte 1: as cenas de exame
+
+Segue a seção "A investigação" do roteiro. São 26 pontos em seis lugares. O relógio do celular começa às 22:40.
+
+- **Como funciona:** `E` corta para um plano próximo, com a fala embaixo; usar de novo ou andar volta. O caderno já guarda as linhas e é salvo com a partida, mas **ainda não aparece na tela**: é a parte 2.
+- **O que vem antes de um ponto:** papel por ler, porta, esconderijo, painel e, para quem tem o crachá 2, o leitor da saída. A primeira versão tapava o leitor e prendia o robô na saída; há teste para isso.
+- **Casa de máquinas:** o cano só cede ao pé de cabra, com barulho; o armário se arrasta por dentro e fica ao lado da porta. O monstro não entra enquanto as duas estão travadas.
+- **Estoque:** a porta da galeria fica aberta e as pegadas saem para o corredor. Só se veem com a lanterna.
+- **Data da entrega:** sorteada de 1 a 4 meses antes da primeira noite. Um teste confere, em 2000 sorteios, que ela e o mês da foto dão um disco só. O papel da foto ainda mostra mês e ano: muda na parte 3.
+- **Mudança num robô de teste:** o que dá a volta por cima pula a Casa de máquinas se não tem o pé de cabra na mão, porque ela agora não abre. Nenhum limite de tempo mudou.
+- **Textos que escrevi,** para a história conferir: "Travada por dentro." e "Cede um dedo e para. Tem algo pesado atrás." (portas); "Olhar de perto", "Forçar com o pé de cabra", "Arrastar o armário", "Tem algo pesado do outro lado" (legendas da mão).
+
+Testes rápidos: 89 do Bevy e 684 das regras, clippy limpo. **As partidas simuladas longas não rodaram nesta parte;** rodam no fim do lote. Fotos em `fotos/exame-*.jpg`.
+
+## Investigação, parte 2: o caderno, e a planta que não aponta
+
+- **Caderno:** primeira vaga dos papéis, na bolsa. Páginas à mão por assunto, com a hora; abre na linha mais nova. O canto "ANOTADO" dos painéis mostra as linhas do assunto dele.
+- **"Fazer":** as cinco linhas do roteiro, sem lugar. Um teste recusa nome de sala nelas.
+- **Planta:** saíram o círculo de "procure aqui", o marca-texto do próximo passo e o destaque da saída. Um painel só entra nela depois de visto ou aberto; ler um papel não o põe mais lá.
+- **Falas que diziam onde ir:** saíram a da planta na mão, a da foto no estoque e a de quatro minutos sem o disco.
+- **Linhas do caderno que ainda não disparam:** passos no teto, primeiro Glitch Man, ele passando pela porta e o vulto atrás do vidro. Dependem do combate e das criaturas.
+- **Janelas:** ganharam peitoril, montantes e verga. Os pontos coloridos nas paredes eram as luzes da cidade vistas por uma parede toda de vidro. A Casa de máquinas, os depósitos e as salas de concreto ficaram sem janela.
+- **Porta do estoque:** luz de emergência nos dois lados do vão, para ser vista da galeria sem lanterna.
+
+**O robô "perdido" mudou, e o limite dele também.** Ele se guiava pelo círculo da planta. Agora anda de sala em sala, até onde as portas deixam, e olha em volta. Doze noites de cada, com o ritmo **antigo** do monstro:
+
+| Robô | Sozinho no andar | Com o monstro |
+| --- | --- | --- |
+| sabe onde estão os papéis | 12 de 12, 563 a 592 s | ver a tabela da entrega |
+| perdido, sem marcas | 12 de 12, 1.278 a 1.893 s | a mais longa vencida levou 2.306 s |
+
+Com 1.800 s de limite quase nenhuma noite dele cabia, e o robô não estava preso: faltava só chegar à saída. **Limite do perdido: de 1.800 para 3.600 s.** O de quem sabe não mudou. Um robô preso continua a reprovar.
+
+## Investigação, parte 3: os enigmas
+
+### A rede
+
+- **O que se liga:** a agenda mostra os cabos como eram antes de uma troca, e diz que um dos dois trocados era o dos ramais. O fio do interfone, na recepção, mostra a cor dos ramais agora. Logo, as duas cores que não batem trocaram entre si.
+- **Efeito:** cada cabo certo acende a luz da porta dele. Ramais: o interfone toca uma vez. Wi-fi: o celular vibra. Errado: nada, sem barulho nem castigo; o cabo fica ali, e quem joga o tira. Pôr um cabo numa porta ocupada tira o outro para a mão; sem isso, com as quatro cheias, não se destrocavam dois.
+- **Uma resposta só:** um teste percorre 400 sorteios e confere que as três pistas deixam um arranjo só, e que saem os 12 pares possíveis de cor certa e cor trocada.
+- **Dá para acertar por tentativa,** vendo as luzes. É do roteiro ("sem castigo") e não prende ninguém.
+- **Robôs:** quem joga sozinho agora também olha o interfone antes de ir ao painel.
+- **Som novo:** `intercom_ring`, gerado aqui. Ninguém ouviu.
+- **Texto meu, para quem cuida da história conferir:** no papel ao lado do painel, "Hoje trocou dois. O dos ramais era um."
+- **Teste que mudou de sentido:** o painel de rede saiu dos dois testes que exigem barulho no erro, porque o roteiro tirou o castigo.
+
+### A energia
+
+- **O que se liga:** a ordem de serviço pede uma sala por vez, na ordem de uso. O quadro branco traz as horas pela ordem das salas, com uma apagada. A hora que falta está num papel na porta daquela sala. O cartão diz a sala de cada alavanca.
+- **Efeito:** cada alavanca certa corta por 1 s para a sala dela: escura, e então a luz entra. Ela fica acesa. Um toque encurta o corte. A errada derruba todas, com um estalo e barulho alto.
+- **Só com os papéis:** o teste que resolve os painéis só com o que está escrito passou a usar a hora do papel da porta, em 300 sorteios. Outro confere, em 400, que o quadro não traz a hora que falta e que a sala nunca é a do próprio quadro.
+- **Luz:** algumas salas só tinham lâmpadas queimadas. Pela alavanca acendem todas. Enquanto o resto do andar está apagado a luz é mais forte; com a energia toda de volta, fica como a de um setor com fusível.
+- **Esconderijo:** numa sala acesa, o monstro vê de mais longe, como em qualquer lugar com energia.
+- **Robôs:** quem joga sozinho lê os três papéis e depois vai à porta da sala sem hora.
+- **Textos meus, para quem cuida da história conferir:** ao olhar o papel, "Reservada: {hora}."; no caderno, "Porta da sala {n}: {hora}."; anotado, "Na ordem de hoje".
+
+## A junção com o combate (`terceira-pessoa` em `2892ab1`)
+
+**Ligado:** pegar a chave da escada de serviço chama o vislumbre na sala dela; o corredor por onde ele passou fica com a
+faixa molhada, que vale do caderno e por isso se salva. As quatro linhas do caderno que esperavam o combate:
+
+| Linha | Quando se escreve |
+| --- | --- |
+| Passos no teto | na primeira vez em que se ouvem os passos de cima |
+| Primeiro Glitch Man | quando um de pé entra na vista, a até 11 m (p); não quando chega ao andar |
+| Ele passou pela porta | depois da fenda no visor da divisa, quando se vê o monstro do lado de cá |
+| Vulto no vidro | no vislumbre |
+
+**As 48 noites.** Mesmas sementes, contra o combate sozinho (`2fb4ae2`):
+
+| Robô | Combate sozinho | Com a investigação |
+| --- | --- | --- |
+| Sabe o caminho | vence 46, de 667 a 878 s | vence 40, de 684 a 928 s |
+| Perdido, até 3600 s | vence 43, de 804 a 1135 s | vence 27, de 1417 a 2239 s |
+| Perdido, sem o monstro | vence 48, de 698 a 763 s | vence 44; as outras 4 perdem para um Glitch Man |
+| Passeia em cima | não medido | vence 39, pego em 6, sem tempo em 3 |
+
+- **Quem sabe é pego sempre no mesmo trecho:** as 8 derrotas são logo depois do primeiro pendrive, em volta do data center
+  antigo. A suspeita é a Casa de máquinas, que agora está trancada e antes servia de rota e de esconderijo. Falta provar.
+- **O perdido demora mais do dobro**, porque nada mais diz onde estão os papéis, e cai no mesmo trecho.
+- **Dois testes lentos reprovam hoje, e nenhum limite foi mudado:** o perdido com o monstro (27 contra 40; o piso é três
+  quartos, 30) e o perdido sem ninguém (44; o piso é 45). Os 240 sorteios fecham em 239: a semente 16 perde para um Glitch
+  Man em Móveis Parados. Fica para a parte dos robôs.
+- **Laço sem fim no robô, consertado:** o limite de tempo só valia entre uma tarefa e outra. Em volta de uma criatura, o robô
+  andava para sempre sem chegar nem ficar parado, e uma medida rodou quase seis horas. Agora todo laço dele respeita o prazo.
+- **A semente do robô do Bevy** passou de 20 para 8: com as ondas, a noite 20 virou derrota. A 8 vence em três ritmos de quadro.
+
+## Enigma do crachá 2
+
+O e-mail não diz mais o cargo, nem onde está o cartão; o cartão não diz mais onde está a escala. Quem recebe todo mundo que
+chega, o dia e o mês se juntam na cabeça de quem joga. O anotado do painel leva a escala inteira, e não só a linha certa.
+A senha errada é recusada com um toque baixo, e não chama ninguém; a certa põe o crachá na bandeja no mesmo instante.
+Testes: uma data só em 60 sorteios, e nenhum dos três papéis fala em diretoria, financeiro, escala ou cartão.
+
+**Teste mudado, com o motivo:** "um erro em qualquer painel é alto" passou a valer só para a energia e o telão, porque o roteiro
+pede que o ponto recuse sem barulho. O que mede os passos dele com o painel aberto agora o chama com um barulho qualquer.
+
+**Texto meu, para conferir:** "Dia e mês: aniversário de quem recebe todo mundo", "Folga no mês em que nasceu" (anotado) e
+"Do outro lado, à caneta: um dia, e quem assina." (legenda do cartão).
+
+## Enigma do disco
+
+A foto mostra só o mês. O ano sai da caixa de madeira: o primeiro mês da foto depois da entrega. Às vezes o ano vira no meio.
+Quem já olhou a caixa tem a data anotada ao lado da foto, com as gavetas abertas. O disco certo é puxado para dentro, e os
+símbolos param; o errado volta com o tranco e o barulho de antes. Nada se perde.
+Testes: uma resposta só em 2000 sorteios, nenhum papel diz o ano do disco em 60, e o ano vira no meio em alguns deles.
+Nenhum teste mudou de limite.
+
+## Quem empaca
+
+4 minutos (p) sem linha, papel, achado, conserto nem avanço num painel, e quem joga relê uma linha do caderno do assunto de
+agora, tal como está lá; mais 4, outra. Sem linha do assunto, diz a do roteiro. O tempo é `stuck_seconds`, em `tuning.rs`.
+"Aceitou o crachá. E fechou de novo." só cabe depois de a saída se fechar de novo, e aí o objetivo já é a máquina e o caderno
+tem as linhas da saída. Por isso, no jogo, ela só sairia com o caderno vazio. **Pergunta para a história:** ela deve ser dita na
+etapa da máquina?
+
+## Os robôs
+
+**A suspeita, provada:** quem sabia perdia mais porque a Casa de máquinas agora começa trancada, e ela era a rota de fuga do
+antigo data center. As mesmas 48 noites, mudando só isso: trancada, 40; com as duas portas abertas, 46, o número do combate
+sozinho. As oito derrotas da sala trancada são todas logo depois do pendrive.
+
+**O que mudou foi só o robô;** nem o monstro, nem uma criatura, nem um limite de teste:
+
+- com o pé de cabra que abriu a gaveta, abre a Casa de máquinas e empurra o armário antes de usar a máquina velha;
+- perdido, olha a data da caixa, que o disco passou a exigir;
+- perdido e desarmado, larga uma sala que uma criatura guarda e volta a ela depois. Antes, andava em volta dela até morrer.
+
+| 48 noites | antes | depois |
+| --- | --- | --- |
+| sabe, com o monstro | 40 | 46 |
+| perdido, com o monstro | 27 | 47 (1489 a 2323 s, em geral 2108) |
+| perdido, sem o monstro | 44 | 48 |
+
+A coluna "antes" do perdido com o monstro é de antes do crachá e do disco novos. Com eles, e o robô ainda sem ir à Casa de
+máquinas, foram 21. O "sabe" foi medido antes da regra de largar a sala, que só vale para quem procura.
+
+**Aviso para o equilíbrio:** quem joga e nunca abre a Casa de máquinas fica sem essa saída quando o monstro vem depois do
+pendrive. O robô perdido, assim, foi pego ali em 25 de 48 noites. O recurso existe (o pé de cabra, que a gaveta já exige), mas
+nada obriga a usá-lo. A decidir com o combate: outro esconderijo ali, ou deixar como prêmio de quem investiga.
+
+**Suíte completa em `bd9b184`:** Bevy 101 passaram; núcleo 781 mais as 11 medidas; nenhuma falha, nenhum teste ignorado.
+Clippy limpo. Os três testes lentos que falhavam passam, com os limites de antes, inclusive o dos 240 sorteios.

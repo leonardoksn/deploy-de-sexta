@@ -71,6 +71,11 @@ impl Office {
             self.tick_visor(delta)
         }
         self.tick_steps_outside(delta);
+        // Viu a fenda atrás do visor, e agora o vê do lado de cá.
+        let came_through = self.visits.done[DIVIDE] && self.visits.seen >= CLOAK_HEARD && self.villain.active;
+        if came_through && is_upstairs(self.player.at) && self.has_in_view(self.villain.at) {
+            self.jot(Jot::Of(Event::ThroughTheDoor))
+        }
         let is_dark = self.since(Marco::ExitHeld).is_some_and(|time| time > BEFORE_ROWS + ROW_SECONDS * LIGHT_ROWS as f32);
         if is_dark && !self.visits.done[RECEPTION] {
             self.visits.done[RECEPTION] = self.he_comes(RECEPTION, &MAIN_CORRIDOR)

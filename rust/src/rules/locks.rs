@@ -29,6 +29,10 @@ pub enum Bolt {
     Key(Key),
     /// Barrada: só abre por um lado.
     Bar,
+    /// Com um cano na maçaneta, por dentro: por fora, só o pé de cabra.
+    Piped,
+    /// Com um armário encostado: só quem está dentro o arrasta.
+    Blocked,
 }
 
 /// O que se pega e vai para os bolsos, fora dos espaços da mochila.
@@ -101,7 +105,7 @@ impl Pockets {
             Bolt::Key(Key::Service) => self.has(Find::ServiceKey),
             Bolt::Badge(Level::One) => self.has(Find::FirstBadge) || self.has(Find::Card),
             Bolt::Badge(Level::Two) => self.has(Find::Card),
-            Bolt::Electronic | Bolt::Bar => false,
+            Bolt::Electronic | Bolt::Bar | Bolt::Piped | Bolt::Blocked => false,
         }
     }
 }

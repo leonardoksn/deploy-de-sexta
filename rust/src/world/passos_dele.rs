@@ -107,6 +107,7 @@ impl Office {
         if is_upstairs(self.player.at) {
             return;
         }
+        self.jot(Jot::Of(Event::StepsAbove));
         let was_walking = !self.heard_steps.are_over();
         let step = self.villain.tuning.step_distance;
         let way = turn_y(Vec3::Z, self.rng.range_f32(0.0, TAU));

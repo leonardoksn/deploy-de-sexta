@@ -23,8 +23,12 @@ pub const RHYTHM_CHANGED: u16 = 17 * 60 + 12;
 
 /// O que passa em cada cabo da rede.
 pub const SERVICES: [&str; CABLES] = ["câmeras", "ramais", "ponto", "wi-fi"];
+/// O dos ramais, em `SERVICES`.
+pub const PHONE_SERVICE: u8 = 1;
 /// As salas que se reservam, uma para cada alavanca.
 pub const BOOKED: [&str; LEVERS] = ["Sala 1", "Sala 2", "Sala 3", "Sala 4", "Sala 5", "Auditório"];
+/// A que horas se reservou cada sala, da primeira à última.
+pub const BOOKED_AT: [&str; LEVERS] = ["07:50", "08:05", "08:20", "08:40", "09:15", "09:30"];
 pub const MONTHS: [&str; 12] = [
     "janeiro",
     "fevereiro",
@@ -49,11 +53,12 @@ pub struct Solutions {
     pub keypad: [u8; CODE],
     /// A porta de cada cabo.
     pub cables: [u8; CABLES],
-    /// O que passa em cada cabo, em `SERVICES`: a agenda diz isto, e a etiqueta diz a porta de cada serviço.
+    /// O que passa em cada cabo agora, em `SERVICES`. A etiqueta diz a porta de cada serviço; a agenda, o que passava
+    /// antes de uma troca, em `services_before`.
     pub services: [u8; CABLES],
     /// As alavancas, na ordem de subir.
     pub breakers: [u8; LEVERS],
-    /// A sala de cada alavanca, em `BOOKED`: o cartão diz isto, e a ata diz a ordem das salas.
+    /// A sala de cada alavanca, em `BOOKED`: o cartão diz isto; o quadro branco e o papel na porta, a hora de cada sala.
     pub lever_rooms: [u8; LEVERS],
     /// Em quais salas ficaram a chave da escada de serviço e a ata.
     pub rooms: [u8; 2],
@@ -65,6 +70,12 @@ pub struct Solutions {
     pub drive_in_supplies: bool,
     /// Quando foi cada momento daquela noite, em quartos de segundo, na ordem de `BEATS`.
     pub beats: [u8; 5],
+    /// O mês em que a máquina velha foi entregue, contado como `first_night`: de 1 a 4 meses antes dela.
+    pub delivered: u8,
+    /// O cabo que o suporte trocou hoje com o dos ramais.
+    pub swapped: u8,
+    /// A sala de vidro cujo horário se apagou do quadro branco: está num papel na porta dela. Contada como `rooms`.
+    pub erased: u8,
 }
 
 /// O mês e o ano de um disco.
@@ -106,6 +117,13 @@ impl Solutions {
             first_night,
             drive_in_supplies: rng.below(2) == 1,
             beats: draw_beats(&mut rng),
+            delivered: first_night - (1 + rng.below(4)) as u8,
+            swapped: {
+                let phones = services.iter().position(|service| *service == PHONE_SERVICE).unwrap_or(0);
+                ((phones + 1 + rng.below(CABLES - 1)) % CABLES) as u8
+            },
+            // Nunca a sala em que o quadro está.
+            erased: ((usize::from(rooms[1]) + 1 + rng.below(ROOMS_FOR_PIECES - 1)) % ROOMS_FOR_PIECES) as u8,
         }
     }
 
@@ -120,6 +138,28 @@ impl Solutions {
             let cable = self.cables.iter().position(|p| *p as usize == port).unwrap_or(0);
             self.services[cable] as usize
         })
+    }
+
+    /// O cabo em que passam os ramais: é a cor do fio do interfone da recepção.
+    pub fn phone_cable(&self) -> u8 {
+        self.services.iter().position(|service| *service == PHONE_SERVICE).unwrap_or(0) as u8
+    }
+
+    /// O que passava em cada cabo antes da troca: é o que está na agenda.
+    pub fn services_before(&self) -> [u8; CABLES] {
+        let mut before = self.services;
+        before.swap(usize::from(self.phone_cable()), usize::from(self.swapped));
+        before
+    }
+
+    /// A que horas uma sala, em `BOOKED`, foi reservada.
+    pub fn booked_at(&self, room: usize) -> &'static str {
+        BOOKED_AT[self.bookings().iter().position(|other| *other == room).unwrap_or(0)]
+    }
+
+    /// A sala do horário apagado, em `BOOKED`: a sala 1 não conta entre as de vidro que se sorteiam.
+    pub fn erased_room(&self) -> usize {
+        usize::from(self.erased) + 1
     }
 
     /// As salas, na ordem em que foram reservadas.
@@ -200,28 +240,6 @@ impl Clue {
     pub fn is_needed_for(self, job: Job) -> bool {
         self.job() == Some(job) && self != Clue::Badge
     }
-
-    /// Os objetos de que este fala, pelo que está escrito nele.
-    pub fn points_to(self) -> &'static [Clue] {
-        match self {
-            Clue::Email => &[Clue::Card],
-            Clue::Card => &[Clue::Roster],
-            Clue::Badge | Clue::Tag => &[Clue::Planner],
-            Clue::Planner => &[Clue::Tag],
-            Clue::WorkOrder => &[Clue::Minutes, Clue::Legend],
-            _ => &[],
-        }
-    }
-
-    /// Onde começa o percurso de cada painel. O do telão ainda não tem nenhum.
-    pub fn first_of(job: Job) -> Option<Clue> {
-        match job {
-            Job::Mail => Some(Clue::Email),
-            Job::Network => Some(Clue::Badge),
-            Job::Power => Some(Clue::WorkOrder),
-            Job::Screen => None,
-        }
-    }
 }
 
 /// Um toque no painel.
@@ -248,8 +266,6 @@ pub enum Outcome {
 pub struct Puzzles {
     pub solutions: Solutions,
     pub read: [bool; CLUES.len()],
-    /// Aqueles de que ele já sabe: um painel o fez procurar, ou outro objeto falou dele.
-    pub wanted: [bool; CLUES.len()],
     pub terminal: [u8; CODE],
     pub typed: [u8; CODE],
     pub typed_len: usize,
@@ -271,7 +287,6 @@ impl Puzzles {
         Puzzles {
             solutions: Solutions::draw(seed),
             read: [false; CLUES.len()],
-            wanted: [false; CLUES.len()],
             terminal: [0; CODE],
             typed: [0; CODE],
             typed_len: 0,
@@ -292,23 +307,8 @@ impl Puzzles {
         self.read[clue as usize]
     }
 
-    pub fn is_wanted(&self, clue: Clue) -> bool {
-        self.wanted[clue as usize]
-    }
-
-    /// Diante do painel sem saber a resposta: procura-se por onde começar.
-    pub fn want(&mut self, job: Job) {
-        if let Some(first) = Clue::first_of(job) {
-            self.wanted[first as usize] |= !self.has_read(first) && !self.knows(job)
-        }
-    }
-
-    /// Ler um objeto é saber dos outros de que ele fala.
     pub fn read_clue(&mut self, clue: Clue) {
-        self.read[clue as usize] = true;
-        for other in clue.points_to() {
-            self.wanted[*other as usize] |= !self.has_read(*other)
-        }
+        self.read[clue as usize] = true
     }
 
     /// O primeiro objeto que ainda falta para saber esta.
@@ -318,7 +318,18 @@ impl Puzzles {
 
     pub fn knows(&self, job: Job) -> bool {
         // Sem pista nenhuma no andar, a do telão não se sabe.
-        Clue::first_of(job).is_some() && self.missing(job).is_none()
+        job != Job::Screen && self.missing(job).is_none()
+    }
+
+    /// As portas com o cabo certo: a luz de cada uma acende na hora.
+    pub fn live_ports(&self) -> [bool; CABLES] {
+        let mut live = [false; CABLES];
+        for (port, right) in self.cables.iter().zip(self.solutions.cables) {
+            if *port == Some(right) {
+                live[usize::from(right)] = true
+            }
+        }
+        live
     }
 
     pub fn is_up(&self, lever: usize) -> bool {
@@ -390,20 +401,17 @@ impl Puzzles {
                 }
                 Some(cable) => {
                     let port = (self.cursor % CABLES) as u8;
-                    if self.cables.contains(&Some(port)) {
-                        return Outcome::Nothing;
-                    }
+                    // Numa porta ocupada entra este e sai o outro, para a mão: é assim que se destrocam dois.
+                    let other = self.cables.iter().position(|at| *at == Some(port));
                     self.cables[cable] = Some(port);
-                    self.holding = None;
-                    self.cursor = cable;
-                    if self.cables.iter().any(Option::is_none) {
+                    self.holding = other;
+                    if let Some(other) = other {
+                        self.cables[other] = None;
                         return Outcome::Step;
                     }
-                    if self.cables == self.solutions.cables.map(Some) {
-                        return Outcome::Solved;
-                    }
-                    self.cables = [None; CABLES];
-                    return Outcome::Wrong;
+                    self.cursor = cable;
+                    // O errado fica onde está, com a porta apagada: tirá-lo é com quem joga.
+                    return if self.live_ports() == [true; CABLES] { Outcome::Solved } else { Outcome::Step };
                 }
             },
         }

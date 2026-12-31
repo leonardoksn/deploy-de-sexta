@@ -194,16 +194,14 @@ pub enum Note {
     Crossed(usize),
     /// Uma porta que ele tentou e que continua trancada.
     Locked(usize),
-    /// Uma sabotagem, feita ou por fazer; `next` é a que o andar pede agora.
-    Job { job: Job, done: bool, next: bool },
-    /// Um objeto de que ele já ouviu falar e ainda não achou.
-    Wanted(Clue),
+    /// Um painel que ele já viu, feito ou por fazer. Qual é o da vez não se diz.
+    Job { job: Job, done: bool },
     /// Impressora que salva, pelo número da sala.
     Save(usize),
     /// O estojo aberto, com a arma ainda dentro.
     Gun,
-    /// A escada; `next` quando só falta ela.
-    Exit { next: bool },
+    /// A escada por onde ele entrou.
+    Exit,
 }
 
 /// O impresso: todas as paredes do andar, com um vão em cada porta. Não muda durante a noite.
@@ -297,19 +295,14 @@ impl Office {
                 all.push(Note::Crossed(i))
             }
         }
-        let next = self.sabotage.next();
         let known = JOBS_IN_ORDER.into_iter().filter(|job| self.discovered[job.index()] || self.sabotage.is_done(*job));
-        all.extend(known.map(|job| Note::Job { job, done: self.sabotage.is_done(job), next: next == Some(job) }));
-        // Um papel que não é de painel nenhum vale até ser lido.
-        let is_open = |clue: &Clue| clue.job().is_none_or(|job| !self.sabotage.is_done(job));
-        all.extend(self.marks().into_iter().map(|(clue, _)| clue).filter(is_open).map(Note::Wanted));
+        all.extend(known.map(|job| Note::Job { job, done: self.sabotage.is_done(job) }));
         all.extend((0..SAVE_ZONES.len()).filter(|i| self.visited[SAVE_ZONES[*i]]).map(Note::Save));
         if self.is_gun_offered() {
             all.push(Note::Gun)
         }
-        let is_leaving = self.pockets.has(Find::Card) && self.has_power();
-        if self.visited[Z_RECEPTION] || is_leaving {
-            all.push(Note::Exit { next: is_leaving })
+        if self.visited[Z_RECEPTION] {
+            all.push(Note::Exit)
         }
         all
     }

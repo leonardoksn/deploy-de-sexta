@@ -17,6 +17,8 @@ pub enum Panel {
     Discs,
     /// A máquina velha.
     Machine,
+    /// Um ponto do cenário, num plano de perto.
+    Evidence(Evidence),
 }
 
 /// Os controles de um toque.
@@ -42,6 +44,9 @@ fn presses_of(c: Controls) -> impl Iterator<Item = Press> {
     ];
     presses.into_iter().filter(|(is_pressed, _)| *is_pressed).map(|(_, press)| press)
 }
+
+/// O toque com que o ponto recusa uma senha.
+const REFUSED_DB: f32 = -6.0;
 
 impl Office {
     pub fn clue_place(&self, clue: Clue) -> CluePlace {
@@ -70,8 +75,7 @@ impl Office {
             return;
         }
         self.puzzles.rest_hand();
-        self.puzzles.want(job);
-        self.briefing = !self.puzzles.knows(job);
+        self.briefing = !self.knows_the_answer(job);
         self.panel = Some(Panel::Job(job));
         self.panel_alarm = 0.0;
         self.drop_act();
@@ -88,16 +92,14 @@ impl Office {
                 Clue::WorkOrder => self.mark(Marco::ServiceOrder),
                 Clue::Card => self.mark(Marco::BoardCard),
                 Clue::Roster => self.mark(Marco::Roster),
-                Clue::Badge => self.pockets.take(Find::FirstBadge),
+                Clue::Badge => {
+                    self.pockets.take(Find::FirstBadge);
+                    self.jot(Jot::Of(Event::ForgottenBadge))
+                }
                 // O que está ao lado dela vai junto, sem pensar.
                 Clue::Planner => self.pockets.take(Find::Adapter),
-                // A noite que ele cita está na foto: a sala dela ganha a marca de quem procura.
-                Clue::Install => self.puzzles.wanted[Clue::Photo as usize] = true,
+                Clue::Photo => self.jot(Jot::Of(Event::Photo)),
                 _ => {}
-            }
-            // O papel que fala de um painel também o põe no mapa.
-            if let Some(job) = clue.job() {
-                self.discovered[job.index()] = true
             }
             self.pack.unturned[clue as usize] = clue_back_from(clue) != usize::MAX;
             self.chat(Speaker::Player, PLAYER_READS, clue as usize)
@@ -124,6 +126,10 @@ impl Office {
             if matches!(panel, Panel::Clue(_) | Panel::Sheet(_)) {
                 self.pack.exam = None
             }
+            if matches!(panel, Panel::Evidence(_)) {
+                self.scene_shot = None
+            }
+            self.end_room_cut()
         }
     }
 
@@ -139,11 +145,16 @@ impl Office {
     /// O que um erro provoca no andar. O objeto treme e fica vermelho enquanto `panel_alarm` dura.
     pub(crate) fn fail_panel(&mut self, job: Job) {
         self.panel_alarm = ALARM_SECONDS;
+        if job == Job::Mail {
+            // O ponto só recusa: um toque curto, que não passa da sala.
+            self.sound(S_PANEL_WRONG, job.stand().at, REFUSED_DB);
+            return;
+        }
         self.puzzle_noise = Some(job.stand().at);
         self.cues.push(Cue::Mistake { job, at: job.stand().point(v3(0.0, 1.4, 0.1)) });
         let at = job.stand().at;
         self.call_him_to(at);
-        // A alavanca errada se ouve de longe. O cabo e a senha errados, não.
+        // A alavanca errada se ouve de longe.
         if job == Job::Power {
             self.raise_a_din(at, Din::Forced)
         }
@@ -154,6 +165,9 @@ impl Office {
         self.panel_alarm = (self.panel_alarm - delta).max(0.0);
         self.tick_hand(delta);
         let Some(panel) = self.panel else {
+            if c.ahead != 0.0 || c.right != 0.0 {
+                self.end_room_cut()
+            }
             return c;
         };
         // O celular, a planta e a mochila tomam o lugar dele.
@@ -183,12 +197,19 @@ impl Office {
                 }
             }
             Panel::Machine => self.tick_machine_panel(delta, c),
+            Panel::Evidence(_) => self.tick_evidence(c),
             // A lista do que falta: `E` fecha e vai procurar; uma seta mostra o painel.
             Panel::Job(_) if self.briefing => {
                 if c.use_pressed {
                     self.close_panel()
                 } else if c.step != 0 || c.lift != 0 {
                     self.briefing = false
+                }
+            }
+            // No corte para a sala, um toque só volta ao quadro.
+            Panel::Job(_) if self.hand.showing > 0.0 => {
+                if presses_of(c).next().is_some() {
+                    self.end_room_cut()
                 }
             }
             Panel::Job(job) => {
@@ -220,12 +241,17 @@ impl Office {
         }
     }
 
+    /// Se já viu tudo de que se tira a resposta deste painel: os papéis e, na rede e na energia, um ponto do cenário.
+    pub fn knows_the_answer(&self, job: Job) -> bool {
+        self.puzzles.knows(job) && self.unseen_point(job).is_none()
+    }
+
     /// O toque que daria quem leu os objetos e juntou as partes, para quem joga sozinho.
     pub fn known_press(&self) -> Option<Press> {
         let Some(Panel::Job(job)) = self.panel else {
             return None;
         };
-        if !self.puzzles.knows(job) {
+        if !self.knows_the_answer(job) {
             return None;
         }
         self.puzzles.next_press(job, &self.puzzles.solutions)

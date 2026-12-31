@@ -25,18 +25,18 @@
    "Aqui não tem mais nada."
   ],
   "Lendo": [
-   "O aniversário da recepcionista. Eu devia saber isso.",
+   "Quem recebe todo mundo que chega.",
    "O dia eu tenho. De que mês?",
    "Cada um folga no mês em que nasceu.",
-   "A chave ficou no jurídico. Segunda gaveta.",
-   "Porta e serviço. Falta saber a cor de cada um.",
-   "Cor e serviço. Falta saber a porta.",
-   "A mesa do plantão. Fica na TI.",
+   "Alguém assinou por essa chave.",
+   "Cada porta, um serviço.",
+   "Trocou dois. Não disse qual foi o outro.",
+   "O suporte. Era quem estava de plantão.",
    "O resto do andar apagou. Ela foi toda para os servidores.",
-   "As salas estão na ordem. As alavancas só têm número.",
-   "Cada alavanca é uma sala. Falta saber a ordem.",
-   "Três momentos, tudo na noite em que ligaram. No estoque de informática, lá em cima, deve ter foto dela.",
-   "O primeiro dia dela. E um calendário."
+   "Falta o horário de uma.",
+   "Cada alavanca é uma sala.",
+   "Três momentos, tudo na noite em que ligaram.",
+   "Só dá para ler o mês."
   ],
   "Porta trancada": [
    "Trancada. O depósito é na chave.",
@@ -49,7 +49,9 @@
    "Trancada? Essa estava aberta.",
    "O leitor está apagado. Sem energia, não abre.",
    "Pede crachá. O meu ficou em casa.",
-   "Esse crachá não chega. Pede outro nível."
+   "Esse crachá não chega. Pede outro nível.",
+   "Travada por dentro.",
+   "Cede um dedo e para. Tem algo pesado atrás."
   ],
   "Sem luz ou sem pilha": [
    "Não dá pra ver nada. Cadê a lanterna?",
@@ -79,9 +81,86 @@
   "Painel apagado": [
    "Sem energia, nem liga."
   ],
+  "Examinando": [
+   "Mudo. O fio é {cor}. Na etiqueta: ramais.",
+   "Marcas de mão. Muitas.",
+   "Está molhado. Tem sangue. Começa na porta.",
+   "Deixou tudo aqui.",
+   "Tinha um monitor aqui. O resto é poeira.",
+   "Arrancado. O encaixe veio junto.",
+   "Caiu para trás.",
+   "Pés. Compridos demais. Saem daqui.",
+   "Pela metade. Um prato só.",
+   "Parou às 21:47.",
+   "Caiu tudo, menos os servidores. Esse está quente.",
+   "Escada de serviço. A primeira cópia não está. A segunda: reunião, {sala}.",
+   "22:12, passos embaixo, na recepção. 22:15, corredor. 22:18, na escada. Não é gente.",
+   "Tentaram abrir. Sem ferramenta.",
+   "São os da foto.",
+   "Vazia.",
+   "Foi por ali.",
+   "Um cano na maçaneta. Travada por dentro.",
+   "Ninguém mexeu nesse armário.",
+   "Era o plantão.",
+   "Começa aqui. No meio.",
+   "22:31. Não são os servidores que puxam a luz. É a velha, do outro lado da porta corta-fogo.",
+   "Faltam três.",
+   "Os mesmos pés. Começam na prateleira.",
+   "Foi nisso que ela veio.",
+   "Um disco por mês.",
+   "Reservada: {hora}."
+  ],
+  "Caderno: pontos": [
+   "Interfone mudo. Ramais: fio {cor}.",
+   "Marcas de mão na porta, por dentro.",
+   "Faixa molhada no chão. Vem da porta para dentro.",
+   "Casaco e mochila atrás do balcão.",
+   "Jurídico. Falta um monitor.",
+   "O cabo foi arrancado, não solto.",
+   "A cadeira caiu para trás.",
+   "Marcas de pé. Só saem da mesa. Nenhuma chega.",
+   "Copa. Um prato, pela metade.",
+   "Relógio parado: 21:47.",
+   "A chave dos servidores não caiu. Está quente.",
+   "Escada de serviço: segunda cópia na {sala}.",
+   "Ronda: recepção 22:12, corredor 22:15, escada 22:18. \"Não é gente.\"",
+   "O armário está riscado em volta da fechadura.",
+   "Óculos quebrados. Os do crachá.",
+   "Caixa de curativos vazia. Sangue na tampa.",
+   "Gotas de sangue pelo corredor do fundo.",
+   "Casa de máquinas. As duas portas travadas por dentro.",
+   "O armário continua encostado na outra porta.",
+   "Achei o plantão.",
+   "A faixa molhada começa no meio da sala.",
+   "\"Não são os servidores. É a velha.\"",
+   "Estoque. Faltam três monitores.",
+   "As marcas começam na prateleira.",
+   "Entrega da máquina: {mês} de {ano}. Ligar em até 6 meses.",
+   "Discos: um por mês, na sala de backups.",
+   "Porta da {sala da hora}: {hora}."
+  ],
+  "Caderno: acontecimentos": [
+   "A porta bateu. Por dentro não abre.",
+   "21:47: resposta recebida. Resposta de quem?",
+   "Tem alguém andando lá em cima.",
+   "Aquilo no corredor tinha um monitor na cabeça.",
+   "Ele passou pela porta. Ela não abriu.",
+   "O crachá serve. A trava volta sozinha.",
+   "Passou alguém do outro lado do vidro. Alto demais.",
+   "Crachá do suporte no balcão. Na foto, óculos.",
+   "Chave do depósito.",
+   "Foto da máquina, primeiro dia: {mês da foto}."
+  ],
+  "Empacado": [
+   "O plantão anotava tudo.",
+   "Alguém já tentou religar isso hoje.",
+   "Alguém tem que ter segunda via.",
+   "Aceitou o crachá. E fechou de novo.",
+   "Na noite em que ela foi ligada."
+  ],
   "Porta da escada": [
    "O leitor está apagado. Sem energia, daqui ninguém sai.",
-   "O crachá. Deixei em casa. O ponto do RH imprime outro.",
+   "O crachá. Deixei em casa.",
    "Aceitou. A trava é que está presa."
   ],
   "Máquina velha": [
@@ -94,7 +173,7 @@
    "Nada. Não foi nesse momento.",
    "Esse vem depois. Falta um de antes.",
    "Esse pedaço eu já copiei.",
-   "Procurar o quê? Nos servidores deve ter um papel."
+   "Procurar o quê?"
   ]
  },
  "Vilão": {},
@@ -112,11 +191,11 @@
  },
  "Telas e objetivos": {
   "Objetivos": [
-   "Religar a rede, na sala dos servidores.",
-   "Religar a energia, no quadro geral da copa.",
-   "Tirar a segunda via do crachá, no ponto do RH.",
-   "Sair pela escada da recepção.",
-   "Soltar a saída, na máquina antiga do 2º andar."
+   "Fazer a rede voltar.",
+   "Trazer a luz de volta.",
+   "Arranjar um crachá que abra a saída.",
+   "Sair daqui.",
+   "Descobrir o que segura a porta."
   ],
   "Finais": [
    "A lanterna ficou acesa.",

@@ -290,6 +290,10 @@ saved_fields! {
     spare: usize = 0,
     /// Quando quem joga deu cada passo de `MARCOS`.
     marcos: Vec<Option<f32>> = Vec::new(),
+    /// O caderno: em que segundo da noite se escreveu cada linha, pelo número dela.
+    notes: Vec<Option<f32>> = Vec::new(),
+    /// Os pontos já examinados.
+    looked: Vec<bool> = Vec::new(),
     cloths: Vec<SavedCloth> = Vec::new(),
     visits: [bool; 3] = [false; 3],
     /// A da energia e a do primeiro pendrive, que vieram depois.
@@ -303,7 +307,6 @@ saved_fields! {
     /// Os puzzles: os objetos lidos e o que ficou feito em cada painel. As soluções saem da semente. São listas, e
     /// não um número certo deles, para que um objeto novo não estrague os salvamentos.
     papers_read: Vec<bool> = Vec::new(),
-    papers_wanted: Vec<bool> = Vec::new(),
     terminal: [u8; CODE] = [0; CODE],
     typed: [u8; CODE] = [0; CODE],
     typed_len: usize = 0,

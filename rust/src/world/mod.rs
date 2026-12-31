@@ -36,6 +36,10 @@ mod daemons_tests;
 mod crescer_tests;
 mod cupboards;
 mod discs;
+mod evidence;
+#[cfg(test)]
+mod evidence_tests;
+mod notebook;
 #[cfg(test)]
 mod discs_tests;
 mod machine;
@@ -198,6 +202,9 @@ mod shard;
 mod sounds;
 mod speech;
 mod stairs;
+mod stuck;
+#[cfg(test)]
+mod stuck_tests;
 #[cfg(test)]
 mod stairs_tests;
 mod strike;
@@ -232,6 +239,8 @@ pub use fixtures::*;
 pub use crescer::*;
 pub use cupboards::*;
 pub use discs::*;
+pub use evidence::*;
+pub use notebook::*;
 pub use machine::*;
 pub use descent::*;
 pub use scenes::*;
@@ -288,6 +297,7 @@ pub use search::*;
 pub use sabotagem::*;
 pub use scenery::*;
 pub use stairs::*;
+pub use stuck::*;
 pub use upstairs::*;
 pub use script::*;
 pub use shard::*;

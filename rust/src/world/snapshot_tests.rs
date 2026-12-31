@@ -34,6 +34,11 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         villain,
         mission,
         marcos,
+        notebook,
+        // Never saved: conta de novo.
+        stuck: _,
+        looked,
+        wardrobe: _,
         cloths,
         visits,
         waves,
@@ -176,6 +181,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Em que ponto da noite dela se estava, e o que só dura um instante, recomeçam.
     let machine = machine.saved();
     saved!(all, machine);
+    let (notes, Looked { seen: looked }) = (notebook.saved(), looked);
+    saved!(all, notes, looked);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
     let Life { quarters, tuning: _ } = life;
@@ -259,8 +266,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, moments, creatures, came);
     let done: Vec<bool> = JOBS.iter().map(|job| sabotage.is_done(*job)).collect();
     saved!(all, done);
-    let Puzzles { read, wanted, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
-    saved!(all, read, wanted, terminal, typed, typed_len, cables, flipped);
+    let Puzzles { read, terminal, typed, typed_len, cables, flipped, solutions: _, cursor: _, holding: _ } = puzzles;
+    saved!(all, read, terminal, typed, typed_len, cables, flipped);
     all
 }
 
@@ -284,6 +291,8 @@ fn busy_night() -> Office {
     o.bring_down(D_ROOM_1, -1.0);
     o.visits.done = [true, false, false, true, false];
     o.doors[D_HR].crossed = true;
+    o.look_at_evidence(Evidence::Coat);
+    o.close_panel();
     o.pockets.take(Find::Card);
     o.pockets.take(Find::Plan);
     o.pockets.take(Find::Bag);
@@ -313,7 +322,6 @@ fn busy_night() -> Office {
     (o.player.crouching, o.player.crouch_latched) = (true, true);
     (o.player.battery.charge, o.player.battery.is_on) = (33.0, true);
     o.puzzles.read_clue(Clue::Tag);
-    o.puzzles.want(Job::Power);
     o.puzzles.terminal = [1, 2, 3, 4];
     (o.puzzles.typed, o.puzzles.typed_len) = ([7, 7, 0, 0], 2);
     o.puzzles.cables = [Some(2), None, None, None];

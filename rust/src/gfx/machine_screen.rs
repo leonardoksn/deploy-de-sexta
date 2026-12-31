@@ -289,12 +289,17 @@ impl Interface {
         let a = Area { x: BAY.x + 3.0 + shake, z: BAY.z + 3.0 + pushed, width: BAY.width - 6.0, depth: BAY.depth - 5.0 };
         self.fill(a.x, a.z, a.width, a.depth, ink(0.17 * light, 0.175 * light, 0.18 * light, 1.0));
         self.fill(a.x, a.z, a.width, 1.0, ink(0.36 * light, 0.37 * light, 0.38 * light, 1.0));
-        self.fill(a.x + 5.0, a.z + 4.0, a.width - 10.0, 12.0, ink(0.76 * light, 0.73 * light, 0.62 * light, 1.0));
+        // O certo é puxado: a etiqueta some para cima, debaixo da beirada, e fica só a ponta do estojo.
+        let up = 13.0 * m.pulled;
+        self.fill(a.x + 5.0, a.z + (4.0 - up).max(1.0), a.width - 10.0, (12.0 + (3.0 - up).min(0.0)).max(0.0), ink(0.76 * light, 0.73 * light, 0.62 * light, 1.0));
+        if up > 3.0 {
+            return;
+        }
         let (month, year) = disc_date(disc);
         let short: String = MONTHS[month].chars().take(3).collect();
         let label = format!("{} {year}", short.to_uppercase());
         for (i, letter) in label.chars().enumerate() {
-            self.symbol(letter, a.x + 9.0 + 6.0 * i as f32, a.z + 5.0, ink(0.08, 0.07, 0.06, 1.0))
+            self.symbol(letter, a.x + 9.0 + 6.0 * i as f32, a.z + 5.0 - up, ink(0.08, 0.07, 0.06, 1.0))
         }
     }
 }

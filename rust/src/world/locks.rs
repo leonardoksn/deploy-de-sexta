@@ -27,6 +27,8 @@ pub fn bolt_of(door: usize) -> Bolt {
         D_PANTRY => Bolt::Key(Key::Pantry),
         D_SERVICE => Bolt::Key(Key::Service),
         D_FIRE_NORTH => Bolt::Electronic,
+        D_ENGINE => Bolt::Piped,
+        D_ENGINE_SIDE => Bolt::Blocked,
         D_HR | D_AUDITORIUM | D_WELL | D_DIVIDE => Bolt::Badge(Level::One),
         D_OLD_DATA_CENTER => Bolt::Badge(Level::Two),
         _ if BARS.iter().any(|bar| bar.0 == door) => Bolt::Bar,
@@ -41,6 +43,8 @@ const LOCKED_BY_HIM: usize = 7;
 const READER_IS_DEAD: usize = 8;
 const READER_WANTS_A_BADGE: usize = 9;
 const BADGE_FALLS_SHORT: usize = 10;
+const HELD_FROM_INSIDE: usize = 11;
+const SOMETHING_BEHIND: usize = 12;
 
 impl Office {
     /// De `PLAYER_FINDS_IT_LOCKED`: o que ele diz de cada porta que começa trancada.
@@ -51,6 +55,11 @@ impl Office {
                 false => READER_WANTS_A_BADGE,
                 true => BADGE_FALLS_SHORT,
             });
+        }
+        match bolt_of(door) {
+            Bolt::Piped => return Some(HELD_FROM_INSIDE),
+            Bolt::Blocked => return Some(SOMETHING_BEHIND),
+            _ => {}
         }
         [D_STORAGE, D_PANTRY, D_SERVICE, D_FIRE_SOUTH, D_FIRE_NORTH, D_RECEPTION, D_FIRE_WEST].iter().position(|d| *d == door)
     }
@@ -119,6 +128,9 @@ impl Office {
             return self.market_opens(door);
         }
         let bolt = bolt_of(door);
+        if bolt == Bolt::Piped {
+            return self.held() == Some(Thing::Crowbar);
+        }
         self.pockets.opens(bolt) && (!matches!(bolt, Bolt::Badge(_)) || self.has_power())
     }
 
@@ -140,6 +152,10 @@ impl Office {
                 Bolt::Bar => {
                     let bar = BARS.iter().find(|bar| bar.0 == i).expect("é barrada");
                     self.doors[i].side_of(v3(bar.1, 0.0, bar.2))
+                }
+                Bolt::Piped | Bolt::Blocked => {
+                    let a = ZONES[Z_ENGINE_ROOM].area;
+                    self.doors[i].side_of(v3(a.x + a.width * 0.5, 0.0, a.z + a.depth * 0.5))
                 }
                 // Por dentro, a sala de crachá sempre deixa sair.
                 Bolt::Badge(_) => KEY_ROOMS.iter().find(|(door, _)| *door == i).map_or(0.0, |(_, room)| {
@@ -233,6 +249,11 @@ impl Office {
             return false;
         }
         self.unlock_door(i);
+        if bolt_of(i) == Bolt::Piped {
+            self.sound(S_PRY_DONE, at.add(Vec3::Y), 6.0);
+            self.make_noise(at, PRY_NOISE);
+            return true;
+        }
         let done = if matches!(bolt_of(i), Bolt::Badge(_)) { S_CARD_DONE } else { S_LOCK_DONE };
         self.sound(done, at.add(Vec3::Y), 2.0);
         self.sound_the_strike(i);
@@ -258,6 +279,9 @@ impl Office {
                 _ if d.his_lock => "[E] Destrancar com o crachá".to_string(),
                 Bolt::Electronic => "Trancada: fechadura sem rede".to_string(),
                 Bolt::Bar => "Barrada pelo outro lado".to_string(),
+                Bolt::Piped if self.can_unlock(i) => "[E] Forçar com o pé de cabra".to_string(),
+                Bolt::Piped => "Travada por dentro".to_string(),
+                Bolt::Blocked => "Tem algo pesado do outro lado".to_string(),
                 Bolt::Badge(_) if !self.has_power() => "Trancada: o leitor ao lado está sem energia".to_string(),
                 Bolt::Badge(_) if self.can_unlock(i) => "[E] Encostar o crachá".to_string(),
                 Bolt::Badge(_) => "O leitor não aceita".to_string(),
@@ -267,6 +291,9 @@ impl Office {
         }
         if d.locked && bolt_of(i) == Bolt::Bar && !self.is_locked_to_player(i) {
             return "[E] Tirar a barra".to_string();
+        }
+        if d.locked && bolt_of(i) == Bolt::Blocked && !self.is_locked_to_player(i) {
+            return "[E] Arrastar o armário".to_string();
         }
         if d.is_open { "[E] Fechar porta".to_string() } else { "[E] Abrir porta".to_string() }
     }
@@ -323,10 +350,14 @@ impl Office {
             }
         }
         self.his_grid = grid;
+        self.stand_the_wardrobe();
         let shut = KEY_ROOMS.iter().filter(|(door, _)| self.doors[*door].locked);
         let mut off_limits: Vec<Area> = shut.map(|(_, room)| ZONES[*room].area).collect();
         if [D_WELL, D_DIVIDE].iter().all(|door| self.doors[*door].locked) {
             off_limits.push(FRONT_UPSTAIRS)
+        }
+        if [D_ENGINE, D_ENGINE_SIDE].iter().all(|door| self.doors[*door].locked) {
+            off_limits.push(ZONES[Z_ENGINE_ROOM].area)
         }
         self.villain.brain.planner.off_limits = off_limits;
         self.villain.path_target = None
@@ -335,6 +366,21 @@ impl Office {
     /// O crachá esquecido sai do balcão com quem o leu.
     pub fn is_clue_out(&self, clue: Clue) -> bool {
         clue != Clue::Badge || !self.pockets.has(Find::FirstBadge)
+    }
+
+    /// O armário no caminho enquanto segura a porta, e ao lado dela depois.
+    fn stand_the_wardrobe(&mut self) {
+        let (first, holds) = (self.wardrobe, self.doors[D_ENGINE_SIDE].locked);
+        self.solids[first].layer = if holds { ON_WORLD } else { 0 };
+        self.solids[first + 1].layer = if holds { 0 } else { ON_WORLD }
+    }
+
+    /// Quanto ele já andou, de 0 a 1.
+    fn wardrobe_moved(&self) -> f32 {
+        match self.doors[D_ENGINE_SIDE].locked {
+            true => self.doing_at(Target::Door(D_ENGINE_SIDE)).map_or(0.0, |now| eased(now.done, 0.1, 1.0)),
+            false => 1.0,
+        }
     }
 
     /// O caminho de um robô, que conhece as portas que não abrem para ele como se já as tivesse tentado.
@@ -457,15 +503,17 @@ impl Office {
         if find == Find::Card {
             self.mark(Marco::SecondBadge)
         }
+        if find == Find::ServiceKey {
+            self.begin_glimpse(Z_ROOM_2 + usize::from(self.puzzles.solutions.rooms[0]))
+        }
+        if find == Find::StorageKey {
+            self.jot(Jot::Of(Event::StorageKey))
+        }
         if find == Find::Plan {
             // Pegar já a abre, e diz a tecla.
             self.open_plan();
             self.player.paper.wing = Wing::Floor;
             self.notice(PLAN_FOUND);
-            // Quem a pega antes de tudo ouve por onde começar.
-            if self.sabotage.next() == Some(Job::Network) {
-                self.chat(Speaker::Player, PLAYER_READS_THE_PLAN, 0)
-            }
             return;
         }
         if find == Find::Bag {
@@ -532,6 +580,14 @@ pub enum LockPart {
     Market(MarketPart),
     /// A maçaneta de uma porta, dos dois lados.
     Handle,
+    /// Os riscos na folha do armário da vigilância.
+    Scratches,
+    /// O armário encostado na porta da Casa de máquinas.
+    Wardrobe,
+    /// O interfone da recepção, com o fio da cor do cabo dos ramais.
+    Intercom(u8),
+    /// O papel na porta de uma sala reservada, com a hora, em `BOOKED_AT`.
+    DoorSheet(u8),
     /// O visor de um leitor de crachá, aceso.
     ReaderLight,
     /// A tampa de uma caixa de primeiros socorros.
@@ -600,7 +656,10 @@ impl Office {
                 all.push((LockPart::Drawer, front.mul(placed_yaw(v3(0.0, DRAWER_HEIGHT, 0.315 + out), 0.0)), 1.0))
             } else {
                 let hinge = stash_leaf(&stash.stand, is_open, self.doing_at(Target::Stash(i)));
-                all.push((LockPart::StashDoor, hinge, 1.0))
+                all.push((LockPart::StashDoor, hinge, 1.0));
+                if i == ST_WATCH {
+                    all.push((LockPart::Scratches, hinge, 1.0))
+                }
             }
         }
         if let Some(at) = self.find_at(Find::Card) {
@@ -623,6 +682,13 @@ impl Office {
         }
         if let Some(at) = self.find_at(Find::Plan) {
             all.push((LockPart::Plan, placed_yaw(at, PLAN_TURN), 2.2))
+        }
+        let aside = v3(WARDROBE_ASIDE * self.wardrobe_moved(), 0.0, 0.0);
+        all.push((LockPart::Wardrobe, WARDROBE.place().mul(placed_yaw(aside, 0.0)), 1.0));
+        all.push((LockPart::Intercom(self.puzzles.solutions.phone_cable()), intercom_place(), 1.0));
+        let s = &self.puzzles.solutions;
+        if let Some(booked) = s.bookings().iter().position(|room| *room == s.erased_room()) {
+            all.push((LockPart::DoorSheet(booked as u8), self.door_sheet(), 1.0))
         }
         if self.has_power() {
             all.extend(self.reader_lights().chain([reader_light(EXIT.place())]))

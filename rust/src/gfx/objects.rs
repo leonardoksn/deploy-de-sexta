@@ -33,6 +33,11 @@ pub fn signal_lamps(job: Job) -> [(f32, f32); 2] {
     }
 }
 /// As luzinhas do rack, que piscam sozinhas.
+/// A luz de uma porta do rack, ao lado do número dela.
+pub fn port_lamp(port: usize) -> (f32, f32) {
+    (port_x(port) + 15.5, 28.0)
+}
+
 pub fn rack_lights() -> impl Iterator<Item = (f32, f32)> {
     (0..24).map(|i| (32.0 + 5.6 * (i % 12) as f32 + if i % 12 > 5 { 5.0 } else { 0.0 }, 105.0 + 9.0 * (i / 12) as f32))
 }
@@ -259,6 +264,7 @@ fn rack(r: &mut Relief, letters: &Letters) {
         r.block(area(x - 10.0, 20.0, 20.0, 16.0), 1.5, 1.2, 1.0, stuff(0xa9a48e, 0.3));
         r.weather(area(x - 10.0, 20.0, 20.0, 16.0), Age { dirt: 0.55, rust: 0.0, scratches: 4 }, 340 + i as u32);
         print(r, letters, &(i + 1).to_string(), (x, 28.0), 17.0, tint(0x14120e, 0.95), true);
+        lens(r, port_lamp(i), 2.4, 0x1d3a1f);
         r.block(area(x - 15.0, 41.0, 30.0, 38.0), 2.0, 2.2, 1.6, stuff(0x17191a, 0.5));
         r.block(area(x - 10.0, 46.0, 20.0, 28.0), 1.0, -7.0, 1.4, stuff(0x040404, 0.0));
         r.block(area(x - 4.5, 72.0, 9.0, 4.5), 0.5, -4.0, 0.8, stuff(0x040404, 0.0));

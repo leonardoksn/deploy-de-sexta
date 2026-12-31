@@ -66,7 +66,7 @@ pub fn save_blueprint(plan: &Plan, path: &Path) -> bool {
             Bolt::Badge(Level::One) => [40, 150, 60],
             Bolt::Badge(Level::Two) => [20, 90, 200],
             Bolt::Key(_) => [225, 30, 30],
-            Bolt::Bar => [255, 130, 0],
+            Bolt::Bar | Bolt::Piped | Bolt::Blocked => [255, 130, 0],
         };
         let (width, depth) = if d.yaw == 90.0 { (0.8, DOOR_WIDTH) } else { (DOOR_WIDTH, 0.8) };
         sheet.paint(Area { x: d.at.x - width * 0.5, z: d.at.z - depth * 0.5, width, depth }, color)

@@ -8,13 +8,14 @@ pub const OLD_SERVER: Stand = Stand { at: Vec3 { x: -7.5, y: 0.0, z: -44.4 }, ya
 /// Desta distância já se lê a tela velha.
 const READS_FROM: f32 = 2.6;
 
-/// Os minutos do relógio do celular em que a noite começa.
-pub const NIGHT_BEGINS: usize = 21 * 60 + 47;
+/// Os minutos do relógio do celular em que quem joga chega: quase uma hora depois de o sistema cair, às 21:47.
+pub const NIGHT_BEGINS: usize = 22 * 60 + 40;
 
 impl Office {
     /// A rede voltou: o que estava preso chega, os racks aceleram e alguém anda lá em cima.
     pub(crate) fn answer(&mut self) {
         self.post(Mail::new(name_of(FROM_THE_TASK), line_of(FROM_THE_TASK, 0), About::Anything).urgent());
+        self.jot(Jot::Of(Event::TaskAnswered));
         self.after(self.tuning.message_seconds, Later::Say(Speaker::Player, PLAYER_UNDERSTANDS, 1));
         if self.with_villain && !self.arrived {
             self.announced = true;

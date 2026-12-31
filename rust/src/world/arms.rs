@@ -438,7 +438,7 @@ impl Office {
 }
 
 const BRASS: Vec3 = Vec3 { x: 1.0, y: 0.72, z: 0.3 };
-const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
+pub(crate) const BLOOD: Look = Look { tile: T_BLOOD, glow: WHITE, energy: 0.22, finish: Finish::Cutout, ..PAINT };
 
 impl Mesh {
     /// O modelo da arma, o único: na mão, no armário, no chão, na mochila e no exame. Aponta para -Z, com a origem na mão.

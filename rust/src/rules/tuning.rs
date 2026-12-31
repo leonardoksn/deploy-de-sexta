@@ -366,8 +366,6 @@ pub struct MachineTuning {
     pub refuse_seconds: f32,
     /// Quanto uma linha leva para virar palavra.
     pub line_seconds: f32,
-    /// Sem achar o disco por este tempo, quem joga comenta.
-    pub hint_seconds: f32,
 }
 
 impl Default for MachineTuning {
@@ -384,7 +382,6 @@ impl Default for MachineTuning {
             write_seconds: 1.2,
             refuse_seconds: 1.6,
             line_seconds: 0.9,
-            hint_seconds: 240.0,
         }
     }
 }
@@ -394,6 +391,8 @@ impl Default for MachineTuning {
 pub struct SliceTuning {
     pub intro_message_delay: f32,
     pub message_seconds: f32,
+    /// Sem achar nada nem avançar, em quanto tempo quem joga relê uma linha do caderno (p).
+    pub stuck_seconds: f32,
     /// Quanto o leitor da saída leva para aceitar o crachá.
     pub reader_seconds: f32,
     /// E o crachá no leitor de uma porta: um toque, que quem foge também consegue dar.
@@ -454,6 +453,7 @@ impl Default for SliceTuning {
         SliceTuning {
             intro_message_delay: 2.0,
             message_seconds: 7.0,
+            stuck_seconds: 240.0,
             reader_seconds: 0.8,
             badge_seconds: 0.5,
             order_seconds: 40.0,

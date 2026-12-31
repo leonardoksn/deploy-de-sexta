@@ -35,6 +35,8 @@ pub enum Kept {
     Sheet(MarketSheet),
     /// O disco de backup que se leva.
     Disc(u8),
+    /// O caderno: folheia-se, e não gira.
+    Notebook,
 }
 
 /// As fileiras do inventário, de cima para baixo.
@@ -129,6 +131,8 @@ pub struct Exam {
     pub yaw: i32,
     pub pitch: i32,
     pub zoom: i32,
+    /// A página do caderno.
+    pub page: usize,
     /// Pego do andar agora, e não reaberto do inventário: largar volta ao andar.
     pub from_floor: bool,
     /// O cursor está em cima do `Esc` do canto.
@@ -159,6 +163,7 @@ impl Exam {
             yaw,
             pitch,
             zoom,
+            page: 0,
             from_floor,
             hover: false,
             pressed_leave: false,
@@ -200,8 +205,8 @@ impl Exam {
 /// A linha de `clue_text` em que começa o que está escrito no verso. Quem não tem nada atrás devolve o fim.
 pub fn clue_back_from(clue: Clue) -> usize {
     match clue {
-        Clue::Card => 1,
-        Clue::Receipt | Clue::Badge | Clue::Photo => 2,
+        Clue::Card | Clue::Photo => 1,
+        Clue::Receipt | Clue::Badge => 2,
         _ => usize::MAX,
     }
 }
@@ -219,6 +224,7 @@ impl Kept {
             Kept::Paper(clue) => clue_text(clue, s).0.to_string(),
             Kept::Sheet(sheet) => sheet.title().to_string(),
             Kept::Disc(disc) => format!("Disco de {}", disc_label(disc)),
+            Kept::Notebook => "Caderno".to_string(),
         }
     }
 
@@ -283,13 +289,14 @@ impl Kept {
             Kept::Pocket(Find::Bag) => ("Uma bolsa de lona, de alça comprida.", "Atrás, um bolso vazio."),
             Kept::Pocket(Find::Plan) => ("A planta do andar, dobrada em quatro.", "O verso em branco."),
             Kept::Sheet(_) => ("", "Verso em branco."),
+            Kept::Notebook => ("O que eu vi esta noite, com a hora.", "A capa preta, gasta nos cantos."),
             Kept::Disc(_) => ("Um disco de backup, no estojo. Cada um guarda um mês.", "Atrás, o plástico liso."),
             Kept::Paper(Clue::Email) => {
                 ("Um e-mail do TI para o RH, com uma resposta à caneta no pé.", "Verso em branco. Só a marca de uma caneca.")
             }
             Kept::Paper(Clue::Card) => (
                 "Um cartão vermelho, com a frente impressa. Falta ver o que escreveram do outro lado.",
-                "Do outro lado: o dia, e onde procurar o mês.",
+                "Do outro lado, à caneta: um dia, e quem assina.",
             ),
             Kept::Paper(Clue::Roster) => {
                 ("A escala de plantão, com as folgas marcadas.", "Atrás, quatro furos de tachinha e mais nada.")
@@ -344,7 +351,9 @@ impl Office {
 
     /// Os papéis e objetos de pista já lidos, pela ordem de `CLUES`.
     pub fn paper_items(&self) -> Vec<Kept> {
-        CLUES.into_iter().filter(|clue| self.puzzles.has_read(*clue)).map(Kept::Paper).collect()
+        // O caderno na frente, sempre na mesma vaga. É do escritório.
+        let notebook = (self.map == Map::Office).then_some(Kept::Notebook);
+        notebook.into_iter().chain(CLUES.into_iter().filter(|clue| self.puzzles.has_read(*clue)).map(Kept::Paper)).collect()
     }
 
     /// O que há numa fileira. Uma vaga vazia da mochila também se escolhe.
@@ -443,7 +452,8 @@ impl Office {
 
     /// Põe o item diante dos olhos.
     pub fn examine(&mut self, item: Kept, from_floor: bool) {
-        self.pack.exam = Some(Exam::of(item, from_floor));
+        let page = if item == Kept::Notebook { self.newest_page() } else { 0 };
+        self.pack.exam = Some(Exam { page, ..Exam::of(item, from_floor) });
         // O clique que abriu não é o começo de um arrasto.
         self.pack.touch = PackTouch { at: self.pack.touch.at, ..PackTouch::default() };
         self.sting(S_PICKUP, -10.0)
@@ -567,6 +577,19 @@ impl Office {
         }
     }
 
+    /// As setas, a roda, o `V` e o clique no `Esc`, com o caderno aberto. Devolve se ele foi guardado.
+    fn leaf_through(&mut self, mut exam: Exam, c: Controls, touch: PackTouch) -> bool {
+        let last = self.notebook_pages().len() - 1;
+        let by = (c.step + c.lift).signum() - touch.wheel.signum() + i32::from(touch.flip);
+        let page = exam.page.saturating_add_signed(by as isize).min(last);
+        if page != exam.page {
+            self.sting(S_PICKUP, -20.0)
+        }
+        exam.page = page;
+        self.pack.exam = Some(exam);
+        c.use_pressed || (touch.click && exam.hover)
+    }
+
     /// As teclas e o mouse sobre o item que se examina. Devolve se ele foi largado.
     pub(crate) fn turn_exam(&mut self, delta: f32, c: Controls, touch: PackTouch) -> bool {
         let Some(mut exam) = self.pack.exam else { return false };
@@ -576,6 +599,9 @@ impl Office {
         }
         let over_leave = holds(EXAM_LEAVE, touch.at);
         exam.hover = over_leave && self.pack.pointer.is_some();
+        if exam.item == Kept::Notebook {
+            return self.leaf_through(exam, c, touch)
+        }
         // As setas: um degrau no toque, e outros enquanto a tecla fica no fundo.
         let tapped = (c.step, -c.lift);
         if tapped != (0, 0) {
