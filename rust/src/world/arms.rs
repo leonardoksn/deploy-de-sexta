@@ -444,7 +444,7 @@ impl Mesh {
     /// O modelo da arma, o único: na mão, no armário, no chão, na mochila e no exame. Aponta para -Z, com a origem na mão.
     /// `rounds` balas no tambor, que pode estar para fora.
     pub fn gun(&mut self, at: Transform, rounds: usize, open: bool) {
-        self.revolver(at, std::array::from_fn(|i| i < rounds), if open { 1.0 } else { 0.0 })
+        self.revolver_atlas(at, std::array::from_fn(|i| i < rounds), if open { 1.0 } else { 0.0 })
     }
 
     /// The frame on the wall, open at the front.
