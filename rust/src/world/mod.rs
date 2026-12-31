@@ -165,6 +165,8 @@ mod reform;
 mod reform_tests;
 // Fora dos testes, só a versão no Bevy joga com ele.
 mod revolver;
+mod revolver_atlas;
+mod revolver_atlas_malha;
 mod revolver_malha;
 mod robot;
 #[cfg(test)]
@@ -261,6 +263,7 @@ pub use reaching::*;
 #[cfg_attr(not(test), allow(unused_imports))]
 pub use reform::*;
 pub use revolver::*;
+pub use revolver_atlas::*;
 pub use robot::*;
 pub use search::*;
 pub use sabotagem::*;

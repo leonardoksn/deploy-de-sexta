@@ -23,13 +23,18 @@ const WARM: Look = Look { energy: 0.012, ..WORN };
 /// As seis câmaras, a partir da de cima, contra o relógio para quem vê a arma de trás.
 pub type Chambers = [bool; 6];
 
+/// O tambor, e as balas com ele, `open` do caminho para fora.
+pub(super) fn swung(open: f32) -> Transform {
+    Transform::from_translation(HINGE)
+        .mul(Transform::from_rotation_z(radians(SWING * open)))
+        .mul(Transform::from_translation(HINGE.scale(-1.0)))
+}
+
 impl Mesh {
     /// Aponta para -Z, com a mão na origem, em tamanho real. `loaded` diz que câmaras têm bala, e `open`, de 0 a 1, quanto o
     /// tambor saiu: aberto, veem-se de trás as bases de latão, e as câmaras vazias são furos.
     pub fn revolver(&mut self, at: Transform, loaded: Chambers, open: f32) {
-        let hinge = Transform::from_translation(HINGE)
-            .mul(Transform::from_rotation_z(radians(SWING * open)))
-            .mul(Transform::from_translation(HINGE.scale(-1.0)));
+        let hinge = swung(open);
         for part in &PARTS {
             let bullet = part.name.strip_prefix("bala_").and_then(|n| n.parse::<usize>().ok());
             if bullet.is_some_and(|n| !loaded[n - 1]) {
