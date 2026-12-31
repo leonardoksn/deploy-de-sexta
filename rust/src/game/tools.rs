@@ -540,7 +540,10 @@ impl Shots<'_> {
         shot("0-com-o-papel", &|o| {
             o.puzzles.read_clue(Clue::Install);
         });
-        shot("1-disco-errado", &|o| (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS));
+        shot("1-disco-errado", &|o| {
+            (o.machine.thrown, o.discs.carried, o.panel_alarm) = (0.5, Some(14), ALARM_SECONDS);
+            o.machine.rejected = true
+        });
         shot("1-disco-certo", &|o| (o.machine.disc, o.machine.thrown, o.machine.pulled, o.panel_alarm) = (Some(s.first_night), 0.0, 1.0, 0.0));
         let at = |time: f32| {
             move |o: &mut Office| {

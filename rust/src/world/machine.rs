@@ -73,6 +73,8 @@ pub struct Machine {
     /// De 1 a 0: copiou-se fora de hora, e o que ainda não foi copiado se apaga e volta aos poucos.
     pub refused: f32,
     pub seen: bool,
+    /// O último disco posto voltou: a tela o diz até entrar outro.
+    pub rejected: bool,
     /// Quanto do primeiro terço já virou palavra, em linhas.
     pub decoded: f32,
     noise_left: f32,
@@ -213,6 +215,34 @@ impl Office {
         }
     }
 
+    /// O que ela escreve embaixo do programa: o que houve com o disco e em que pé está a cópia. Nunca onde fica um momento.
+    pub fn machine_status(&self) -> &'static str {
+        let m = &self.machine;
+        match m.disc {
+            _ if self.marcos.has(Marco::FirstDrive) && m.decoded < READ_LINES => "LENDO TAREFA 0001...",
+            _ if self.marcos.has(Marco::FirstDrive) => "TAREFA 0001.",
+            _ if m.has_written() => "COPIA COMPLETA.",
+            _ if m.settling > 0.0 => "LENDO O DISCO...",
+            None if m.rejected => "DISCO RECUSADO. DEVOLVIDO.",
+            None => "SEM DISCO.",
+            Some(_) if m.plug != Plug::Slot => "DISCO ACEITO. SEM UNIDADE.",
+            Some(_) => "DISCO ACEITO. COPIA",
+        }
+    }
+
+    /// Por onde a gravação está, de 0 a 1, e onde ficou cada pedaço já copiado. Os que faltam não aparecem.
+    pub fn machine_tape(&self) -> (f32, Vec<f32>) {
+        let long = self.tuning.machine.night_seconds;
+        let copied = BEATS.into_iter().take(usize::from(self.machine.pieces));
+        (self.machine.at / long, copied.map(|beat| self.puzzles.solutions.beat_at(beat) / long).collect())
+    }
+
+    /// No começo da gravação a tela é preta: enquanto nada foi copiado, ela diz ali que há o que andar.
+    pub fn is_machine_waiting(&self) -> bool {
+        let m = &self.machine;
+        m.is_playing() && m.pieces == 0 && m.at < self.puzzles.solutions.beat_at(Beat::Power)
+    }
+
     /// `E` diante dela: o que falta primeiro.
     pub fn use_machine(&mut self) {
         let m = self.machine;
@@ -227,6 +257,7 @@ impl Office {
                 return;
             };
             self.machine.disc = Some(disc);
+            self.machine.rejected = false;
             self.machine.settling = self.tuning.machine.settle_seconds;
             self.machine.at = 0.0;
             self.sound(S_DRAWER_SHUT, mouth, -2.0)
@@ -300,6 +331,7 @@ impl Office {
             return;
         }
         self.machine.disc = None;
+        self.machine.rejected = true;
         self.machine.thrown = 1.0;
         self.discs.carried = Some(disc);
         self.panel_alarm = ALARM_SECONDS;
@@ -331,6 +363,11 @@ impl Office {
         self.machine.at = to;
         if from == to {
             return;
+        }
+        // A fita que corre se ouve mesmo com a tela preta: um toque por segundo, mais agudo para a frente.
+        if from.floor() != to.floor() {
+            let pitch = if to > from { 1.7 } else { 1.2 };
+            self.cues.push(Cue::Sound { id: S_SWITCH, at: Some(Office::machine_mouth()), db: -18.0, pitch })
         }
         let is_fast = self.machine.speed.abs() > t.slow * 1.2;
         self.machine.noise_left -= delta;
