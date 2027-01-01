@@ -380,3 +380,19 @@ Análise em `artifacts/automacao/analise.md`; o dono pediu todos os lotes. Cada 
 | `auto-f12` | F12 grava `.save`; `print <arquivo>` e `fotos --print` | F12 pela tecla numa janela e despausar o print não testados; painéis, mochila e ações no meio se perdem |
 
 A branch `filme`, não juntada, mexe no `tools.rs` antigo: juntá-la pede portar as cenas para `shots_*.rs`.
+
+## Lote do fim do ato 1 (2026-12-31 e 2027-01-01)
+
+Desenho em `docs/superpowers/specs/2026-12-31-fim-do-ato1-design.md`. Sessões novas, já encerradas, em filhos `leonardoksn/ato1-*`. Tudo em `terceira-pessoa` (junção `2f59736`); `./bevy/test.sh --tudo` passou (806 no núcleo, 96 no Bevy). Não está na `v0.13.1-rust` nem na `main`.
+
+| Filho | O que entrou |
+| --- | --- |
+| `ato1-golpe` | golpe do pé de cabra de 1,1 s, com parada, tremor e sons; tiras em `artifacts/golpe-novo/` |
+| `ato1-municao` | cartuchos na mochila em pilha de até 24 |
+| `ato1-susto` | susto e caçada ao pegar o crachá no RH |
+| `ato1-chefe` | armadilha, chefe, fuga, Glitch Man (6 golpes ou 3 tiros, 16); relatório em `ato1-chefe/artifacts/relatorio-fim-do-ato1.md` |
+
+Pendente:
+- A janelinha do mercado mostra o demônio de pé, contra o pedido de o jogador achar que o matou (`world/descent.rs`): esperando o dono.
+- A armadilha não tem efeito visual do lacre.
+- Ninguém jogou nem ouviu; o robô não morreu no chefe nenhuma vez nos 240 sorteios.
