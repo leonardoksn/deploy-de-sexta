@@ -15,14 +15,14 @@ impl Office {
         let mut loose: Vec<SavedLoose> = self
             .loose
             .iter()
-            .map(|l| SavedLoose { thing: l.thing, at: [l.at.x, l.at.y, l.at.z], yaw: l.yaw, thrown: l.thrown })
+            .map(|l| SavedLoose { thing: l.thing, at: [l.at.x, l.at.y, l.at.z], yaw: l.yaw, thrown: l.thrown, count: l.count })
             .collect();
         // A stapler in the air is on the floor when the game comes back; a mug breaks either way.
         if let Some(flight) = self.flight
             && flight.thing == Thing::Stapler
         {
             let at = [flight.at.x, 0.0, flight.at.z];
-            loose.push(SavedLoose { thing: flight.thing, at, yaw: 0.0, thrown: true })
+            loose.push(SavedLoose { thing: flight.thing, at, yaw: 0.0, thrown: true, count: 1 })
         }
         let (marks, doors_seen, last_throw) = self.memory.saved();
         Snapshot {
@@ -44,7 +44,8 @@ impl Office {
             life: self.life.quarters,
             gun: self.has_gun(),
             rounds: self.arms.rounds,
-            spare: self.arms.spare,
+            spare: 0,
+            ammo_stacks: true,
             marcos: self.marcos.saved(),
             notes: self.notebook.saved(),
             looked: self.looked.seen.to_vec(),
@@ -117,7 +118,6 @@ impl Office {
         o.restore_jobs(s.jobs_done);
         o.latch_again((if s.exit_accepted { Lock::Stuck } else { Lock::Locked }, s.tugs));
         o.arms.rounds = s.rounds.min(o.arms.tuning.magazine);
-        o.arms.spare = s.spare.min(o.arms.tuning.box_rounds * AMMO_AT.len());
         o.marcos = Marcos::restored(&s.marcos);
         o.notebook = Notebook::restored(&s.notes);
         flags(&mut o.looked.seen, &s.looked);
@@ -170,7 +170,7 @@ impl Office {
         o.loose = s
             .loose
             .iter()
-            .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, thrown: l.thrown })
+            .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, thrown: l.thrown, count: l.count })
             .collect();
         o.pack.slots = s.pack;
         // Numa vaga vazia não sobra pilha.
@@ -178,7 +178,10 @@ impl Office {
         o.pack.hand = s.hand.filter(|slot| s.pack.get(*slot).is_some_and(Option::is_some));
         // Um arquivo de antes, em que a arma não era item: ela ganha uma vaga, ou fica no chão, ao lado.
         if s.gun && !o.has_gun() && o.stow(Carried { thing: Thing::Gun }).is_none() {
-            o.loose.push(LooseSpot { thing: Thing::Gun, at: o.player.at, yaw: 0.0, thrown: false })
+            o.loose.push(LooseSpot { thing: Thing::Gun, at: o.player.at, yaw: 0.0, thrown: false, count: 1 })
+        }
+        if !s.ammo_stacks {
+            o.stack_old_rounds(s.spare)
         }
         for (breaker, saved) in o.breakers.iter_mut().zip(&s.breakers) {
             (breaker.dark_left, breaker.rest_left, breaker.is_powered) = (saved.dark_left, saved.rest_left, saved.is_powered)
@@ -214,5 +217,22 @@ impl Office {
         self.director.begin_relief();
         self.summon(at, yaw);
         self.grace = RELOAD.grace;
+    }
+
+    /// Um arquivo de antes: as caixas das vagas e os cartuchos que iam com a arma viram pilha. Sem vaga, o que era
+    /// livre de peso fica no chão, ao lado.
+    fn stack_old_rounds(&mut self, spare: usize) {
+        let mut count = spare.min(self.arms.tuning.box_rounds * AMMO_AT.len());
+        for (slot, extra) in self.pack.slots.iter_mut().zip(&mut self.pack.extra) {
+            if slot.is_some_and(|c| c.thing == Thing::Rounds) {
+                (*slot, *extra) = (None, 0);
+                count += self.arms.tuning.box_rounds
+            }
+        }
+        self.pack.hand = self.pack.hand.filter(|slot| self.pack.slots[*slot].is_some());
+        if count > 0 && self.stow_rounds(count).is_none() {
+            let (at, count) = (self.player.at, count as u8);
+            self.loose.push(LooseSpot { thing: Thing::Rounds, at, yaw: 0.0, thrown: false, count })
+        }
     }
 }

@@ -9,7 +9,7 @@ fn filled() -> Snapshot {
         player: [-3.25, -25.5, 1.5, -0.1],
         life: 2,
         doors_open: vec![true, false, true],
-        loose: vec![SavedLoose { thing: Thing::Stapler, at: [1.0, 0.77, -2.0], yaw: 40.0, thrown: true }],
+        loose: vec![SavedLoose { thing: Thing::Stapler, at: [1.0, 0.77, -2.0], yaw: 40.0, thrown: true, count: 1 }],
         pack: [Some(Carried { thing: Thing::Bandage }), None, None, None, Some(Carried { thing: Thing::Crowbar }), None],
         hand: Some(0),
         breakers: vec![SavedBreaker { dark_left: 3.0, rest_left: 8.0, is_powered: true }],
@@ -53,4 +53,13 @@ fn save_a_damaged_cut_or_newer_file_is_not_a_saved_game() {
     ] {
         assert_eq!(Snapshot::parse(&bad), None, "{bad}");
     }
+}
+
+/// Nos arquivos de antes, os cartuchos no chão não diziam quantos eram: era uma caixa.
+#[test]
+fn save_rounds_on_the_floor_from_an_old_file_are_one_box() {
+    let old = SavedLoose::read("rounds:1,0,2:0:0").or_else(|| SavedLoose::read("rounds:1,0,2:0:false"));
+    assert_eq!(old.expect("lido").count, 4);
+    let pile = SavedLoose { thing: Thing::Rounds, at: [1.0, 0.0, 2.0], yaw: 0.0, thrown: false, count: 9 };
+    assert_eq!(SavedLoose::read(&pile.write()), Some(pile));
 }

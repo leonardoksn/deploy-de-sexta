@@ -251,7 +251,7 @@ impl Kept {
                 ("O revólver que estava trancado na Vigilância.", "Do outro lado, o número de série raspado.")
             }
             Kept::Carried(Thing::Rounds) => {
-                ("Uma caixa de cartuchos. Vão junto com a arma.", "Embaixo, papelão úmido. Quatro ainda servem.")
+                ("Cartuchos do revólver, numa caixa aberta.", "Embaixo, o papelão úmido. Os cartuchos estão secos.")
             }
             Kept::Carried(Thing::Key) | Kept::Pocket(Find::ServiceKey) => (
                 "Uma chave num chaveiro vermelho. É a da escada de serviço.",
@@ -332,6 +332,9 @@ impl Office {
     pub fn exam_told(&self, exam: &Exam) -> String {
         match exam.item {
             Kept::Carried(Thing::Gun) if !exam.shows_back() => self.gun_examined(),
+            item @ Kept::Carried(Thing::Rounds) if !exam.shows_back() => {
+                format!("{} Na mochila: {}.", item.told(false), self.pack.cartridges())
+            }
             item => item.told(exam.shows_back()),
         }
     }

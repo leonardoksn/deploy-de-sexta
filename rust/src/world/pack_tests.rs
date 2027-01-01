@@ -41,7 +41,7 @@ fn give(o: &mut Office, thing: Thing) -> Option<usize> {
 #[test]
 fn pack_takes_four_things_and_the_fifth_stays_on_the_floor() {
     let mut o = quiet_office(3);
-    let spare = LooseSpot { thing: Thing::Mug, at: START_AT, yaw: 0.0, thrown: false };
+    let spare = LooseSpot { thing: Thing::Mug, at: START_AT, yaw: 0.0, thrown: false, count: 1 };
     o.loose = vec![spare; BARE_SLOTS + 1];
     let left = o.loose.len();
     for i in 0..BARE_SLOTS {

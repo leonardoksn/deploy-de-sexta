@@ -437,7 +437,7 @@ impl Office {
             Target::Discs => "[E] Abrir as gavetas".to_string(),
             Target::Evidence(_) => "[E] Olhar de perto".to_string(),
             Target::Machine => "[E] Mexer na máquina".to_string(),
-            Target::Loose(i) if !self.fits(self.loose[i].thing) => format!("Mochila cheia: {}", self.loose[i].thing.name()),
+            Target::Loose(i) if !self.fits_loose(i) => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
             Target::Breaker(i) if self.takes_fuse(i) => format!("[E] Encaixar o fusível: {}", SECTORS[i].name),
             Target::Breaker(i) => {
@@ -473,7 +473,7 @@ impl Office {
             }
             Some(Target::Stash(i)) => !STASHES[i].is_jammed,
             Some(Target::Aid(_)) => self.fits(Thing::Bandage),
-            Some(Target::Loose(i)) => self.fits(self.loose[i].thing),
+            Some(Target::Loose(i)) => self.fits_loose(i),
             Some(Target::Item(i)) => self.can_take(i),
             Some(Target::Market(station)) => !matches!(station, Station::Locker(_) | Station::Lever(_)),
             Some(Target::Cupboard(_) | Target::Find(_) | Target::Discs | Target::Machine | Target::Evidence(_)) => true,

@@ -575,6 +575,8 @@ pub struct ArmsTuning {
     pub magazine: usize,
     pub found_with: usize,
     pub box_rounds: usize,
+    /// Quantos cartuchos se empilham numa vaga da mochila.
+    pub rounds_stack: usize,
     pub shot_interval: f32,
     /// Recarregar é bala a bala: quanto leva cada uma, e quanto levam o tambor para sair e para voltar.
     pub round_seconds: f32,
@@ -614,6 +616,7 @@ impl Default for ArmsTuning {
             magazine: 6,
             found_with: 4,
             box_rounds: 4,
+            rounds_stack: 24,
             shot_interval: 0.7,
             // Quatro balas, 1,8 s.
             round_seconds: 0.3,

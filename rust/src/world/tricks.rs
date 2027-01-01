@@ -49,6 +49,8 @@ pub struct LooseSpot {
     pub yaw: f32,
     /// It was thrown there, and did not come with the floor.
     pub thrown: bool,
+    /// Quantos há no monte: mais de um, só nos cartuchos.
+    pub count: u8,
 }
 
 /// Something in the air.
@@ -69,7 +71,7 @@ impl Plan {
     pub fn loose_things(&mut self) {
         // À vista no balcão da recepção. A outra coisa que se arremessa está numa gaveta das mesas do sul.
         let at = v3(2.0, 1.15, -39.5);
-        self.loose.push(LooseSpot { thing: Thing::Mug, at, yaw: at.x * 40.0, thrown: false })
+        self.loose.push(LooseSpot { thing: Thing::Mug, at, yaw: at.x * 40.0, thrown: false, count: 1 })
     }
 }
 
@@ -188,7 +190,7 @@ impl Office {
         }
         if f.thing == Thing::Stapler {
             let at = self.within_reach(rolled(f.at.sub(v3(0.0, 0.02, 0.0))));
-            self.loose.push(LooseSpot { thing: f.thing, at, yaw: f.at.x * 90.0, thrown: true })
+            self.loose.push(LooseSpot { thing: f.thing, at, yaw: f.at.x * 90.0, thrown: true, count: 1 })
         }
     }
 
