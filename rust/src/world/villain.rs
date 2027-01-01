@@ -205,6 +205,9 @@ impl Office {
         if !self.villain.active {
             return;
         }
+        if self.tick_stare(delta) {
+            return;
+        }
         self.tick_circling(delta);
         if self.tick_stall(delta) || self.tick_strike(delta) {
             return;

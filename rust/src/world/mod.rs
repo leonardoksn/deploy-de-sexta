@@ -206,6 +206,9 @@ mod sounds;
 mod speech;
 mod stairs;
 mod stuck;
+mod susto;
+#[cfg(test)]
+mod susto_tests;
 #[cfg(test)]
 mod stuck_tests;
 #[cfg(test)]
@@ -239,6 +242,7 @@ pub use encaixe::*;
 pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
+pub use susto::Scare;
 pub use crescer::*;
 pub use cupboards::*;
 pub use discs::*;

@@ -158,6 +158,19 @@ impl Shots<'_> {
         self.all_saved &= last == 6
     }
 
+    /// O susto do crachá, no RH: antes, ele de braços erguidos e já na caçada, na câmera de quem joga.
+    pub(super) fn badge_scare(&mut self) {
+        self.pose(v3(14.6, 0.0, -19.6), MAIL_DESK.at.add(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.with_villain = true;
+        o.take_find(Find::Card);
+        for (i, ticks) in [6, 45, 40, 50].into_iter().enumerate() {
+            (0..ticks).for_each(|_| self.session().play(TICK, Controls::default()));
+            self.session().hud = Hud::default();
+            self.save(&format!("susto-{i}"))
+        }
+    }
+
     /// A porta que ele arromba na última etapa, a linha no visor da divisa e a recepção que se apaga.
     pub(super) fn growth(&mut self) {
         let clean = |b: &mut Self, name: &str| {

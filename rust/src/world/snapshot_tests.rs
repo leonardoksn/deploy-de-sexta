@@ -95,6 +95,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         // Never saved: lasts a few seconds, and he comes back patrolling.
         chore: _,
         grace: _,
+        // Never saved: segundos de susto; o crachá já pego, que é salvo, não o repete.
+        scare: _,
         helpless_left: _,
         downed: _,
         breath_left: _,

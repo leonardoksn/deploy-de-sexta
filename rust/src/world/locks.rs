@@ -501,7 +501,8 @@ impl Office {
         self.pockets.take(find);
         self.sting(S_PICKUP, -2.0);
         if find == Find::Card {
-            self.mark(Marco::SecondBadge)
+            self.mark(Marco::SecondBadge);
+            self.begin_badge_scare()
         }
         if find == Find::ServiceKey {
             self.begin_glimpse(Z_ROOM_2 + usize::from(self.puzzles.solutions.rooms[0]))

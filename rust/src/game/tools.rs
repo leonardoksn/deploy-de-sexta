@@ -74,6 +74,7 @@ const OFFICE: &[Group] = &[
     ("ato-1", |s| s.first_act()),
     ("maquina-velha", |s| s.old_machine()),
     ("cenas-do-ato", |s| s.act_scenes()),
+    ("susto", |s| s.badge_scare()),
     ("descida", |s| s.descent()),
     ("cartuchos", |s| s.round_stacks()),
 ];
