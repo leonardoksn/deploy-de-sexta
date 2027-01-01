@@ -131,20 +131,30 @@ pub struct SavedLoose {
     pub at: [f32; 3],
     pub yaw: f32,
     pub thrown: bool,
+    /// Quantos há no monte. Só os cartuchos o escrevem.
+    pub count: u8,
 }
 
 impl Stored for SavedLoose {
     fn write(&self) -> String {
-        let SavedLoose { thing, at, yaw, thrown } = self;
-        format!("{}:{}:{yaw}:{}", thing.write(), at.write(), thrown.write())
+        let SavedLoose { thing, at, yaw, thrown, count } = self;
+        let text = format!("{}:{}:{yaw}:{}", thing.write(), at.write(), thrown.write());
+        if *thing == Thing::Rounds { format!("{text}:{count}") } else { text }
     }
     fn read(text: &str) -> Option<SavedLoose> {
         let mut parts = text.split(':');
+        let thing = Thing::read(parts.next()?)?;
         let loose = SavedLoose {
-            thing: Thing::read(parts.next()?)?,
+            thing,
             at: Stored::read(parts.next()?)?,
             yaw: f32::read(parts.next()?)?,
             thrown: bool::read(parts.next()?)?,
+            // Nos arquivos de antes, o que estava no chão era uma caixa.
+            count: match parts.next() {
+                Some(text) => u8::read(text)?,
+                None if thing == Thing::Rounds => ArmsTuning::default().box_rounds as u8,
+                None => 1,
+            },
         };
         parts.next().is_none().then_some(loose)
     }
@@ -284,10 +294,12 @@ saved_fields! {
     battery_charge: f32 = PlayerTuning::default().battery_seconds,
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
-    /// A arma de fogo, os tiros nela e os cartuchos no bolso.
+    /// A arma de fogo e os tiros nela. `spare` e a falta de `ammo_stacks` são dos arquivos em que os cartuchos iam
+    /// com a arma, sem vaga, e cada vaga deles era uma caixa.
     gun: bool = false,
     rounds: usize = 0,
     spare: usize = 0,
+    ammo_stacks: bool = false,
     /// Quando quem joga deu cada passo de `MARCOS`.
     marcos: Vec<Option<f32>> = Vec::new(),
     /// O caderno: em que segundo da noite se escreveu cada linha, pelo número dela.
@@ -338,7 +350,7 @@ saved_fields! {
     pickups_taken: Vec<bool> = Vec::new(),
     loose: Vec<SavedLoose> = Vec::new(),
     pack: [Option<Carried>; PACK_SLOTS] = [None; PACK_SLOTS],
-    /// Os curativos empilhados em cada vaga, além do primeiro.
+    /// Os curativos e os cartuchos empilhados em cada vaga, além do primeiro.
     pack_extra: [u8; PACK_SLOTS] = [0; PACK_SLOTS],
     hand: Option<usize> = None,
     breakers: Vec<SavedBreaker> = Vec::new(),

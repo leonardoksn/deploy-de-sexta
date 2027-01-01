@@ -233,7 +233,7 @@ impl Shots<'_> {
             let o = self.office();
             o.without_villain();
             o.pickups.clear();
-            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true }];
+            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true, count: 1 }];
             (o.player.at, o.player.pitch) = (at, 0.0);
             o.player.yaw = yaw_of(v3(thing.x - at.x, 0.0, thing.z - at.z)) + turned;
             Shots::work_light(o);

@@ -54,9 +54,8 @@ pub struct Swing {
 #[derive(Default)]
 pub struct Arms {
     pub tuning: ArmsTuning,
-    /// Os tiros na arma, e os cartuchos que vão com ela. A arma mesmo é um item da mochila.
+    /// Os tiros na arma. A arma mesmo é um item da mochila, e os cartuchos de reserva, outro.
     pub rounds: usize,
-    pub spare: usize,
     pub shots: usize,
     /// Até o próximo tiro.
     pub cooldown: f32,
@@ -147,31 +146,27 @@ impl Office {
         self.chat(Speaker::Player, PLAYER_FIGHT, 0)
     }
 
-    /// O que a arma e tudo o que se achou para ela somam: se está com ele, os tiros e os cartuchos.
+    /// O que a arma e tudo o que se pegou para ela somam: se está com ele, os tiros e os cartuchos.
     pub fn gun_and_rounds(&self) -> (bool, usize, usize) {
-        let boxes = self.pack.slots.iter().flatten().filter(|c| c.thing == Thing::Rounds).count();
-        let boxes = boxes + self.loose.iter().filter(|l| l.thing == Thing::Rounds).count();
-        (self.owns_gun(), self.arms.rounds, self.arms.spare + boxes * self.arms.tuning.box_rounds)
+        let piles = self.loose.iter().filter(|l| l.thing == Thing::Rounds).map(|l| usize::from(l.count));
+        (self.owns_gun(), self.arms.rounds, self.pack.cartridges() + piles.sum::<usize>())
     }
 
-    /// De volta à mochila de quem foi pego. Sem a arma, cada caixa ocupa o lugar dela.
-    pub fn give_gun_back(&mut self, (has_gun, rounds, spare): (bool, usize, usize)) {
+    /// De volta à mochila de quem foi pego.
+    pub fn give_gun_back(&mut self, (has_gun, rounds, cartridges): (bool, usize, usize)) {
         if has_gun {
             self.pack.slots[0] = self.pack.slots[0].or(Some(Carried { thing: Thing::Gun }));
-            (self.arms.rounds, self.arms.spare) = (rounds, spare);
-            return;
+            self.arms.rounds = rounds;
         }
-        for _ in 0..spare / self.arms.tuning.box_rounds {
-            let _ = self.stow(Carried { thing: Thing::Rounds });
-        }
+        let _ = self.stow_rounds(cartridges);
     }
 
     /// O que se vê com ela diante dos olhos: só aqui se diz quantos tiros restam.
     pub fn gun_examined(&self) -> String {
         const WORDS: [&str; 13] =
             ["nenhum", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove", "dez", "onze", "doze"];
-        let word = |n: usize| WORDS[n.min(WORDS.len() - 1)];
-        format!("No tambor: {}. Cartuchos guardados com ele: {}.", word(self.arms.rounds), word(self.arms.spare))
+        let word = |n: usize| WORDS.get(n).map_or_else(|| n.to_string(), |word| word.to_string());
+        format!("No tambor: {}. Cartuchos na mochila: {}.", word(self.arms.rounds), word(self.pack.cartridges()))
     }
 
     /// Roda antes do passo do monstro.
@@ -264,10 +259,10 @@ impl Office {
 
     /// Começa a recarregar, se há o quê.
     pub fn reload(&mut self) {
-        let is_held = self.held() == Some(Thing::Gun);
+        let (is_held, spare) = (self.held() == Some(Thing::Gun), self.pack.cartridges());
         let a = &mut self.arms;
-        if is_held && !a.is_reloading() && a.spare > 0 && a.rounds < a.tuning.magazine {
-            a.to_load = a.spare.min(a.tuning.magazine - a.rounds);
+        if is_held && !a.is_reloading() && spare > 0 && a.rounds < a.tuning.magazine {
+            a.to_load = spare.min(a.tuning.magazine - a.rounds);
             a.reload_left = 2.0 * a.tuning.drum_seconds + a.to_load as f32 * a.tuning.round_seconds;
             self.sting(S_PANEL_UNPLUG, -4.0)
         }
@@ -286,8 +281,13 @@ impl Office {
         let left = a.reload_left - a.tuning.drum_seconds;
         let enters = a.to_load > 0 && left <= (a.to_load - 1) as f32 * a.tuning.round_seconds + 0.001;
         if enters {
-            (a.to_load, a.rounds, a.spare) = (a.to_load - 1, a.rounds + 1, a.spare - 1);
-            self.sting(S_SWITCH, -8.0)
+            // A pilha pode ter ido ao chão no meio da recarga.
+            if self.take_cartridge() {
+                (self.arms.to_load, self.arms.rounds) = (self.arms.to_load - 1, self.arms.rounds + 1);
+                self.sting(S_SWITCH, -8.0)
+            } else {
+                self.arms.to_load = 0
+            }
         }
         if shut {
             self.sting(S_PANEL_PLUG, -2.0)

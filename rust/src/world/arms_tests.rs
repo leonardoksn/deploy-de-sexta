@@ -9,6 +9,14 @@ const QUIET: Controls = crate::world::aim_tests::still();
 const FIRE: Controls = Controls { fire_pressed: true, ..AIM };
 
 /// Diante do monstro, com a arma na mão.
+/// A mochila fica com esse tanto de cartuchos, e mais nenhum.
+fn carry(o: &mut Office, cartridges: usize) {
+    while o.pack.cartridges() > 0 {
+        o.take_cartridge();
+    }
+    assert!(cartridges == 0 || o.stow_rounds(cartridges).is_some());
+}
+
 pub fn armed(seed: usize, villain: Vec3) -> Office {
     let mut o = quiet_office(seed);
     o.later.clear();
@@ -60,7 +68,7 @@ fn arms_the_gun_is_only_there_with_the_cupboard_forced_and_taking_it_starts_noth
     put(&mut o, at);
     use_at(&mut o, WEAPON_AT);
     assert!(o.has_gun() && !o.is_gun_offered() && !o.villain.active);
-    assert_eq!((o.arms.rounds, o.arms.spare), (4, 0));
+    assert_eq!((o.arms.rounds, o.pack.cartridges()), (4, 0));
     assert!(o.can_save(), "com a arma ainda se salva")
 }
 
@@ -80,14 +88,15 @@ fn arms_there_are_sixteen_shots_in_the_whole_act() {
         go_on(&mut o, 1.0, FIRE);
         go_on(&mut o, 1.5, AIM);
     }
-    assert_eq!((o.arms.shots, o.arms.rounds, o.arms.spare), (16, 0, 0));
+    assert_eq!((o.arms.shots, o.arms.rounds, o.pack.cartridges()), (16, 0, 0));
 }
 
 #[test]
 fn arms_reloading_takes_time_and_waits_for_whoever_runs() {
     let mut o = armed(3, FAR);
     o.without_villain();
-    (o.arms.rounds, o.arms.spare) = (1, 4);
+    o.arms.rounds = 1;
+    carry(&mut o, 4);
     go_on(&mut o, STEP, AIM);
     // `R`, com a arma erguida.
     go_on(&mut o, STEP, Controls { throw_pressed: true, ..AIM });
@@ -106,14 +115,14 @@ fn arms_reloading_takes_time_and_waits_for_whoever_runs() {
         if seen.last() != Some(&o.arms.rounds) {
             seen.push(o.arms.rounds)
         }
-        assert_eq!(o.arms.rounds + o.arms.spare, 5)
+        assert_eq!(o.arms.rounds + o.pack.cartridges(), 5)
     }
     assert_eq!(seen, [1, 2, 3, 4, 5]);
     // E nunca mais do que as seis câmaras.
-    o.arms.spare = 8;
+    carry(&mut o, 8);
     o.reload();
     go_on(&mut o, 2.0, AIM);
-    assert_eq!((o.arms.rounds, o.arms.spare), (6, 7));
+    assert_eq!((o.arms.rounds, o.pack.cartridges()), (6, 7));
 }
 
 #[test]
@@ -328,20 +337,22 @@ fn arms_only_the_exam_tells_how_many_shots_are_left() {
         }
         o.exam_told(&exam)
     };
-    (o.arms.rounds, o.arms.spare) = (3, 8);
-    assert_eq!(told(&o, false), "No tambor: três. Cartuchos guardados com ele: oito.");
+    o.arms.rounds = 3;
+    carry(&mut o, 8);
+    assert_eq!(told(&o, false), "No tambor: três. Cartuchos na mochila: oito.");
     let same = [told(&o, true), Kept::Carried(Thing::Gun).told(false), crate::gfx::pockets(&o)];
-    (o.arms.rounds, o.arms.spare) = (0, 0);
-    assert_eq!(told(&o, false), "No tambor: nenhum. Cartuchos guardados com ele: nenhum.");
+    o.arms.rounds = 0;
+    carry(&mut o, 0);
+    assert_eq!(told(&o, false), "No tambor: nenhum. Cartuchos na mochila: nenhum.");
     assert_eq!(same, [told(&o, true), Kept::Carried(Thing::Gun).told(false), crate::gfx::pockets(&o)]);
     let mut mesh = Mesh::default();
     mesh.ammo_box(HERE);
     assert!(mesh.vertices.iter().all(|c| c.glow == Vec3::ZERO));
 }
 
-/// Ocupa uma vaga: com a mochila cheia, fica na prateleira. Os cartuchos vão com ela; antes dela, ocupam a deles.
+/// A arma e os cartuchos ocupam uma vaga cada: com a mochila cheia, ficam onde estão.
 #[test]
-fn arms_the_gun_is_an_item_of_the_pack_and_does_not_fit_in_a_full_one() {
+fn arms_the_gun_and_its_rounds_are_items_of_the_pack() {
     let mut o = quiet_office(3);
     o.stashes[ST_WATCH] = true;
     (0..BARE_SLOTS).for_each(|_| assert!(o.stow(Carried { thing: Thing::Mug }).is_some()));
@@ -354,27 +365,30 @@ fn arms_the_gun_is_an_item_of_the_pack_and_does_not_fit_in_a_full_one() {
     let ammo = (0..o.pickups.len()).filter(|i| o.pickups[*i].spot.item == Item::Rounds).collect::<Vec<_>>();
     o.take(ammo[0]);
     assert!(!o.pickups[ammo[0]].taken && !o.pack.has(Thing::Rounds));
-    // Com uma vaga livre, a caixa entra; a arma toma o lugar dela.
+    // Com uma vaga livre, a caixa entra, e a arma já não.
     o.put_down(1);
     o.take(ammo[0]);
     assert!(o.pickups[ammo[0]].taken && o.pack.slot_of(Thing::Rounds) == Some(1) && o.is_pack_full());
     assert_eq!(o.gun_and_rounds(), (false, 0, 4));
     o.take_gun();
-    assert!(o.pack.slot_of(Thing::Gun) == Some(1) && !o.pack.has(Thing::Rounds) && o.is_pack_full());
-    // As outras não pedem lugar.
+    assert!(!o.has_gun() && o.is_gun_offered());
+    // A segunda caixa soma na pilha, mesmo com a mochila cheia.
     o.take(ammo[1]);
-    assert_eq!((o.arms.rounds, o.arms.spare), (4, 8));
+    assert_eq!((o.pack.amount(1), o.pack.cartridges()), (8, 8));
+    o.put_down(0);
+    o.take_gun();
+    assert!(o.pack.slot_of(Thing::Gun) == Some(0) && o.arms.rounds == 4);
     // Mirar a põe na mão. Largada, não atira, e volta como estava.
     assert!(o.pack.hand == Some(0));
     go_on(&mut o, STEP, AIM);
     assert!(o.held() == Some(Thing::Gun) && o.player.aiming);
     o.arms.rounds = 2;
-    o.put_down(1);
+    o.put_down(0);
     go_on(&mut o, STEP, FIRE);
     assert!(!o.player.aiming && o.arms.shots == 0 && !o.is_gun_offered());
     let i = o.loose.iter().position(|l| l.thing == Thing::Gun).expect("largada");
     o.pick_up(i);
-    assert_eq!((o.has_gun(), o.arms.rounds, o.arms.spare), (true, 2, 8))
+    assert_eq!((o.has_gun(), o.arms.rounds, o.pack.cartridges()), (true, 2, 8))
 }
 
 /// Com outra coisa na mão, a recarga espera.
@@ -383,7 +397,8 @@ fn arms_reloading_waits_for_the_gun_to_be_in_the_hand() {
     let mut o = armed(3, FAR);
     o.without_villain();
     o.stow(Carried { thing: Thing::Crowbar });
-    (o.arms.rounds, o.arms.spare) = (1, 4);
+    o.arms.rounds = 1;
+    carry(&mut o, 4);
     go_on(&mut o, STEP, AIM);
     o.reload();
     o.choose_slot(1);
@@ -438,4 +453,40 @@ fn arms_the_gun_buys_time_and_does_not_win_the_night() {
     let stands = chased(Fighter::Stands, 4);
     assert!(moves.0 > clumsy.0 && moves.1 > 0.3 && clumsy.1 < moves.1);
     assert!(stands.0 < 0.5, "quem fica parado e atira acaba pego")
+}
+
+/// Até 24 por vaga: o que passa abre outra pilha, e largada a pilha vai inteira ao chão.
+#[test]
+fn arms_rounds_stack_in_the_pack_and_go_to_the_floor_together() {
+    let mut o = quiet_office(3);
+    let limit = o.arms.tuning.rounds_stack;
+    assert_eq!(o.stow_rounds(limit - 2), Some(0));
+    assert!(o.pack.hand.is_none(), "cartuchos não vão sozinhos para a mão");
+    assert!(o.stow(Carried { thing: Thing::Rounds }).is_some());
+    assert_eq!((o.pack.amount(0), o.pack.amount(1), o.pack.cartridges()), (limit, 2, limit + 2));
+    // Sem lugar para todos, nenhum entra.
+    (2..BARE_SLOTS).for_each(|_| assert!(o.stow(Carried { thing: Thing::Mug }).is_some()));
+    assert!(o.stow_rounds(limit - 1).is_none() && o.pack.cartridges() == limit + 2);
+    o.put_down(0);
+    assert_eq!((o.pack.cartridges(), o.loose.iter().filter(|l| l.thing == Thing::Rounds).count()), (2, 1));
+    let i = o.loose.iter().position(|l| l.thing == Thing::Rounds).expect("largados");
+    assert_eq!(usize::from(o.loose[i].count), limit);
+    assert_eq!(o.gun_and_rounds().2, limit + 2);
+    o.pick_up(i);
+    assert_eq!(o.pack.cartridges(), limit + 2);
+}
+
+/// A pilha largada no meio da recarga: entram só as que já tinham entrado.
+#[test]
+fn arms_reloading_stops_when_the_rounds_leave_the_pack() {
+    let mut o = armed(3, FAR);
+    o.without_villain();
+    o.arms.rounds = 1;
+    carry(&mut o, 4);
+    go_on(&mut o, STEP, AIM);
+    o.reload();
+    let slot = o.pack.slot_of(Thing::Rounds).expect("há cartuchos");
+    o.put_down(slot);
+    go_on(&mut o, 3.0, AIM);
+    assert_eq!((o.arms.rounds, o.pack.cartridges(), o.arms.is_reloading()), (1, 0, false));
 }

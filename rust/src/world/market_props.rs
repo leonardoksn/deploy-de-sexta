@@ -255,7 +255,7 @@ impl Plan {
             self.items.push(ItemSpot { item: Item::Batteries, at: v3(x, y, z), yaw: 25.0 })
         }
         for (x, y, z) in [(28.4, 0.78, 69.75), (30.4, 0.78, 69.75), (15.2, 0.02, 18.4), (14.6, 0.02, 20.6)] {
-            self.loose.push(LooseSpot { thing: Thing::Bandage, at: v3(x, y, z), yaw: 15.0, thrown: false })
+            self.loose.push(LooseSpot { thing: Thing::Bandage, at: v3(x, y, z), yaw: 15.0, thrown: false, count: 1 })
         }
     }
 }

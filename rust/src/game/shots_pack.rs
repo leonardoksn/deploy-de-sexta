@@ -19,6 +19,25 @@ impl Shots<'_> {
         self.save("curativos-na-mochila")
     }
 
+    /// A pilha de cartuchos: na mão, na mochila e no exame.
+    pub(super) fn round_stacks(&mut self) {
+        self.pose(v3(7.5, 0.0, -26.0), v3(7.5, 1.3, -30.0), true);
+        let o = self.office();
+        o.without_villain();
+        o.pack = Pack::default();
+        o.stow(Carried { thing: Thing::Crowbar });
+        o.stow_rounds(16);
+        o.choose_slot(1);
+        self.wait(30);
+        self.save("cartuchos-na-mao");
+        let o = self.office();
+        (o.pack.is_open, o.pack.cursor) = (true, 1);
+        self.save("cartuchos-na-mochila");
+        self.office().examine(Kept::Carried(Thing::Rounds), false);
+        self.save("cartuchos-exame");
+        self.office().pack = Pack::default()
+    }
+
     /// O inventário e o exame de um item: as fileiras, a ficha, o cursor do mouse e os dois lados do que tem verso.
     pub(super) fn inventory(&mut self) {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);

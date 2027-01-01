@@ -69,7 +69,8 @@ impl Interface {
                     continue;
                 }
                 self.text(&(i + 1).to_string(), a.x + 2.0, a.z, 0.0, Anchor::Left, 1.0, GREY);
-                if pack.amount(i) > 1 {
+                // Dos cartuchos, a quantidade fica escrita mesmo quando é um.
+                if pack.amount(i) > 1 || item == Some(Kept::Carried(Thing::Rounds)) {
                     let amount = format!("x{}", pack.amount(i));
                     let x = a.x + a.width - 2.0 - self.width_of(&amount);
                     self.text(&amount, x, a.z + a.depth - 10.0, 0.0, Anchor::Left, 1.0, YELLOW);
@@ -155,7 +156,9 @@ impl Interface {
             Some(Carried { thing: Thing::Key, .. }) => "Chave: [E] na porta".to_string(),
             Some(Carried { thing: Thing::Crowbar, .. }) => "Pé de cabra: [E] força".to_string(),
             Some(Carried { thing: Thing::Gun, .. }) => "Revólver: [G] aponta".to_string(),
-            Some(Carried { thing: Thing::Rounds, .. }) => "Cartuchos".to_string(),
+            Some(Carried { thing: Thing::Rounds, .. }) => {
+                format!("Cartuchos ({})", pack.hand.map_or(0, |slot| pack.amount(slot)))
+            }
             None => "[B] Mochila".to_string(),
         };
         let left = 312.0 - self.width_of(&text) + sway;

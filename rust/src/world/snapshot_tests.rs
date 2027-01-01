@@ -193,7 +193,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, taken);
     let loose: Vec<_> = loose
         .iter()
-        .map(|LooseSpot { thing, at, yaw, thrown }| (*thing, [at.x, at.y, at.z], *yaw, *thrown))
+        .map(|LooseSpot { thing, at, yaw, thrown, count }| (*thing, [at.x, at.y, at.z], *yaw, *thrown, *count))
         .collect();
     saved!(all, loose);
     let Pack {
@@ -257,8 +257,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     // Ganha, a partida acabou.
     let Mission { won: _ } = mission;
     // Do que se faz com as armas nada se salva: um golpe, a recarga e o que ele sente duram segundos.
-    let Arms { rounds, spare, .. } = arms;
-    saved!(all, rounds, spare);
+    let Arms { rounds, .. } = arms;
+    saved!(all, rounds);
     let moments = marcos.saved();
     let creatures = cloths.saved();
     // Há quanto tempo se olha para o visor recomeça.
@@ -313,7 +313,8 @@ fn busy_night() -> Office {
     o.aid = AidBoxes::restored([false, true]);
     o.pickups[0].taken = true;
     o.loose.remove(0);
-    o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true });
+    o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true, count: 1 });
+    o.loose.push(LooseSpot { thing: Thing::Rounds, at: v3(3.0, 0.0, -30.0), yaw: 0.0, thrown: false, count: 5 });
     o.pack.slots = [None, Some(Carried { thing: Thing::Crowbar }), None, None, Some(Carried { thing: Thing::Bandage }), None];
     o.pack.hand = Some(1);
     o.pack.extra[4] = 2;
@@ -330,7 +331,8 @@ fn busy_night() -> Office {
     for job in [Job::Power, Job::Mail] {
         o.finish_job(job);
     }
-    (o.arms.rounds, o.arms.spare) = (3, 4);
+    o.arms.rounds = 3;
+    assert!(o.stow_rounds(7).is_some());
     o.cloths.all[1] = Cloth { state: ClothState::Fallen, at: v3(47.0, 0.0, -23.0), yaw: 0.4, hits: 2, ..Cloth::default() };
     (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
@@ -389,12 +391,46 @@ fn snapshot_with_the_gun_one_still_saves_and_finds_it_with_what_it_had() {
     let mut o = new_office(2);
     o.player.at = v3(11.5, 0.0, -28.3);
     o.take_gun();
-    (o.arms.rounds, o.arms.spare) = (1, 8);
+    o.arms.rounds = 1;
+    assert!(o.stow_rounds(8).is_some());
     o.use_save_spot();
     assert!(o.cues.iter().any(|cue| matches!(cue, Cue::Save)));
     let loaded = through_the_file(&o);
-    assert_eq!((loaded.has_gun(), loaded.arms.rounds, loaded.arms.spare), (true, 1, 8));
+    assert_eq!((loaded.has_gun(), loaded.arms.rounds, loaded.pack.cartridges()), (true, 1, 8));
     assert!(!loaded.is_gun_offered());
+}
+
+/// O arquivo como era antes das pilhas: sem `ammo_stacks`, com os cartuchos da arma em `spare` e uma caixa por vaga.
+fn from_before_the_stacks(o: &Office, spare: usize) -> Office {
+    let mut saved = o.snapshot();
+    saved.spare = spare;
+    let text = saved.format().replace("ammo_stacks=1\n", "").replace("ammo_stacks=true\n", "");
+    assert!(!text.contains("ammo_stacks"));
+    Office::restore(empty_plan(), &Snapshot::parse(&text).expect("a saved game"), true)
+}
+
+#[test]
+fn snapshot_a_save_from_before_the_stacks_turns_the_rounds_into_a_pile() {
+    let mut o = new_office(2);
+    o.without_villain();
+    o.take_gun();
+    let loaded = from_before_the_stacks(&o, 8);
+    assert_eq!((loaded.has_gun(), loaded.pack.cartridges()), (true, 8));
+    // Sem a arma, cada vaga era uma caixa; as duas viram uma pilha só.
+    let mut o = new_office(2);
+    o.without_villain();
+    o.pack.slots = [Some(Carried { thing: Thing::Rounds }), None, Some(Carried { thing: Thing::Rounds }), None, None, None];
+    o.pack.hand = Some(2);
+    let loaded = from_before_the_stacks(&o, 0);
+    assert_eq!((loaded.pack.count(), loaded.pack.cartridges(), loaded.pack.hand), (1, 8, None));
+    // Com a mochila cheia, ficam no chão, ao lado.
+    let mut o = new_office(2);
+    o.without_villain();
+    o.take_gun();
+    (1..BARE_SLOTS).for_each(|_| assert!(o.stow(Carried { thing: Thing::Mug }).is_some()));
+    let loaded = from_before_the_stacks(&o, 8);
+    let pile = loaded.loose.iter().find(|l| l.thing == Thing::Rounds).expect("no chão");
+    assert_eq!((loaded.pack.cartridges(), pile.count, pile.at), (0, 8, loaded.player.at));
 }
 
 /// O andar mudou: as portas e as salas de um salvamento antigo são de outro lugar.

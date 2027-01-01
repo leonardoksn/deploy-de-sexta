@@ -74,6 +74,7 @@ const OFFICE: &[Group] = &[
     ("maquina-velha", |s| s.old_machine()),
     ("cenas-do-ato", |s| s.act_scenes()),
     ("descida", |s| s.descent()),
+    ("cartuchos", |s| s.round_stacks()),
 ];
 
 const MARKET: &[Group] = &[

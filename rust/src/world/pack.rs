@@ -31,7 +31,7 @@ pub struct Carried {
 #[derive(Default)]
 pub struct Pack {
     pub slots: [Option<Carried>; PACK_SLOTS],
-    /// Quantos a mais há em cada vaga, além do primeiro: só os curativos se empilham.
+    /// Quantos a mais há em cada vaga, além do primeiro: só os curativos e os cartuchos se empilham.
     pub extra: [u8; PACK_SLOTS],
     /// The slot whose thing is in the hand.
     pub hand: Option<usize>,
@@ -83,6 +83,11 @@ impl Pack {
     pub fn amount(&self, slot: usize) -> usize {
         self.slots[slot].map_or(0, |_| 1 + usize::from(self.extra[slot]))
     }
+
+    /// Os cartuchos que se levam, somadas as pilhas.
+    pub fn cartridges(&self) -> usize {
+        (0..PACK_SLOTS).filter(|i| self.slots[*i].is_some_and(|c| c.thing == Thing::Rounds)).map(|i| self.amount(i)).sum()
+    }
 }
 
 impl Office {
@@ -95,22 +100,71 @@ impl Office {
         self.pack.count() >= self.pack_slots()
     }
 
-    /// Se há lugar para ela. Os cartuchos se juntam à arma, que os livra da vaga deles.
+    /// Se há lugar para ela; dos cartuchos, para uma caixa.
     pub fn fits(&self, thing: Thing) -> bool {
-        let joins = match thing {
-            Thing::Rounds => self.has_gun(),
-            Thing::Gun => self.pack.has(Thing::Rounds),
-            _ => false,
-        };
-        joins || self.stack_of(thing).is_some() || !self.is_pack_full()
+        match thing {
+            Thing::Rounds => self.fits_rounds(self.arms.tuning.box_rounds),
+            _ => self.stack_of(thing).is_some() || !self.is_pack_full(),
+        }
+    }
+
+    /// Se o que está largado cabe: um monte de cartuchos, só inteiro.
+    pub fn fits_loose(&self, i: usize) -> bool {
+        match self.loose[i] {
+            LooseSpot { thing: Thing::Rounds, count, .. } => self.fits_rounds(usize::from(count)),
+            LooseSpot { thing, .. } => self.fits(thing),
+        }
+    }
+
+    /// O que cabe nas pilhas começadas e nas vagas livres.
+    fn fits_rounds(&self, count: usize) -> bool {
+        let limit = self.arms.tuning.rounds_stack;
+        let room: usize = self.pack.slots[..self.pack_slots()]
+            .iter()
+            .enumerate()
+            .map(|(i, slot)| match slot {
+                None => limit,
+                Some(c) if c.thing == Thing::Rounds => limit.saturating_sub(self.pack.amount(i)),
+                Some(_) => 0,
+            })
+            .sum();
+        count <= room
+    }
+
+    /// Soma às pilhas, e o que sobra abre outra. Cartuchos não vão sozinhos para a mão. Devolve a primeira vaga que
+    /// os recebeu; `None`, sem mexer em nada, quando não cabem todos.
+    pub fn stow_rounds(&mut self, mut count: usize) -> Option<usize> {
+        if count == 0 || !self.fits_rounds(count) {
+            return None;
+        }
+        let limit = self.arms.tuning.rounds_stack;
+        let mut first = None;
+        while count > 0 {
+            let slot = self.stack_of(Thing::Rounds).or_else(|| self.pack.slots.iter().position(Option::is_none))?;
+            let has = self.pack.amount(slot);
+            let goes = count.min(limit - has);
+            self.pack.slots[slot] = Some(Carried { thing: Thing::Rounds });
+            self.pack.extra[slot] = (has + goes - 1) as u8;
+            count -= goes;
+            first = first.or(Some(slot));
+        }
+        first
+    }
+
+    /// Tira um cartucho da mochila, para o tambor. Falso quando não há.
+    pub fn take_cartridge(&mut self) -> bool {
+        // Da última pilha, que é a que sobrou.
+        let last = self.pack.slots.iter().rposition(|c| c.is_some_and(|c| c.thing == Thing::Rounds));
+        last.and_then(|slot| self.drop_from_slot(slot)).is_some()
     }
 
     /// A vaga em que mais um se empilha.
     fn stack_of(&self, thing: Thing) -> Option<usize> {
-        if thing != Thing::Bandage {
-            return None;
-        }
-        let limit = usize::from(self.life.tuning.bandage_stack);
+        let limit = match thing {
+            Thing::Bandage => usize::from(self.life.tuning.bandage_stack),
+            Thing::Rounds => self.arms.tuning.rounds_stack,
+            _ => return None,
+        };
         (0..PACK_SLOTS).find(|i| self.pack.slots[*i].is_some_and(|c| c.thing == thing) && self.pack.amount(*i) < limit)
     }
 
@@ -144,19 +198,11 @@ impl Office {
         self.drop_from_slot(self.pack.hand?)
     }
 
-    /// Puts it in the first free slot, and in the hand if it is empty. None when it does not fit.
+    /// Puts it in the first free slot, and in the hand if it is empty. None when it does not fit. Cartuchos entram
+    /// uma caixa de cada vez, por `stow_rounds`.
     pub fn stow(&mut self, carried: Carried) -> Option<usize> {
-        if carried.thing == Thing::Rounds
-            && let Some(gun) = self.pack.slot_of(Thing::Gun)
-        {
-            self.arms.spare += self.arms.tuning.box_rounds;
-            return Some(gun);
-        }
-        if carried.thing == Thing::Gun {
-            while let Some(slot) = self.pack.slot_of(Thing::Rounds) {
-                self.drop_from_slot(slot);
-                self.arms.spare += self.arms.tuning.box_rounds
-            }
+        if carried.thing == Thing::Rounds {
+            return self.stow_rounds(self.arms.tuning.box_rounds);
         }
         if let Some(slot) = self.stack_of(carried.thing) {
             self.pack.extra[slot] += 1;
@@ -170,9 +216,13 @@ impl Office {
     }
 
     pub fn pick_up(&mut self, i: usize) {
-        let LooseSpot { thing, .. } = self.loose[i];
+        let LooseSpot { thing, count, .. } = self.loose[i];
         // When it does not fit, what the key does already says so.
-        if self.stow(Carried { thing }).is_some() {
+        let stowed = match thing {
+            Thing::Rounds => self.stow_rounds(usize::from(count)),
+            _ => self.stow(Carried { thing }),
+        };
+        if stowed.is_some() {
             self.loose.remove(i);
             if thing == Thing::Crowbar {
                 self.mark(Marco::Crowbar)
@@ -192,12 +242,20 @@ impl Office {
     /// On the floor beside the player, where it can be taken again.
     pub fn put_down(&mut self, slot: usize) {
         let ahead = forward_of(self.player.yaw);
+        // Os cartuchos vão ao chão com a pilha inteira; do resto, um por vez.
+        let count = match self.pack.slots[slot] {
+            Some(Carried { thing: Thing::Rounds }) => self.pack.amount(slot) as u8,
+            _ => 1,
+        };
+        if count > 1 {
+            self.pack.extra[slot] = 0
+        }
         let Some(Carried { thing }) = self.drop_from_slot(slot) else { return };
         let from = self.player.at.add(v3(0.0, 0.3, 0.0));
         let to = from.add(ahead.scale(0.55));
         let at = if line_clear(&self.solids, from, to, BLOCKS_BODY) { to } else { from };
         let at = self.within_reach(v3(at.x, 0.0, at.z));
-        self.loose.push(LooseSpot { thing, at, yaw: degrees_of(self.player.yaw), thrown: false });
+        self.loose.push(LooseSpot { thing, at, yaw: degrees_of(self.player.yaw), thrown: false, count });
         self.sting(S_PICKUP, -10.0)
     }
 
@@ -328,7 +386,7 @@ impl Plan {
             // Em cima de um caixote do depósito.
             (Thing::Crowbar, CROWBAR_AT.x, CROWBAR_AT.y, CROWBAR_AT.z),
         ] {
-            self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false })
+            self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false, count: 1 })
         }
     }
 }
