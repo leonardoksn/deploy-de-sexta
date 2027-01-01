@@ -46,6 +46,8 @@ Use fones de ouvido.
 | F12 | gravar um print com o estado da partida |
 | Esc | pausa e opções |
 
+O jogo também se joga inteiro com um controle Xbox, e as telas passam a dizer os botões dele: a tabela está em [`rust/README.md`](rust/README.md#controle).
+
 ## Como trocar o vilão ou o protagonista
 
 Os dois são papéis: nada no código nem nos textos depende de quem os ocupa. Os nomes em uso são os que estão nesse arquivo.

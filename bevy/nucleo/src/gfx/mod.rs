@@ -58,6 +58,11 @@ mod pen;
 mod phone;
 #[path = "../../../../rust/src/gfx/relief.rs"]
 mod relief;
+#[path = "../../../../rust/src/gfx/prompts.rs"]
+mod prompts;
+#[cfg(test)]
+#[path = "../../../../rust/src/gfx/prompts_tests.rs"]
+mod prompts_tests;
 pub mod rl;
 #[path = "../../../../rust/src/gfx/scrap.rs"]
 mod scrap;
@@ -85,5 +90,6 @@ pub use packed::*;
 pub use paint::*;
 pub use paper::*;
 pub use phone::*;
+pub use prompts::*;
 pub use screens::*;
 pub use exam_screen::*;

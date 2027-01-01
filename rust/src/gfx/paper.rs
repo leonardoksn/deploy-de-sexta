@@ -983,7 +983,7 @@ impl Interface {
             if text.is_empty() {
                 return;
             }
-            let size = self.font.layout(text, limit, true);
+            let size = self.font.layout(&self.words(text), limit, true);
             let top = bottom - size.height;
             self.fill(middle - size.width * 0.5 - 5.0, top - 1.0, size.width + 10.0, size.height + 2.0, ink(0.0, 0.0, 0.0, 0.8));
             self.text(text, middle, top, limit, Anchor::Middle, 1.0, color);

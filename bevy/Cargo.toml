@@ -45,6 +45,7 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "zstd_rust",
     "png",
     "bevy_winit",
+    "bevy_gilrs",
     "x11",
     "wayland",
 ] }
