@@ -1,6 +1,6 @@
 [package]
 name = "nucleo"
-version = "0.13.0"
+version = "0.13.1"
 edition = "2024"
 publish = false
 description = "O Deploy de Sexta sem motor: regras, andar, falas e som, compilados de ../../rust/src"
