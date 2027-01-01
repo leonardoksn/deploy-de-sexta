@@ -567,7 +567,7 @@ impl Interface {
             }
             // O nome e a frase do lado à vista: uma legenda pequena no pé, sem painel, encostada embaixo.
             let told = o.exam_told(exam);
-            let foot = LEGEND_FOOT - self.font.layout(&told, LEGEND_WIDTH, true).height;
+            let foot = LEGEND_FOOT - self.font.layout(&self.words(&told), LEGEND_WIDTH, true).height;
             self.text(&exam.item.name(s), 160.0, foot - LINE_HEIGHT, 0.0, Anchor::Middle, 1.0, ink(0.78, 0.64, 0.3, 1.0));
             self.text(&told, 160.0, foot, LEGEND_WIDTH, Anchor::Middle, 1.0, GREY);
             // O único comando à vista: pequeno, no canto, e aceso só debaixo do cursor.
@@ -577,7 +577,7 @@ impl Interface {
             // lerem por cima do item.
             let mut y = EXAM_LEAVE.z + EXAM_LEAVE.depth + 4.0;
             let mut say = |text: &str, color: Color, cover: f32| {
-                let tall = self.font.layout(text, SUBTITLE_WIDTH, true).height;
+                let tall = self.font.layout(&self.words(text), SUBTITLE_WIDTH, true).height;
                 self.fill(left, y - 3.0, wide, tall + 6.0, ink(0.0, 0.0, 0.0, 0.93 * cover));
                 self.text(text, 160.0, y, SUBTITLE_WIDTH, Anchor::Middle, 1.0, color);
                 y += tall + 6.0

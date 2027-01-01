@@ -31,6 +31,12 @@ Os arquivos a mexer em cada tarefa repetida. Caminhos sem prefixo são de `rust/
 - `game/tools.rs`: uma linha no fim de `OFFICE` ou `MARKET`
 - tema novo: também é um módulo novo
 
+## Tecla ou botão
+
+- `bevy/src/entrada.rs` (teclado e mouse) e `bevy/src/controle.rs` (controle)
+- `gfx/prompts.rs`: o botão de cada tecla escrita na tela (um teste acusa a que faltar)
+- `rust/README.md`
+
 ## Campo de estado da partida
 
 - a estrutura que o guarda, em `world/`

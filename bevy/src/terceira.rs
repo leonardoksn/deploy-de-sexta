@@ -4,6 +4,7 @@
 //!
 //! Numa sala fechada, o plano fixo dela toma o lugar (`planos.rs`). Nas opções ou com `V`, no lugar das duas, a de ombro.
 
+use crate::controle::Pad;
 use crate::materiais::vec;
 use crate::partida::Match;
 use crate::planos::{Fixed, Still, WALLS, framing, lens_at};
@@ -83,6 +84,8 @@ const OWN_HIGHEST: f32 = 0.6;
 /// Radianos por ponto do mouse e, com as setas, por segundo. Um salto maior do que isto num quadro não é da mão.
 const MOUSE: f32 = 0.0024;
 const ARROWS: f32 = 2.4;
+/// E com o analógico no fim do curso.
+const STICK: f32 = 3.0;
 const MOST: f32 = 250.0;
 /// Com que pressa o corpo parado se vira para onde ela olha.
 const OWN_TURN: f32 = 8.0;
@@ -233,6 +236,7 @@ pub fn turn_own(
     keys: Res<ButtonInput<KeyCode>>,
     moved: Res<AccumulatedMouseMotion>,
     time: Res<Time<Real>>,
+    pad: Option<Res<Pad>>,
 ) {
     let s = &now.session;
     if s.settings.own_camera != Some(true) || !matches!(s.screen, jogo::Screen::Playing | jogo::Screen::Paused) {
@@ -241,7 +245,7 @@ pub fn turn_own(
     }
     let behind = Own { yaw: now.office().player.yaw, pitch: OWN_PITCH };
     let turns = s.turns_camera();
-    let recentre = turns && keys.just_pressed(KeyCode::KeyX);
+    let recentre = turns && (keys.just_pressed(KeyCode::KeyX) || pad.as_ref().is_some_and(|pad| pad.recentre));
     let mut own = chase.own.filter(|_| !recentre).unwrap_or(behind);
     if turns {
         let axis = |more, less| f32::from(keys.pressed(more)) - f32::from(keys.pressed(less));
@@ -249,6 +253,10 @@ pub fn turn_own(
         let arrows = ARROWS * time.delta_secs().min(0.1);
         own.yaw -= hand.x + axis(KeyCode::ArrowRight, KeyCode::ArrowLeft) * arrows;
         own.pitch -= hand.y + axis(KeyCode::ArrowDown, KeyCode::ArrowUp) * arrows * 0.6;
+        if let Some(pad) = pad {
+            own.yaw -= pad.look.x * STICK * time.delta_secs().min(0.1);
+            own.pitch += pad.look.y * STICK * 0.6 * time.delta_secs().min(0.1);
+        }
         own.pitch = own.pitch.clamp(OWN_LOWEST, OWN_HIGHEST)
     }
     chase.own = Some(own)
@@ -299,7 +307,13 @@ fn over_the_shoulder(chase: &mut Chase, o: &jogo::Office, own: Own, head: Vec3, 
     chase.room_of_shot = None
 }
 
-pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<ButtonInput<KeyCode>>>, time: Res<Time<Real>>) {
+pub fn follow(
+    mut chase: ResMut<Chase>,
+    now: Res<Match>,
+    keys: Option<Res<ButtonInput<KeyCode>>>,
+    pad: Option<Res<Pad>>,
+    time: Res<Time<Real>>,
+) {
     // No inventário e no exame de um item, `X` o afasta.
     let examines = now.session.screen == jogo::Screen::Playing && now.office().wants_cursor();
     let o = now.office();
@@ -318,8 +332,8 @@ pub fn follow(mut chase: ResMut<Chase>, now: Res<Match>, keys: Option<Res<Button
     }
     let delta = time.delta_secs();
     // Com a planta aberta, `X` é dela.
-    let recentre =
-        !chase.hiding && !o.player.paper.is_open && !examines && keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX));
+    let asked = keys.is_some_and(|keys| keys.just_pressed(KeyCode::KeyX)) || pad.is_some_and(|pad| pad.recentre);
+    let recentre = !chase.hiding && !o.player.paper.is_open && !examines && asked;
     // Nas fotos, `DEPLOY_GIRO=graus,recuo,subida` põe a câmera ao lado e mais perto: de trás, o corpo tapa a mão.
     let orbit: Vec<f32> = std::env::var("DEPLOY_GIRO")
         .ok()

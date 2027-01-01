@@ -1,5 +1,6 @@
 //! Text and rectangles over the picture, in blocks of 320x240 whatever its size.
 
+use std::borrow::Cow;
 use super::discs_screen::DiscArt;
 use super::machine_screen::MachineArt;
 use super::rl::{self, Color, Image, Rect, Texture};
@@ -25,6 +26,8 @@ pub struct Interface {
     pub(super) handset: RefCell<PhoneSheet>,
     /// The shape of the picture that is being drawn on.
     pub frame: Frame,
+    /// Se os textos dizem os botões do controle, e não as teclas.
+    pub pad: std::cell::Cell<bool>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -101,6 +104,7 @@ impl Interface {
             exam: RefCell::default(),
             handset: RefCell::default(),
             frame: Frame::default(),
+            pad: Default::default(),
         })
     }
 
@@ -130,9 +134,15 @@ impl Interface {
         }
     }
 
+    /// O texto como quem joga o lê: com as teclas ou com os botões.
+    pub(super) fn words<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        if self.pad.get() { pad_words(text) } else { Cow::Borrowed(text) }
+    }
+
     /// `x` is the left side or the middle of the text. Returns the height it took.
     #[allow(clippy::too_many_arguments)]
     pub fn text(&self, text: &str, x: f32, y: f32, limit: f32, anchor: Anchor, scale: f32, color: Color) -> f32 {
+        let text = &*self.words(text);
         let mut layout = self.layout.borrow_mut();
         self.font.layout_into(text, limit / scale, anchor == Anchor::Middle, &mut layout);
         let left = if anchor == Anchor::Middle { (x - layout.width * scale * 0.5).floor() } else { x };
@@ -176,7 +186,7 @@ impl Interface {
     }
 
     pub fn width_of(&self, text: &str) -> f32 {
-        self.font.layout(text, 0.0, false).width
+        self.font.layout(&self.words(text), 0.0, false).width
     }
 
     /// A centred text of the usual size.
@@ -244,7 +254,7 @@ impl Interface {
         // Nas gavetas, na máquina e diante de um ponto, a fala é a resposta ao que se fez: fica embaixo das teclas.
         if matches!(o.panel, Some(Panel::Discs | Panel::Machine | Panel::Evidence(_))) && h.subtitle_left > 0.0 {
             self.in_middle(|| {
-                let top = 238.0 - self.font.layout(&h.subtitle, PANEL_SUBTITLE_WIDTH, true).height;
+                let top = 238.0 - self.font.layout(&self.words(&h.subtitle), PANEL_SUBTITLE_WIDTH, true).height;
                 self.line(&h.subtitle, 160.0, top, PANEL_SUBTITLE_WIDTH, ink(0.95, 0.72, 0.6, 1.0))
             })
         }
@@ -253,7 +263,7 @@ impl Interface {
             return;
         }
         let (middle, limit) = column(PROMPT_WIDTH);
-        let tall = |text: &str| self.font.layout(text, limit, true).height;
+        let tall = |text: &str| self.font.layout(&self.words(text), limit, true).height;
         // From the top down: the objective for a while, and the notice under it.
         let mut under = OBJECTIVE_TOP;
         // With the phone in the hand the objective is one of its pages.
@@ -264,7 +274,7 @@ impl Interface {
         // From the bottom up: the prompt, what else can be done, and what is being said.
         let prompt = o.shown_prompt();
         let bottom = PROMPT_BOTTOM + low;
-        let mut top = prompt_top(&self.font, &prompt, limit) - PROMPT_BOTTOM + bottom;
+        let mut top = prompt_top(&self.font, &self.words(&prompt), limit) - PROMPT_BOTTOM + bottom;
         self.line(&prompt, middle + sway, top, limit, ink(0.86, 0.86, 0.8, 0.8));
         let mut above = |text: &str, color: Color| {
             top -= tall(text) + 2.0;
@@ -276,7 +286,7 @@ impl Interface {
         if h.subtitle_left > 0.0 {
             let bottom = (SUBTITLE_BOTTOM + low).min(top - 2.0);
             let (middle, limit) = column(SUBTITLE_WIDTH);
-            top = bottom - self.font.layout(&h.subtitle, limit, true).height;
+            top = bottom - self.font.layout(&self.words(&h.subtitle), limit, true).height;
             self.line(&h.subtitle, middle + sway, top, limit, ink(0.95, 0.72, 0.6, 1.0));
         }
         // A notice that has no room for now waits.

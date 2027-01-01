@@ -26,6 +26,9 @@ impl Screens {
     /// Anota a tela na folha `SCREEN_PAGE` e, com o celular na mão, a dele na folha dele.
     pub fn draw(&self, s: &Session) {
         let (ui, o) = (&self.ui, &s.office);
+        // Nas fotos não há controle ligado: `DEPLOY_CONTROLE=1` tira as telas com os nomes dos botões.
+        static SHOWN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        ui.pad.set(s.pad || *SHOWN.get_or_init(|| std::env::var_os("DEPLOY_CONTROLE").is_some()));
         if matches!(s.screen, Screen::Playing | Screen::Paused) {
             if o.shows_phone() && s.screen == Screen::Playing {
                 ui.paint_phone(self.phone, o)

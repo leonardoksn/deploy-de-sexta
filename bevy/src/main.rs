@@ -25,6 +25,9 @@ mod andar;
 mod ar;
 mod camera;
 mod contas;
+mod controle;
+#[cfg(test)]
+mod controle_testes;
 mod entrada;
 mod estoque;
 mod etapas;
@@ -282,6 +285,7 @@ fn in_window(plan: Plan, session: Session, present_mode: PresentMode, with_sound
     let mut app = build(plan, session, Some(window));
     app.init_resource::<partida::Kept>()
         .init_resource::<entrada::Entered>()
+        .init_resource::<controle::Pad>()
         .insert_non_send(som::Sound::new(with_sound))
         .add_systems(Update, (entrada::read.in_set(Turn::Read), partida::play.in_set(Turn::Play)))
         .add_systems(Update, (terceira::turn_own, terceira::steer).chain().after(Turn::Read).before(Turn::Play))
@@ -387,6 +391,7 @@ O que aparece:
   DEPLOY_SEM_PARTE=tela    tira os materiais do corpo com esses nomes
   DEPLOY_SEM=ssao,nevoa    desliga partes da imagem: ssr, ssao, taa, nevoa, contato, final, adiado, retro, facho
   DEPLOY_FUNDO=1           fundo magenta, para achar buracos
+  DEPLOY_CONTROLE=1        as telas dizem os botões do controle no lugar das teclas
 
 O que se grava ou se conta junto:
   DEPLOY_PRINTS=<pasta>    o print do F12, com o texto de estado, de cada foto

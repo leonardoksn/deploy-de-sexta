@@ -1,5 +1,6 @@
-//! Teclado, mouse e janela, do Bevy para o jogo.
+//! Teclado, mouse, controle e janela, do Bevy para o jogo.
 
+use crate::controle::{self, Held, Pad};
 use crate::partida::Match;
 use bevy::input::mouse::{AccumulatedMouseMotion, AccumulatedMouseScroll, MouseScrollUnit};
 use bevy::prelude::*;
@@ -64,6 +65,9 @@ pub fn controls(keys: &ButtonInput<KeyCode>, mouse: &ButtonInput<MouseButton>) -
 /// Pontos de um toque de rolar que valem um dente da roda.
 const NOTCH: f32 = 40.0;
 
+/// O cursor que anda menos do que isto num quadro foi um esbarrão na mesa, e não quem largou o controle.
+const NUDGE: f32 = 2.0;
+
 /// Os dentes inteiros que a roda andou: para a frente é positivo. Um toque que rola em pontos junta até dar um
 /// dente, e uma roda que anda menos de um dente por quadro não se perde.
 fn notches(wheel: &AccumulatedMouseScroll, rolled: &mut f32) -> i32 {
@@ -92,6 +96,10 @@ pub fn read(
     moved: Res<AccumulatedMouseMotion>,
     wheel: Res<AccumulatedMouseScroll>,
     window: Single<(&Window, &CursorOptions), With<PrimaryWindow>>,
+    pads: Query<&Gamepad>,
+    now: Res<Match>,
+    time: Res<Time<Real>>,
+    mut pad: ResMut<Pad>,
     mut last: Local<Option<Vec2>>,
     mut rolled: Local<f32>,
 ) {
@@ -133,7 +141,21 @@ pub fn read(
         margin: frame.middle(),
         view_pressed: keys.just_pressed(KeyV),
         focused: window.focused,
+        pad: false,
+    };
+    let hands = keys.get_just_pressed().any(|key| *key != F12)
+        || mouse.get_just_pressed().next().is_some()
+        || moved.delta.length() > NUDGE
+        || wheel.delta.y != 0.0;
+    let held = Held::of(pads.iter());
+    // Desligado o controle, voltam as teclas; e nada do que ele segurava fica apertado.
+    let touched = held.as_ref().is_some_and(Held::is_touched);
+    pad.in_use = held.is_some() && !hands && (pad.in_use || touched);
+    match held {
+        Some(held) => controle::apply(&mut entered.0, &mut pad, &held, &now.session, time.delta_secs()),
+        None => *pad = Pad::default(),
     }
+    entered.0.pad = pad.in_use;
 }
 
 /// Tela cheia ou janela, e o cursor preso só enquanto se anda. No painel aberto e com o celular na mão ele fica
@@ -144,7 +166,7 @@ pub fn set_window(now: Res<Match>, window: Single<(&mut Window, &mut CursorOptio
     if window.mode != mode {
         window.mode = mode
     }
-    let visible = now.session.screen != Screen::Playing;
+    let visible = now.session.screen != Screen::Playing && !now.session.pad;
     let grab = if now.session.catches_pointer() { CursorGrabMode::Locked } else { CursorGrabMode::None };
     if cursor.visible != visible || cursor.grab_mode != grab {
         cursor.visible = visible;

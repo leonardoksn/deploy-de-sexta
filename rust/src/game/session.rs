@@ -86,6 +86,8 @@ pub struct Input {
     /// Troca entre os planos fixos e a câmera de ombro.
     pub view_pressed: bool,
     pub focused: bool,
+    /// O último comando veio de um controle: as telas dizem os botões dele.
+    pub pad: bool,
 }
 
 /// Segundos de partida até dizer que a câmera de ombro existe.
@@ -118,6 +120,7 @@ impl Default for Input {
             margin: (0.0, 0.0),
             view_pressed: false,
             focused: true,
+            pad: false,
         }
     }
 }
@@ -132,6 +135,8 @@ pub struct Session {
     pub plan: Plan,
     pub office: Office,
     pub hud: Hud,
+    /// `Input::pad` do último quadro.
+    pub pad: bool,
     pub screen: Screen,
     pub in_options: bool,
     /// The row of the menu that is chosen.
@@ -180,6 +185,7 @@ impl Session {
             plan: plan.clone(),
             seed,
             hud: Hud::default(),
+            pad: false,
             screen: Screen::Title,
             in_options: false,
             cursor: 0,
@@ -391,6 +397,7 @@ impl Session {
 impl Session {
     /// One frame.
     pub fn advance(&mut self, delta: f32, input: Input) {
+        self.pad = input.pad;
         if self.screen == Screen::Playing {
             if input.escape && self.office.panel.is_some() {
                 self.office.close_panel()

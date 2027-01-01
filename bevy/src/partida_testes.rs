@@ -1,8 +1,11 @@
-//! A noite inteira jogada pelo teclado, com os sistemas do programa e sem placa de vídeo.
+//! A noite inteira jogada pelo teclado e pelo controle, com os sistemas do programa e sem placa de vídeo.
 
 use crate::entrada::{Entered, read, set_window};
 use crate::partida::{Kept, Match, play};
 use crate::som::Sound;
+use bevy::input::gamepad::{
+    GamepadConnection, GamepadConnectionEvent, RawGamepadAxisChangedEvent, RawGamepadButtonChangedEvent, RawGamepadEvent,
+};
 use bevy::input::keyboard::{Key, KeyboardInput};
 use bevy::input::mouse::MouseButtonInput;
 use bevy::input::{ButtonState, InputPlugin};
@@ -14,7 +17,9 @@ use nucleo::prelude::{Bot, Clue, Controls, Errand, Job, Office, Plan, Screen, Se
 use std::ops::Add;
 use std::time::Duration;
 
-const STEP: f32 = 1.0 / 60.0;
+pub(crate) const STEP: f32 = 1.0 / 60.0;
+pub(crate) const LEFT_STICK: [GamepadAxis; 2] = [GamepadAxis::LeftStickX, GamepadAxis::LeftStickY];
+pub(crate) const RIGHT_STICK: [GamepadAxis; 2] = [GamepadAxis::RightStickX, GamepadAxis::RightStickY];
 
 /// Quanto o corpo vira neste quadro. No jogo é `terceira::steer` que o diz, pela câmera, que aqui não há.
 #[derive(Resource, Default)]
@@ -24,16 +29,20 @@ fn turn_body(turned: Res<Turned>, mut entered: ResMut<Entered>) {
     (entered.0.controls.turn, entered.0.controls.tilt) = (turned.0, turned.1)
 }
 
-/// Uma pessoa diante do teclado.
-struct Desk {
-    app: App,
-    window: Entity,
+/// Uma pessoa diante do teclado, ou com o controle na mão.
+pub(crate) struct Desk {
+    pub app: App,
+    pub window: Entity,
+    /// Com ele, `act` joga pelos botões e nada chega do teclado.
+    pub pad: Option<Entity>,
     down: HashSet<KeyCode>,
     clicking: bool,
+    /// Os botões do controle que estão apertados.
+    held: HashSet<GamepadButton>,
 }
 
 impl Desk {
-    fn new() -> Desk {
+    pub fn new() -> Desk {
         let plan = Plan::build(jogo::Font { glyphs: Vec::new() });
         let mut app = App::new();
         app.add_plugins(InputPlugin)
@@ -41,19 +50,20 @@ impl Desk {
             .insert_resource(Match::new(Session::new(&plan, 3)))
             .insert_resource(Time::<Real>::default())
             .init_resource::<Entered>()
+            .init_resource::<crate::controle::Pad>()
             .init_resource::<Kept>()
             .init_resource::<Turned>()
             .insert_non_send(Sound::new(false))
             .add_systems(Update, (read, turn_body, play, set_window).chain());
         let window = app.world_mut().spawn((Window { focused: true, ..default() }, CursorOptions::default(), PrimaryWindow)).id();
-        Desk { app, window, down: HashSet::default(), clicking: false }
+        Desk { app, window, pad: None, down: HashSet::default(), held: HashSet::default(), clicking: false }
     }
 
-    fn session(&mut self) -> &mut Session {
+    pub fn session(&mut self) -> &mut Session {
         &mut self.app.world_mut().resource_mut::<Match>().into_inner().session
     }
 
-    fn office(&mut self) -> &mut Office {
+    pub fn office(&mut self) -> &mut Office {
         &mut self.session().office
     }
 
@@ -78,7 +88,7 @@ impl Desk {
         }
     }
 
-    fn tap(&mut self, key: KeyCode, text: Option<char>) {
+    pub fn tap(&mut self, key: KeyCode, text: Option<char>) {
         if self.down.remove(&key) {
             self.send(key, ButtonState::Released, None)
         }
@@ -86,13 +96,85 @@ impl Desk {
         self.down.insert(key);
     }
 
-    fn frame(&mut self) {
+    pub fn frame(&mut self) {
         self.app.world_mut().resource_mut::<Time<Real>>().update_with_duration(Duration::from_secs_f32(STEP));
         self.app.update()
     }
 
+    pub fn plug(&mut self) {
+        let pad = self.app.world_mut().spawn_empty().id();
+        let connected = GamepadConnection::Connected { name: "de mentira".into(), vendor_id: None, product_id: None };
+        self.app.world_mut().write_message(GamepadConnectionEvent::new(pad, connected));
+        self.pad = Some(pad);
+        self.frame()
+    }
+
+    pub fn unplug(&mut self) {
+        let pad = self.pad.take().expect("não há controle ligado");
+        self.app.world_mut().write_message(GamepadConnectionEvent::new(pad, GamepadConnection::Disconnected));
+        self.held.clear();
+        self.frame()
+    }
+
+    /// O botão fica como se pede.
+    pub fn button(&mut self, button: GamepadButton, wanted: bool) {
+        let changed = if wanted { self.held.insert(button) } else { self.held.remove(&button) };
+        if let (true, Some(pad)) = (changed, self.pad) {
+            let value = f32::from(wanted);
+            self.app.world_mut().write_message(RawGamepadEvent::Button(RawGamepadButtonChangedEvent::new(pad, button, value)));
+        }
+    }
+
+    /// Um toque: desce num quadro e sobe no seguinte.
+    pub fn press(&mut self, button: GamepadButton) {
+        self.button(button, true);
+        self.frame();
+        self.button(button, false);
+        self.frame()
+    }
+
+    pub fn stick(&mut self, [x, y]: [GamepadAxis; 2], to: Vec2) {
+        let pad = self.pad.expect("não há controle ligado");
+        for (axis, value) in [(x, to.x), (y, to.y)] {
+            self.app.world_mut().write_message(RawGamepadEvent::Axis(RawGamepadAxisChangedEvent::new(pad, axis, value)));
+        }
+    }
+
+    /// Um quadro com os botões que dão nestes comandos.
+    fn act_with_the_pad(&mut self, c: Controls) {
+        use GamepadButton::*;
+        self.stick(LEFT_STICK, Vec2::new(c.right, c.ahead));
+        self.button(LeftThumb, c.run);
+        self.button(East, c.crouch);
+        // Um toque novo pede o botão solto no quadro anterior.
+        let again = [(South, c.use_pressed), (North, c.light_pressed), (RightTrigger2, c.fire_pressed)];
+        let arrows = [(DPadLeft, c.step < 0), (DPadRight, c.step > 0), (DPadUp, c.lift < 0), (DPadDown, c.lift > 0)];
+        for (button, wanted) in again.into_iter().chain(arrows) {
+            if wanted && self.held.contains(&button) {
+                self.button(button, false);
+                self.frame()
+            }
+            self.button(button, wanted || (button == South && c.use_held))
+        }
+        if let Some(slot) = c.slot_pressed {
+            // O direcional passa um espaço por toque, até o que se quer.
+            for _ in 0..=jogo::PACK_SLOTS {
+                if self.office().pack.hand == Some(slot) {
+                    break;
+                }
+                self.press(DPadRight)
+            }
+        }
+        self.app.insert_resource(Turned(c.turn, c.tilt));
+        self.frame();
+        self.app.insert_resource(Turned::default());
+    }
+
     /// Um quadro com as teclas que dão nestes comandos.
     fn act(&mut self, c: Controls) {
+        if self.pad.is_some() {
+            return self.act_with_the_pad(c);
+        }
         self.keep(KeyCode::KeyW, c.ahead > 0.0);
         self.keep(KeyCode::ShiftLeft, c.run);
         self.keep(KeyCode::ControlLeft, c.crouch);
@@ -130,7 +212,7 @@ impl Desk {
         self.app.insert_resource(Turned::default());
     }
 
-    fn do_it(&mut self, errand: Errand, seconds: f32) {
+    pub fn do_it(&mut self, errand: Errand, seconds: f32) {
         let mut bot = Bot::default();
         for _ in 0..(seconds / STEP) as usize {
             if errand.is_done(self.office()) || self.session().screen != Screen::Playing {
@@ -140,8 +222,13 @@ impl Desk {
             self.act(c)
         }
         if self.office().panel == Some(jogo::Panel::Discs) {
-            self.tap(KeyCode::Escape, None);
-            self.frame();
+            match self.pad {
+                Some(_) => self.press(GamepadButton::East),
+                None => {
+                    self.tap(KeyCode::Escape, None);
+                    self.frame()
+                }
+            }
             assert!(self.office().panel.is_none())
         }
         let o = self.office();
@@ -163,6 +250,19 @@ fn the_whole_night_is_played_with_the_keyboard() {
     desk.tap(KeyCode::Enter, None);
     desk.frame();
     assert!(desk.session().screen == Screen::Playing, "Enter não abriu a partida");
+    the_night(desk)
+}
+
+#[test]
+fn the_whole_night_is_played_with_the_controller() {
+    let mut desk = Desk::new();
+    desk.plug();
+    desk.press(GamepadButton::South);
+    assert!(desk.session().screen == Screen::Playing && desk.session().pad, "A não abriu a partida");
+    the_night(desk);
+}
+
+fn the_night(mut desk: Desk) {
     desk.office().without_villain();
     // A rede, do lado da recepção, e a energia, na copa: a ordem de serviço está em cima.
     desk.do_it(Errand::Read(Clue::Badge), 160.0);
