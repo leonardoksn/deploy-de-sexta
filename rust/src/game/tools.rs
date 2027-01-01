@@ -34,6 +34,7 @@ const OFFICE: &[Group] = &[
     ("avisos", |s| s.warnings()),
     ("armas", |s| s.arms()),
     ("panos", |s| s.cloths()),
+    ("golpe", |s| s.blow()),
     ("crescimento", |s| s.growth()),
     ("noite", |s| s.night()),
     ("noite-com-ele", |s| s.night_with_him()),

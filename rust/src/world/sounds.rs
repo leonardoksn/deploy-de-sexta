@@ -210,6 +210,9 @@ table! {
     S_CLOTH_RISE = "cloth_rise", jogo, 4.0, 20.0;
     S_CLOTH_ARM = "cloth_arm", jogo, 4.0, 18.0;
     S_CLOTH_HIT = "cloth_hit", jogo, 5.0, 24.0;
+    /// O pé de cabra: o ar que ele corta e a pancada do ferro.
+    S_CROWBAR_SWING = "crowbar_swing", jogo, 0.0, 0.0;
+    S_CROWBAR_HIT = "crowbar_hit", jogo, 9.0, 40.0;
     /// Ele arromba uma porta: cada pancada, e a folha que cai.
     S_DOOR_RAMMED = "door_rammed", jogo, 12.0, 50.0;
     S_DOOR_FALLS = "door_falls", jogo, 12.0, 60.0;

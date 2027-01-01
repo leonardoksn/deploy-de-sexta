@@ -779,6 +779,32 @@ def cloth_hit() -> list[float]:
     return out
 
 
+def crowbar_swing() -> list[float]:
+    """O ferro que corta o ar: um sopro grosso que sobe e passa."""
+    rng, out = random.Random(226), [0.0] * int(RATE * 0.32)
+    low, lower = 0.0, 0.0
+    for i in range(len(out)):
+        part = i / len(out)
+        swell = math.sin(math.pi * part) ** 3
+        low += (rng.uniform(-1, 1) - low) * (0.05 + 0.22 * swell)
+        lower += (low - lower) * 0.03
+        out[i] = (low - lower) * swell
+    return out
+
+
+def crowbar_hit() -> list[float]:
+    """Ferro pesado num corpo: o baque grave, o estalo e a barra que ainda soa um instante."""
+    rng, out = random.Random(227), [0.0] * int(RATE * 0.7)
+    thud(out, rng, 0.0, 2.2, (48, 82), 16, 0.9)
+    thud(out, rng, 0.0, 0.8, (190, 310), 45, 1.4)
+    crack(out, rng, 0.004, 0.9)
+    for i in range(len(out)):
+        t = i / RATE
+        ring = sum(math.sin(math.tau * tone * t) * loud for tone, loud in ((523, 1.0), (1407, 0.6), (2689, 0.3)))
+        out[i] += 0.28 * ring * math.exp(-t * 9)
+    return [math.tanh(1.3 * s) for s in out]
+
+
 def door_rammed() -> list[float]:
     """Um corpo contra uma porta fechada: a madeira cede e as ferragens batem."""
     rng, out = random.Random(224), [0.0] * int(RATE * 0.7)
@@ -968,5 +994,7 @@ if __name__ == "__main__":
     save("stapler_drop", stapler())
     save("gun_shot", shot())
     save("gun_hit", hit())
+    save("crowbar_swing", crowbar_swing())
+    save("crowbar_hit", crowbar_hit())
     save("body_fall", fall())
     save("victory", victory())

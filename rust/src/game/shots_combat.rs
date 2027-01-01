@@ -61,6 +61,35 @@ impl Shots<'_> {
         }
     }
 
+    /// O golpe do pé de cabra quadro a quadro, um a cada décimo de segundo: num Glitch Man e no monstro.
+    pub(super) fn blow(&mut self) {
+        let (me, him) = (v3(7.4, 0.0, -38.0), v3(7.4, 0.0, -36.7));
+        for name in ["glitch", "chefe"] {
+            self.pose(me, him.add(v3(0.0, 1.2, 0.0)), true);
+            let o = self.office();
+            o.without_villain();
+            o.hold_only(Thing::Crowbar);
+            if name == "glitch" {
+                let yaw = yaw_of(me.sub(him));
+                o.cloths.all[0] = Cloth { state: ClothState::Awake, at: him, yaw, rest: 30.0, ..Cloth::default() };
+            } else {
+                o.summon(him, yaw_of(me.sub(him)));
+                o.arms.stun_left = 30.0;
+            }
+            self.wait(30);
+            self.look(him.add(v3(0.0, 1.2, 0.0)));
+            for i in 0..16 {
+                self.session().hud = Hud::default();
+                self.save(&format!("66-golpe-{name}-{i:02}"));
+                // O clique entra depois do primeiro quadro, que é o de antes.
+                for tick in 0..6 {
+                    let fire_pressed = i == 0 && tick == 0;
+                    self.session().play(TICK, Controls { fire_pressed, ..Controls::default() });
+                }
+            }
+        }
+    }
+
     /// As criaturas menores: onde aparecem, como andam, como batem e como caem, jogadas de verdade.
     pub(super) fn cloths(&mut self) {
         let head = v3(0.0, 1.2, 0.0);

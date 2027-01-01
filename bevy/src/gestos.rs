@@ -18,7 +18,7 @@ const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST;
 
 /// Cada animação de gesto e os grupos em que ela mexe. Os três primeiros são do braço, por cima dos passos; os
 /// outros, do corpo parado diante do que usa: veja `clip_of`.
-pub const CLIPS: [(&str, AnimationMask); 11] = [
+pub const CLIPS: [(&str, AnimationMask); 12] = [
     ("iluminar", 1 << RIGHT_ARM),
     ("ler", 1 << RIGHT_ARM | 1 << HEAD),
     ("cracha", ONE_HAND),
@@ -30,7 +30,9 @@ pub const CLIPS: [(&str, AnimationMask); 11] = [
     ("pe_de_cabra", ALL),
     ("revistar", ONE_HAND),
     ("imprimir", ONE_HAND),
+    ("golpe", ALL),
 ];
+const SWING: usize = 11;
 const READ: usize = 1;
 /// Quantos dos primeiros tiram os ossos dos passos. Os outros os dividem com eles pelo peso.
 pub const OVER_STEPS: usize = 2;
@@ -78,14 +80,29 @@ fn prop_of(act: jogo::Act, done: f32) -> Option<usize> {
 
 /// Segundos para o corpo entrar no golpe do pé de cabra.
 const SWING_BLEND: f32 = 0.08;
-/// Até haver gesto próprio do golpe, ele é um tranco do gesto de forçar: recua, desce de uma vez e volta.
-const SWING_POSES: [(f32, f32); 4] = [(0.0, 0.1), (0.3, 0.04), (0.42, 0.5), (1.0, 0.3)];
+const CROWBAR: usize = 5;
 
-/// O ponto do gesto de forçar em cada parte do golpe, as duas de 0 a 1.
-fn swing_point(part: f32) -> f32 {
-    let next = SWING_POSES.iter().position(|(at, _)| *at >= part).unwrap_or(SWING_POSES.len() - 1).max(1);
-    let ((from, a), (to, b)) = (SWING_POSES[next - 1], SWING_POSES[next]);
-    a + (b - a) * ((part - from) / (to - from)).clamp(0.0, 1.0)
+/// O que o corpo faz parado no lugar: uma ação que leva tempo, ou o golpe do pé de cabra.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Gesture {
+    Act(jogo::Act),
+    Swing,
+}
+
+impl Gesture {
+    fn clip(self) -> usize {
+        match self {
+            Gesture::Act(act) => clip_of(act),
+            Gesture::Swing => SWING,
+        }
+    }
+
+    fn prop(self, done: f32) -> Option<usize> {
+        match self {
+            Gesture::Act(act) => prop_of(act, done),
+            Gesture::Swing => Some(CROWBAR),
+        }
+    }
 }
 
 /// O ponto do arquivo de onde sai o facho: a lâmpada do celular.
@@ -127,7 +144,7 @@ pub fn mask_of(groups: AnimationMask) -> AnimationMask {
 pub struct Arms {
     light: f32,
     /// A última ação e em que ponto ela ficou: largada, o corpo volta dela até ficar de pé.
-    act: Option<(jogo::Act, f32)>,
+    act: Option<(Gesture, f32)>,
     /// Quanto do corpo é da ação, de 0 a 1.
     work: f32,
     /// Quanto os braços já foram para o ferimento, de 0 a 1.
@@ -168,8 +185,8 @@ impl Arms {
         let hidden = p.spot.is_some() || p.passage.is_some();
         // Guardando o aparelho para reacender a lanterna, o braço vai direto para ela, sem passar pelo bolso.
         let coming_back = !p.handset.is_out && p.handset.relight && p.handset.raise > 0.0;
-        let swings = o.arms.swung().map(|part| (jogo::Act::Pry, swing_point(part)));
-        let doing = o.doing().map(|now| (now.act, now.done)).or(swings).filter(|_| free && !hidden);
+        let swings = o.arms.swung().map(|part| (Gesture::Swing, part));
+        let doing = o.doing().map(|now| (Gesture::Act(now.act), now.done)).or(swings).filter(|_| free && !hidden);
         let step = if instant { 1.0 } else { delta / if swings.is_some() { SWING_BLEND } else { BLEND } };
         match doing {
             Some(now) => {
@@ -186,7 +203,7 @@ impl Arms {
         let wraps = free && !hidden && o.pack.wrapping > 0.0;
         let step = if instant { 1.0 } else { delta / BLEND };
         self.wrap = if wraps { (self.wrap + step).min(1.0) } else { (self.wrap - step).max(0.0) };
-        let both = wraps || self.act.is_some_and(|(act, _)| CLIPS[clip_of(act)].1 == ALL);
+        let both = wraps || self.act.is_some_and(|(act, _)| CLIPS[act.clip()].1 == ALL);
         // Com as duas mãos ocupadas, o celular vai para o bolso e a luz sai dele de onde estiver.
         let lit = free && !hidden && !(both && (wraps || doing.is_some())) && (p.battery.is_on || coming_back);
         let step = if instant {
@@ -212,8 +229,8 @@ impl Arms {
         // Só depois que a mão sai do bolso.
         hands.props[PHONE] = raise > 0.2 || self.light > 0.25;
         if let Some((act, done)) = self.act {
-            hands.play[clip_of(act)] = Some((done, self.work));
-            if let Some(prop) = prop_of(act, done).filter(|_| self.work > 0.5) {
+            hands.play[act.clip()] = Some((done, self.work));
+            if let Some(prop) = act.prop(done).filter(|_| self.work > 0.5) {
                 hands.props[prop] = true
             }
         }
@@ -268,9 +285,9 @@ mod tests {
         o.hold_only(jogo::Thing::Crowbar);
         o.start_swing();
         let hands = Arms::default().step(&o, 1.0, true);
-        assert!(hands.props[5] && hands.steps == 0.0);
-        let points: Vec<f32> = (0..=20).map(|i| swing_point(i as f32 / 20.0)).collect();
-        assert!(points.iter().all(|at| (0.0..=1.0).contains(at)) && points[9] > points[6] + 0.3)
+        assert!(hands.props[CROWBAR] && hands.steps == 0.0);
+        // O gesto é o próprio, e anda com o golpe da regra.
+        assert!(hands.play[SWING].is_some_and(|(at, weight)| at == 0.0 && weight == 1.0) && CLIPS[SWING].0 == "golpe")
     }
 
     #[test]

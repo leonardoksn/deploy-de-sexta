@@ -98,6 +98,13 @@ fn lands_at(role: Role) -> f32 {
     if role == Role::Glitch { 0.13 } else { 0.9 }
 }
 
+/// Em que parte de `ferido` e de `caindo` o corpo já está dobrado pelo golpe.
+const REEL_FROM: f32 = 0.11;
+const FALL_FROM: f32 = 0.09;
+/// Quanto o corpo se dobra para trás no golpe, em radianos: o dele e o das criaturas menores.
+const HIS_FLINCH: f32 = 0.2;
+const THEIR_JOLT: f32 = 0.35;
+
 /// A animação de cada coisa que uma criatura menor faz, e em que segundo dela está, pelo ponto da ação; `None` segue o chão.
 /// Os corpos só têm cinco: a que se ergue cai de trás para a frente, e a caída é o fim da queda.
 pub fn clip_of_act(role: Role, act: jogo::ClothAct, part: f32, seconds: impl Fn(&str) -> f32) -> (&'static str, Option<f32>) {
@@ -115,8 +122,9 @@ pub fn clip_of_act(role: Role, act: jogo::ClothAct, part: f32, seconds: impl Fn(
         }
         Raises => of("golpeando", lands * part),
         Strikes => of("golpeando", lands + (seconds("golpeando") - lands) * part),
-        Reels => of("ferido", seconds("ferido") * part),
-        Falls => of(FALL, seconds(FALL) * part),
+        // Já na pose do golpe: o começo do arquivo é o corpo ainda de pé, e a parada o mostraria assim.
+        Reels => of("ferido", seconds("ferido") * (REEL_FROM + (1.0 - REEL_FROM) * part)),
+        Falls => of(FALL, seconds(FALL) * (FALL_FROM + (1.0 - FALL_FROM) * part)),
         Lies => of(FALL, seconds(FALL)),
         Stirs => of(FALL, seconds(FALL) - 0.15 * (part * std::f32::consts::PI).sin()),
         Rises => of(FALL, seconds(FALL) * (1.0 - part)),
@@ -496,6 +504,10 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
             root.scale = Vec3::new(1.0 + 0.2 * fallen, 1.0 - 0.4 * fallen, 1.0 - 0.9 * fallen);
             root.translation.y += 0.13 * fallen
         }
+        // O golpe do pé de cabra o dobra para trás no instante em que pega.
+        if foe.undoing.is_none() {
+            root.rotation *= Quat::from_rotation_x(HIS_FLINCH * o.arms.flinch().powi(2))
+        }
         let (clip, held) = match foe.undoing {
             Some(_) => (clip, None),
             None => {
@@ -531,7 +543,9 @@ fn creature_cues(o: &jogo::Office, cast: &Cast) -> Vec<Cue> {
             is_waiting: false,
             role,
             id: figure.id,
-            root: placed(jogo::placed_yaw(figure.at, figure.yaw.to_degrees())),
+            // Os corpos olham para -Z: girar em X os joga para trás.
+            root: placed(jogo::placed_yaw(figure.at, figure.yaw.to_degrees()))
+                * Transform::from_rotation(Quat::from_rotation_x(THEIR_JOLT * figure.jolt.powi(2))),
             clip,
             stride: if held.is_none() { figure.part } else { 0.0 },
             held,
@@ -1027,6 +1041,10 @@ fn leave_to_gesture(graphs: &mut Assets<AnimationGraph>, rig: &Rig, now: &mut u6
     }
 }
 
+/// A barra na mão do corpo, no arquivo, e quanto da própria cor ela emite.
+const BAR: &str = "pe_de_cabra";
+const BAR_SHINE: f32 = 0.35;
+
 /// Liga o esqueleto recém-nascido às animações do arquivo dele.
 fn find_player(
     ready: On<WorldInstanceReady>,
@@ -1082,6 +1100,16 @@ fn find_player(
                 own.perceptual_roughness = 1.0;
                 own.reflectance = 0.0;
             }
+        }
+        // A barra é a exceção: sem um resto de luz, o golpe some no escuro.
+        let is_bar = is_player
+            && std::iter::once(part)
+                .chain(parents.iter_ancestors(part))
+                .any(|one| named.get(one).is_ok_and(|(name, _)| name.as_str() == BAR));
+        if is_bar && let Some(mut shining) = materials.get(&material.0).cloned() {
+            shining.emissive = shining.base_color.to_linear() * BAR_SHINE;
+            shining.fog_enabled = false;
+            commands.entity(part).insert(MeshMaterial3d(materials.add(shining)));
         }
         // Fosco: o brilho somava à lanterna de perto, e a pele virava branco puro.
         if stuff.is_some_and(|stuff| stuff.0 == EDGED) {
