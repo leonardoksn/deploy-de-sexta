@@ -18,6 +18,12 @@ const GRAVITY: f32 = 9.8;
 const BODY: Vec3 = Vec3 { x: 0.72, y: 2.05, z: 0.72 };
 /// O recuo é aos pedaços: `slide` os quer mais curtos do que o raio dele.
 const PIECE: f32 = 0.15;
+/// Quanto antes do acerto o pé de cabra corta o ar.
+const WHOOSH: f32 = 0.14;
+/// Quanto ele leva para se recompor do tranco que se vê, a cada golpe que o pega.
+const FLINCH: f32 = 0.45;
+/// Quanto a câmera se desloca no auge do tremor de um acerto, em metros.
+const SHAKE: f32 = 0.07;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Stuff {
@@ -49,6 +55,8 @@ pub enum Struck {
 pub struct Swing {
     pub time: f32,
     has_landed: bool,
+    /// O que falta da parada no acerto: enquanto dura, o golpe não anda.
+    stop: f32,
 }
 
 #[derive(Default)]
@@ -75,6 +83,9 @@ pub struct Arms {
     pub kneels: bool,
     /// Até o pé de cabra o empurrar de novo.
     pub shove_rest: f32,
+    /// Do último golpe que acertou: o que falta do tremor, e do tranco dele.
+    shake_left: f32,
+    flinch_left: f32,
     pub specks: Vec<Speck>,
 }
 
@@ -91,6 +102,18 @@ impl Arms {
     /// O golpe do pé de cabra, de 0 a 1.
     pub fn swung(&self) -> Option<f32> {
         self.swing.map(|swing| (swing.time / self.tuning.swing_seconds).min(1.0))
+    }
+
+    /// O tremor de um golpe que acertou: quanto a câmera sai do lugar, para o lado e para cima.
+    pub fn shake(&self) -> (f32, f32) {
+        let part = (self.shake_left / self.tuning.swing_shake).clamp(0.0, 1.0);
+        let far = SHAKE * part * part;
+        ((self.shake_left * 75.0).sin() * far, (self.shake_left * 103.0 + 1.7).sin() * far)
+    }
+
+    /// O tranco que o pé de cabra dá nele, de 1, no golpe, a 0. Só se vê: a regra é o empurrão.
+    pub fn flinch(&self) -> f32 {
+        (self.flinch_left / FLINCH).clamp(0.0, 1.0)
     }
 
     /// Como ele mostra o acerto. No fim dos joelhos, levanta-se.
@@ -177,6 +200,8 @@ impl Office {
     /// Roda antes do passo do monstro.
     pub fn tick_arms(&mut self, delta: f32) {
         self.tick_specks(delta);
+        self.arms.shake_left = (self.arms.shake_left - delta).max(0.0);
+        self.arms.flinch_left = (self.arms.flinch_left - delta).max(0.0);
         self.arms.cooldown = (self.arms.cooldown - delta).max(0.0);
         self.arms.shove_rest = (self.arms.shove_rest - delta).max(0.0);
         self.tick_reload(delta);
@@ -320,7 +345,11 @@ impl Office {
     /// O pé de cabra nele: um empurrão, que não se repete logo em seguida.
     fn shove_him(&mut self) {
         let t = self.arms.tuning;
-        self.sound(S_SHOT_HIT, self.villain.at.add(v3(0.0, 1.2, 0.0)), 0.0);
+        let chest = self.villain.at.add(v3(0.0, 1.2, 0.0));
+        self.sound(S_CROWBAR_HIT, chest, 0.0);
+        let away = self.away_from_player();
+        self.bleed(chest, away);
+        self.arms.flinch_left = FLINCH;
         if self.arms.shove_rest > 0.0 || self.arms.kneels {
             return;
         }
@@ -357,10 +386,11 @@ impl Office {
         if self.arms.swing.is_some() {
             return;
         }
-        self.arms.swing = Some(Swing { time: 0.0, has_landed: false });
+        self.arms.swing = Some(Swing { time: 0.0, has_landed: false, stop: 0.0 });
         if let Some((_, at)) = self.within_swing() {
             self.player.yaw = self.yaw_to(at)
         }
+        // O pé que firma, no preparo.
         self.sting(S_STEP_PLAYER, -8.0)
     }
 
@@ -371,7 +401,17 @@ impl Office {
             return;
         }
         let t = self.arms.tuning;
+        if swing.stop > 0.0 {
+            swing.stop = (swing.stop - delta).max(0.0);
+            self.arms.swing = Some(swing);
+            return;
+        }
+        let was = swing.time;
         swing.time += delta;
+        let whoosh = t.swing_lands - WHOOSH;
+        if was < whoosh && swing.time >= whoosh {
+            self.sting(S_CROWBAR_SWING, -3.0)
+        }
         let lands = !swing.has_landed && swing.time >= t.swing_lands;
         swing.has_landed |= lands;
         self.arms.swing = (swing.time < t.swing_seconds).then_some(swing);
@@ -379,6 +419,10 @@ impl Office {
             return;
         }
         let Some((who, _)) = self.within_swing() else { return };
+        if let Some(swing) = &mut self.arms.swing {
+            swing.stop = t.swing_stop
+        }
+        self.arms.shake_left = t.swing_shake;
         match who {
             Struck::Him => self.shove_him(),
             Struck::Cloth(i) => self.hit_cloth(i, Hit::Crowbar),

@@ -597,6 +597,9 @@ pub struct ArmsTuning {
     pub swing_lands: f32,
     pub swing_reach: f32,
     pub swing_side: f32,
+    /// No acerto, por quanto o pé de cabra e quem apanhou param, e por quanto a câmera treme.
+    pub swing_stop: f32,
+    pub swing_shake: f32,
     /// Até onde se ouve um golpe que acertou.
     pub swing_noise: f32,
     /// O empurrão no monstro, e até ele ceder a outro: senão bastaria não parar de bater.
@@ -624,8 +627,10 @@ impl Default for ArmsTuning {
             kneel_seconds: 6.0,
             rise_seconds: 2.1,
             drops_per_hit: 7,
-            swing_seconds: 0.75,
-            swing_lands: 0.3,
+            swing_seconds: 1.1,
+            swing_lands: 0.5,
+            swing_stop: 0.1,
+            swing_shake: 0.25,
             swing_reach: 1.6,
             swing_side: 60.0,
             swing_noise: 9.0,

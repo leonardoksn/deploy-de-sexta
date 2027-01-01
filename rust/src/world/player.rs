@@ -4,6 +4,8 @@ use crate::prelude::*;
 
 /// Walking with the gun raised, this part of the pace.
 const AIM_PACE: f32 = 0.4;
+/// E no meio de um golpe do pé de cabra.
+const SWING_PACE: f32 = 0.3;
 
 /// What the player asked for in one step. The turns are in radians.
 #[derive(Clone, Copy)]
@@ -308,7 +310,10 @@ impl Office {
         self.player.running = c.run && !crouch && self.arms.swing.is_none() && c.ahead > 0.0 && self.player.breath.can_run();
         let speed = if crouch {
             tuning.crouch_speed
-        } else if self.player.aiming || self.arms.swing.is_some() {
+        } else if self.arms.swing.is_some() {
+            // O golpe leva o corpo: quase não se anda com ele.
+            tuning.walk_speed * SWING_PACE
+        } else if self.player.aiming {
             tuning.walk_speed * AIM_PACE
         } else if self.player.running {
             tuning.run_speed * self.player.breath.pace(tuning.breath)

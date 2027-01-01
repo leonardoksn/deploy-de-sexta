@@ -103,13 +103,34 @@ fn cloths_the_two_of_the_showroom_change_places_and_the_training_room_is_left_op
 }
 
 #[test]
+fn cloths_a_blow_stops_for_a_moment_and_then_pushes_it_back_little_by_little() {
+    let mut o = facing(1.0);
+    o.hold_only(Thing::Crowbar);
+    o.tick(STEP, FIRE);
+    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 1));
+    let (from, swung) = (o.cloths.all[0].at, o.arms.swung());
+    assert!(o.arms.shake() != (0.0, 0.0) && o.cloth_figures()[0].jolt == 1.0);
+    // Na parada, nem ele sai do lugar nem o golpe anda.
+    let stop = o.arms.tuning.swing_stop;
+    stay(&mut o, stop * 0.7);
+    assert!(o.cloths.all[0].at == from && o.arms.swung() == swung);
+    stay(&mut o, 0.1);
+    let midway = flat_distance(from, o.cloths.all[0].at);
+    stay(&mut o, 0.4);
+    let gone = flat_distance(from, o.cloths.all[0].at);
+    assert!(midway > 0.0 && midway < gone && (gone - o.cloths.tuning(0).push).abs() < 0.05, "{midway} {gone}");
+    assert!(o.arms.shake() == (0.0, 0.0))
+}
+
+#[test]
 fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
     o.tick(STEP, FIRE);
     assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 1));
     assert!(state(&o, 0) == ClothState::Awake && o.cloths.all[0].reels > 0.0);
-    stay(&mut o, 0.6);
+    // O primeiro golpe ainda não acabou: a parada no acerto e a volta.
+    stay(&mut o, 0.8);
     o.player.at = o.cloths.all[0].at.add(v3(0.0, 0.0, 1.0));
     o.tick(STEP, FIRE);
     assert!(wait_for(&mut o, 0.7, |o| state(o, 0) == ClothState::Fallen));
@@ -315,10 +336,10 @@ fn cloths_every_part_of_the_body_is_sound_and_fits_what_the_shots_hit() {
     }
     let acts = [ClothAct::Stands, ClothAct::Drags, ClothAct::Raises, ClothAct::Strikes, ClothAct::Reels, ClothAct::Wakes];
     for act in acts {
-        let figure = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, warns: false, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
+        let figure = ClothFigure { id: 0, jolt: 0.0, kind: ClothKind::GlitchMan, is_lit: true, warns: false, at: Vec3::ZERO, yaw: 0.0, act, part: 0.5, in_uniform: false };
         assert_eq!(cloth_parts(figure).len(), 3, "{act:?}")
     }
-    let down = ClothFigure { id: 0, kind: ClothKind::GlitchMan, is_lit: true, warns: false, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
+    let down = ClothFigure { id: 0, jolt: 0.0, kind: ClothKind::GlitchMan, is_lit: true, warns: false, at: Vec3::ZERO, yaw: 0.0, act: ClothAct::Falls, part: 1.0, in_uniform: false };
     assert_eq!(cloth_parts(down)[0].0, ClothPart::Heap)
 }
 

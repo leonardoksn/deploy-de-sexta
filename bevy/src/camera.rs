@@ -264,6 +264,11 @@ pub fn look(
     if chase.active {
         (eye, ahead) = (chase.eye, chase.ahead)
     }
+    // Um golpe que acerta sacode a câmera, sem a tirar do plano.
+    let (aside, up) = now.office().arms.shake();
+    let right = ahead.cross(Vec3::Y).normalize_or_zero();
+    eye += right * aside + Vec3::Y * up;
+    ahead = (ahead + (right * aside + Vec3::Y * up) * 0.25).normalize_or(ahead);
     // Depois de um corte, o quadro anterior não diz nada sobre este.
     if at.translation.distance(eye) > 1.0
         && let Some(mut taa) = taa

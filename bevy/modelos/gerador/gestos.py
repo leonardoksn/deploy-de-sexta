@@ -631,6 +631,60 @@ def spray(t):
         turn('lowerarm_l', pitch(-kick * 160))
 
 
+# ---------------------------------------------------------------- o golpe do pé de cabra
+
+# O golpe é de 1,1 s (`swing_seconds`, em rust/src/rules/tuning.rs) e chega aos 0,5 s: aqui, em IMPACT. A cada
+# chave: onde a mão direita segura a barra (lado, frente, altura), para onde a garra aponta, o giro do tronco
+# (negativo vira para a direita), a inclinação, o quanto o quadril desce e avança e o passo do pé esquerdo.
+IMPACT = .4545
+BLOW = [
+    #  t      grip                way                 twist lean  drop   ahead  step
+    (0.0,    (.24, .16, 1.02), (.15, .55, -.45),     0,    2,   .00,   .00,   .00),
+    (.13,    (.26, .18, 1.28), (.25, .15, .95),    -16,   -2,   .03,  -.04,   .00),
+    (.29,    (.28, -.03, 1.66), (.20, -.80, .50),  -46,  -13,   .05,  -.09,   .04),
+    (.37,    (.29, -.07, 1.68), (.22, -.92, .25),  -52,  -16,   .06,  -.10,   .12),
+    (.415,   (.24, .20, 1.75), (.05, -.10, .99),   -20,   -2,   .05,  -.02,   .28),
+    (IMPACT, (.00, .50, 1.24), (-.30, .94, -.12),   22,   28,   .14,   .12,   .36),
+    (.56,    (-.20, .42, .88), (-.70, .50, -.55),   44,   40,   .19,   .15,   .36),
+    (.68,    (-.19, .40, .90), (-.68, .52, -.52),   40,   37,   .17,   .13,   .36),
+    (.86,    (.06, .28, .98), (-.10, .80, -.55),    12,   14,   .06,   .04,   .15),
+    (1.0,    (.24, .16, 1.02), (.15, .55, -.45),     0,    2,   .00,   .00,   .00),
+]
+
+
+def mix(t):
+    """A chave em `t`: entre duas, com os quadros de ida ao acerto em linha, para a descida não amaciar no fim."""
+    for a, b in zip(BLOW, BLOW[1:]):
+        if t <= b[0]:
+            k = (t - a[0]) / (b[0] - a[0])
+            k = k * k if b[0] == IMPACT else 1 - (1 - k) ** 2 if a[0] == IMPACT else smooth(k)
+            blend = lambda x, y: x + (y - x) * k
+            return [blend(V(a[1]), V(b[1])), blend(V(a[2]), V(b[2])).normalized()] + [blend(x, y) for x, y in zip(a[3:], b[3:])]
+    return [V(BLOW[-1][1]), V(BLOW[-1][2]).normalized(), *BLOW[-1][3:]]
+
+
+def blow(t):
+    """Arma por cima do ombro direito, dá o passo e desce a barra com o peso do corpo, até do outro lado."""
+    grip, way, twist, lean, drop, ahead, step = mix(t)
+    reset()
+    hips = REST['pelvis']
+    torso((hips.x, hips.y + ahead, hips.z - drop), lean=lean, twist=twist, nod=-lean * .5)
+    lifted = math.sin(math.pi * min(max((t - .29) / .17, 0), 1)) * .09
+    left = V(REST['foot_l']) + forward * step + UP * lifted
+    keep_foot('l', left, forward - right * .2)
+    keep_foot('r', V(REST['foot_r']) - forward * step * .25, forward + right * .25)
+    across = V((-1, 0, .1))
+    if abs(across.normalized().dot(way)) > .9:
+        across = V((0, 0, 1))
+    fingers = across - way * across.dot(way)
+    wrist, f, th = grab('r', grip, fingers, way, objetos.BAR_AT)
+    hand('r', place(*wrist), right * .9 - UP * .4 - forward * .3, V(f), V(th))
+    other = grip - way * .15
+    inward = -fingers - way * (-fingers).dot(way)
+    wrist, f, th = grab('l', other, inward, way, (.09, .03, 0))
+    hand('l', place(*wrist), -right * .7 - UP * .7 + forward * .1, V(f), V(th))
+
+
 ACTS = {'cafe': act_coffee, 'cracha': act_card, 'chave': act_key, 'barra': act_bar, 'alavanca': act_lever,
         'fusivel': act_fuse, 'gaveta': act_drawer, 'pe_de_cabra': act_pry, 'revistar': act_search,
         'imprimir': act_print}
@@ -649,6 +703,7 @@ CLIPS = {
     'mancando_correndo': ([lambda i=i: limp('mancando_correndo', i / CYCLE) for i in range(CYCLE + 1)], LIMP_RUN),
     'esconder': ([lambda i=i: under_desk(i / (PATHS + 3)) for i in range(PATHS + 4)], None),
     'escondido': ([lambda i=i: breathing(i) for i in range(BREATH + 1)], None),
+    'golpe': ([lambda i=i: blow(i / 33) for i in range(34)], None),
     'extintor': ([lambda i=i: spray(i / (PATHS - 1)) for i in range(PATHS)], None),
 }
 for act, seconds in ACT_SECONDS.items():
@@ -729,7 +784,7 @@ scene.collection.objects.link(eye)
 scene.camera = eye
 scene.render.resolution_x, scene.render.resolution_y = 300, 440
 SHOWN = {'celular': ('iluminar', 'ler'), 'caneca': ('beber', 'cafe'), 'cracha': ('cracha', 'revistar'),
-         'chave': ('chave',), 'fusivel': ('fusivel',), 'extintor': ('extintor',), 'pe_de_cabra': ('pe_de_cabra',)}
+         'chave': ('chave',), 'fusivel': ('fusivel',), 'extintor': ('extintor',), 'pe_de_cabra': ('pe_de_cabra', 'golpe')}
 # Só em parte da ação, como em gestos.rs: (de, até).
 PART = {('caneca', 'cafe'): (0, .1), ('chave', 'chave'): (.08, .74), ('cracha', 'revistar'): (.68, 1),
         ('cracha', 'cracha'): (.08, 1), ('fusivel', 'fusivel'): (.08, 1), ('extintor', 'extintor'): (.3, 1)}

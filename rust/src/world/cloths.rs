@@ -9,8 +9,9 @@ const EYE: f32 = 1.5;
 const RADIUS: f32 = 0.25;
 /// Duas não ficam a menos disto uma da outra.
 const APART: f32 = 0.8;
-/// O recuo é aos pedaços, como no monstro.
-const PIECE: f32 = 0.15;
+/// Em quantos segundos o empurrão de um golpe o leva até onde vai, e em quantos o tranco que se vê passa.
+const PUSHED_IN: f32 = 0.2;
+const JOLTS: f32 = 0.45;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum ClothState {
@@ -385,7 +386,12 @@ impl Office {
             return;
         }
         if c.reels > 0.0 {
+            // Na parada do acerto, `since` é negativo; depois o empurrão sai forte e morre.
+            let pushed = |since: f32| 1.0 - (1.0 - (since / PUSHED_IN).clamp(0.0, 1.0)).powi(2);
+            let since = t.reel_seconds - c.reels;
             c.reels = (c.reels - delta).max(0.0);
+            let step = c.thrown.scale(pushed(since + delta) - pushed(since));
+            c.at = slide(&self.solids, c.at, step, RADIUS, 1.6, BLOCKS_BODY);
             return;
         }
         if c.blow.is_some() {
@@ -604,7 +610,7 @@ impl Office {
     fn fall_away(&mut self, i: usize, delta: f32) {
         let seconds = self.cloths.tuning(i).fall_seconds;
         let c = &self.cloths.all[i];
-        if c.time - delta >= seconds {
+        if c.time <= 0.0 || c.time - delta >= seconds {
             return;
         }
         let part = delta / seconds;
@@ -620,7 +626,11 @@ impl Office {
             return;
         }
         let at = self.cloths.all[i].at;
-        self.sound(S_CLOTH_HIT, at.add(v3(0.0, 1.1, 0.0)), 0.0);
+        let (heard, stop) = match with {
+            Hit::Crowbar => (S_CROWBAR_HIT, self.arms.tuning.swing_stop),
+            Hit::Shot => (S_CLOTH_HIT, 0.0),
+        };
+        self.sound(heard, at.add(v3(0.0, 1.1, 0.0)), 0.0);
         self.cloths.all[i].hits += if with == Hit::Shot { t.hits } else { t.shots };
         if self.cloths.all[i].hits >= t.hits * t.shots {
             let way = v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z).normalize_or_zero();
@@ -630,6 +640,7 @@ impl Office {
             let aside = if is_free(right) || !is_free(right.scale(-1.0)) { right } else { right.scale(-1.0) };
             let c = &mut self.cloths.all[i];
             c.become_(ClothState::Fallen);
+            c.time = -stop;
             c.thrown = way.scale(FALLS_BACK).add(aside);
             self.sound(S_CLOAK_FALLS, at.add(v3(0.0, 0.5, 0.0)), 0.0);
             return;
@@ -638,12 +649,9 @@ impl Office {
         self.wake_cloth(i);
         let away = at.sub(self.player.at);
         let away = v3(away.x, 0.0, away.z).normalize_or_zero();
-        let pieces = (t.push / PIECE).ceil();
-        let to = (0..pieces as usize)
-            .fold(at, |at, _| slide(&self.solids, at, away.scale(t.push / pieces), RADIUS, 1.6, BLOCKS_BODY));
         let prey = self.player.at;
         let c = &mut self.cloths.all[i];
-        (c.at, c.reels, c.is_after, c.goal) = (to, t.reel_seconds, knows, Some(prey))
+        (c.thrown, c.reels, c.is_after, c.goal) = (away.scale(t.push), t.reel_seconds + stop, knows, Some(prey))
     }
 
     /// Se há uma delas de pé no vão da porta.
@@ -664,9 +672,9 @@ impl Office {
                     _ => (ClothAct::Lies, 0.0),
                 },
                 ClothState::Rising => (ClothAct::Rises, (c.time / t.rise_seconds).min(1.0)),
-                ClothState::Fallen => (ClothAct::Falls, (c.time / t.fall_seconds).min(1.0)),
+                ClothState::Fallen => (ClothAct::Falls, (c.time / t.fall_seconds).clamp(0.0, 1.0)),
                 _ if c.waking > 0.0 => (ClothAct::Wakes, 1.0 - c.waking / t.wake_seconds),
-                _ if c.reels > 0.0 => (ClothAct::Reels, 1.0 - c.reels / t.reel_seconds),
+                _ if c.reels > 0.0 => (ClothAct::Reels, (1.0 - c.reels / t.reel_seconds).max(0.0)),
                 _ => match c.blow {
                     Some(time) if time < t.warning => (ClothAct::Raises, time / t.warning),
                     Some(time) => (ClothAct::Strikes, ((time - t.warning) / t.recover).min(1.0)),
@@ -678,7 +686,9 @@ impl Office {
             let in_uniform = CLOTHS[id].first == ClothState::Still;
             let is_lit = matches!(c.state, ClothState::Rising | ClothState::Awake);
             let warns = matches!(act, ClothAct::Raises | ClothAct::Strikes);
-            Some(ClothFigure { id, warns, kind: CLOTHS[id].kind, is_lit, at: c.at, yaw: c.yaw, act, part, in_uniform })
+            let since = t.reel_seconds - c.reels;
+            let jolt = if act == ClothAct::Reels { (1.0 - since.max(0.0) / JOLTS).max(0.0) } else { 0.0 };
+            Some(ClothFigure { id, jolt, warns, kind: CLOTHS[id].kind, is_lit, at: c.at, yaw: c.yaw, act, part, in_uniform })
         };
         self.cloths.all.iter().enumerate().filter_map(shown).collect()
     }
@@ -719,4 +729,6 @@ pub struct ClothFigure {
     pub part: f32,
     /// Com a roupa da loja por cima: só as que fingem ser manequins.
     pub in_uniform: bool,
+    /// O tranco de um golpe que acabou de levar, de 1 a 0.
+    pub jolt: f32,
 }
