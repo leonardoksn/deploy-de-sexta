@@ -119,14 +119,6 @@ impl Office {
         true
     }
 
-    /// Para o corte do primeiro pendrive: de um dos lugares em volta, fora da vista se der.
-    pub(crate) fn stand_by_the_machine(&mut self) {
-        let hidden = BY_THE_OLD_MACHINES.into_iter().find(|at| self.is_out_of_sight(*at));
-        let at = hidden.unwrap_or(BY_THE_OLD_MACHINES[0]);
-        self.visits.done[DRIVE] = true;
-        self.summon(at, yaw_of(self.player.at.sub(at)))
-    }
-
     // --- O barulho
     /// Um barulho que se ouve de fora do andar. Com ele em cena, é ele quem ouve.
     pub(crate) fn raise_a_din(&mut self, at: Vec3, din: Din) {

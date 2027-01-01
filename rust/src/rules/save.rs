@@ -368,9 +368,8 @@ saved_fields! {
     doors_seen: Vec<Option<bool>> = Vec::new(),
     last_throw: Option<f32> = None,
     /// A porta da escada: se o leitor já aceitou o crachá, e os trancos dados.
-    exit_accepted: bool = false,
-    tugs: u8 = 0,
     villain_active: bool = false,
+    scare: u8 = 0,
     /// x, z and yaw.
     villain: [f32; 3] = [MANAGER_ENTRY.x, MANAGER_ENTRY.z, MANAGER_YAW],
 }

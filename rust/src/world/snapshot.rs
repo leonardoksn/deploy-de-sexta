@@ -3,6 +3,8 @@
 
 use crate::prelude::*;
 
+const FALLEN_LONG_AGO: f32 = 60.0;
+
 fn flags(into: &mut [bool], from: &[bool]) {
     for (into, from) in into.iter_mut().zip(from) {
         *into = *from
@@ -11,6 +13,12 @@ fn flags(into: &mut [bool], from: &[bool]) {
 
 impl Office {
     pub fn snapshot(&self) -> Snapshot {
+        // No meio da luta não há atalho: quem salva ali volta à porta da sala.
+        if self.is_fight()
+            && let Some(door) = &self.finale.rewind
+        {
+            return (**door).clone();
+        }
         let p = &self.player;
         let mut loose: Vec<SavedLoose> = self
             .loose
@@ -30,8 +38,6 @@ impl Office {
             marks,
             doors_seen,
             last_throw,
-            exit_accepted: self.exit.lock != Lock::Locked,
-            tugs: self.exit.tugs,
             seed: self.seed as u64,
             // Who counts it is the session.
             play_time: 0.0,
@@ -91,6 +97,11 @@ impl Office {
                 .map(|b| SavedBreaker { dark_left: b.dark_left, rest_left: b.rest_left, is_powered: b.is_powered })
                 .collect(),
             aid_taken: self.aid.taken,
+            scare: match self.scare {
+                Scare::Idle => 0,
+                Scare::Coming(_) | Scare::Staring(_) => 1,
+                Scare::Hunting => 2,
+            },
             visited: self.visited.to_vec(),
             searched: self.searched.to_vec(),
             discovered: self.discovered,
@@ -116,7 +127,6 @@ impl Office {
         q.cables = s.cables.map(|port| port.filter(|port| usize::from(*port) < CABLES));
         q.flipped = s.flipped.min(LEVERS);
         o.restore_jobs(s.jobs_done);
-        o.latch_again((if s.exit_accepted { Lock::Stuck } else { Lock::Locked }, s.tugs));
         o.arms.rounds = s.rounds.min(o.arms.tuning.magazine);
         o.marcos = Marcos::restored(&s.marcos);
         o.notebook = Notebook::restored(&s.notes);
@@ -151,9 +161,6 @@ impl Office {
         q.printing = s.quest_printing.max(0.0);
         o.discs.carried = s.disc.filter(|disc| usize::from(*disc) < DISCS);
         o.machine = Machine::restored(s.machine, o.puzzles.solutions.first_night, o.marcos.has(Marco::FirstDrive));
-        if o.marcos.has(Marco::FirstDrive) {
-            o.settle_reading_scene()
-        }
         for (i, shut) in o.shuts.iter_mut().enumerate() {
             shut.is_open = s.cupboards_open.get(i).copied().unwrap_or(false);
             shut.was_opened = s.cupboards_opened.get(i).copied().unwrap_or(false);
@@ -195,11 +202,34 @@ impl Office {
         o.memory = Memory::restore(&s.marks, &s.doors_seen, s.last_throw);
         // What has happened is not told again.
         o.begin();
-        if with_villain && s.arrived && s.villain_active {
+        if with_villain && s.arrived && s.villain_active && !o.marcos.has(Marco::FirstDrive) {
             o.bring_him_back(v3(s.villain[0], 0.0, s.villain[1]), s.villain[2]);
             o.waves.stays = Some(s.stays)
         }
         o.waves.truce_left = s.truce_left;
+        // O susto do RH no meio: quem ainda esperava o vê entrar de novo; na caçada, ele volta atrás de quem joga.
+        match s.scare {
+            1 if o.with_villain => o.scare = Scare::Coming(0.0),
+            2 if o.villain.active => {
+                o.villain.brain.start_chase(Reason::Sight);
+                o.villain.brain.target = o.player.at;
+                o.scare = Scare::Hunting
+            }
+            _ => {}
+        }
+        // Depois do pendrive só se salva com ele morto: um arquivo de antes, feito ali, também conta como vencido.
+        if o.map == Map::Office && o.marcos.has(Marco::FirstDrive) {
+            if !o.marcos.has(Marco::Defeated) {
+                o.mark(Marco::Defeated)
+            }
+            o.settle_victory();
+            (o.villain.at, o.villain.yaw) = (v3(s.villain[0], 0.0, s.villain[1]), s.villain[2]);
+            o.villain.pose.at = o.villain.at;
+            o.villain.pose.yaw = o.villain.yaw;
+            o.finale.dead_for = FALLEN_LONG_AGO;
+            o.give_room_to_run();
+            o.finale.rewind = Some(Box::new(s.clone()))
+        }
         o
     }
 

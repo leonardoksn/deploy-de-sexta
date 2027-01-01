@@ -66,7 +66,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         quest,
         discs,
         machine,
-        // Quem salvou depois do pendrive já está depois da cena: `settle_reading_scene`.
+        // Depois do pendrive só se salva com ele morto: `settle_victory` já a dá por acabada.
         reading: _,
         scene_shot: _,
         // Na descida não há onde salvar.
@@ -95,8 +95,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         // Never saved: lasts a few seconds, and he comes back patrolling.
         chore: _,
         grace: _,
-        // Never saved: segundos de susto; o crachá já pego, que é salvo, não o repete.
-        scare: _,
+        // Do susto fica em que parte está; os segundos recomeçam.
+        scare,
         helpless_left: _,
         downed: _,
         breath_left: _,
@@ -106,6 +106,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         shard: _,
         // Nunca salvos: os relógios recomeçam, e quem se refaz volta já refeito, no lugar novo.
         reform: _,
+        // Nunca salvos: no meio da luta o salvamento é o da porta da sala, e o resto sai dos marcos.
+        finale: _,
         // Never saved: the panel on screen, closed when the game comes back, and what it sounds.
         panel: _,
         panel_alarm: _,
@@ -135,13 +137,12 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         #[cfg(not(test))]
         fixed_lights: _,
     } = o;
-    saved!(all, seed, elapsed, announced, arrived, intro_sent, visited, searched, discovered);
+    saved!(all, scare, seed, elapsed, announced, arrived, intro_sent, visited, searched, discovered);
     saved!(all, waves.stays, waves.truce_left);
     let (marks, doors_seen, last_throw) = memory.saved();
     saved!(all, marks, doors_seen, last_throw);
-    // Da porta da escada ficam o crachá aceito e os trancos dados; o que está em curso se perde.
-    let Exit { lock, tugs, solid: _, pull: _, creak_left: _, angle: _ } = exit;
-    saved!(all, lock, tugs);
+    // A trava da porta da escada sai do `Marco::Defeated`.
+    let Exit { lock: _, solid: _, angle: _ } = exit;
     let doors: Vec<(bool, bool, bool, bool, bool, f32)> = doors
         .iter()
         .map(|door| {
@@ -334,9 +335,9 @@ fn busy_night() -> Office {
         o.finish_job(job);
     }
     o.arms.rounds = 3;
+    o.scare = Scare::Coming(0.0);
     assert!(o.stow_rounds(7).is_some());
     o.cloths.all[1] = Cloth { state: ClothState::Fallen, at: v3(47.0, 0.0, -23.0), yaw: 0.4, hits: 2, ..Cloth::default() };
-    (o.exit.lock, o.exit.tugs) = (Lock::Stuck, 2);
     o.memory = Memory::restore(&[SavedMark { spot: 2, armed: true, seen: 390.0, wear: Wear::Passed }], &[Some(false), None, Some(true)], Some(380.0));
     o
 }

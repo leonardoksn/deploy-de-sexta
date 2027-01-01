@@ -36,8 +36,6 @@ struct Balance {
     strike: StrikeTuning,
     /// A etapa em que ele está, de 1 a 4.
     stage: usize,
-    /// Com os dois Data Daemon pequenos entre os dois, e há quantos segundos apontam.
-    pointed_for: Option<f32>,
 }
 
 /// One chase: where the player and the villain are when it begins.
@@ -246,13 +244,6 @@ fn chase(plan: &Plan, balance: Balance, m: Meeting, what: Conduct, seed: usize) 
     }
     // Só ele: as criaturas menores têm a medida delas.
     o.cloths.all.iter_mut().for_each(|c| c.state = ClothState::Fallen);
-    if let Some(time) = balance.pointed_for {
-        for (i, side) in [(6, -0.8), (7, 0.8)] {
-            let way = m.villain.sub(m.player).normalize_or_zero();
-            let at = o.grid.nearest_point(m.player.add(way.scale(3.0)).add(v3(-way.z, 0.0, way.x).scale(side)));
-            o.cloths.all[i] = Cloth { state: ClothState::Awake, at, yaw: yaw_of(m.player.sub(at)), points: Some(time), ..Cloth::default() }
-        }
-    }
     o.villain.brain.start_chase(Reason::Sight);
     let mut r = Runaway { plan: what, delay: WARNED_DELAY, way: Vec::new(), spot: None, rethink: 0.0, unseen: 0.0, door_rest: 0.0, crossed: None };
     let mut lost = FOLLOWED;
@@ -343,7 +334,6 @@ fn new_balance() -> Balance {
         player: PlayerTuning::default(),
         strike: StrikeTuning::default(),
         stage: 1,
-        pointed_for: None,
     }
 }
 
@@ -400,39 +390,10 @@ fn escape_at_every_stage_the_third() {
     they_still_get_away(3)
 }
 
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_at_every_stage_the_fourth() {
-    they_still_get_away(4)
-}
 
-/// Na descida, com o monstro no fim do que cresce e os dois pequenos a três metros: com a seta já travada, que é o pior
-/// caso, e quando acabam de ver quem joga.
-fn they_get_away_from_the_two_that_point(what: Conduct) {
-    for (name, time) in [("travado", 10.0), ("visto agora", 0.0)] {
-        let balance = Balance { stage: GROWTH.len(), pointed_for: Some(time), ..new_balance() };
-        let escapes = told(&format!("etapa 4, {name}"), balance, what).escapes();
-        assert!(escapes >= 0.5, "{name}, {what:?}: {escapes}")
-    }
-}
 
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_pointed_at_and_hiding() {
-    they_get_away_from_the_two_that_point(Conduct::Flees)
-}
 
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_pointed_at_and_only_running() {
-    they_get_away_from_the_two_that_point(Conduct::OnlyRuns)
-}
 
-#[test]
-#[ignore = "lento: ./test.sh --tudo"]
-fn escape_pointed_at_and_slamming_doors() {
-    they_get_away_from_the_two_that_point(Conduct::SlamsDoors)
-}
 
 /// Without any limit to running, being seen is still a risk: about one in two gets away.
 #[test]

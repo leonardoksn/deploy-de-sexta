@@ -96,7 +96,6 @@ pub struct Checkpoint {
     stashes: [bool; STASHES.len()],
     /// As trancas como estavam.
     locked: Vec<bool>,
-    latch: (Lock, u8),
 }
 
 #[derive(Clone, Default)]
@@ -197,7 +196,6 @@ impl Office {
             boxes: self.pickups.iter().map(|p| p.taken && p.spot.item == Item::Rounds).collect(),
             stashes: self.stashes,
             locked: self.doors.iter().map(|d| d.locked).collect(),
-            latch: (self.exit.lock, self.exit.tugs),
         })
     }
 
@@ -225,7 +223,6 @@ impl Office {
             door.locked = *locked;
         }
         o.refresh_his_way();
-        o.latch_again(point.latch);
         o.sabotage = Sabotage { done: point.done, checkpoint: Some(point) };
         (o.player.at, o.player.yaw, o.player.battery) = (at, yaw, battery);
         o.elapsed = elapsed;
@@ -242,6 +239,12 @@ impl Office {
     pub fn objective(&self) -> String {
         if self.map == Map::Market {
             return self.market_objective().to_string();
+        }
+        if self.is_escape() {
+            return line_of(OBJECTIVES, 6).to_string();
+        }
+        if self.is_fight() && self.reading != Reading::None {
+            return line_of(OBJECTIVES, 5).to_string();
         }
         let i = match self.goal() {
             Goal::Network => 0,

@@ -44,7 +44,7 @@ impl Office {
     }
 
     pub(crate) fn tick_stuck(&mut self, delta: f32) {
-        if self.map != Map::Office {
+        if self.map != Map::Office || self.is_escape() {
             return;
         }
         let has = self.found_so_far();

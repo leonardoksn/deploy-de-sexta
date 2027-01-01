@@ -10,7 +10,7 @@ Sexta. O sistema parou às 21:47, e às 22:40 você volta ao escritório, porque
 2. **Religar a energia**, no quadro geral da copa. As luzes voltam, e com elas você é visto de mais longe.
 3. **Refazer o crachá**, que ficou em casa: o relógio de ponto do RH imprime a segunda via.
 4. **Soltar a trava da saída**, que volta sozinha: quem a segura é uma máquina velha no andar de cima, que pede um disco, um pendrive e três momentos de uma noite antiga.
-5. **Forçar a porta da escada**, em três trancos que se ouvem de longe, e descer.
+5. **Sair.** Quem tira o pendrive fica trancado com o dono da sala. Vencido, as portas se abrem, e o resto do andar vem atrás: é correr até a escada e descer.
 
 As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações.
 

@@ -436,6 +436,8 @@ impl Office {
             Target::Market(_) => String::new(),
             Target::Discs => "[E] Abrir as gavetas".to_string(),
             Target::Evidence(_) => "[E] Olhar de perto".to_string(),
+            Target::Machine if self.is_kneeling_for_a_cable() => "[E] Arrancar um cabo".to_string(),
+            Target::Machine if self.is_fight() && self.reading != Reading::None => "Os cabos estão presos".to_string(),
             Target::Machine => "[E] Mexer na máquina".to_string(),
             Target::Loose(i) if !self.fits_loose(i) => format!("Mochila cheia: {}", self.loose[i].thing.name()),
             Target::Loose(i) => format!("[E] Pegar {}", self.loose[i].thing.name()),
@@ -527,7 +529,8 @@ impl Office {
                 boxes.push((Target::Evidence(evidence), self.evidence_box(evidence)))
             }
         }
-        if flat_distance(self.player.at, MACHINE.at) < 5.0 {
+        // Morto ele, ela está apagada: não há o que mexer.
+        if !self.is_escape() && flat_distance(self.player.at, MACHINE.at) < 5.0 {
             boxes.push((Target::Machine, Office::machine_box()))
         }
         for i in (0..AID_BOXES.len()).filter(|i| !self.aid.taken[*i]) {
@@ -570,10 +573,8 @@ impl Office {
         let Some(target) = self.target() else {
             return;
         };
-        match target {
-            Target::Door(i) => self.hold_lock(i, delta),
-            Target::Reader => self.hold_exit(delta),
-            _ => {}
+        if let Target::Door(i) = target {
+            self.hold_lock(i, delta)
         }
     }
 
@@ -595,9 +596,11 @@ impl Office {
             Target::Loose(i) => self.pick_up(i),
             Target::Breaker(i) => self.use_breaker(i),
             Target::Reader if self.exit.lock == Lock::Locked => self.use_reader(),
+            Target::Reader if self.exit.lock == Lock::Loose => self.open_exit(),
             Target::Gun => self.take_gun(),
             Target::Discs => self.open_discs(),
             Target::Evidence(evidence) => self.look_at_evidence(evidence),
+            Target::Machine if self.is_fight() && self.reading != Reading::None => self.try_the_cable(),
             Target::Machine => self.open_machine(),
             Target::Task(job) => self.open_panel(job),
             Target::Clue(clue) => self.read_clue(clue),
@@ -607,7 +610,6 @@ impl Office {
             Target::Find(find) => self.take_find(find),
             Target::Aid(i) => self.take_aid(i),
             Target::Market(station) => self.use_station(station),
-            // The work itself is in `hold_target`.
             Target::Reader => {}
         }
     }

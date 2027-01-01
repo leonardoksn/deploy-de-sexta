@@ -22,8 +22,6 @@ pub enum Act {
     Pry,
     /// Salvar na impressora.
     Print,
-    /// Puxar a porta da escada contra a trava.
-    Tug,
 }
 
 /// Uma ação em andamento, de 0 a 1.
@@ -79,7 +77,6 @@ impl Act {
             Act::Drawer => (S_DRAWER_WORK, 0.0),
             Act::Pry => (S_PRY_WORK, 2.0),
             Act::Print => (S_PRINT_WORK, 0.0),
-            Act::Tug => (S_PRY_WORK, 4.0),
         }
     }
 }
@@ -88,7 +85,7 @@ impl Office {
     /// O que `E` faz ali que leva tempo, se der para fazer agora.
     pub fn act_of(&self, target: Target) -> Option<Act> {
         match target {
-            Target::Reader if self.exit.lock == Lock::Stuck => Some(Act::Tug),
+            Target::Machine if self.is_kneeling_for_a_cable() => Some(Act::Bar),
             // A que o vilão trancou só se sabe trancada depois de tentada.
             Target::Door(i) if self.doors[i].his_lock => {
                 (self.doors[i].tried && self.pockets.has(Find::Card)).then_some(Act::Card)
@@ -133,13 +130,13 @@ impl Office {
             Act::Key => 1.6,
             // Um armário de aço, e não uma barra.
             Act::Bar if target == Target::Door(D_ENGINE_SIDE) => 3.2,
+            Act::Bar if target == Target::Machine => 1.2,
             Act::Bar => 1.5,
             Act::Lever => 0.9,
             Act::Fuse => 1.4,
             Act::Drawer => 0.9,
             Act::Pry => 2.4,
             Act::Print => 1.6,
-            Act::Tug => self.tuning.tug_seconds,
         }
     }
 
@@ -184,7 +181,7 @@ impl Office {
                 }
             }
             Target::Breaker(i) => before(SECTORS[i].breaker.on_wall().place(), v3(0.0, 0.0, 0.2), LEFT_HAND, 0.5),
-            Target::Reader if act == Act::Tug => before(EXIT.place(), v3(HANDLE_X, 0.0, 0.06), LEFT_HAND, 0.58),
+            Target::Machine => before(MACHINE.place(), v3(0.0, 0.0, MACHINE_SIZE.z * 0.5), 0.0, 0.6),
             Target::Reader => before(EXIT.place(), v3(READER_X, 0.0, READER_FRONT), LEFT_HAND, 0.55),
             Target::Stash(i) if act == Act::Pry && STASHES[i].is_drawer => before(STASHES[i].stand.place(), v3(0.2, 0.0, 0.33), -0.2, 0.7),
             Target::Stash(i) if act == Act::Pry => before(STASHES[i].stand.place(), v3(0.39, 0.0, 0.31), -0.3, 0.66),
@@ -260,7 +257,6 @@ impl Office {
     fn go_on_with(&mut self, act: Act, target: Target, delta: f32) {
         match target {
             Target::Door(i) if self.doors[i].his_lock => return self.hold_lock(i, delta),
-            Target::Reader if act == Act::Tug => return self.hold_exit(delta),
             _ => {}
         }
         self.acting.seconds += delta;
@@ -272,6 +268,7 @@ impl Office {
         self.finish_act();
         match target {
             Target::Door(i) => self.use_door(i),
+            Target::Machine => self.pull_cable(),
             Target::Breaker(i) => self.use_breaker(i),
             Target::Reader => self.use_reader(),
             Target::Stash(i) => self.open_stash(i),
@@ -354,7 +351,6 @@ impl Office {
             Target::Door(i) if self.doors[i].his_lock && self.act_of(Target::Door(i)).is_some() => {
                 Some("[E] Destrancar com o crachá".to_string())
             }
-            Target::Reader if self.exit.lock == Lock::Stuck => Some("[E] Forçar a porta".to_string()),
             _ => None,
         }
     }

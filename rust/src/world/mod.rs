@@ -21,6 +21,9 @@ mod aim_tests;
 mod assist;
 mod bake;
 mod balloons;
+mod boss;
+#[cfg(test)]
+mod boss_tests;
 mod bot;
 mod breakers;
 #[cfg(test)]
@@ -242,6 +245,7 @@ pub use encaixe::*;
 pub use errands::*;
 pub use exam::*;
 pub use fixtures::*;
+pub use boss::*;
 pub use susto::Scare;
 pub use crescer::*;
 pub use cupboards::*;

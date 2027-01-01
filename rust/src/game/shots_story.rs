@@ -24,7 +24,7 @@ impl Shots<'_> {
         shot(self, "02-escada-acesa", v3(-12.6, 0.0, -37.0), door, false, &mut |o| o.finish_job(Job::Power));
         shot(self, "02-escada-cedendo", v3(-12.6, 0.0, -37.0), door, true, &mut |o| {
             o.finish_job(Job::Power);
-            o.latch_again((Lock::Stuck, 2))
+            o.release_exit()
         });
         let screen = OLD_SERVER.point(v3(0.0, 1.4, 0.35));
         for (name, back) in [("longe", 2.2), ("perto", 1.0)] {
@@ -110,14 +110,11 @@ impl Shots<'_> {
             shot(&format!("05-falha-{i}"), v3(7.2, 0.0, -16.0), head(near), true, Some((near, Stance::Chase, 0.3)), fails)
         }
         let stand = EXIT.point(v3(0.2, 0.0, 0.8));
-        for tugs in 0..TUGS {
-            let set: Set = &mut |o| {
-                o.finish_job(Job::Power);
-                o.latch_again((Lock::Stuck, tugs));
-                o.acting.now = Some(Doing { act: Act::Tug, target: Target::Reader, done: 0.6 });
-            };
-            shot(&format!("06-tranco-{}", tugs + 1), stand, EXIT.point(v3(0.0, 1.2, 0.0)), true, None, set)
-        }
+        let loose: Set = &mut |o| {
+            o.finish_job(Job::Power);
+            o.release_exit()
+        };
+        shot("06-destrancada", stand, EXIT.point(v3(0.0, 1.2, 0.0)), true, None, loose);
         let near = v3(-9.4, 0.0, -34.8);
         shot("06-ele-vem", stand, head(near), true, Some((near, Stance::Chase, 0.8)), badge);
         // A segunda via, na mão.
@@ -506,7 +503,7 @@ impl Shots<'_> {
         shot("9-dois-pedacos", &|o| (o.machine.pieces, o.machine.refused, o.machine.at) = (2, 0.0, s.beat_at(Beat::Call) + 1.3));
         shot("9-tres-pedacos", &|o| o.machine.pieces = 3);
         shot("a-palavras", &|o| {
-            (o.machine.pieces, o.machine.plug) = (3, Plug::Office);
+            (o.machine.pieces, o.machine.plug) = (3, Plug::Away);
             o.machine.decoded = 2.4;
             o.mark(Marco::FirstDrive)
         });
@@ -546,14 +543,88 @@ impl Shots<'_> {
             }
             let him = o.grid.nearest_point(him);
             o.summon(him, 0.6);
+            o.mark(Marco::FirstDrive);
             o.reading = Reading::Doors(0.0);
-            for door in &mut o.doors {
-                door.locked = false
-            }
             self.wait(75);
             self.session().hud = Hud::default();
             self.save(&format!("cena-9-{i}"))
         }
+    }
+
+    /// A armadilha, a luta com os três cabos, o corpo no chão e a fuga.
+    pub(super) fn boss(&mut self) {
+        let front = MACHINE.point(v3(0.0, 0.0, 1.0));
+        let door = v3(52.5, 1.3, -43.0);
+        let play = |s: &mut Self, ticks: usize| (0..ticks).for_each(|_| s.session().play(TICK, Controls::default()));
+        let clean = |s: &mut Self, name: &str| {
+            s.session().hud = Hud::default();
+            s.save(&format!("chefe-{name}"))
+        };
+        self.pose(front, MACHINE.point(v3(0.0, 1.2, 0.0)), true);
+        let o = self.office();
+        o.with_villain = true;
+        for job in JOBS_IN_ORDER {
+            o.finish_job(job)
+        }
+        o.pockets.take(Find::Card);
+        o.mark(Marco::FirstDrive);
+        o.reading = Reading::Doors(0.0);
+        play(self, 70);
+        clean(self, "0-corte");
+        play(self, 200);
+        self.look(door);
+        self.office().grace = 60.0;
+        play(self, 2);
+        clean(self, "1-porta-selada");
+        for cable in 0..CABLES_TO_PULL {
+            let o = self.office();
+            o.player.at = front;
+            let him = o.grid.nearest_point(MACHINE.point(v3(1.6, 0.0, 2.6)));
+            (o.villain.at, o.villain.pose.at) = (him, him);
+            while !o.arms.kneels {
+                o.harm_him(Hit::Shot);
+            }
+            o.villain.yaw = yaw_of(o.player.at.sub(him));
+            play(self, 80);
+            self.look(him.add(v3(0.0, 1.0, 0.0)));
+            clean(self, &format!("2-joelhos-{cable}"));
+            self.look(MACHINE.point(v3(0.0, 0.9, 0.3)));
+            self.save(&format!("chefe-3-cabo-{cable}"));
+            self.office().pull_cable();
+            if cable + 1 < CABLES_TO_PULL {
+                play(self, 200)
+            }
+        }
+        play(self, 30);
+        let him = self.office().villain.at;
+        self.look(him.add(v3(0.0, 0.6, 0.0)));
+        clean(self, "4-caindo");
+        play(self, 120);
+        self.look(him.add(v3(0.0, 0.3, 0.0)));
+        clean(self, "5-morto");
+        self.look(MACHINE.point(v3(0.0, 1.2, 0.0)));
+        clean(self, "6-maquina-apagada");
+        for (name, at, look) in [
+            ("7-fuga-corredor", v3(7.5, 0.0, -34.0), v3(7.5, 1.2, -20.0)),
+            ("7-fuga-galeria", v3(47.0, 0.0, -41.5), v3(60.0, 1.2, -41.5)),
+        ] {
+            let o = self.office();
+            o.player.at = at;
+            o.grace = 60.0;
+            self.look(look);
+            for (k, i) in [0, 8].into_iter().enumerate() {
+                let away = at.lerp(v3(look.x, 0.0, look.z), 0.35 + 0.2 * k as f32);
+                let c = &mut self.office().cloths.all[i];
+                (c.state, c.at, c.waking) = (ClothState::Awake, away, 0.0);
+            }
+            play(self, 20);
+            clean(self, name)
+        }
+        let o = self.office();
+        o.player.at = EXIT.point(v3(0.2, 0.0, 1.0));
+        self.look(EXIT.point(v3(0.0, 1.3, 0.0)));
+        play(self, 5);
+        self.save("chefe-8-saida")
     }
 
     /// A descida inteira, com as teclas do robô: uma foto em cada trecho.

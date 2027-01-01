@@ -91,7 +91,7 @@ impl Office {
     /// Empurra a porta fechada à frente dele, batida ou não. True se ela o segura, e cai quando ele a vence.
     /// Só a de dobradiça, a do escritório: as outras não têm queda.
     pub(crate) fn break_door(&mut self, i: usize, delta: f32) -> bool {
-        if !self.breaks_doors() || self.doors[i].is_open || self.doors[i].spot.leaves != Leaves::Hinged {
+        if !self.breaks_doors() || self.is_sealed(i) || self.doors[i].is_open || self.doors[i].spot.leaves != Leaves::Hinged {
             return false;
         }
         let was = self.doors[i].breaking;

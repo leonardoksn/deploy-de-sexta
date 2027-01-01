@@ -124,6 +124,9 @@ impl Office {
     /// Se o que se tem abre a porta agora: um leitor sem energia não lê crachá nenhum. No mercado as portas têm outros
     /// números, e quem responde é `market_locks.rs`.
     pub fn can_unlock(&self, door: usize) -> bool {
+        if self.is_sealed(door) {
+            return false;
+        }
         if self.map == Map::Market {
             return self.market_opens(door);
         }

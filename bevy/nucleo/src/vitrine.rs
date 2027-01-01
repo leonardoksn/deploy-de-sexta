@@ -78,7 +78,7 @@ pub enum Shape {
     Gouges,
     Shred,
     /// A porta da barra, inteira ou já entortada; a barra; e o pano do mercado, quadro a quadro.
-    BarDoor(bool),
+    BarDoor,
     DoorBar,
     Cloth(usize),
     /// As peças das trancas do mercado: `market_props.rs`.
@@ -204,7 +204,7 @@ impl Shape {
             Gouges,
             Shred,
         ];
-        all.extend([BarDoor(false), BarDoor(true), DoorBar]);
+        all.extend([BarDoor, DoorBar]);
         all.extend((0..CABLES).map(Intercom));
         all.extend(PRY_MARKS.map(PryMark));
         all.extend((0..LEVERS).map(DoorSheet));
@@ -277,7 +277,7 @@ impl Shape {
             Shape::AidLid => m.aid_lid(),
             Shape::Gouges => m.gouges(),
             Shape::Shred => m.cloak_shred(),
-            Shape::BarDoor(is_bent) => m.bar_door(is_bent),
+            Shape::BarDoor => m.bar_door(),
             Shape::DoorBar => m.door_bar(),
             Shape::Cloth(frame) => m.cloth(frame),
             Shape::Market(part) => m.market_part(part),
@@ -388,6 +388,13 @@ pub fn foes(o: &Office) -> Vec<Foe> {
     if let Some(glimpse) = o.glimpse {
         return vec![Foe { id: 0, pose: glimpse.pose(), wounds: 0, undoing: None, has_slit: true, has_body: true }];
     }
+    // Morto, o corpo fica onde caiu: de costas no chão, a fenda apagada.
+    if let Some(fallen) = o.corpse() {
+        let pose = Pose { at: lifted(o.villain.at), yaw: o.villain.yaw, stance: Stance::Fallen, stride: fallen, ..Pose::default() };
+        let pose = Pose { at: seen_from(o.player.at, pose.at), ..pose };
+        let body = Foe { id: 0, pose, wounds: 0, undoing: None, has_slit: fallen < 0.6, has_body: true };
+        return o.descent.is_none().then_some(body).into_iter().collect();
+    }
     let strike = &o.villain.strike;
     let (has_slit, has_body) = (strike.has_slit(), !strike.is_stalled());
     // Na escada, a outra cópia do bloco é o mesmo lugar: ele aparece no plano de quem joga.
@@ -488,7 +495,7 @@ fn openings(o: &Office, all: &mut Vec<Shown>) {
     all.push(one(Shape::Exit, leaf(EXIT_AT, EXIT.yaw, o.exit.angle)));
     // A descida, e o que se vê do fundo dela.
     let now = o.descent.unwrap_or_default();
-    all.push(one(Shape::BarDoor(now.blows > 0), leaf(BAR_DOOR.at, BAR_DOOR.yaw, now.bar_angle())));
+    all.push(one(Shape::BarDoor, leaf(BAR_DOOR.at, BAR_DOOR.yaw, now.bar_angle())));
     if now.is_barred() {
         all.push(one(Shape::DoorBar, BAR_DOOR.place()))
     }

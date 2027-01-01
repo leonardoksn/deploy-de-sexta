@@ -98,6 +98,8 @@ pub fn order_for(_seed: usize) -> Vec<Job> {
 
 /// Quanto quem está atento demora para reagir à garra que sobe.
 pub const WARNED_DELAY: f32 = 0.3;
+/// O mesmo, na luta.
+const FIGHT_DELAY: f32 = 0.1;
 /// Por quanto tempo ele ainda pode estar abrindo o que há em volta, e a folga de quem calcula a distância no olho.
 const SEARCH_LASTS: f32 = 40.0;
 const SEARCH_MARGIN: f32 = 1.5;
@@ -125,6 +127,11 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
     if !is_coming || o.player.spot.is_some() || o.player.passage.is_some() {
         return None;
     }
+    Some(get_away(o, heading, matches!(strike.kind, BlowKind::Charge | BlowKind::Shard)))
+}
+
+/// Correndo para onde der mais distância dele, ou, do que vem em linha reta, para o lado.
+fn get_away(o: &Office, heading: Vec3, is_straight: bool) -> Controls {
     let p = &o.player;
     let reached = |way: Vec3| {
         (0..6).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY))
@@ -132,15 +139,14 @@ fn step_aside(o: &Office, delay: f32, heading: Vec3) -> Option<Controls> {
     let ways = (0..16).map(|i| turn_y(Vec3::Z, i as f32 * TAU / 16.0));
     let him = o.him();
     let line = him.add(heading.scale(20.0));
-    let is_straight = matches!(strike.kind, BlowKind::Charge | BlowKind::Shard);
     let far = |way: &Vec3| {
         let at = reached(*way);
         if is_straight { segment_gap(v3(at.x, him.y, at.z), him, v3(line.x, him.y, line.z)) } else { flat_distance(at, him) }
     };
-    let best = ways.max_by(|a, b| far(a).total_cmp(&far(b)))?;
+    let best = ways.max_by(|a, b| far(a).total_cmp(&far(b))).unwrap_or(heading);
     let forward = forward_of(p.yaw);
     let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS);
-    Some(Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() })
+    Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() }
 }
 
 /// Uma criatura menor já quase ao alcance de quem está debruçado na máquina velha: larga a máquina e se defende.
@@ -158,7 +164,8 @@ fn is_guarded(o: &Office, goal: Vec3) -> bool {
 
 /// Diante de uma criatura menor: bate com o pé de cabra ou atira, se tem com quê, e senão dá a volta sem parar.
 fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
-    if o.player.spot.is_some() || o.player.passage.is_some() || o.working.is_some() || o.panel.is_some() {
+    // Na fuga não se para nem se desvia: eles não seguram o corpo de ninguém, e quem corre pelo caminho os deixa para trás.
+    if o.is_escape() || o.player.spot.is_some() || o.player.passage.is_some() || o.working.is_some() || o.panel.is_some() {
         return None;
     }
     let p = &o.player;
@@ -176,25 +183,32 @@ fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
         return Some(Controls { aim: true, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
     }
     let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning(i).warning && time > WARNED_DELAY);
-    if o.held() == Some(Thing::Crowbar) && gap < 2.2 && !is_warning {
+    // Seis golpes levam tempo: com outra por perto, ou já ferido, passa ao largo em vez de trocar golpes.
+    let is_alone = o.cloths.all.iter().filter(|c| near(c)).count() == 1;
+    if o.held() == Some(Thing::Crowbar) && gap < 2.2 && !is_warning && is_alone && !o.life.is_hurt() {
         let hits = gap < o.arms.tuning.swing_reach - 0.1 && look.turn.abs() < 0.4;
         return Some(Controls { fire_pressed: hits && o.arms.swing.is_none(), ahead: if hits { 0.0 } else { 1.0 }, ..facing });
     }
     if gap > 3.2 || CLOTHS[i].kind == ClothKind::SmallDaemon {
         return None;
     }
-    // Rumo ao que queria, por onde ela não alcança: a volta larga, e não o recuo, que a deixaria sempre no caminho.
+    Some(go_around(o, cloth.at, goal))
+}
+
+/// Rumo ao que queria, por onde ela não alcança: a volta larga, e não o recuo, que a deixaria sempre no caminho.
+fn go_around(o: &Office, cloth: Vec3, goal: Option<Vec3>) -> Controls {
+    let p = &o.player;
     let wanted = goal.map_or(forward_of(p.yaw), |to| v3(to.x - p.at.x, 0.0, to.z - p.at.z).normalize_or_zero());
     let ahead = forward_of(p.yaw);
     let worth = |way: Vec3| {
         let halfway = (0..4).fold(p.at, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY));
         let end = (0..4).fold(halfway, |at, _| slide(&o.solids, at, way.scale(0.2), p.tuning.radius, p.height, BLOCKS_BODY));
-        let least = flat_distance(halfway, cloth.at).min(flat_distance(end, cloth.at));
+        let least = flat_distance(halfway, cloth).min(flat_distance(end, cloth));
         end.sub(p.at).dot(wanted) - (2.1 - least).max(0.0) * 3.0
     };
-    let best = (0..16).map(|k| turn_y(Vec3::Z, k as f32 * TAU / 16.0)).max_by(|a, b| worth(*a).total_cmp(&worth(*b)))?;
+    let best = (0..16).map(|k| turn_y(Vec3::Z, k as f32 * TAU / 16.0)).max_by(|a, b| worth(*a).total_cmp(&worth(*b))).unwrap_or(ahead);
     let turn = angle_difference(p.yaw, yaw_of(best)).clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS);
-    Some(Controls { ahead: best.dot(ahead), right: best.dot(v3(-ahead.z, 0.0, ahead.x)), run: true, turn, ..Controls::default() })
+    Controls { ahead: best.dot(ahead), right: best.dot(v3(-ahead.z, 0.0, ahead.x)), run: true, turn, ..Controls::default() }
 }
 
 impl Robot {
@@ -222,7 +236,9 @@ impl Robot {
 
     fn tick(&mut self, o: &mut Office, c: Controls) {
         // Diante da garra erguida, sair da frente vem antes de tudo.
-        let c = match leave_the_line(o, WARNED_DELAY) {
+        // Na sala selada ele não espera a garra descer: olho nela o tempo todo.
+        let delay = if o.is_fight() { FIGHT_DELAY } else { WARNED_DELAY };
+        let c = match leave_the_line(o, delay) {
             Some(way) => {
                 o.close_panel();
                 way
@@ -319,9 +335,13 @@ impl Robot {
 
     // --- What to do
     pub fn pursue(&mut self, o: &mut Office) {
-        if o.life.is_hurt() && !self.no_cure && !self.careless && !matches!(o.goal(), Goal::Exit | Goal::Done) {
+        if o.life.is_hurt() && !self.no_cure && !self.careless && !o.is_fight() && !matches!(o.goal(), Goal::Exit | Goal::Done) {
             self.cure(o);
             return;
+        }
+        // A armadilha pode fechar antes de alguém ter tentado a saída.
+        if o.is_fight() {
+            return self.fight(o);
         }
         match o.goal() {
             Goal::Exit if self.tours && self.toured < ROUND_UPSTAIRS.len() => self.tour(o),
@@ -342,33 +362,6 @@ impl Robot {
             self.toured += 1
         } else if o.elapsed == began {
             self.step(o)
-        }
-    }
-
-    /// Fica com `E` seguro até acabar, ou até ele chegar perto: o que já foi feito fica.
-    fn hold_on(&mut self, o: &mut Office, errand: Errand) {
-        if !self.travel(o, errand.stand(o), 0.35) {
-            return;
-        }
-        while self.goes_on(o) && !errand.is_done(o) && !self.is_in_danger(o) && !self.is_chased(o) {
-            self.look(o, errand.aim(o));
-            self.keys.use_held = true;
-            // Um toque começa, e outro larga.
-            self.keys.use_pressed = o.working.is_none();
-            self.step(o)
-        }
-        self.release();
-        if o.running && o.working.is_some() {
-            self.keys.use_pressed = true;
-            self.step(o)
-        }
-        if !o.running || self.careless {
-            return;
-        }
-        if self.is_chased(o) {
-            self.escape_chase(o)
-        } else if self.is_in_danger(o) {
-            self.avoid(o)
         }
     }
 
@@ -589,6 +582,67 @@ impl Robot {
         o.close_panel()
     }
 
+    /// Na sala selada: de joelhos, o cabo; de pé, o pé de cabra ou a arma. Sair da frente do golpe é de `tick`.
+    pub fn fight(&mut self, o: &mut Office) {
+        if o.reading != Reading::Over || !o.villain.active {
+            self.step(o);
+            return;
+        }
+        self.release();
+        let him = o.villain.at;
+        let gap = flat_distance(him, o.player.at);
+        if o.arms.kneels {
+            let stand = Errand::Machine.stand(o);
+            if flat_distance(o.player.at, stand) > 0.4 {
+                self.run_to(o, stand)
+            } else if o.is_kneeling_for_a_cable() && o.working.is_none() {
+                self.look(o, Errand::Machine.aim(o));
+                self.keys.use_pressed = true
+            }
+            self.step(o);
+            return;
+        }
+        let has_shots = o.held() == Some(Thing::Gun) && o.arms.rounds > 0 && !o.arms.is_reloading();
+        if !has_shots && !self.holds_the_bar(o) {
+            return;
+        }
+        let chest = him.add(v3(0.0, 1.2, 0.0));
+        if has_shots {
+            self.look(o, chest);
+            let is_on_him = o.player.aiming && self.keys.turn.abs() < 0.1 && o.arms.cooldown <= 0.0;
+            (self.keys.aim, self.keys.fire_pressed) = (true, is_on_him)
+        } else if !self.is_open(o) {
+            // Com a garra pronta, fora do alcance: ela vem, ele sai da frente, e o erro é a abertura.
+            self.look(o, chest);
+            if gap < 2.4 && o.arms.swing.is_none() {
+                self.keys.ahead = -1.0
+            }
+        } else if gap < o.arms.tuning.swing_reach - 0.05 {
+            self.look(o, chest);
+            self.keys.fire_pressed = self.keys.turn.abs() < 0.4 && o.arms.swing.is_none()
+        } else {
+            self.run_to(o, him)
+        }
+        self.step(o)
+    }
+
+    /// Se há tempo de bater antes de a garra poder subir de novo: o golpe prende o corpo até o fim.
+    fn is_open(&self, o: &Office) -> bool {
+        let strike = &o.villain.strike;
+        let has_just_missed = strike.blow == Some(Blow::Missed) && strike.time < 1.15 && !strike.second_waits;
+        let is_resting = !matches!(strike.blow, Some(Blow::Warning | Blow::Rush)) && strike.rest_left > 1.2;
+        has_just_missed || is_resting || o.arms.stun_left > 0.0
+    }
+
+    fn run_to(&mut self, o: &Office, goal: Vec3) {
+        let is_stale = self.way.last().is_none_or(|end| flat_distance(*end, goal) > 0.8) || self.cursor >= self.way.len();
+        if is_stale {
+            self.set_course(o, goal)
+        }
+        self.steer(o, goal);
+        self.keys.run = true
+    }
+
     /// O pendrive da gaveta de aço, o disco da primeira noite e a máquina velha. Quem está perdido abre as duas gavetas, lê
     /// o papel, a foto e a data da caixa antes, e procura os momentos devagar.
     fn first_drive(&mut self, o: &mut Office) {
@@ -660,7 +714,11 @@ impl Robot {
                 }
                 self.release()
             }
-            Lock::Stuck => self.hold_on(o, Errand::Force),
+            Lock::Loose => {
+                if self.travel(o, Errand::Reader.stand(o), 0.4) {
+                    self.use_it(o, Errand::Reader.aim(o))
+                }
+            }
             Lock::Locked => {
                 if self.travel(o, Errand::Reader.stand(o), 0.4) {
                     self.use_it(o, Errand::Reader.aim(o))
@@ -717,7 +775,11 @@ impl Robot {
                 self.release();
                 return false;
             }
-            if self.careless {
+            if o.is_escape() {
+                // Não há de quem se esconder: é correr.
+                self.light(o, true);
+                (self.keys.run, self.keys.crouch) = (true, false);
+            } else if self.careless {
                 self.light(o, true);
                 self.keys.run = true;
             } else if self.is_chased(o) {

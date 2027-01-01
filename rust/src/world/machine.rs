@@ -208,7 +208,7 @@ impl Office {
         match m.plug {
             _ if self.marcos.has(Marco::FirstDrive) => "",
             _ if m.is_playing() => "[A] volta  [D] avança  [Shift] depressa  [E] copia",
-            _ if m.has_written() => "[E] passa o pendrive para Escritório",
+            _ if m.has_written() => "[E] tira o pendrive",
             _ if m.disc.is_none() && self.discs.carried.is_some() => "[E] põe o disco",
             Plug::Away if m.disc.is_some() && self.pockets.has(Find::Drive) => "[E] põe o pendrive",
             _ => "[E] examina",
@@ -272,10 +272,14 @@ impl Office {
         } else if !m.has_written() {
             self.copy_piece()
         } else if !self.marcos.has(Marco::FirstDrive) {
-            self.machine.plug = Plug::Office;
-            self.sound(S_PANEL_PLUG, mouth, 0.0);
-            self.mark(Marco::FirstDrive);
-            self.release_exit()
+            // De mãos vazias não há luta que se vença: o pé de cabra tem de estar com ele.
+            if !self.pack.has(Thing::Crowbar) {
+                self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[10]);
+                return;
+            }
+            self.machine.plug = Plug::Away;
+            self.sound(S_PANEL_UNPLUG, mouth, 0.0);
+            self.mark(Marco::FirstDrive)
         }
     }
 

@@ -194,10 +194,26 @@ fn the_whole_night_is_played_with_the_keyboard() {
     desk.do_it(Errand::Reader, 160.0);
     desk.office().stashes[jogo::ST_FILES] = true;
     desk.office().stashes[jogo::ST_SUPPLIES] = true;
+    // Sem o pé de cabra na mochila não se tira o pendrive.
+    assert!(desk.office().stow(jogo::Carried { thing: jogo::Thing::Crowbar }).is_some());
     for errand in [Errand::Take(jogo::Find::Drive), Errand::Disc, Errand::Machine] {
         desk.do_it(errand, 240.0)
     }
-    for errand in [Errand::Force, Errand::Leave] {
+    // A luta: passado o corte, os três cabos. Quem a joga de verdade é o robô, em `world/robot.rs`.
+    for _ in 0..600 {
+        desk.frame()
+    }
+    for _ in 0..jogo::CABLES_TO_PULL {
+        let o = desk.office();
+        (o.arms.kneels, o.arms.stun_left, o.grace) = (true, 9.0, 60.0);
+        o.pull_cable()
+    }
+    // A fuga sem ninguém atrás: aqui só interessam as teclas.
+    for cloth in &mut desk.office().cloths.all {
+        cloth.state = jogo::ClothState::Away;
+        cloth.waking = 600.0
+    }
+    for errand in [Errand::Reader, Errand::Leave] {
         desk.do_it(errand, 160.0)
     }
     desk.frame();

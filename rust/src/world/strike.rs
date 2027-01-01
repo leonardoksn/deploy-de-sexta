@@ -677,6 +677,7 @@ impl Office {
         self.villain.strike.begin(Blow::Landed);
         self.villain.pose_clock = 1.0;
         self.sting(S_BODY_FALL, -2.0);
+        let damage = self.his_damage(damage);
         self.hurt_player(damage)
     }
 

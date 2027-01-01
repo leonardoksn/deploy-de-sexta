@@ -17,8 +17,7 @@ fn filled() -> Snapshot {
         doors_seen: vec![None, Some(false), None, Some(true)],
         last_throw: Some(9.0),
         jobs_done: [true, true, false, true],
-        exit_accepted: true,
-        tugs: 2,
+        scare: 2,
         ..Snapshot::default()
     }
 }

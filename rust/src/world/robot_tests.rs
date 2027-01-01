@@ -124,6 +124,9 @@ fn robot_lost_ends_the_whole_night_in_most_of_the_nights_of_who_knows() {
 
 /// Quantos sorteios se jogam até o fim, para provar que nenhum trava.
 const DRAWS: usize = 240;
+/// Quantas voltas à porta da sala se dá ao robô.
+const RETRIES: usize = 3;
+static DEATHS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// Todo sorteio fecha o ato, jogado do começo ao fim sem ele no andar: um em cada quatro por quem não sabe de nada. E os
 /// sorteios jogados cobrem todos os meses do disco, as duas gavetas, os lugares dos momentos falsos e as salas que mudam.
@@ -163,6 +166,14 @@ fn robot_every_draw_ends_the_act_in_240_seeds() {
                 let lost = seed.is_multiple_of(4);
                 let mut r = Robot { lost, seed, order: order_for(seed), ..Default::default() };
                 r.play(&mut o, if lost { LOST_SECONDS } else { 1800.0 });
+                // Morto na luta, volta à porta da sala, como no jogo.
+                let mut deaths = 0;
+                while caught_by(&o).is_some() && deaths < RETRIES && let Some(door) = o.finale.rewind.take() {
+                    deaths += 1;
+                    o = Office::restore(empty_plan(), &door, false);
+                    r.play(&mut o, 600.0)
+                }
+                DEATHS.fetch_add(deaths, std::sync::atomic::Ordering::Relaxed);
                 ends.push((seed, has_won(&o), format!("{:?} em {:?}", o.goal(), o.player.at), o.elapsed))
             }
         };
@@ -172,6 +183,7 @@ fn robot_every_draw_ends_the_act_in_240_seeds() {
     let mut times: Vec<f32> = ends.iter().map(|end| end.3).collect();
     times.sort_by(f32::total_cmp);
     eprintln!("{} sorteios, de {:.0} a {:.0} s, em geral {:.0} s", ends.len(), times[0], times[DRAWS - 1], times[DRAWS / 2]);
+    eprintln!("mortes na luta e na fuga: {}", DEATHS.load(std::sync::atomic::Ordering::Relaxed));
     let stuck: Vec<_> = ends.into_iter().filter(|end| !end.1).collect();
     assert!(stuck.is_empty(), "{stuck:?}")
 }

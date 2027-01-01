@@ -1,5 +1,5 @@
-//! As cenas do fim do ato 1 no andar: a porta que não abre, que apaga a recepção, e o primeiro pendrive, que solta tudo o
-//! que estava trancado e mostra o que vem vindo. Escutam os marcos; quem os dá está em `way_out.rs` e em `machine.rs`.
+//! As cenas do fim do ato 1 no andar: a porta que não abre, que apaga a recepção, e a armadilha: tirado o pendrive, ele
+//! tranca a sala e aparece. Escutam os marcos; quem os dá está em `way_out.rs` e em `machine.rs`.
 
 use crate::prelude::*;
 
@@ -12,15 +12,15 @@ pub(super) const BEFORE_ROWS: f32 = 1.4;
 
 /// Quanto a câmera fica no monstro. Tudo o mais espera.
 pub const HIS_SECONDS: f32 = 3.0;
-/// Entre uma porta e a seguinte.
-const NEXT_DOOR: f32 = 0.45;
+/// Entre a porta selada e o corte.
+const SEALED: f32 = 0.9;
 
 /// O fim da leitura do primeiro pendrive, em ordem.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum Reading {
     #[default]
     None,
-    /// As portas se soltam; até a próxima, tantos segundos.
+    /// A porta se sela; até o corte, tantos segundos.
     Doors(f32),
     /// O corte para o monstro, há tantos segundos.
     Him(f32),
@@ -52,7 +52,7 @@ impl Office {
     /// Se a fileira da recepção em que este ponto está já se apagou, depois de a trava voltar.
     pub fn is_reception_out(&self, at: Vec3) -> bool {
         let room = ZONES[Z_RECEPTION].area;
-        let Some(since) = self.since(Marco::ExitHeld).filter(|_| room.holds(at)) else { return false };
+        let Some(since) = self.since(Marco::ExitHeld).filter(|_| room.holds(at) && !self.is_escape()) else { return false };
         let row = ((room.x + room.width - at.x) / ROW).floor();
         since > BEFORE_ROWS + ROW_SECONDS * row
     }
@@ -65,49 +65,27 @@ impl Office {
         }
     }
 
-    /// O primeiro pendrive acabou de ser lido.
+    /// O pendrive saiu dela.
     pub(crate) fn begin_reading_scene(&mut self) {
         self.reading = Reading::Doors(0.0)
     }
 
-    /// De um salvamento feito depois: tudo já está solto.
-    pub(crate) fn settle_reading_scene(&mut self) {
-        self.reading = Reading::Over;
-        for i in 0..self.doors.len() {
-            self.doors[i].locked = false
-        }
-    }
-
-    /// As portas, uma depois da outra, do fundo até a recepção.
+    /// A porta bate e não abre mais; passado um instante, o corte.
     pub fn tick_reading_scene(&mut self, delta: f32) {
         let Reading::Doors(left) = self.reading else { return };
+        if left == 0.0 {
+            self.seal_the_room();
+            self.reading = Reading::Doors(SEALED);
+            return;
+        }
         if left > delta {
             self.reading = Reading::Doors(left - delta);
             return;
         }
-        let shut = (0..self.doors.len()).filter(|i| self.doors[*i].locked || self.doors[*i].his_lock);
-        let voice = RELEASES[shut.clone().count() % RELEASES.len()];
-        let far = |i: &usize| gap_between(self.doors[*i].spot.at, EXIT_AT);
-        if let Some(i) = shut.max_by(|a, b| far(a).total_cmp(&far(b))) {
-            self.unlock_door(i);
-            let at = self.doors[i].spot.at.add(Vec3::Y);
-            self.sound(S_LOCK_DONE, at, 6.0);
-            self.sound(voice, at, 6.0);
-            // Longe ou perto, sente-se na cabeça.
-            self.sting(S_RELEASE_INSIDE, -16.0);
-            self.reading = Reading::Doors(NEXT_DOOR);
-            return;
-        }
         self.reading = Reading::Him(0.0);
         self.close_panel();
-        if self.with_villain && (!self.villain.active || self.is_reforming()) {
-            // O corte não espera por ele: já está ali em volta.
-            self.stand_by_the_machine()
-        }
-        if !self.villain.active {
-            self.end_reading_scene();
-            return;
-        }
+        // Aqui ele vem, esteja como estiver a partida.
+        self.bring_him_inside();
         self.villain.velocity = Vec3::ZERO;
         self.take_second_form();
         // Inteiro: nem no meio de um golpe, nem no instante em que o corpo some do manto.
@@ -124,6 +102,15 @@ impl Office {
         self.sting(self.his_screech(), CUT_SCREECH_DB)
     }
 
+    fn seal_the_room(&mut self) {
+        let door = D_OLD_DATA_CENTER;
+        self.bring_the_door_back(door);
+        let at = self.doors[door].spot.at.add(Vec3::Y);
+        self.sound(S_DOOR_RAMMED, at, 6.0);
+        self.sound(S_LOCK_DONE, at, 6.0);
+        self.sting(S_RELEASE_INSIDE, -10.0)
+    }
+
     /// O corte: nada anda, a não ser ele. Devolve se este passo foi da cena.
     pub(crate) fn tick_his_moment(&mut self, delta: f32) -> bool {
         let Reading::Him(time) = self.reading else { return false };
@@ -135,13 +122,10 @@ impl Office {
         true
     }
 
-    /// Ele arranca o pendrive e o leva.
     pub(crate) fn end_reading_scene(&mut self) {
         self.reading = Reading::Over;
         self.scene_shot = None;
         self.come_after_the_cut();
-        self.machine.plug = Plug::Away;
-        self.sound(S_PANEL_UNPLUG, MACHINE.point(v3(0.0, 1.0, 0.4)), 0.0);
         self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[3])
     }
 
