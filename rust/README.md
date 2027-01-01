@@ -378,6 +378,7 @@ O monstro não ronda a noite toda. Ele vem num momento marcado ou por um barulho
 
 - **Depois da ordem de serviço:** no corredor de serviço, uma linha vermelha em pé no visor da divisa. Some, o manto cai do outro lado, e ele se refaz do lado de cá. É a primeira vez da noite. Quem religa a energia sem olhar para lá não a vê mais.
 - **Quando a luz volta:** ele vem pela copa, vendo mais longe.
+- **Ao pegar o crachá 2 no ponto:** o susto. 0,7 s depois, ele aparece no meio do RH, fora do caminho da porta, grita e fica 1,4 s de braços erguidos; depois caça. Nenhum golpe começa antes de 2,9 s. A vez acaba quando ele é despistado e desiste de procurar, e vem a trégua. Uma vez por partida (`world/susto.rs`); a câmera continua com quem joga.
 - **Quando a saída volta a trancar:** a recepção se apaga por fileiras (`scenes.rs`), e ele vem pelo corredor principal. As luzes não voltam neste ato.
 - **No segundo pedaço da chave:** só se ouvem os passos dele, pela galeria, que se aproximam e param do outro lado da parede. Ninguém aparece.
 - **No terceiro pedaço da chave:** ele vem até o data center antigo.
@@ -394,7 +395,7 @@ Com um painel, um papel, a planta ou um exame aberto, nenhuma dessas começa; a 
 | qualquer um, na trégua | os passos se aproximam, param e se afastam |
 | qualquer um, antes da primeira vez | os passos no teto param e mudam de rumo |
 
-Ele sempre se refaz fora da vista, com o aviso de som. O tempo está em `src/rules/ondas.rs`, os números em `WaveTuning`, de onde ele vem em `src/world/visitas.rs`, e os passos sem ele em `src/world/passos_dele.rs`. `cargo test --release -p nucleo medida_da_presenca -- --ignored --nocapture` mede quanto da noite ele passa no andar.
+Fora o susto do crachá, ele sempre se refaz fora da vista, com o aviso de som. O tempo está em `src/rules/ondas.rs`, os números em `WaveTuning`, de onde ele vem em `src/world/visitas.rs`, e os passos sem ele em `src/world/passos_dele.rs`. `cargo test --release -p nucleo medida_da_presenca -- --ignored --nocapture` mede quanto da noite ele passa no andar.
 
 **O vislumbre** (`src/world/vislumbre.rs`): atrás do vidro fosco da sala da chave, a sombra dele passa em 4 s, e os passos sobem. É só cena: não conta como visita. Começa com `Office::begin_glimpse(sala)`, que ainda ninguém chama.
 

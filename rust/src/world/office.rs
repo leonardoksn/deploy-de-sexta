@@ -176,6 +176,8 @@ pub struct Office {
     pub reaching: Option<Fetching>,
     /// Seconds in which he still cannot catch anybody: just after going through a door.
     pub grace: f32,
+    /// O susto do crachá: veja `susto.rs`.
+    pub scare: Scare,
     pub life: Life,
     /// Atingido, quanto falta para quem joga ter o controle de volta.
     pub helpless_left: f32,
@@ -374,6 +376,7 @@ impl Office {
             closed_hideouts: plan.places.len(),
             reaching: None,
             grace: 0.0,
+            scare: Scare::Idle,
             life: Life::new(LifeTuning::default()),
             helpless_left: 0.0,
             downed: None,
@@ -544,6 +547,7 @@ impl Office {
         self.tick_shard(delta);
         if self.running {
             self.tick_growth(delta);
+            self.tick_badge_scare(delta);
             self.tick_visits(delta);
             self.tick_waves(delta);
             self.tick_glimpse(delta);
