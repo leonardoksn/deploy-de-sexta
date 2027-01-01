@@ -42,3 +42,15 @@ Assumido: voltam também os que tinham sido derrubados.
 
 Derrubar pede 6 golpes de pé de cabra ou 3 tiros (hoje 2 e 1). Há poucos hoje (oito): aumentar, depois do golpe novo.
 Assumido: 16.
+
+## 7. Combate, depois de o dono jogar (2027-01-01)
+
+O dono reprovou o combate inteiro ("a pior boss fight") e decidiu:
+
+- **Golpes encadeados** com o pé de cabra.
+- **Atacar andando**: dá para se mover durante o golpe, mais devagar.
+- **Resposta clara** a cada acerto e antes de cada ataque do inimigo, com a vida do chefe à vista.
+- **Câmera** boa para a luta.
+- **Não** quer esquiva. **Não** quer a luta em três fases.
+
+Assumido: três golpes em sequência, o último mais forte; o primeiro sai rápido; andando a cerca de 60% enquanto golpeia.
