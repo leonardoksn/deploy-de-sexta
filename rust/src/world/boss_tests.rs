@@ -3,6 +3,8 @@
 use super::mission_tests::*;
 use crate::prelude::*;
 
+const STEP: f32 = 1.0 / 60.0;
+
 /// Com o pé de cabra, diante da máquina, no instante em que o pendrive sai dela.
 pub fn trapped(seed: usize) -> Office {
     let mut o = quiet_office(seed);
@@ -118,4 +120,27 @@ fn boss_beaten_every_glitch_man_gets_up_and_runs_after() {
     }
     let up = CLOTHS.iter().zip(&o.cloths.all).filter(|(spot, _)| spot.kind == ClothKind::GlitchMan);
     assert!(up.clone().count() == 16 && up.clone().all(|(_, c)| c.state == ClothState::Awake && c.is_after && c.hits == 0));
+}
+
+#[test]
+fn boss_every_blow_of_his_is_drawn_before_it_lands_and_his_life_shows() {
+    let mut o = trapped(1);
+    assert_eq!(o.his_health(), 1.0);
+    let mut robot = Robot { seed: 1, ..Robot::default() };
+    let (mut warned, mut drawn, mut least) = (0, 0, 1.0f32);
+    for _ in 0..6000 {
+        if o.is_escape() || !o.running {
+            break;
+        }
+        robot.play(&mut o, STEP);
+        if o.villain.active && o.villain.strike.is_warning() {
+            warned += 1;
+            drawn += usize::from(o.threats().iter().any(|t| t.reach > 0.5 && (0.0..=1.0).contains(&t.filled)));
+        }
+        if o.is_dueling() {
+            least = least.min(o.his_health());
+        }
+    }
+    assert!(warned > 0 && drawn == warned, "{drawn} de {warned}");
+    assert!(least < 0.5, "a vida dele desce a cada acerto: {least}");
 }

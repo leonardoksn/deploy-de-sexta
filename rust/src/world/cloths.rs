@@ -48,10 +48,16 @@ pub enum ClothKind {
 
 pub const CLOTH_KINDS: usize = 4;
 
+/// O terceiro golpe empurra tantas vezes mais; e depois de um acerto o braço delas espera isto.
+const FINISH_PUSH: f32 = 2.0;
+const AFTER_A_HIT: f32 = 0.3;
+
 /// Com que se acerta uma delas.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
     Crowbar,
+    /// O terceiro golpe da sequência: conta como um golpe e joga mais longe.
+    Finisher,
     Shot,
 }
 
@@ -666,7 +672,8 @@ impl Office {
         }
         let at = self.cloths.all[i].at;
         let (heard, stop) = match with {
-            Hit::Crowbar => (S_CROWBAR_HIT, self.arms.tuning.swing_stop),
+            Hit::Crowbar => (S_CROWBAR_HIT, self.arms.tuning.swings[0].stop),
+            Hit::Finisher => (S_CROWBAR_HIT, self.arms.tuning.swings[2].stop),
             Hit::Shot => (S_CLOTH_HIT, 0.0),
         };
         self.sound(heard, at.add(v3(0.0, 1.1, 0.0)), 0.0);
@@ -689,8 +696,11 @@ impl Office {
         let away = at.sub(self.player.at);
         let away = v3(away.x, 0.0, away.z).normalize_or_zero();
         let prey = self.player.at;
+        let far = if with == Hit::Finisher { FINISH_PUSH } else { 1.0 };
         let c = &mut self.cloths.all[i];
-        (c.thrown, c.reels, c.is_after, c.goal) = (away.scale(t.push), t.reel_seconds + stop, knows, Some(prey))
+        // O acerto corta o braço que ele erguia.
+        (c.blow, c.rest) = (None, c.rest.max(AFTER_A_HIT));
+        (c.thrown, c.reels, c.is_after, c.goal) = (away.scale(t.push * far), t.reel_seconds + stop, knows, Some(prey))
     }
 
     /// Se há uma delas de pé no vão da porta.

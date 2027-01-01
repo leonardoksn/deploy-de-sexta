@@ -114,7 +114,7 @@ fn cloths_a_blow_stops_for_a_moment_and_then_pushes_it_back_little_by_little() {
     let (from, swung) = (o.cloths.all[0].at, o.arms.swung());
     assert!(o.arms.shake() != (0.0, 0.0) && o.cloth_figures()[0].jolt == 1.0);
     // Na parada, nem ele sai do lugar nem o golpe anda.
-    let stop = o.arms.tuning.swing_stop;
+    let stop = o.arms.tuning.swings[0].stop;
     stay(&mut o, stop * 0.7);
     assert!(o.cloths.all[0].at == from && o.arms.swung() == swung);
     stay(&mut o, 0.1);

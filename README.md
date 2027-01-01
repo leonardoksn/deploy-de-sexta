@@ -14,7 +14,7 @@ Sexta. O sistema parou às 21:47, e às 22:40 você volta ao escritório, porque
 
 As respostas dos painéis estão em papéis pelo andar, mudam a cada partida e pedem sempre duas informações.
 
-O que está no andar vê, ouve, revista esconderijos e golpeia: o corpo dele e o som são o único aviso. Você se defende saindo da frente, com barulho, escuridão e o que couber em quatro espaços de mochila (seis, com a bolsa que ficou na despensa). Nenhuma sala é segura: no depósito e na despensa há uma impressora que salva a partida, e só com ele longe.
+O que está no andar vê, ouve, revista esconderijos e golpeia: o corpo dele, o som e a marca no chão avisam antes do golpe. Você se defende saindo da frente, com barulho, escuridão e o que couber em quatro espaços de mochila (seis, com a bolsa que ficou na despensa). Nenhuma sala é segura: no depósito e na despensa há uma impressora que salva a partida, e só com ele longe.
 
 As regras completas, com todos os números, estão em [`rust/README.md`](rust/README.md).
 

@@ -90,6 +90,75 @@ impl Shots<'_> {
         }
     }
 
+    /// A luta na sala dele, em tiras: o robô jogando, e a pancada repetida andando de lado, colada nele.
+    pub(super) fn duel(&mut self) {
+        let stage = |s: &mut Self| {
+            s.pose(MACHINE.point(v3(0.0, 0.0, 1.0)), MACHINE.point(v3(0.0, 1.2, 0.0)), true);
+            let o = s.office();
+            o.with_villain = true;
+            for job in JOBS_IN_ORDER {
+                o.finish_job(job)
+            }
+            o.pockets.take(Find::Card);
+            o.mark(Marco::Crowbar);
+            o.hold_only(Thing::Crowbar);
+            o.mark(Marco::FirstDrive);
+            o.reading = Reading::Doors(0.0);
+            s.wait(270);
+        };
+        stage(self);
+        let mut robot = Robot::default();
+        for i in 0..32 {
+            robot.play(self.office(), 0.25);
+            self.session().hud = Hud::default();
+            self.save(&format!("68-luta-robo-{i:02}"));
+        }
+        stage(self);
+        let o = self.office();
+        let him = o.grid.nearest_point(MACHINE.point(v3(0.0, 0.0, 4.0)));
+        o.player.at = o.grid.nearest_point(him.add(v3(0.0, 0.0, 1.3)));
+        o.summon(him, yaw_of(o.player.at.sub(him)));
+        o.grace = 30.0;
+        self.look(him.add(v3(0.0, 1.2, 0.0)));
+        for i in 0..24 {
+            self.session().hud = Hud::default();
+            self.save(&format!("69-luta-golpes-{i:02}"));
+            for tick in 0..5 {
+                let fire_pressed = tick == 0 && i % 2 == 0;
+                self.session().play(TICK, Controls { fire_pressed, right: 1.0, ..Controls::default() });
+            }
+        }
+        // O aviso de uma criatura menor, no chão, antes de a pancada chegar.
+        let (me, him) = (v3(47.5, 0.0, -22.0), v3(47.5, 0.0, -23.2));
+        self.pose(me, him.add(v3(0.0, 1.0, 0.0)), true);
+        let o = self.office();
+        o.without_villain();
+        o.cloths.all[0] = Cloth { state: ClothState::Awake, at: him, yaw: PI, ..Cloth::default() };
+        self.wait(2);
+        for i in 0..8 {
+            self.session().hud = Hud::default();
+            self.save(&format!("71-aviso-glitch-{i}"));
+            self.wait(8);
+        }
+        // Numa sala larga, batendo e andando: de lado, de costas e para a frente, para ver as pernas.
+        let (me, him) = (v3(47.5, 0.0, -22.0), v3(47.5, 0.0, -24.4));
+        for (name, ahead, right) in [("lado", 0.0, 1.0), ("costas", -1.0, 0.0), ("frente", 1.0, 0.0)] {
+            self.pose(me, him.add(v3(0.0, 1.2, 0.0)), true);
+            let o = self.office();
+            o.without_villain();
+            o.hold_only(Thing::Crowbar);
+            self.wait(30);
+            for i in 0..8 {
+                self.session().hud = Hud::default();
+                self.save(&format!("70-andando-{name}-{i}"));
+                for tick in 0..4 {
+                    let fire_pressed = tick == 0 && i % 3 == 0;
+                    self.session().play(TICK, Controls { fire_pressed, ahead, right, ..Controls::default() });
+                }
+            }
+        }
+    }
+
     /// As criaturas menores: onde aparecem, como andam, como batem e como caem, jogadas de verdade.
     pub(super) fn cloths(&mut self) {
         let head = v3(0.0, 1.2, 0.0);

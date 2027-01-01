@@ -7,7 +7,7 @@
 use crate::controle::Pad;
 use crate::materiais::vec;
 use crate::partida::Match;
-use crate::planos::{Fixed, Still, WALLS, framing, lens_at};
+use crate::planos::{Fixed, Still, WALLS, framing, lens_at, sees};
 use crate::porta;
 use bevy::input::mouse::AccumulatedMouseMotion;
 use bevy::prelude::*;
@@ -90,6 +90,26 @@ const MOST: f32 = 250.0;
 /// Com que pressa o corpo parado se vira para onde ela olha.
 const OWN_TURN: f32 = 8.0;
 
+/// Na luta: quanto a lente recua (mais com ele longe), quanto sobe acima dos olhos e de que lado do eixo dos dois
+/// ela prefere ficar, em radianos. Sem lugar ali, tenta os outros, um a um.
+const DUEL_BACK: f32 = 2.6;
+const DUEL_BACK_PER_METRE: f32 = 0.22;
+const DUEL_RISE: f32 = 0.95;
+const DUEL_SIDES: [f32; 10] = [0.75, -0.75, 0.9, -0.9, 1.35, -1.35, 1.9, -1.9, 2.5, -2.5];
+/// Quanto do recuo pedido tem de estar livre para o lado servir, e para o de agora continuar servindo.
+const DUEL_ROOMY: f32 = 0.9;
+const DUEL_HOLDS: f32 = 0.6;
+/// Mais abertos do que isto, em radianos, os dois não cabem no quadro.
+const DUEL_FITS: f32 = 1.25;
+/// Com que pressa ela gira atrás dele, e muda de lado.
+const DUEL_TURN: f32 = 3.5;
+const DUEL_SWAP: f32 = 2.5;
+/// Mais perto do que isto, o eixo dos dois rodopia: fica o de antes.
+const DUEL_ON_TOP: f32 = 0.8;
+/// Acima deste ângulo entre os dois, em radianos, a lente abre, até tanto.
+const DUEL_APART: f32 = 0.75;
+const DUEL_OPENEST: f32 = 1.35;
+
 /// De onde se está vendo. Passar de um a outro é um corte, ou um giro tão rápido que dá no mesmo.
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub enum View {
@@ -97,6 +117,8 @@ pub enum View {
     Behind,
     /// A de ombro, que quem joga gira.
     Own,
+    /// A da luta na sala dele: atrás de quem joga, com os dois no quadro.
+    Duel,
     /// Um plano fixo: o de número tal da sala.
     Fixed(Option<usize>, usize),
     /// O de uma cena, o de dentro de um móvel ou o da derrota.
@@ -149,6 +171,10 @@ pub struct Chase {
     aim: f32,
     /// O mesmo, numa ação que leva tempo.
     work: f32,
+    /// Na luta: o eixo de quem joga até ele, e de que lado dele a lente está.
+    duel_axis: f32,
+    duel_side: f32,
+    duel_wanted: f32,
     /// O que o olhar de quem está escondido soma a `yaw`.
     peek: f32,
     /// De 0 a 1: quanto a parede da sala a fez chegar perto.
@@ -185,6 +211,9 @@ impl Default for Chase {
             yaw: 0.0,
             aim: 0.0,
             work: 0.0,
+            duel_axis: 0.0,
+            duel_side: DUEL_SIDES[0],
+            duel_wanted: DUEL_SIDES[0],
             peek: 0.0,
             tight: 0.0,
             reach: 1.0,
@@ -307,6 +336,70 @@ fn over_the_shoulder(chase: &mut Chase, o: &jogo::Office, own: Own, head: Vec3, 
     chase.room_of_shot = None
 }
 
+/// Quanto do corpo dele tem de caber: o peito, acima dos pés.
+const HIS_CHEST: f32 = 1.5;
+
+/// A câmera da luta: não corta nem troca de plano. Fica atrás de quem joga, um pouco de lado, no eixo que vai até ele,
+/// e desliza para outro lado quando uma parede aperta.
+fn duel_shot(chase: &mut Chase, o: &jogo::Office, head: Vec3, starts: bool, delta: f32) {
+    let ground = jogo::rise_at(o.player.at);
+    let him = vec(o.villain.pose.at);
+    let chest = Vec3::new(him.x, ground + HIS_CHEST, him.z);
+    let me = head - Vec3::Y * BODY;
+    let to = Vec2::new(him.x - head.x, him.z - head.z);
+    let axis = jogo::yaw_of(jogo::v3(to.x, 0.0, to.y));
+    // Nas fotos não há tempo que passe: entra de uma vez, mas o lado escolhido se mantém.
+    let instant = starts || chase.instant;
+    let eased = |rate: f32| if instant { 1.0 } else { 1.0 - (-rate * delta).exp() };
+    if starts || chase.anchor.distance(head) > JUMP {
+        (chase.anchor, chase.duel_axis, chase.duel_side, chase.duel_wanted) = (head, axis, DUEL_SIDES[0], DUEL_SIDES[0]);
+    }
+    chase.anchor = chase.anchor.lerp(head, eased(FOLLOW));
+    if to.length() > DUEL_ON_TOP {
+        chase.duel_axis += jogo::angle_difference(chase.duel_axis, axis) * eased(DUEL_TURN)
+    }
+    let back = DUEL_BACK + DUEL_BACK_PER_METRE * to.length().min(6.0);
+    let top = ground + jogo::HEIGHT - 0.35;
+    let placed = |side: f32| {
+        let ahead = vec(jogo::forward_of(chase.duel_axis + side));
+        (chase.anchor - ahead * back + Vec3::Y * DUEL_RISE).with_y((chase.anchor.y + DUEL_RISE).min(top))
+    };
+    // Quanto do recuo cabe dali; tapado o chefe, vale a metade.
+    let room = |side: f32| {
+        let free = clear(o, head, placed(side));
+        let eye = head.lerp(placed(side), free) + Vec3::Y * OVER * (1.0 - free);
+        // De onde os dois não caibam no quadro, ou com ele tapado, o lado quase não vale.
+        let apart = (me - eye).angle_between(chest - eye);
+        let fits = if apart < DUEL_FITS { 1.0 } else { 0.3 };
+        let shown = if sees(&o.solids, point(eye), point(chest)) { 1.0 } else { 0.5 };
+        free * fits * shown
+    };
+    if room(chase.duel_wanted) < DUEL_HOLDS {
+        let roomy = DUEL_SIDES.into_iter().find(|side| room(*side) >= DUEL_ROOMY);
+        let best = || DUEL_SIDES.into_iter().max_by(|a, b| room(*a).total_cmp(&room(*b)));
+        chase.duel_wanted = roomy.or_else(best).unwrap_or(chase.duel_wanted)
+    }
+    chase.duel_side += jogo::angle_difference(chase.duel_side, chase.duel_wanted) * eased(DUEL_SWAP);
+    let wanted = placed(chase.duel_side);
+    let free = clear(o, head, wanted);
+    chase.reach = if free < chase.reach || instant { free } else { chase.reach + (free - chase.reach) * eased(PULL) };
+    // Sem recuo, o que falta de distância vira altura.
+    chase.eye = head.lerp(wanted, chase.reach) + Vec3::Y * OVER * (1.0 - chase.reach);
+    chase.eye.y = chase.eye.y.min(ground + ROOM_TOP);
+    let (mine, his) = ((me - chase.eye).normalize_or(Vec3::NEG_Z), (chest - chase.eye).normalize_or(Vec3::NEG_Z));
+    let lens = (1.0 + (mine.angle_between(his) - DUEL_APART).max(0.0) * 0.7).min(DUEL_OPENEST);
+    chase.lens += (lens - chase.lens) * eased(PULL);
+    // Um pouco mais para ele do que para quem joga; e nenhum dos dois sai do quadro.
+    let looks = (mine * 0.4 + his * 0.6).normalize_or(his);
+    let looks = keep_in_frame(chase.eye, looks, chest, chase.lens);
+    chase.ahead = keep_in_frame(chase.eye, looks, me, chase.lens);
+    // Saindo da luta, a que segue parte daqui.
+    (chase.yaw, chase.height) = (jogo::yaw_of(point(chase.ahead)), chase.eye.y);
+    (chase.view, chase.interior) = (View::Duel, false);
+    (chase.reach_of_shot, chase.half_of_shot, chase.door_of_shot) = (0.0, 0.0, None);
+    chase.room_of_shot = None
+}
+
 pub fn follow(
     mut chase: ResMut<Chase>,
     now: Res<Match>,
@@ -352,6 +445,11 @@ pub fn follow(
     if let Some(own) = chase.own.filter(|_| o.downed.is_none() && o.scene_shot.is_none()) {
         let starts = !was || chase.instant || chase.view != View::Own;
         over_the_shoulder(&mut chase, o, own, head, starts, delta);
+        return;
+    }
+    if o.is_dueling() && o.downed.is_none() && o.scene_shot.is_none() {
+        let starts = !was || chase.view != View::Duel;
+        duel_shot(&mut chase, o, head, starts, delta);
         return;
     }
     let still = chase.fixed.step(o, delta);
@@ -619,12 +717,20 @@ pub fn steer(
     let is_free = !o.pack.is_open && o.doing().is_none() && o.reaching.is_none();
     let faces = |yaw: f32, haste: f32| jogo::angle_difference(o.player.yaw, yaw) * (1.0 - (-haste * time.delta_secs()).exp());
     let push = Vec2::new(c.right, c.ahead);
+    // Batendo, o corpo é do golpe; na luta, com a câmera dela, fica de frente para ele, a não ser que se corra.
+    let squared = o.is_dueling() && own.is_none() && !o.arms.kneels && !(c.run && push != Vec2::ZERO) && !o.player.aiming;
+    let holds = squared || o.arms.swing.is_some();
+    let to_him = jogo::yaw_of(jogo::v3(o.villain.at.x - o.player.at.x, 0.0, o.villain.at.z - o.player.at.z));
     let way_of = |push: Vec2, base: f32| {
         let ahead = jogo::forward_of(base);
         ahead.scale(push.y).add(jogo::v3(-ahead.z, 0.0, ahead.x).scale(push.x))
     };
     if push == Vec2::ZERO || o.pack.is_open {
         *held = held.filter(|was| was.cut && !o.pack.is_open).map(|was| Heading { released: true, ..was });
+        if holds {
+            c.turn = if squared && o.arms.swing.is_none() { faces(to_him, STEER) } else { 0.0 };
+            return;
+        }
         if let Some(yaw) = own.filter(|_| is_free && !(o.player.aiming && o.lockable().is_some())) {
             c.turn = faces(yaw, if o.player.aiming { STEER } else { OWN_TURN })
         }
@@ -644,6 +750,14 @@ pub fn steer(
     let turned = |was: &Heading| own.zip(was.own).map_or(0.0, |(now, then)| now - then);
     let base = kept.filter(|was| cut || own.is_none() && was.push == push).map_or(seen, |was| was.base + turned(&was));
     *held = Some(Heading { push, base, view: chase.view, cut, own, released: false });
+    if holds {
+        // O rumo é o da tela de agora: a da luta só desliza.
+        let way = way_of(push, if chase.view == View::Duel { seen } else { base });
+        let front = jogo::forward_of(o.player.yaw);
+        c.turn = if squared && o.arms.swing.is_none() { faces(to_him, STEER) } else { 0.0 };
+        (c.ahead, c.right) = (way.x * front.x + way.z * front.z, way.z * front.x - way.x * front.z);
+        return;
+    }
     let way = way_of(push, base);
     // Mirando sem alvo (no escuro, ou sem o ver), `A` e `D` viram o corpo: sem mouse, é o que o aponta.
     if o.player.aiming && o.lockable().is_none() {

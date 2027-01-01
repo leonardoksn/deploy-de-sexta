@@ -19,6 +19,11 @@ const KNEELS_FOR: f32 = 9.0;
 /// O que o golpe dele tira na luta, em quartos de vida.
 const HIS_DAMAGE: u8 = 1;
 pub const CABLES_TO_PULL: u8 = 3;
+/// Na sala, os avisos duram mais: dá para ler e sair andando.
+const CLAW_WARNS: f32 = 0.8;
+const SWEEP_WARNS: f32 = 0.55;
+/// Depois de empurrado pelo terceiro golpe, quanto tempo ele não cede a outro.
+pub(crate) const FIGHT_POISE: f32 = 2.5;
 /// Onde ele pode aparecer, dentro da sala.
 const IN_THE_ROOM: [Vec3; 3] = [Vec3 { x: 56.0, y: 0.0, z: -46.0 }, Vec3 { x: 56.0, y: 0.0, z: -52.0 }, Vec3 { x: 49.0, y: 0.0, z: -45.5 }];
 /// Quanto ele leva para acabar de cair.
@@ -82,6 +87,17 @@ impl Office {
         self.is_fight() && self.villain.active && self.arms.kneels && self.arms.his_stance() == Stance::Kneel
     }
 
+    /// A luta em curso: ele à solta na sala, depois da cena da armadilha.
+    pub fn is_dueling(&self) -> bool {
+        self.is_fight() && self.reading == Reading::Over && self.villain.active
+    }
+
+    /// Quanto da vida dele resta, de 1 a 0: um terço por cabo.
+    pub fn his_health(&self) -> f32 {
+        let taken = u32::from(self.finale.cables) * THIRD + if self.arms.kneels { THIRD } else { self.finale.harm.min(THIRD) };
+        1.0 - (taken as f32 / (u32::from(CABLES_TO_PULL) * THIRD) as f32).min(1.0)
+    }
+
     /// Quanto do corpo já chegou ao chão, de 0 a 1.
     pub fn corpse(&self) -> Option<f32> {
         self.is_escape().then(|| (self.finale.dead_for / FALLS_FOR).min(1.0))
@@ -111,7 +127,8 @@ impl Office {
         if !self.arms.kneels && self.finale.harm >= THIRD {
             self.finale.harm = THIRD - GETS_BACK
         }
-        self.villain.strike.tuning.missed_seconds = MISSES_FOR;
+        let strike = &mut self.villain.strike.tuning;
+        (strike.missed_seconds, strike.warning_seconds, strike.sweep.warning_seconds) = (MISSES_FOR, CLAW_WARNS, SWEEP_WARNS);
         // Na sala não há onde se esconder dele, nem ele vai embora.
         (self.villain.strike.is_failing, self.villain.strike.falter_left, self.villain.strike.stall_clock) = (false, 0.0, 0.0);
         if !self.villain.active || self.arms.stun_left > 0.0 || self.downed.is_some() {
