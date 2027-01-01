@@ -402,3 +402,9 @@ Pendente:
 Sessão `controle` (`leonardoksn/controle`, `30cb282`), perdida num reinício do Orca depois de commitar, sem relato. Junta em `71bd906`; mapa dos botões no `rust/README.md`, código em `bevy/src/controle.rs` e `rust/src/gfx/prompts.rs`.
 
 Pendente: nunca testado com controle de verdade (o jogo não enxergou os dois "Xbox" virtuais que apareceram em `/dev/input`, que caíram antes de se ver por quê).
+
+## Combate refeito (2027-01-01)
+
+Sessão nova `combate` (`leonardoksn/combate`, `243979c`), encerrada; junta em `4366aa2`. Decisões do dono na seção 7 do desenho do fim do ato 1; relato e tiras em `artifacts/combate/`.
+
+Pendente: ninguém jogou; a sala do chefe é escura; o robô vence sem perder vida (pode estar fácil); nada testado com controle físico.
