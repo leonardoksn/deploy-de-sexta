@@ -396,3 +396,9 @@ Pendente:
 - A janelinha do mercado mostra o demônio de pé, contra o pedido de o jogador achar que o matou (`world/descent.rs`): esperando o dono.
 - A armadilha não tem efeito visual do lacre.
 - Ninguém jogou nem ouviu; o robô não morreu no chefe nenhuma vez nos 240 sorteios.
+
+## Controle Xbox (2027-01-01)
+
+Sessão `controle` (`leonardoksn/controle`, `30cb282`), perdida num reinício do Orca depois de commitar, sem relato. Junta em `71bd906`; mapa dos botões no `rust/README.md`, código em `bevy/src/controle.rs` e `rust/src/gfx/prompts.rs`.
+
+Pendente: nunca testado com controle de verdade (o jogo não enxergou os dois "Xbox" virtuais que apareceram em `/dev/input`, que caíram antes de se ver por quê).
