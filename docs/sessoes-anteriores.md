@@ -27,7 +27,7 @@ Todos os caminhos `artifacts/...` são relativos ao worktree do filho, em `~/orc
 | `inventario` | `leonardoksn/inventario` | sim | Ninguém jogou à mão. |
 | `limpeza` | `leonardoksn/limpeza` | sim | Sem relato na caixa; nada à frente. |
 | `lore` | `leonardoksn/lore` | não | 36 commits só de documentos fora da integração; o ato 3 está em aberto com o dono. |
-| `lote2` | `leonardoksn/ato1-caminho` | sim | Decidir o esconderijo perto do antigo data center e a etapa de uma fala; ninguém jogou. |
+| `lote2` | `leonardoksn/ato1-caminho` | sim | Ninguém jogou. |
 | `mapa-impl` | `mapa-impl` | sim | Sem relato na caixa; nada à frente. |
 | `monstro` | `leonardoksn/arma-atlas` | sim | O dono escolhe entre o revólver de código e o do serviço; os conceitos de demônio e de criaturas ficaram em branches fora da integração. |
 | `partida` | `leonardoksn/partida` | sim | Ninguém jogou, ouviu os sons nem viu o final B em movimento. |
@@ -258,8 +258,8 @@ O worktree está na branch `leonardoksn/arma`. A mesma sessão trabalhou antes n
   - `b8d8861`: prazo em todos os laços do robô (`rust/src/world/robot.rs`); havia laço sem fim em "andar até lá". `bd9b184`: o robô fecha o ato pela investigação.
 - **Verificação relatada:** suíte completa em `bd9b184`: Bevy 101, núcleo 792, nenhuma falha, clippy limpo. Em 48 noites: quem sabe, com o monstro, 46; perdido com o monstro, 47; perdido sem ele, 48. Depois da junção na integração, rodaram só os testes rápidos (753 do núcleo, verdes).
 - **Pendente, à espera do dono:**
-  - **Equilíbrio do combate:** a Casa de máquinas agora começa trancada e era a rota de fuga do antigo data center. Quem não a abre fica sem saída depois do pendrive (o robô perdido foi pego ali em 25 de 48 noites antes do conserto do robô). O worker recomenda outro esconderijo perto do antigo data center; não mexeu.
-  - **História:** a fala "Aceitou o crachá. E fechou de novo." está na etapa Saída e quase nunca sai; passar para a etapa da máquina?
+  - **Equilíbrio do combate, decidido pelo dono em 2026-12-31:** a Casa de máquinas fica trancada e sem esconderijo novo por perto. O andar de cima não tem nenhum esconderijo; ela é o prêmio de quem a abre com o pé de cabra.
+  - **História, decidido pelo dono em 2026-12-31:** a fala "Aceitou o crachá. E fechou de novo." foi apagada do roteiro; a etapa Saída ficou sem linha própria de quem empaca.
   - Textos escritos pelo worker, para a história conferir: listados no relato.
   - Ninguém jogou: o robô não diz se quem não programa entende os enigmas. Ninguém ouviu os sons novos.
 - **Avisos:**

@@ -43,12 +43,15 @@ fn stuck_he_rereads_a_line_of_the_subject_and_then_another() {
 
 #[test]
 fn stuck_without_a_line_he_says_one_that_names_no_place() {
-    for (goal, line) in [(Goal::Network, 0), (Goal::Power, 1), (Goal::Badge, 2), (Goal::Exit, 3)] {
+    for (goal, line) in [(Goal::Network, 0), (Goal::Power, 1), (Goal::Badge, 2)] {
         let mut o = at_goal(goal);
         assert_eq!(o.goal(), goal);
         let every = o.tuning.stuck_seconds;
         assert_eq!(said_in(&mut o, every + 1.0), [line_of(PLAYER_STUCK, line)]);
     }
+    let mut o = at_goal(Goal::Exit);
+    let every = o.tuning.stuck_seconds;
+    assert!(said_in(&mut o, every + 1.0).is_empty(), "a saída não tem linha própria");
     for word in ["sala", "copa", "RH", "andar", "servidores", "estoque", "quadro"] {
         assert!(lines_of(PLAYER_STUCK).iter().all(|line| !line.contains(word)), "{word}")
     }

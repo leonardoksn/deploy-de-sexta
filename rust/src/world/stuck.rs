@@ -14,14 +14,14 @@ pub struct Stuck {
 }
 
 impl Goal {
-    /// O assunto do caderno e a linha de quem não anotou nada dele.
-    fn on_the_mind(self) -> Option<(Subject, usize)> {
+    /// O assunto do caderno e a linha de quem não anotou nada dele. A saída não tem a sua: quem chega a ela já anotou.
+    fn on_the_mind(self) -> Option<(Subject, Option<usize>)> {
         match self {
-            Goal::Network => Some((Subject::Network, 0)),
-            Goal::Power => Some((Subject::Power, 1)),
-            Goal::Badge => Some((Subject::Badge, 2)),
-            Goal::Exit => Some((Subject::Exit, 3)),
-            Goal::Machine => Some((Subject::Machine, 4)),
+            Goal::Network => Some((Subject::Network, Some(0))),
+            Goal::Power => Some((Subject::Power, Some(1))),
+            Goal::Badge => Some((Subject::Badge, Some(2))),
+            Goal::Exit => Some((Subject::Exit, None)),
+            Goal::Machine => Some((Subject::Machine, Some(3))),
             Goal::Done => None,
         }
     }
@@ -64,12 +64,14 @@ impl Office {
     }
 
     fn read_over(&mut self) {
-        let goal = self.goal();
-        let Some((subject, spare)) = goal.on_the_mind() else { return };
+        let Some((subject, spare)) = self.goal().on_the_mind() else { return };
         let mut lines: Vec<String> = self.notebook.about(subject).map(|(jot, _)| self.jot_text(jot)).collect();
-        // Com uma linha só, a outra vez é a de quem não anotou. A da saída só vale depois de ela se fechar de novo.
-        if lines.is_empty() || lines.len() == 1 && goal != Goal::Exit {
+        // Com uma linha só, a outra vez é a de quem não anotou.
+        if let Some(spare) = spare.filter(|_| lines.len() <= 1) {
             lines.push(line_of(PLAYER_STUCK, spare).to_string())
+        }
+        if lines.is_empty() {
+            return;
         }
         let text = lines.swap_remove(self.stuck.turn % lines.len());
         self.stuck.turn += 1;

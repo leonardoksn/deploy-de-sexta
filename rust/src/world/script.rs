@@ -140,7 +140,7 @@ const SPOKEN: &[(Pool, &[usize])] = &[
     (PLAYER_EXAMINES, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]),
     (NOTES_OF_EVIDENCE, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]),
     (NOTES_OF_EVENTS, &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]),
-    (PLAYER_STUCK, &[0, 1, 2, 3, 4]),
+    (PLAYER_STUCK, &[0, 1, 2, 3]),
     (PLAYER_AT_THE_EXIT, &[0, 1, 2]),
     (PLAYER_AT_THE_MACHINE, &[0, 1, 3, 4, 5, 6, 7, 8, 9]),
     (FROM_THE_SYSTEM, &[0]),
