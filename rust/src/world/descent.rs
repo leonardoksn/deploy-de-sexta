@@ -39,7 +39,7 @@ const LETS_GO: f32 = 1.8;
 const FIRST_BLOW: f32 = 2.7;
 /// O passo nos degraus, do passo comum.
 const STAIR_PACE: f32 = 0.7;
-/// Entre uma pancada e a seguinte: cada vez mais longe uma da outra, até a última.
+/// Entre uma pancada e a seguinte, de quem ficou do outro lado: são os Glitch Man, e a folha não cede: cada vez mais longe uma da outra, até a última.
 const BLOW_GAPS: [f32; 6] = [2.0, 2.8, 4.0, 5.6, 7.6, 10.0];
 /// Na janelinha: o mercado parado, o pano que se levanta, e ele de pé.
 const CLOTH_WAITS: f32 = 2.0;
@@ -190,7 +190,7 @@ impl Office {
             return;
         }
         let db = 9.0 - 2.5 * now.blows as f32;
-        self.sound(S_CHARGE_WALL, middle, db);
+        self.sound(S_DOOR_LOCKED, middle, db);
         self.sound(S_HELD, middle, db);
         now.shake = 0.3;
         now.next_blow = BLOW_GAPS.get(now.blows).copied().unwrap_or(f32::MAX);
@@ -400,20 +400,13 @@ impl Plan {
 }
 
 impl Mesh {
-    /// A folha da porta da barra, da dobradiça para +x. Com a pancada ela estufa para o lado da escada, -z.
-    pub fn bar_door(&mut self, is_bent: bool) {
+    /// A folha da porta da barra, da dobradiça para +x.
+    pub fn bar_door(&mut self) {
         let steel = stuff(T_METAL, v3(0.7, 0.74, 0.72), 0.9);
         let (wide, high) = (DOOR_WIDTH - 0.02, DOOR_HEIGHT - 0.02);
         for (corner, across) in [(v3(wide, 0.01, -0.03), -wide), (v3(0.0, 0.01, 0.03), wide)] {
-            let first = self.vertices.len();
             let far = Vec2::new(0.999, 0.0);
             self.sheet(corner, v3(across, 0.0, 0.0), v3(0.0, high, 0.0), (10, 16), Vec2::new(0.0, 0.999), far, steel);
-            for c in self.vertices[first..].iter_mut().filter(|_| is_bent) {
-                let (x, y) = ((c.at.x - 0.66) / 0.36, (c.at.y - 1.5) / 0.52);
-                let dent = 0.24 * (-(x * x + y * y)).exp();
-                c.at.z -= dent;
-                c.normal = c.normal.add(v3(x, y, 0.0).scale(-dent * 3.0 * c.normal.z.signum())).normalize_or_zero()
-            }
         }
         for x in [0.0, wide] {
             self.box_of(HERE, v3(0.03, high, 0.07), v3(x, high * 0.5 + 0.01, 0.0), IRON)

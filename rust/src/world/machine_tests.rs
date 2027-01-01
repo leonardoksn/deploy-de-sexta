@@ -5,6 +5,8 @@ fn before_it(seed: usize) -> Office {
     let mut o = quiet_office(seed);
     o.pockets.take(Find::Drive);
     o.discs.carried = Some(o.puzzles.solutions.first_night);
+    o.mark(Marco::Crowbar);
+    assert!(o.stow(Carried { thing: Thing::Crowbar }).is_some());
     let at = Errand::Machine.stand(&o);
     put(&mut o, at);
     o.open_machine();
@@ -102,10 +104,10 @@ fn machine_only_the_next_moment_of_the_paper_is_copied() {
     }
     assert_eq!(o.exit.lock, Lock::Locked);
     touch(&mut o);
-    assert!(o.machine.plug == Plug::Office && o.marcos.has(Marco::FirstDrive));
-    assert_eq!(o.exit.lock, Lock::Stuck);
+    assert!(o.machine.plug == Plug::Away && o.marcos.has(Marco::FirstDrive));
+    assert_eq!(o.exit.lock, Lock::Locked);
     stay(&mut o, 14.0);
-    assert!(o.machine.plug == Plug::Away && o.panel.is_none() && o.pocket_items().contains(&Kept::Pocket(Find::Drive)));
+    assert!(o.panel.is_none() && o.pocket_items().contains(&Kept::Pocket(Find::Drive)));
 }
 
 /// Quem chega sem ter lido o papel sabe onde ele está; quem leu não ouve nada.

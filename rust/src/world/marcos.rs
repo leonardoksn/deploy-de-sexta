@@ -24,11 +24,13 @@ pub enum Marco {
     FirstPiece,
     SecondPiece,
     ThirdPiece,
-    /// Ligou o primeiro pendrive: as portas se soltam.
+    /// Tirou o pendrive copiado: a armadilha.
     FirstDrive,
+    /// Arrancou o terceiro cabo: ele morreu.
+    Defeated,
 }
 
-pub const MARCOS: [Marco; 11] = [
+pub const MARCOS: [Marco; 12] = [
     Marco::Crowbar,
     Marco::ServiceOrder,
     Marco::Power,
@@ -40,6 +42,7 @@ pub const MARCOS: [Marco; 11] = [
     Marco::SecondPiece,
     Marco::ThirdPiece,
     Marco::FirstDrive,
+    Marco::Defeated,
 ];
 
 /// Quando cada um aconteceu, em segundos de noite.

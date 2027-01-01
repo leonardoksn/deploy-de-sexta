@@ -59,9 +59,12 @@ fn growth_the_numbers_follow_the_steps_of_the_player_even_after_loading() {
         assert_eq!((o.growth(), o.villain.grown), (stage, stage));
         assert!((t.chase_speed - now.chase_speed).abs() < 0.001);
         assert_eq!((o.arms.tuning.hits_to_kneel, o.villain.strike.tuning.double_claw), (now.hits_to_kneel, now.double_claw));
-        let mut back = Office::restore(empty_plan(), &o.snapshot(), false);
-        stay(&mut back, 0.05);
-        assert_eq!(back.villain.grown, stage)
+        // Salvo depois do pendrive, ele já está morto.
+        if stage < GROWTH.len() {
+            let mut back = Office::restore(empty_plan(), &o.snapshot(), false);
+            stay(&mut back, 0.05);
+            assert_eq!(back.villain.grown, stage)
+        }
     }
 }
 
@@ -79,10 +82,6 @@ fn growth_his_body_has_two_forms_and_only_the_first_drive_changes_it() {
     o.mark(Marco::SecondBadge);
     stay(&mut o, 0.1);
     assert_eq!((o.villain.grown, o.villain.body), (3, 1));
-    // Aberta depois do corte, a partida já o mostra na segunda.
-    let mut back = Office::restore(empty_plan(), &at_stage(4).snapshot(), true);
-    stay(&mut back, 0.1);
-    assert_eq!((back.villain.grown, back.villain.body), (4, SECOND_FORM))
 }
 
 #[test]
@@ -125,7 +124,7 @@ fn growth_a_fallen_door_no_longer_exists_for_anybody() {
 
 #[test]
 fn growth_walking_about_he_opens_doors_as_always() {
-    let (mut o, i) = at_a_door(4, false);
+    let (mut o, i) = at_a_door(3, false);
     o.villain.brain.enter(Mood::Patrol);
     o.villain.brain.go_check(v3(7.5, 0.0, -34.0));
     o.player.at = START_AT;
@@ -192,14 +191,14 @@ fn growth_the_cut_of_the_first_drive_gives_him_the_second_form_and_the_last_dang
 }
 
 #[test]
-fn growth_after_the_first_drive_it_takes_six_shots() {
+fn growth_after_the_first_drive_three_shots_put_him_on_his_knees() {
     let mut o = crate::world::arms_tests::armed(3, v3(7.4, 0.0, -36.0));
     reach_stage(&mut o, 4);
     stay(&mut o, 0.05);
-    for hit in 1..=6 {
+    for hit in 1..=3 {
         let at = crate::world::arms_tests::chest(&o);
         o.shoot_him(at);
-        assert_eq!(o.arms.kneels, hit == 6, "{hit}")
+        assert_eq!(o.arms.kneels, hit == 3, "{hit}")
     }
 }
 

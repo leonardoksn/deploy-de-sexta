@@ -208,6 +208,8 @@ pub struct Office {
     /// O disco que se leva, e a mão nas gavetas deles.
     pub discs: Discs,
     pub machine: Machine,
+    /// A luta, a morte dele e a fuga: veja `boss.rs`.
+    pub finale: Finale,
     /// Em que ponto está a cena do primeiro pendrive, e a câmera de uma cena, se há uma: veja `scenes.rs`.
     pub reading: Reading,
     pub scene_shot: Option<Shot>,
@@ -397,6 +399,7 @@ impl Office {
             quest: Quest::draw(seed),
             discs: Discs::default(),
             machine: Machine::default(),
+            finale: Finale::default(),
             reading: Reading::None,
             scene_shot: None,
             notebook: Notebook::default(),
@@ -534,6 +537,7 @@ impl Office {
         self.tick_flight(delta);
         self.tick_breakers(delta);
         self.tick_aid(delta);
+        self.remember_the_door();
         self.tick_hideouts(delta);
         self.tick_exit(delta);
         self.tick_market(delta);
@@ -542,16 +546,22 @@ impl Office {
         self.tick_bright_room();
         if self.running {
             self.tick_arms(delta);
-            self.tick_cloths(delta)
+            self.tick_cloths(delta);
+            self.tick_finale(delta)
         }
         self.tick_shard(delta);
         if self.running {
-            self.tick_growth(delta);
-            self.tick_badge_scare(delta);
-            self.tick_visits(delta);
-            self.tick_waves(delta);
-            self.tick_glimpse(delta);
-            self.tick_reform(delta);
+            // Na luta e depois dela, nada o traz, o leva nem o anuncia.
+            if !self.is_escape() {
+                self.tick_growth(delta);
+            }
+            if !self.is_fight() && !self.is_escape() {
+                self.tick_badge_scare(delta);
+                self.tick_visits(delta);
+                self.tick_waves(delta);
+                self.tick_glimpse(delta);
+                self.tick_reform(delta);
+            }
             self.tick_villain(delta)
         }
         self.tick_tension(delta);
@@ -728,7 +738,7 @@ impl Office {
 
     /// As que ele não abre nunca: trancadas à chave ou barradas.
     pub fn is_shut_to_him(&self, i: usize) -> bool {
-        self.doors[i].locked && matches!(self.bolt(i), Bolt::Key(_) | Bolt::Bar | Bolt::Piped | Bolt::Blocked)
+        self.is_sealed(i) || self.doors[i].locked && matches!(self.bolt(i), Bolt::Key(_) | Bolt::Bar | Bolt::Piped | Bolt::Blocked)
     }
 
     /// Slams it and keeps it shut. Changes nothing with somebody in the doorway.
@@ -791,6 +801,10 @@ impl Office {
 
     pub fn use_door(&mut self, i: usize) {
         let is_open = self.doors[i].is_open;
+        if self.is_sealed(i) {
+            self.sound(S_DOOR_LOCKED, self.doors[i].spot.at.add(Vec3::Y), 2.0);
+            return;
+        }
         if self.is_locked_to_player(i) {
             if !self.try_the_lock(i) {
                 self.doors[i].tried = true;

@@ -80,6 +80,8 @@ pub struct Arms {
     /// Ele cambaleia de um acerto; de joelhos, se `kneels`.
     pub stun_left: f32,
     pub kneels: bool,
+    /// Por quanto tempo este ajoelhar dura ao todo.
+    pub kneel_for: f32,
     /// Até o pé de cabra o empurrar de novo.
     pub shove_rest: f32,
     /// Do último golpe que acertou: o que falta do tremor, e do tranco dele.
@@ -130,7 +132,7 @@ impl Arms {
     pub fn kneeling(&self) -> Option<(Stance, f32)> {
         let t = &self.tuning;
         self.kneels.then(|| match self.his_stance() {
-            Stance::Kneel => (Stance::Kneel, t.kneel_seconds - self.stun_left),
+            Stance::Kneel => (Stance::Kneel, self.kneel_for.max(t.kneel_seconds) - self.stun_left),
             other => (other, t.rise_seconds - self.stun_left),
         })
     }
@@ -216,7 +218,7 @@ impl Office {
         }
         a.stun_left = (a.stun_left - delta).max(0.0);
         if a.stun_left == 0.0 && a.kneels {
-            (a.kneels, a.wounds, a.streak) = (false, 0, 0)
+            (a.kneels, a.wounds, a.streak, a.kneel_for) = (false, 0, 0, 0.0)
         }
     }
 
@@ -331,6 +333,13 @@ impl Office {
         if self.arms.kneels {
             return;
         }
+        if self.is_fight() {
+            let kneels = self.harm_him(Hit::Shot);
+            if !kneels {
+                self.stagger(away, t.step_back, t.stun_seconds)
+            }
+            return;
+        }
         self.arms.streak += 1;
         self.arms.streak_left = t.streak_seconds;
         let kneels = self.arms.streak >= t.hits_to_kneel;
@@ -350,6 +359,9 @@ impl Office {
         let away = self.away_from_player();
         self.bleed(chest, away);
         self.arms.flinch_left = FLINCH;
+        if self.is_fight() && self.harm_him(Hit::Crowbar) {
+            return;
+        }
         if self.arms.shove_rest > 0.0 || self.arms.kneels {
             return;
         }

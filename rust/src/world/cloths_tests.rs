@@ -25,16 +25,19 @@ fn state(o: &Office, i: usize) -> ClothState {
 }
 
 #[test]
-fn cloths_there_are_eight_never_more_than_two_in_a_place_and_each_stands_on_free_floor() {
+fn cloths_there_are_sixteen_glitch_men_never_more_than_two_in_a_place_and_each_stands_on_free_floor() {
     let o = quiet_office(1);
-    assert_eq!(CLOTHS.len(), 8);
-    let zones = [Z_MAIN_CORRIDOR, Z_SHOWROOM, Z_SHOWROOM, Z_TRAINING, Z_DEAD_FILES, Z_DEAD_FILES, Z_OLD_DATA_CENTER, Z_OLD_DATA_CENTER];
-    for (spot, zone) in CLOTHS.iter().zip(zones) {
+    assert_eq!(CLOTHS.iter().filter(|spot| spot.kind == ClothKind::GlitchMan).count(), 16);
+    let mut zones = Vec::new();
+    for spot in &CLOTHS {
+        let zone = zone_of(spot.at).expect("fora do andar");
+        zones.push(zone);
         for at in [Some(spot.at), spot.moved].into_iter().flatten() {
             assert_eq!(zone_of(at), Some(zone), "{at:?}");
             assert!(flat_distance(o.grid.nearest_point(at), at) < 0.35, "{at:?}");
         }
     }
+    assert!(zones.iter().all(|zone| zones.iter().filter(|z| *z == zone).count() <= 2));
     assert_eq!(o.doors[D_TRAINING].spot.at.x, 63.0);
     assert!(zone_of(o.doors[D_TRAINING].spot.at.add(v3(0.5, 0.0, 0.0))) == Some(Z_TRAINING))
 }
@@ -107,7 +110,7 @@ fn cloths_a_blow_stops_for_a_moment_and_then_pushes_it_back_little_by_little() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
     o.tick(STEP, FIRE);
-    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 1));
+    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 3));
     let (from, swung) = (o.cloths.all[0].at, o.arms.swung());
     assert!(o.arms.shake() != (0.0, 0.0) && o.cloth_figures()[0].jolt == 1.0);
     // Na parada, nem ele sai do lugar nem o golpe anda.
@@ -123,13 +126,17 @@ fn cloths_a_blow_stops_for_a_moment_and_then_pushes_it_back_little_by_little() {
 }
 
 #[test]
-fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
+fn cloths_six_blows_of_the_crowbar_or_three_shots_put_one_down_for_good() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
     o.tick(STEP, FIRE);
-    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 1));
+    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 3));
     assert!(state(&o, 0) == ClothState::Awake && o.cloths.all[0].reels > 0.0);
     // O primeiro golpe ainda não acabou: a parada no acerto e a volta.
+    stay(&mut o, 0.8);
+    (1..4).for_each(|_| o.hit_cloth(0, Hit::Crowbar));
+    o.hit_cloth(0, Hit::Crowbar);
+    assert_eq!(state(&o, 0), ClothState::Awake);
     stay(&mut o, 0.8);
     o.player.at = o.cloths.all[0].at.add(v3(0.0, 0.0, 1.0));
     o.tick(STEP, FIRE);
@@ -150,7 +157,9 @@ fn cloths_two_blows_of_the_crowbar_or_one_shot_put_one_down_for_good() {
     let aim = Controls { aim: true, ..crate::world::aim_tests::still() };
     (0..20).for_each(|_| o.tick(STEP, aim));
     o.tick(STEP, Controls { aim: true, ..FIRE });
-    assert!(state(&o, 0) == ClothState::Fallen && o.arms.wounds == 0)
+    assert!(o.cloths.all[0].hits == 6 && o.arms.wounds == 0);
+    (0..2).for_each(|_| o.hit_cloth(0, Hit::Shot));
+    assert!(state(&o, 0) == ClothState::Fallen)
 }
 
 #[test]
@@ -195,7 +204,7 @@ fn cloths_only_two_go_after_the_player_at_once() {
     o.tick_cloths(STEP);
     assert!(!o.cloths.all[0].is_after);
     // Uma cai, e o lugar dela vaga.
-    o.hit_cloth(4, Hit::Shot);
+    (0..3).for_each(|_| o.hit_cloth(4, Hit::Shot));
     o.tick_cloths(STEP);
     assert!(o.cloths.all[0].is_after)
 }
@@ -376,15 +385,16 @@ fn crossing(first: usize, ends: [Vec3; 2], has_bar: bool) -> (f32, f32) {
 
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
-fn cloths_robots_go_around_them_and_beat_them_with_the_crowbar() {
+fn cloths_robots_go_around_them_with_and_without_the_crowbar() {
     for (first, ends) in [
         (1, [v3(44.0, 0.0, -17.0), v3(58.5, 0.0, -29.0)]),
         (4, [v3(32.0, 0.0, -72.0), v3(52.0, 0.0, -79.5)]),
     ] {
         let (bare, _) = crossing(first, ends, false);
-        let (lost, down) = crossing(first, ends, true);
+        // Com seis golpes por corpo e duas juntas, trocar golpes não compensa: o robô passa ao largo.
+        let (lost, _) = crossing(first, ends, true);
         assert!(bare < 2.0, "sem nada na mão, dá para dar a volta: {bare}");
-        assert!(lost < 2.0 && down >= 1.0, "com o pé de cabra: {lost}, {down}")
+        assert!(lost < 2.0, "com o pé de cabra: {lost}")
     }
 }
 
@@ -394,12 +404,12 @@ fn cloths_each_kind_falls_to_its_own_number_of_blows_or_shots() {
     let falls_after = |kind: ClothKind, with: Hit| {
         let mut o = facing(1.0);
         o.cloths.tunings[CLOTHS[0].kind as usize] = cloth_tunings()[kind as usize];
-        (1..9).find(|_| {
+        (1..12).find(|_| {
             o.hit_cloth(0, with);
             state(&o, 0) == ClothState::Fallen
         })
     };
-    for (kind, blows, shots) in [(ClothKind::GlitchMan, 2, 1), (ClothKind::SmallDaemon, 1, 1), (ClothKind::Process, 3, 2)] {
+    for (kind, blows, shots) in [(ClothKind::GlitchMan, 6, 3), (ClothKind::SmallDaemon, 1, 1), (ClothKind::Process, 3, 2)] {
         assert_eq!((falls_after(kind, Hit::Crowbar), falls_after(kind, Hit::Shot)), (Some(blows), Some(shots)), "{kind:?}")
     }
     let run = PlayerTuning::default().run_speed;
@@ -429,7 +439,7 @@ fn cloths_far_from_home_it_only_gives_up_on_whoever_it_lost() {
 fn cloths_one_that_falls_does_not_lie_over_the_player() {
     let mut o = facing(1.2);
     let was = flat_distance(o.cloths.all[0].at, o.player.at);
-    o.hit_cloth(0, Hit::Shot);
+    (0..3).for_each(|_| o.hit_cloth(0, Hit::Shot));
     stay(&mut o, 2.0);
     let c = &o.cloths.all[0];
     let along = (0..=9).map(|k| c.at.add(forward_of(c.yaw).scale(0.1 * k as f32)));

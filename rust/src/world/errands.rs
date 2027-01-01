@@ -21,8 +21,7 @@ pub enum Errand {
     /// Fazer tudo o que a máquina velha pede, até ligar o pendrive.
     Machine,
     Reader,
-    /// Os trancos na porta da escada.
-    Force,
+    /// Pela porta da escada, já aberta.
     Leave,
 }
 
@@ -58,8 +57,7 @@ impl Errand {
                 o.discs.carried == right || o.machine.disc == right
             }
             Errand::Machine => o.marcos.has(Marco::FirstDrive) && o.machine.plug == Plug::Away,
-            Errand::Reader => o.exit.lock != Lock::Locked || o.is_exit_held(),
-            Errand::Force => o.exit.lock == Lock::Open,
+            Errand::Reader => o.exit.lock == Lock::Open || o.is_exit_held(),
             Errand::Leave => o.mission.won,
             Errand::Gun => o.owns_gun(),
         }
@@ -81,7 +79,7 @@ impl Errand {
             }
             Errand::Disc => DISC_BANK.point(v3(0.0, 0.0, 0.95)),
             Errand::Machine => MACHINE.point(v3(0.0, 0.0, 1.0)),
-            Errand::Reader | Errand::Force => EXIT.point(v3(0.4, 0.0, 0.9)),
+            Errand::Reader => EXIT.point(v3(0.4, 0.0, 0.9)),
             Errand::Leave => EXIT.point(v3(0.0, 0.0, 0.7)),
         };
         o.grid.nearest_point(at)
@@ -104,7 +102,7 @@ impl Errand {
             Errand::Task(Job::Mail) => MAIL_DESK.point(v3(0.0, 1.0, 0.0)),
             Errand::Task(job) => job.stand().point(v3(0.0, if job == Job::Screen { 1.45 } else { 1.4 }, 0.1)),
             Errand::Leave => EXIT.point(v3(0.0, 1.5, -4.0)),
-            Errand::Reader | Errand::Force => EXIT.point(v3(0.9, 1.2, 0.1)),
+            Errand::Reader => EXIT.point(v3(0.9, 1.2, 0.1)),
         }
     }
 }
@@ -165,9 +163,7 @@ impl Bot {
             return Controls { use_held: true, ..look };
         }
         self.press_left = 0.5;
-        // Nas esperas, um toque a mais larga o que se segurava.
-        let holds = e == Errand::Force;
-        Controls { use_pressed: !holds || o.working.is_none(), use_held: true, ..look }
+        Controls { use_pressed: true, use_held: true, ..look }
     }
 }
 

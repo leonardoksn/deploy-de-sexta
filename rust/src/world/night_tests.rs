@@ -1,55 +1,7 @@
-//! A noite de "O que respondeu": a porta que se força em partes, quem aparece quando a rede volta e o monstro que se
+//! A noite de "O que respondeu": a porta da saída, quem aparece quando a rede volta e o monstro que se
 //! desfaz.
 
 use crate::prelude::*;
-
-/// Diante da porta, com o leitor convencido e a trava solta lá em cima.
-fn at_the_stuck_door() -> Office {
-    let mut o = quiet_office(3);
-    sabotage_three(&mut o);
-    o.pockets.take(Find::Card);
-    let at = Errand::Reader.stand(&o);
-    put(&mut o, at);
-    o.use_reader();
-    o.release_exit();
-    assert!(o.exit.lock == Lock::Stuck);
-    let aim = Bot::look_at(&o, Errand::Force.aim(&o));
-    o.tick(STEP, aim);
-    o
-}
-
-fn pull(o: &mut Office, seconds: f32) {
-    for _ in 0..(seconds / STEP) as usize {
-        let aim = Bot::look_at(o, Errand::Force.aim(o));
-        o.tick(STEP, Controls { use_held: true, ..aim })
-    }
-}
-
-#[test]
-fn night_the_tugs_done_stay_and_the_one_let_go_is_lost() {
-    let mut o = at_the_stuck_door();
-    let tug = o.tuning.tug_seconds;
-    pull(&mut o, tug + 0.2);
-    assert_eq!(o.exit.tugs, 1);
-    // Larga no meio do segundo e volta: recomeça este, não o primeiro.
-    pull(&mut o, tug * 0.6);
-    stay(&mut o, 0.5);
-    pull(&mut o, tug * 0.6);
-    assert_eq!(o.exit.tugs, 1);
-    assert!(o.exit.lock == Lock::Stuck);
-    pull(&mut o, tug * 1.5 + 0.3);
-    assert!(o.exit.lock == Lock::Open);
-}
-
-#[test]
-fn night_the_tugs_are_heard_from_far() {
-    let mut o = at_the_stuck_door();
-    let him = super::habits_tests::walk_away_from(&o, EXIT_AT, 12.0, 14.0);
-    o.summon(him, 0.0);
-    o.villain.noise = None;
-    o.make_noise(EXIT_AT, o.tuning.tug_noise);
-    assert!(o.villain.noise.is_some());
-}
 
 #[test]
 fn night_the_reader_wants_the_power_and_then_the_badge() {
@@ -69,16 +21,16 @@ fn night_the_reader_wants_the_power_and_then_the_badge() {
     o.take_phone_out();
     assert!(wait_for(&mut o, 12.0, |o| messages(o).contains("máquina antiga, 2º andar")), "{}", messages(&o));
     o.release_exit();
-    assert!(o.exit.lock == Lock::Stuck && o.goal() == Goal::Exit && o.exit_prompt().contains("Forçar"));
+    assert!(o.exit.lock == Lock::Loose && o.goal() == Goal::Exit && o.exit_prompt().contains("Abrir"));
 }
 
-/// O último tranco abre a porta, e ele continua no andar.
+/// Abrir a porta não mexe com ele.
 #[test]
-fn night_the_last_tug_leaves_him_where_he_is() {
+fn night_opening_the_door_leaves_him_where_he_is() {
     let mut o = quiet_office(3);
     o.with_villain = true;
     o.summon(v3(7.4, 0.0, -12.0), 0.0);
-    // As visitas da energia e da saída o trariam para perto: aqui só interessa o tranco.
+    // As visitas da energia e da saída o trariam para perto: aqui só interessa a porta.
     o.visits.done = [true; VISITS];
     force_the_exit(&mut o);
     assert!(o.villain.active && o.undoing.is_none())

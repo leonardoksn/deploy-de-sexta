@@ -50,6 +50,16 @@ pub fn messages(o: &Office) -> String {
     all
 }
 
+/// Os três cabos, sem a luta: posto de joelhos à mão. Os Glitch Man soltos ficam de fora.
+pub fn win_the_fight(o: &mut Office) {
+    assert!(wait_for(o, 20.0, |o| o.reading == Reading::Over));
+    for _ in 0..CABLES_TO_PULL {
+        (o.arms.kneels, o.arms.stun_left, o.grace) = (true, 5.0, 5.0);
+        o.pull_cable()
+    }
+    o.cloths.all.iter_mut().for_each(|c| (c.state, c.waking) = (ClothState::Away, 600.0));
+}
+
 /// Stands somewhere at once.
 pub fn put(o: &mut Office, at: Vec3) {
     o.player.at = at;
@@ -188,7 +198,7 @@ pub fn sabotage_three(o: &mut Office) {
     }
 }
 
-/// Com tudo religado e o crachá no bolso, encosta no leitor e dá os trancos, até a porta abrir.
+/// Com tudo religado e o crachá no bolso, encosta no leitor, e a porta se abre sem a trava.
 pub fn force_the_exit(o: &mut Office) {
     sabotage_three(o);
     o.pockets.take(Find::Card);
@@ -197,9 +207,7 @@ pub fn force_the_exit(o: &mut Office) {
     o.use_reader();
     assert!(o.is_exit_held());
     o.release_exit();
-    for _ in 0..((o.tuning.tug_seconds * f32::from(TUGS) / STEP) as usize + 6) {
-        o.hold_exit(STEP)
-    }
+    o.open_exit();
     assert!(o.exit.lock == Lock::Open);
 }
 
@@ -235,11 +243,14 @@ fn mission_the_network_the_power_the_badge_and_the_stairs() {
     assert_eq!(o.goal(), Goal::Machine);
     let steel = if o.puzzles.solutions.drive_in_supplies { ST_SUPPLIES } else { ST_FILES };
     o.stashes[steel] = true;
+    o.mark(Marco::Crowbar);
+    assert!(o.stow(Carried { thing: Thing::Crowbar }).is_some());
     for e in [Errand::Take(Find::Drive), Errand::Disc, Errand::Machine] {
         assert!(do_it(&mut o, e, 240.0), "{e:?}");
     }
+    win_the_fight(&mut o);
     assert_eq!(o.goal(), Goal::Exit);
-    for e in [Errand::Force, Errand::Leave] {
+    for e in [Errand::Reader, Errand::Leave] {
         assert!(do_it(&mut o, e, 120.0), "{e:?}");
     }
     assert!(has_won(&o) && o.goal() == Goal::Done);

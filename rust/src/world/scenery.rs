@@ -238,14 +238,14 @@ const OLD_ROWS: usize = 7;
 impl Office {
     /// Changes only when some text of the boards does.
     pub fn board_state(&self) -> [usize; 3] {
-        let is_read = self.marcos.has(Marco::FirstDrive);
+        let is_read = self.marcos.has(Marco::FirstDrive) && !self.is_escape();
         [usize::from(self.sabotage.is_done(Job::Network)), usize::from(self.has_power()), usize::from(is_read)]
     }
 
     /// As três únicas telas que se leem, sempre na mesma ordem; um texto vazio é uma tela apagada. A da máquina velha vem
     /// em duas partes: os símbolos e o que já é palavra.
     pub fn boards(&self) -> Vec<Board> {
-        let (ciphered, words) = match self.has_power() {
+        let (ciphered, words) = match self.has_power() && !self.is_escape() {
             true => far_rows(self.marcos.has(Marco::FirstDrive)),
             false => Default::default(),
         };

@@ -399,10 +399,6 @@ pub struct SliceTuning {
     pub badge_seconds: f32,
     /// Quanto a guia do pedido leva para sair, no caixa central do mercado.
     pub order_seconds: f32,
-    /// Cada tranco na porta da escada, o quanto se ouve ao fim dele e o quanto ela range no meio.
-    pub tug_seconds: f32,
-    pub tug_noise: f32,
-    pub creak_noise: f32,
     pub loud_noise_radius: f32,
     /// How much the racks drown his steps and voice.
     pub server_mask_db: f32,
@@ -457,9 +453,6 @@ impl Default for SliceTuning {
             reader_seconds: 0.8,
             badge_seconds: 0.5,
             order_seconds: 40.0,
-            tug_seconds: 3.0,
-            tug_noise: 30.0,
-            creak_noise: 12.0,
             loud_noise_radius: 60.0,
             server_mask_db: -14.0,
             server_tension_factor: 0.45,
@@ -703,12 +696,14 @@ pub struct ClothTuning {
 pub fn cloth_tunings() -> [ClothTuning; 4] {
     let glitch_man = ClothTuning::default();
     let process = ClothTuning { speed: 4.2, hits: 3, shots: 2, ..glitch_man };
+    let great = ClothTuning { hits: 6, shots: 1, ..glitch_man };
     // Não bate: `warning` é quanto a seta leva para travar em quem ele vê, e `keeps`, até onde ele mantém quem já aponta.
     let small_daemon = ClothTuning {
         body: v3(0.6, 0.9, 0.6),
         speed: 3.0,
         drift: 1.2,
         hits: 1,
+        shots: 1,
         warning: 1.5,
         points_from: 9.0,
         keeps: 12.0,
@@ -716,7 +711,7 @@ pub fn cloth_tunings() -> [ClothTuning; 4] {
         opens_in: 0.0,
         ..glitch_man
     };
-    [glitch_man, small_daemon, process, ClothTuning { hits: 6, ..glitch_man }]
+    [glitch_man, small_daemon, process, great]
 }
 
 /// O Glitch Man.
@@ -748,8 +743,8 @@ impl Default for ClothTuning {
             recover: 0.75,
             rest: 0.9,
             damage: 1,
-            hits: 2,
-            shots: 1,
+            hits: 6,
+            shots: 3,
             reel_seconds: 0.9,
             push: 0.6,
             drag_every: 1.3,

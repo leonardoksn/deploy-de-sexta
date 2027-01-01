@@ -104,17 +104,17 @@ O sistema caiu às 21:47; quem joga chega às 22:40, junto da porta da escada, q
 2. **Energia** (quadro geral, parede oeste da copa): subir as seis alavancas, uma sala por vez, na ordem em que as salas foram usadas hoje. O quadro branco dá a hora de cada sala, pela ordem das salas e com uma apagada; a que falta está num papel embaixo da plaquinha daquela sala. O cartão ao lado do quadro diz a sala de cada alavanca. Cada alavanca certa corta por 1 s para a sala dela, que acende e fica acesa; um toque encurta o corte. A errada derruba todas, com barulho. Um dos três papéis, a ordem de serviço, está na Manutenção, no andar de cima: a chave da escada de serviço fica numa das salas de vidro, por sorteio. Ao pegá-la, uma forma alta passa do outro lado do vidro fosco (`world/vislumbre.rs`): não é perseguição, e só deixa uma faixa molhada no corredor e uma linha no caderno. Com a energia, as luzes voltam, os leitores das portas de crachá, o da escada, o relógio de ponto e a tela da TI acendem, e quem anda de lanterna apagada é visto ao dobro da distância (7,5 m em vez de 3,8).
 3. **Crachá** (relógio de ponto do RH): senha com o dia e o mês de um aniversário. O e-mail ao lado do ponto diz de quem, sem dizer o cargo: quem recebe todo mundo que chega. O cartão dá o dia (Diretoria), e a escala, o mês (Financeiro), no andar de cima; nenhum papel diz onde está outro. A senha errada só é recusada, sem barulho. A certa imprime na hora a segunda via do crachá de quem joga, o **crachá 2**, que serve no leitor da saída e no data center antigo.
 4. **A porta que volta**: o leitor da saída aceita o crachá 2, e a trava volta sozinha. O celular diz de onde: a tarefa 0001, na máquina antiga do 2º andar.
-5. **Máquina velha** (data center antigo): o disco da primeira noite, o pendrive vazio e três momentos. Ver abaixo. Ligado o pendrive na entrada "Escritório", a saída se solta.
-6. **Saída**: forçar a porta com `E`, três trancos de 3 s. Cada um se ouve a 30 m, e a porta range entre eles, a 12 m. Largar perde só o tranco em curso: os feitos ficam, e a folha cede um pouco a cada um. Nada na tela conta.
-7. **A descida** (`src/world/descent.rs`): quem passa da porta da saída deixa o andar para trás, e ele não entra ali. Passada a segunda porta, quem joga a fecha e põe a barra; vem uma pancada, e ela entorta e aguenta. São três lances sem luz, em que não se corre, com as pancadas cada vez mais fracas e mais espaçadas. Embaixo, `E` abre a porta do cartaz e tenta a da rua, que está trancada. Chegar à janelinha mostra o mercado e acaba o primeiro ato. Na descida não se salva.
+5. **Máquina velha** (data center antigo): o disco da primeira noite, o pendrive vazio e três momentos. Ver abaixo. Com tudo copiado, `E` tira o pendrive, que fica com quem joga, e a armadilha fecha. Sem o pé de cabra na mochila, o pendrive não sai.
+6. **A luta e a fuga** (ver "O fim do ato"): vencido o dono da sala, todas as portas se destrancam sozinhas, a da saída inclusive, e `E` a abre.
+7. **A descida** (`src/world/descent.rs`): quem passa da porta da saída deixa o andar para trás, e ele não entra ali. Passada a segunda porta, quem joga a fecha e põe a barra; vem uma pancada do outro lado, e ela aguenta. São três lances sem luz, em que não se corre, com as pancadas cada vez mais fracas e mais espaçadas. Embaixo, `E` abre a porta do cartaz e tenta a da rua, que está trancada. Chegar à janelinha mostra o mercado e acaba o primeiro ato. Na descida não se salva.
 
-Duas cenas do caminho estão em `src/world/scenes.rs`: a trava volta, e a recepção apaga uma fileira de luz por vez, do lado do corredor principal até a saída, sem voltar a acender; e, lido o primeiro pendrive, todas as portas trancadas dos dois andares se soltam, da mais longe à mais perto da saída, e a câmera corta 3 s para ele. No corte, tudo o mais espera.
+Duas cenas do caminho estão em `src/world/scenes.rs`: a trava volta, e a recepção apaga uma fileira de luz por vez, do lado do corredor principal até a saída, sem voltar a acender; e, tirado o pendrive, a porta da sala se sela e a câmera corta 3 s para ele. No corte, tudo o mais espera.
 
 O relógio de ponto só se usa em pé e de frente, do lado do teclado: agachado, de lado ou por trás o `E` não o acha, sem aviso, e quem se abaixa com ele aberto sai dele. O quadro de força e o rack valem também agachado. O computador da TI é cenário.
 
 ### A máquina velha
 
-`E` diante dela põe o que se tem, na ordem: o disco na gaveta, o pendrive na boca ao lado, e, com os três pedaços copiados, o pendrive na entrada "Escritório".
+`E` diante dela põe o que se tem, na ordem: o disco na gaveta, o pendrive na boca ao lado, e, com os três pedaços copiados, `E` tira o pendrive.
 
 - **Qual é o disco:** o da noite em que ela foi ligada, como diz o papel de instalação. A foto do primeiro dia dela, no Estoque de informática, mostra só o mês; a caixa de madeira em que ela veio diz o mês e o ano da entrega, e que era para ligar em até 6 meses. O primeiro mês da foto depois da entrega dá o ano, que às vezes já é o seguinte. A foto fica à vista com as gavetas abertas; a data da entrega está no caderno. O disco certo é puxado para dentro, e os símbolos da tela param de tremer; o errado volta com um tranco, e o monstro ouve. **O caminho até a foto:** ninguém diz onde ela está. O estoque fica de porta aberta para a galeria, com luz de emergência no vão e pegadas de poeira saindo dele.
 - **Os três momentos:** com o disco e o pendrive no lugar, `A` e `D` levam aquela noite para trás e para frente, devagar (quase mudo: 2,5 m) ou depressa, com `Shift` (14 m), e `E` copia. Valem os três do papel, na ordem dele: a força (estalo, luzes todas de uma vez, símbolos soltos que surgem do preto), o disco que pega giro (motor que firma, símbolos que param no lugar e enchem a tela) e a chamada (zumbido, símbolos em barras). Cada um se distingue só pela imagem: a placa de luzes desenha um bloco, um anel ou colunas, e o disco, à vista na janela redonda, está parado, girando ou em anéis firmes. Uma queda de luz e um reinício enganam. Copiar fora de hora faz barulho e chama o monstro; o terceiro pedaço também o chama.
@@ -127,9 +127,23 @@ As regras estão em `src/world/machine.rs`; a tela, em `src/gfx/machine_screen.r
 
 Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão em `src/world/sabotagem.rs`, `way_out.rs` e `puzzles.rs`; o desenho dos painéis, em [`docs/superpowers/specs/2026-12-26-puzzles-design.md`](../docs/superpowers/specs/2026-12-26-puzzles-design.md). O telão do auditório está no andar, mas não faz parte desta fase.
 
-### O final
+### O fim do ato
 
-- **Fuga:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
+**A armadilha.** Tirado o pendrive, a porta do data center antigo bate e não abre mais, vem o corte e a luta começa. Não há onde se esconder nem como despistá-lo. Os Data Daemons saem da máquina como antes e caem junto com ele.
+
+**A luta** (`src/world/boss.rs`):
+
+- Três golpes do pé de cabra ou três tiros o põem de joelhos por 9 s. Aí, `E` na máquina arranca um cabo (1,2 s, a mesma animação do pé de cabra). Se ele se levanta antes, um golpe o derruba de novo.
+- São três cabos. Cada um devolve metade da vida. No terceiro ele cai de vez.
+- Dá para vencer só com o pé de cabra e com a mochila cheia.
+- O golpe dele tira um quarto. A garra que erra fica cravada 1,7 s: é a abertura para bater. Quem bate nela nessa hora ganha 1,6 s para recuar.
+- **Morrer** volta ao instante em que se entrou pela porta do data center, com a vida e os itens de então. Salvar no meio da luta guarda esse mesmo instante.
+
+**A queda.** Ele cai e fica no chão. A saída se solta, as portas destrancam, o celular encerra a tarefa 0001 e nada mais fala nele.
+
+**A fuga.** Todos os Glitch Man se levantam, inclusive os que já tinham caído, e vêm atrás de quem joga, subindo e descendo escadas, a 2,9 m/s, com aviso, descanso e portas mais curtos. Correndo se passa por eles. O save no meio da fuga volta na fuga, com os mais próximos afastados.
+
+- **Fuga:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.- **Fuga:** em casa, o celular mostra o registro correndo, que para sozinho em "resposta recebida". Depois surge outra.
 - **Derrota:** a lanterna no chão, e o que entra no facho. Volta-se ao último salvamento da partida ou, sem nenhum, ao último ponto de controle.
 
 Nenhuma tela chama um final de ruim nem conta que existe outro.
@@ -144,7 +158,7 @@ O andar abre aos poucos, na ordem recepção, sul, norte e de volta. Nenhuma luz
 | do centro para o norte | a rede de volta |
 | corta-fogo do corredor principal | a barra, do lado do RH: atalho do sul para a escada |
 | do noroeste | a barra, do lado do norte: atalho de volta |
-| escada (saída) | o primeiro pendrive, ligado na máquina velha, e os três trancos |
+| escada (saída) | a queda do monstro, no data center antigo |
 | escada de serviço, ao norte | a chave que fica numa das salas de vidro |
 | RH, auditório, escada interna e divisa de cima | crachá 1, o esquecido no balcão, com a energia de volta |
 | data center antigo, em cima | crachá 2, com a energia de volta |
@@ -344,16 +358,16 @@ A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na p
 
 ## As criaturas menores
 
-O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, dois golpes ou um tiro. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. Os corpos são `glitch.glb` e `daemon_pequeno.glb`, ligados em `role_of` (`bevy/src/personagens.rs`).
+O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, seis golpes ou três tiros. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. Os corpos são `glitch.glb` e `daemon_pequeno.glb`, ligados em `role_of` (`bevy/src/personagens.rs`).
 
-Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São oito, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive.
+Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São dezesseis, no máximo duas por sala, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive. As outras oito se espalham pelos dois andares com a energia, o cartão, a escala e o crachá 2.
 
 - Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas, a não ser com quem joga à vista ou a menos de 5 m. No máximo duas vão atrás de quem joga ao mesmo tempo.
 - **As portas:** o Glitch Man abre a que está destrancada: mexe na maçaneta por 1,8 s, com barulho, e a folha leva mais uns 2 s. Trancada, ou segura por quem joga, ela o detém, e ele desiste. O Data Daemon pequeno não abre nenhuma. Nenhum dos dois encosta numa porta fechada: a cabeça a atravessaria.
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. No aviso a tela do Glitch Man clareia, com um som, e fica assim até o fim do golpe. Quem cai por uma delas tem um fim próprio.
-- Dois golpes do pé de cabra ou um tiro a derrubam. Neste ato, a que cai não volta. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
+- Seis golpes do pé de cabra ou três tiros derrubam o Glitch Man. A que cai não volta até o fim do ato, quando todas se levantam para a fuga. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
 
-- **Data Daemon pequeno:** são dois. Saem da máquina velha depois do corte do primeiro pendrive e da fala, um de cada vez; andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta. A seta leva 1,5 s para travar: até lá, dá para sair da vista dele ou derrubá-lo. Travada, o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
+- **Data Daemon pequeno:** são dois. Saem da máquina velha depois do corte do primeiro pendrive e da fala, um de cada vez, e caem junto com o monstro; andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta. A seta leva 1,5 s para travar: até lá, dá para sair da vista dele ou derrubá-lo. Travada, o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
 
 Os números ficam em `ClothTuning`; as regras, em `src/world/cloths.rs`.
 
@@ -366,11 +380,11 @@ O perigo do monstro cresce em quatro etapas neste ato, e nenhuma tira o que ele 
 | 1 | no início | corre a 3,8 m/s |
 | 2 | quando a energia volta | com as luzes, vê ao dobro da distância quem anda de lanterna apagada |
 | 3 | com o crachá 2 | corre a 4,0 m/s; a garra desce duas vezes: 0,43 s depois da que errou, vem a esquerda, e ele se vira antes dela. Sair de lado não basta; sair do alcance, sim. No vão de uma porta não há a segunda |
-| 4 | no corte de 3 s do primeiro pendrive, depois de o texto se ler e as portas se soltarem | corre a 4,2 m/s; seis acertos até os joelhos, em vez de quatro; atrás de alguém, arromba portas |
+| 4 | no corte de 3 s do primeiro pendrive, com a porta da sala já selada | corre a 4,2 m/s; atrás de alguém, arromba portas. Na luta valem as contas de "O fim do ato" |
 
 - **Porta arrombada:** segura por 1 s, batida ou só fechada, e cai. Não existe mais: não fecha, não bate, e continua no chão depois de abrir o salvamento. Rondando, ele ainda abre portas pela maçaneta. As trancadas à chave continuam fechadas para ele.
 - **O corpo** só tem duas formas, e não acompanha as etapas: a primeira até o corte, a segunda dele em diante. `Villain::body` diz qual é, e `bevy/src/etapas.rs` mostra. O tamanho dela conta (`FORMS`): na segunda, um tiro o acerta até 2,75 m de altura, e a varredura alcança 0,64 m mais longe. Os sons também são dela: cascos no lugar dos passos, e o guincho mais grave.
-- `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1, 3 e 4 e exige ao menos 40%.
+- `cargo test --release -p nucleo escape_at_every -- --ignored --nocapture` mede a fuga nas etapas 1 e 3 e exige ao menos 40%. A etapa 4 só existe na luta do fim, onde não há para onde fugir.
 
 ### As vezes em que ele vem
 
@@ -382,7 +396,7 @@ O monstro não ronda a noite toda. Ele vem num momento marcado ou por um barulho
 - **Quando a saída volta a trancar:** a recepção se apaga por fileiras (`scenes.rs`), e ele vem pelo corredor principal. As luzes não voltam neste ato.
 - **No segundo pedaço da chave:** só se ouvem os passos dele, pela galeria, que se aproximam e param do outro lado da parede. Ninguém aparece.
 - **No terceiro pedaço da chave:** ele vem até o data center antigo.
-- **No primeiro pendrive:** ele está lá, troca de corpo no corte e fica até o fim.
+- **No primeiro pendrive:** ele está lá, troca de corpo no corte e luta até cair.
 
 Com um painel, um papel, a planta ou um exame aberto, nenhuma dessas começa; a máquina velha é a exceção. Se ele já está no andar, ler não protege.
 

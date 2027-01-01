@@ -166,13 +166,15 @@
    "Falta um disco. A gaveta está vazia.",
    "Falta onde gravar. É uma entrada de pendrive.",
    "A noite em que ela foi ligada. No estoque de informática, lá em cima, deve ter foto disso.",
-   "Ainda está chegando. Isso não era nem ele inteiro.",
+   "Os cabos dela. Ele tem que cair primeiro.",
    "Um pedaço. Faltam os outros dois momentos.",
    "Mais um. Falta o último momento.",
    "Nada. Não foi nesse momento.",
    "Esse vem depois. Falta um de antes.",
    "Esse pedaço eu já copiei.",
-   "Procurar o quê?"
+   "Procurar o quê?",
+      "Não mexo nisso de mãos vazias. Cadê o pé de cabra?",
+      "Acabou. Agora é sair."
   ]
  },
  "Vilão": {},
@@ -185,7 +187,8 @@
   ],
   "Agendador de tarefas": [
    "Tarefa 0001: 347 milhões de vezes sem resposta. 21:47: resposta recebida.",
-   "Saída retida. Tarefa 0001. Origem: máquina antiga, 2º andar."
+   "Saída retida. Tarefa 0001. Origem: máquina antiga, 2º andar.",
+      "Tarefa 0001 encerrada. Saída liberada."
   ]
  },
  "Telas e objetivos": {
@@ -194,7 +197,9 @@
    "Trazer a luz de volta.",
    "Arranjar um crachá que abra a saída.",
    "Sair daqui.",
-   "Descobrir o que segura a porta."
+   "Descobrir o que segura a porta.",
+      "Derrubar e arrancar os três cabos.",
+      "Sair daqui. Agora."
   ],
   "Finais": [
    "A lanterna ficou acesa.",

@@ -207,7 +207,7 @@ impl Shots<'_> {
             ("saida", Target::Reader, before(EXIT, 0.9), |o| {
                 o.finish_job(Job::Power);
                 o.pockets.take(Find::Card);
-                o.exit.lock = Lock::Stuck
+                o.exit.lock = Lock::Loose
             }),
         ];
         for (name, target, at, set) in places {

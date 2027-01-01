@@ -42,10 +42,26 @@ fn scare_lost_he_leaves_and_there_is_a_truce() {
 }
 
 #[test]
+fn scare_saved_in_the_middle_comes_back_with_the_chase() {
+    // No meio do susto, antes de ele aparecer, e no meio da caçada.
+    for wait in [0.2, 4.0] {
+        let mut o = at_the_clock(3);
+        o.take_find(Find::Card);
+        stay(&mut o, wait);
+        let mut back = Office::restore(empty_plan(), &Snapshot::parse(&o.snapshot().format()).expect("salvo"), true);
+        assert!(wait_for(&mut back, 3.0, |o| o.villain.active && o.villain.brain.mood == Mood::Chase), "{wait}");
+    }
+}
+
+#[test]
 fn scare_does_not_come_again_after_loading() {
     let mut o = at_the_clock(3);
     o.take_find(Find::Card);
-    stay(&mut o, 0.2);
+    stay(&mut o, 1.0);
+    // Despistado, o susto acabou.
+    put(&mut o, v3(60.0, 0.0, -61.0));
+    o.grace = 600.0;
+    assert!(wait_for(&mut o, 90.0, |o| !o.villain.active));
     let saved = o.snapshot();
     let mut back = Office::restore(empty_plan(), &saved, true);
     assert!(back.marcos.has(Marco::SecondBadge) && back.find_at(Find::Card).is_none());

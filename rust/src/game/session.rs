@@ -259,6 +259,14 @@ impl Session {
     /// After a capture: back to the save of this night; without one, to the last checkpoint, or a whole
     /// new match without that either.
     pub fn try_again(&mut self) {
+        // Na luta e na fuga volta-se a elas, e não a um ponto de antes.
+        if let Some(point) = self.office.finale.rewind.take()
+            && self.office.marcos.has(Marco::FirstDrive)
+        {
+            self.office = Office::restore(&self.plan, &point, self.with_villain);
+            self.office.finale.rewind = Some(point);
+            return self.enter_match();
+        }
         if self.is_saved_night && self.saved.is_some() {
             return self.load();
         }

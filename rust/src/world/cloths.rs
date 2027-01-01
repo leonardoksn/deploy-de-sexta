@@ -7,6 +7,8 @@ use crate::prelude::*;
 /// A altura dos olhos.
 const EYE: f32 = 1.5;
 const RADIUS: f32 = 0.25;
+/// Na fuga: mais do que quem anda (2,3 m/s), menos do que quem corre (4,6).
+const ENRAGED_SPEED: f32 = 2.9;
 /// Duas não ficam a menos disto uma da outra.
 const APART: f32 = 0.8;
 /// Em quantos segundos o empurrão de um golpe o leva até onde vai, e em quantos o tranco que se vê passa.
@@ -80,8 +82,8 @@ const fn there(x: f32, z: f32) -> Option<Vec3> {
     Some(Vec3 { x, y: 0.0, z })
 }
 
-/// A do corredor é a única de baixo. As do data center antigo saem da máquina velha.
-pub const CLOTHS: [ClothSpot; 8] = [
+/// Duas por sala, no máximo. As do data center antigo saem da máquina velha.
+pub const CLOTHS: [ClothSpot; 18] = [
     spot(7.3, -21.6, 0.0, Marco::Crowbar, ClothState::Awake, None, None),
     spot(46.5, -27.0, 160.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(48.5, -22.0)),
     spot(52.5, -25.5, 200.0, Marco::Power, ClothState::Still, Some(Marco::BoardCard), there(54.5, -20.0)),
@@ -90,6 +92,17 @@ pub const CLOTHS: [ClothSpot; 8] = [
     spot(48.0, -78.5, 180.0, Marco::Power, ClothState::Awake, None, None),
     daemon(51.5, -53.0),
     daemon(57.0, -54.0),
+    // Os que entraram depois vão no fim: um salvamento os guarda pela ordem.
+    spot(1.9, -51.1, 180.0, Marco::Power, ClothState::Still, None, None),
+    spot(2.9, -63.1, 90.0, Marco::Power, ClothState::Awake, None, None),
+    spot(-18.0, -76.0, 90.0, Marco::Power, ClothState::Awake, None, None),
+    spot(-23.0, -62.0, 0.0, Marco::Power, ClothState::Still, None, None),
+    spot(18.0, -40.0, 270.0, Marco::SecondBadge, ClothState::Still, None, None),
+    spot(52.0, -10.5, 90.0, Marco::Power, ClothState::Still, None, None),
+    spot(40.0, -14.5, 90.0, Marco::BoardCard, ClothState::Awake, None, None),
+    spot(48.9, -61.5, 0.0, Marco::Roster, ClothState::Still, None, None),
+    spot(72.0, -10.5, 270.0, Marco::SecondBadge, ClothState::Awake, None, None),
+    spot(-6.1, -64.5, 180.0, Marco::SecondBadge, ClothState::Awake, None, None),
 ];
 
 /// A esta distância de quem ela persegue, não desiste por estar longe do lugar dela.
@@ -374,9 +387,29 @@ impl Office {
         }
     }
 
+    /// Na fuga eles voltam mais depressa e com raiva. Quem joga correndo ainda os deixa para trás.
+    pub fn cloth_rules(&self, i: usize) -> ClothTuning {
+        let t = self.cloths.tuning(i);
+        if !self.is_escape() || CLOTHS[i].kind != ClothKind::GlitchMan {
+            return t;
+        }
+        ClothTuning {
+            speed: ENRAGED_SPEED,
+            turn: t.turn * 1.6,
+            warning: t.warning * 0.7,
+            lock: t.lock * 0.7,
+            rest: t.rest * 0.6,
+            opens_in: t.opens_in * 0.4,
+            door_speed: t.door_speed * 1.8,
+            drag_every: t.drag_every * 0.7,
+            ..t
+        }
+    }
+
     // --- O que fazem
     fn tick_awake(&mut self, i: usize, delta: f32) {
-        let t = self.cloths.tuning(i);
+        let t = self.cloth_rules(i);
+        let is_hunting = self.is_escape();
         let c = &mut self.cloths.all[i];
         c.moving = false;
         c.rest = (c.rest - delta).max(0.0);
@@ -402,7 +435,10 @@ impl Office {
         let may = self.may_go_after();
         let prey = self.player.at;
         let c = &mut self.cloths.all[i];
-        if c.is_after {
+        if is_hunting {
+            // Sabem onde está, e não largam.
+            (c.is_after, c.unseen, c.goal) = (true, 0.0, Some(prey))
+        } else if c.is_after {
             c.unseen = if sees { 0.0 } else { c.unseen + delta };
             if sees {
                 c.goal = Some(prey)
@@ -440,7 +476,7 @@ impl Office {
 
     /// O braço sobe devagar e desce uma vez: quem sai da frente ou se afasta a tempo não é atingido.
     fn tick_cloth_blow(&mut self, i: usize, delta: f32) {
-        let t = self.cloths.tuning(i);
+        let t = self.cloth_rules(i);
         let to = yaw_of(self.player.at.sub(self.cloths.all[i].at));
         let c = &mut self.cloths.all[i];
         let time = c.blow.unwrap_or(0.0) + delta;
@@ -462,7 +498,9 @@ impl Office {
     }
 
     pub(crate) fn walk_cloth(&mut self, i: usize, delta: f32) {
-        let t = self.cloths.tuning(i);
+        let t = self.cloth_rules(i);
+        // Só na fuga sobem e descem as escadas atrás de quem joga.
+        let climbs = self.is_escape();
         let home = CLOTHS[i].moved.filter(|_| CLOTHS[i].wakes.is_some_and(|marco| self.marcos.has(marco))).unwrap_or(CLOTHS[i].at);
         let c = &mut self.cloths.all[i];
         let at = c.at;
@@ -495,10 +533,11 @@ impl Office {
             self.cloths.all[i].repath = 0.7
         }
         let c = &mut self.cloths.all[i];
-        while c.path.last().is_some_and(|next| flat_distance(at, *next) < 0.15) {
+        while c.path.last().is_some_and(|next| flat_distance(at, if climbs { beside(at, *next) } else { *next }) < 0.15) {
             c.path.pop();
         }
-        let Some(next) = c.path.last().copied().filter(|next| is_upstairs(*next) == is_upstairs(at)) else {
+        let across = c.path.last().copied().map(|next| if climbs { beside(at, next) } else { next });
+        let Some(next) = across.filter(|next| is_upstairs(*next) == is_upstairs(at)) else {
             c.stuck += delta;
             return;
         };
@@ -521,7 +560,7 @@ impl Office {
         let to = if blocked { at } else { to };
         let walked = flat_distance(at, to);
         let c = &mut self.cloths.all[i];
-        c.at = to;
+        c.at = if climbs { crossed(to) } else { to };
         c.yaw += angle_difference(c.yaw, yaw_of(way)) * (1.0 - (-t.turn * delta).exp());
         c.moving = walked > pace * delta * 0.2;
         c.stuck = if c.moving { 0.0 } else { c.stuck + delta };
@@ -555,7 +594,7 @@ impl Office {
     /// Diante de uma porta fechada, para. O Glitch Man mexe na maçaneta, abre devagar e espera a folha; trancada, segura por
     /// quem joga ou diante de quem não abre portas, ela o detém, e ele acaba desistindo.
     fn is_at_a_door(&mut self, i: usize, way: Vec3, delta: f32) -> bool {
-        let t = self.cloths.tuning(i);
+        let t = self.cloth_rules(i);
         let c = &self.cloths.all[i];
         let (at, was) = (c.at, c.opens);
         // A que já se abre para ele: espera a folha sair do caminho.

@@ -28,36 +28,20 @@ fn scene_the_reception_goes_dark_row_by_row_after_the_lock_comes_back() {
     assert!(!o.is_blacked_out(v3(7.5, 4.0, -35.0)), "só a recepção");
 }
 
-/// Do começo ao fim da leitura: as portas de longe para perto, o corte, e a mão que leva o pendrive.
+/// Tirado o pendrive, a sala se sela, vem o corte, e a luta começa: as outras portas seguem como estavam.
 #[test]
-fn scene_the_first_drive_frees_every_door_from_the_back_to_the_reception() {
-    let mut o = Office::new(empty_plan(), 5);
-    o.sees_in_the_dark = true;
-    o.begin();
-    held_exit(&mut o);
-    let him = o.grid.nearest_point(v3(7.5, 0.0, -20.0));
-    o.summon(him, 0.0);
-    o.machine.pieces = PIECES;
-    (o.machine.disc, o.machine.plug) = (Some(o.puzzles.solutions.first_night), Plug::Slot);
-    let at = Errand::Machine.stand(&o);
-    put(&mut o, at);
-    o.open_machine();
-    o.use_machine();
-    let locked = |o: &Office| (0..o.doors.len()).filter(|i| o.doors[*i].locked).collect::<Vec<_>>();
-    let mut left = locked(&o);
-    assert!(left.len() >= 6, "{left:?}");
-    let mut fell = Vec::new();
-    let mut elapsed = 0.0;
+fn scene_the_first_drive_seals_the_room_and_shows_him() {
+    let mut o = super::boss_tests::trapped(5);
+    let locked = |o: &Office| o.doors.iter().filter(|door| door.locked).count();
+    o.set_door(D_OLD_DATA_CENTER, true);
+    let before = locked(&o);
+    let mut waited = 0.0;
     while o.his_moment().is_none() {
         stay(&mut o, STEP);
-        elapsed += STEP;
-        assert!(elapsed < 20.0);
-        let now = locked(&o);
-        fell.extend(left.iter().copied().filter(|i| !now.contains(i)));
-        left = now
+        waited += STEP;
+        assert!(waited < 2.0);
     }
-    let far: Vec<f32> = fell.iter().map(|i| gap_between(o.doors[*i].spot.at, EXIT_AT)).collect();
-    assert!(left.is_empty() && far.windows(2).all(|two| two[0] >= two[1]), "{far:?}");
+    assert!(o.is_sealed(D_OLD_DATA_CENTER) && !o.doors[D_OLD_DATA_CENTER].is_open && locked(&o) >= before);
     // O corte: ele parado, inteiro no quadro, e quem joga também não anda.
     let (his, mine) = (o.villain.at, o.player.at);
     let shot = o.scene_shot.expect("a câmera é dele");
@@ -68,59 +52,23 @@ fn scene_the_first_drive_frees_every_door_from_the_back_to_the_reception() {
     assert!(o.his_moment().is_some() && o.villain.at == his && o.player.at == mine);
     o.cues.clear();
     stay(&mut o, 0.3);
-    assert!(o.scene_shot.is_none() && o.machine.plug == Plug::Away && subtitles(&o).contains("Ainda está chegando"));
+    assert!(o.scene_shot.is_none() && subtitles(&o).contains("Os cabos dela"));
+    assert!(o.is_fight());
 }
 
-/// Sem ele no andar, ou enquanto ele se refaz, não há corte: só as portas.
+/// Vencida a luta, tudo se solta de uma vez, e o estalo se ouve.
 #[test]
-fn scene_without_him_there_is_no_cut() {
-    let mut o = quiet_office(5);
-    held_exit(&mut o);
-    o.mark(Marco::FirstDrive);
-    for _ in 0..(20.0 / STEP) as usize {
-        o.tick(STEP, Controls::default());
-        assert!(o.scene_shot.is_none())
-    }
-    assert!(o.reading == Reading::Over && o.doors.iter().all(|door| !door.locked));
-}
-
-/// Cada porta que se solta se ouve inteira no lugar dela, do fundo até a recepção: nenhuma cala a anterior, nem o que se
-/// sente na cabeça, e da máquina todas chegam ao ouvido.
-#[test]
-fn scene_each_door_that_lets_go_is_heard_from_its_own_place() {
-    let lasts = |id: usize| sound_file(SOUNDS[id].file).unwrap().len() as f32 / 2.0 / SAMPLE_RATE as f32;
-    let mut o = quiet_office(3);
-    let shut = [D_FIRE_NORTH, D_FIRE_SOUTH, D_HR, D_AUDITORIUM, D_WELL, D_DIVIDE, D_OLD_DATA_CENTER];
+fn scene_victory_lets_every_door_go() {
+    let mut o = super::boss_tests::trapped(3);
+    let shut = [D_FIRE_NORTH, D_FIRE_SOUTH, D_HR, D_AUDITORIUM, D_WELL, D_DIVIDE];
     for i in shut {
         o.set_door(i, false);
         o.doors[i].locked = true
     }
-    let at = Errand::Machine.stand(&o);
-    put(&mut o, at);
+    assert!(wait_for(&mut o, 20.0, |o| o.reading == Reading::Over));
     o.cues.clear();
-    o.reading = Reading::Doors(0.0);
-    let (mut now, mut heard) = (0.0_f32, Vec::<(f32, usize, Vec3)>::new());
-    while let Reading::Doors(_) = o.reading {
-        o.tick_reading_scene(STEP);
-        for cue in o.cues.drain(..) {
-            if let Cue::Sound { id, at: Some(at), .. } = cue
-                && RELEASES.contains(&id)
-            {
-                let is_cut = heard.iter().any(|(then, other, _)| *other == id && now - then < lasts(id));
-                assert!(!is_cut, "aos {now} s a voz {id} ainda tocava");
-                heard.push((now, id, at))
-            }
-            assert!(!matches!(cue, Cue::Sound { id: S_HELD, .. }))
-        }
-        now += STEP;
-        assert!(now < 20.0)
-    }
-    assert_eq!(heard.len(), shut.len());
-    for (_, id, at) in &heard {
-        assert!(shut.iter().any(|i| o.doors[*i].spot.at.add(Vec3::Y) == *at));
-        let far = stacked(o.player.at, lifted(*at)).distance(o.player.at);
-        assert!(SOUNDS[*id].loudness(far) > 0.1, "a {far} m não se ouve")
-    }
-    assert!(heard.windows(2).all(|two| gap_between(two[0].2, EXIT_AT) >= gap_between(two[1].2, EXIT_AT)));
-    assert!(!RELEASES.contains(&S_RELEASE_INSIDE) && SOUNDS[S_RELEASE_INSIDE].reach == 0.0)
+    win_the_fight(&mut o);
+    assert!(o.doors.iter().all(|door| !door.locked && !door.his_lock) && o.exit.lock == Lock::Loose);
+    let heard = o.cues.iter().filter(|cue| matches!(cue, Cue::Sound { id, .. } if RELEASES.contains(id))).count();
+    assert_eq!(heard, RELEASES.len());
 }
