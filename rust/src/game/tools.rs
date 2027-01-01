@@ -78,6 +78,7 @@ const OFFICE: &[Group] = &[
     ("chefe", |s| s.boss()),
     ("descida", |s| s.descent()),
     ("cartuchos", |s| s.round_stacks()),
+    ("luta", |s| s.duel()),
 ];
 
 const MARKET: &[Group] = &[

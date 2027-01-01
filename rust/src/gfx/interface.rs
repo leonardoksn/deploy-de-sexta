@@ -62,6 +62,13 @@ pub fn prompt_top(font: &Font, prompt: &str, limit: f32) -> f32 {
     if prompt.is_empty() { PROMPT_BOTTOM } else { PROMPT_BOTTOM - font.layout(prompt, limit, true).height }
 }
 
+/// A barra da vida dele: largura, altura, o vão entre os pedaços, o alto, e o que o resto desce por causa dela.
+const LIFE_WIDE: f32 = 150.0;
+const LIFE_TALL: f32 = 6.0;
+const LIFE_GAP: f32 = 4.0;
+const LIFE_TOP: f32 = 8.0;
+const LIFE_ROOM: f32 = 12.0;
+
 /// Middle and widest line of what is told: in the middle of the picture or, with the phone in the hand, in the
 /// column to the left of it. What is told never goes over the phone.
 pub fn text_column(frame: Frame, phone: bool, wide: f32) -> (f32, f32) {
@@ -258,6 +265,10 @@ impl Interface {
                 self.line(&h.subtitle, 160.0, top, PANEL_SUBTITLE_WIDTH, ink(0.95, 0.72, 0.6, 1.0))
             })
         }
+        // Na luta, a vida dele, sempre à vista.
+        if o.is_dueling() && o.panel.is_none() {
+            self.draw_his_life(o)
+        }
         // A panel in close is all there is to read.
         if o.panel.is_some() {
             return;
@@ -265,7 +276,7 @@ impl Interface {
         let (middle, limit) = column(PROMPT_WIDTH);
         let tall = |text: &str| self.font.layout(&self.words(text), limit, true).height;
         // From the top down: the objective for a while, and the notice under it.
-        let mut under = OBJECTIVE_TOP;
+        let mut under = if o.is_dueling() { OBJECTIVE_TOP + LIFE_ROOM } else { OBJECTIVE_TOP };
         // With the phone in the hand the objective is one of its pages.
         if h.objective_left > 0.0 && !phone {
             let color = ink(0.55, 0.7, 0.58, 0.85 * h.objective_left.min(0.5) * 2.0);
@@ -295,6 +306,22 @@ impl Interface {
             self.line(&h.notice, middle + sway, y, limit, notice_ink(h));
         }
         self.draw_phone_pointer(o)
+    }
+
+    /// Três pedaços, um por cabo, no alto do meio da tela. Acertado, o contorno clareia.
+    fn draw_his_life(&self, o: &Office) {
+        let parts = f32::from(CABLES_TO_PULL);
+        let (left, top) = (self.frame.width * 0.5 - LIFE_WIDE * 0.5, LIFE_TOP);
+        let hit = o.arms.flinch() > 0.5;
+        let rim = if hit { ink(1.0, 0.95, 0.85, 1.0) } else { ink(0.35, 0.28, 0.26, 0.95) };
+        let wide = (LIFE_WIDE - LIFE_GAP * (parts - 1.0)) / parts;
+        for part in 0..CABLES_TO_PULL {
+            let x = left + f32::from(part) * (wide + LIFE_GAP);
+            self.fill(x - 1.0, top - 1.0, wide + 2.0, LIFE_TALL + 2.0, rim);
+            self.fill(x, top, wide, LIFE_TALL, ink(0.08, 0.04, 0.04, 0.95));
+            let full = (o.his_health() * parts - f32::from(part)).clamp(0.0, 1.0);
+            self.fill(x, top, wide * full, LIFE_TALL, ink(0.82, 0.12, 0.08, 1.0));
+        }
     }
 
     fn draw_battery(&self, b: &Battery, sway: f32) {

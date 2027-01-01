@@ -592,6 +592,7 @@ impl Robot {
         let him = o.villain.at;
         let gap = flat_distance(him, o.player.at);
         if o.arms.kneels {
+            self.keys.fire_pressed = false;
             let stand = Errand::Machine.stand(o);
             if flat_distance(o.player.at, stand) > 0.4 {
                 self.run_to(o, stand)
@@ -619,14 +620,15 @@ impl Robot {
             }
         } else if gap < o.arms.tuning.swing_reach - 0.05 {
             self.look(o, chest);
-            self.keys.fire_pressed = self.keys.turn.abs() < 0.4 && o.arms.swing.is_none()
+            // Um aperto por golpe: o seguinte fica guardado e emenda.
+            self.keys.fire_pressed = o.arms.swing.is_none_or(|swing| !swing.queued)
         } else {
             self.run_to(o, him)
         }
         self.step(o)
     }
 
-    /// Se há tempo de bater antes de a garra poder subir de novo: o golpe prende o corpo até o fim.
+    /// Se há tempo de bater antes de a garra poder subir de novo.
     fn is_open(&self, o: &Office) -> bool {
         let strike = &o.villain.strike;
         let has_just_missed = strike.blow == Some(Blow::Missed) && strike.time < 1.15 && !strike.second_waits;

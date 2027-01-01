@@ -416,9 +416,13 @@ pub struct Actor {
     since: f32,
     /// A última pose mostrada, contada em `POSES` por segundo.
     tick: Option<u64>,
+    /// E no golpe, no dobro disso.
+    fine: u64,
     arms: gestos::Arms,
     /// Os grupos de ossos que os passos largaram para um gesto.
     taken: u64,
+    /// Os golpes estão sem as pernas, que seguem os passos.
+    upper: bool,
     /// O que ele segura nos gestos, preso às mãos no arquivo.
     props: [Option<Entity>; gestos::PROPS.len()],
     /// A lâmpada do celular.
@@ -506,7 +510,7 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         }
         // O golpe do pé de cabra o dobra para trás no instante em que pega.
         if foe.undoing.is_none() {
-            root.rotation *= Quat::from_rotation_x(HIS_FLINCH * o.arms.flinch().powi(2))
+            root.rotation *= Quat::from_rotation_x(HIS_FLINCH * o.arms.weight * o.arms.flinch().powi(2))
         }
         let (clip, held) = match foe.undoing {
             Some(_) => (clip, None),
@@ -772,17 +776,24 @@ pub fn direct(
                 actor.playing.clear();
                 actor.tick = None;
             }
+            let mut arms = actor.arms;
+            let hands = arms.step(now.office(), time.delta_secs(), chase.instant);
+            actor.arms = arms;
+            // Andando no golpe, as pernas vão para onde se vai, e não só para a frente.
+            let sideways = hands.upper && !p.aiming;
+            mix.aim |= sideways;
+            let walked = if sideways && mix.backwards() { -walked } else { walked };
             let mut gait = actor.gait;
             // Uma foto não espera o corpo abaixar.
             gait.step(mix, walked, if chase.instant { 1.0 } else { time.delta_secs() });
             actor.gait = gait;
-            let mut arms = actor.arms;
-            let hands = arms.step(now.office(), time.delta_secs(), chase.instant);
-            actor.arms = arms;
             (lamp.from, lamp.weight) = (actor.lamp, hands.play[0].map_or(0.0, |(at, weight)| at * weight));
-            if !is_new_pose {
+            // O golpe é curto demais para as poses de sempre: anda no dobro.
+            let fine = (time.elapsed_secs_f64() * f64::from(POSES) * 2.0) as u64;
+            if !is_new_pose && (now.office().arms.swing.is_none() || actor.fine == fine) {
                 continue;
             }
+            actor.fine = fine;
             actor.tick = Some(tick);
             for (i, name) in crate::passos::CLIPS.into_iter().enumerate() {
                 let Some((node, seconds)) = rig.clips.get(name).copied() else { continue };
@@ -811,6 +822,17 @@ pub fn direct(
             // Um arquivo sem os gestos não larga osso nenhum.
             let taken = if gestos::CLIPS.iter().all(|(name, _)| rig.clips.contains_key(*name)) { hands.taken() } else { 0 };
             leave_to_gesture(&mut graphs, rig, &mut actor.taken, taken);
+            if actor.upper != hands.upper {
+                actor.upper = hands.upper;
+                let groups = if hands.upper { gestos::UPPER } else { !0 };
+                if let Some(mut graph) = graphs.get_mut(&rig.graph) {
+                    for (name, _) in &gestos::CLIPS[gestos::COMBAT] {
+                        if let Some(node) = rig.clips.get(*name).and_then(|(node, _)| graph.get_mut(*node)) {
+                            node.mask = gestos::mask_of(groups);
+                        }
+                    }
+                }
+            }
             for (prop, shown) in actor.props.into_iter().zip(hands.props) {
                 if let Some(prop) = prop {
                     commands.entity(prop).insert(if shown { Visibility::Inherited } else { Visibility::Hidden });
@@ -921,6 +943,8 @@ pub fn direct(
             arms: default(),
             // O grafo é de todos os corpos e guarda o que o anterior largou: a máscara é escrita de novo.
             taken: u64::MAX,
+            upper: false,
+            fine: 0,
             props: [None; gestos::PROPS.len()],
             lamp: None,
             flesh: Vec::new(),

@@ -9,16 +9,18 @@ use nucleo::prelude as jogo;
 const RIGHT_ARM: u32 = 0;
 const LEFT_ARM: u32 = 1;
 const HEAD: u32 = 2;
-/// O tronco, o quadril e as pernas.
+/// O tronco.
 const REST: u32 = 3;
-const ALL: AnimationMask = 0b1111;
+/// O quadril e as pernas: andando enquanto golpeia, são dos passos.
+const LEGS: u32 = 4;
+const ALL: AnimationMask = 0b11111;
 
 /// Tudo menos o braço da lanterna, que continua erguido enquanto a outra mão trabalha.
-const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST;
+const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST | 1 << LEGS;
 
 /// Cada animação de gesto e os grupos em que ela mexe. Os três primeiros são do braço, por cima dos passos; os
 /// outros, do corpo parado diante do que usa: veja `clip_of`.
-pub const CLIPS: [(&str, AnimationMask); 12] = [
+pub const CLIPS: [(&str, AnimationMask); 15] = [
     ("iluminar", 1 << RIGHT_ARM),
     ("ler", 1 << RIGHT_ARM | 1 << HEAD),
     ("cracha", ONE_HAND),
@@ -31,8 +33,19 @@ pub const CLIPS: [(&str, AnimationMask); 12] = [
     ("revistar", ONE_HAND),
     ("imprimir", ONE_HAND),
     ("golpe", ALL),
+    ("golpe2", ALL),
+    ("golpe3", ALL),
+    ("guarda", ALL),
 ];
+/// Os três golpes em sequência, e a posição de quem espera a hora com o pé de cabra nas duas mãos.
 const SWING: usize = 11;
+const GUARD: usize = 14;
+/// Dos de combate em diante: andando, o corpo de baixo é dos passos.
+pub const COMBAT: std::ops::Range<usize> = SWING..CLIPS.len();
+/// O que eles tomam dos passos então.
+pub const UPPER: AnimationMask = ALL & !(1 << LEGS);
+/// Daqui para cima, em m/s, está andando.
+const WALKING: f32 = 0.3;
 const READ: usize = 1;
 /// Quantos dos primeiros tiram os ossos dos passos. Os outros os dividem com eles pelo peso.
 pub const OVER_STEPS: usize = 2;
@@ -85,21 +98,23 @@ const CROWBAR: usize = 5;
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Gesture {
     Act(jogo::Act),
-    Swing,
+    Swing(usize),
+    Guard,
 }
 
 impl Gesture {
     fn clip(self) -> usize {
         match self {
             Gesture::Act(act) => clip_of(act),
-            Gesture::Swing => SWING,
+            Gesture::Swing(step) => SWING + step,
+            Gesture::Guard => GUARD,
         }
     }
 
     fn prop(self, done: f32) -> Option<usize> {
         match self {
             Gesture::Act(act) => prop_of(act, done),
-            Gesture::Swing => Some(CROWBAR),
+            Gesture::Swing(_) | Gesture::Guard => Some(CROWBAR),
         }
     }
 }
@@ -128,6 +143,7 @@ pub fn group_of(bone: &str) -> u32 {
     match () {
         () if is_arm && bone.ends_with("_r") => RIGHT_ARM,
         () if is_arm && bone.ends_with("_l") => LEFT_ARM,
+        () if ["pelvis", "thigh", "calf", "foot", "ball"].iter().any(|part| bone.starts_with(part)) => LEGS,
         () if bone == "neck_01" || bone == "head" => HEAD,
         () => REST,
     }
@@ -157,12 +173,14 @@ pub struct Hands {
     pub play: [Option<(f32, f32)>; CLIPS.len()],
     /// O peso que sobra para os passos nos ossos que uma ação usa.
     pub steps: f32,
+    /// Golpe ou guarda andando: as pernas seguem os passos.
+    pub upper: bool,
     pub props: [bool; PROPS.len()],
 }
 
 impl Default for Hands {
     fn default() -> Hands {
-        Hands { play: [None; CLIPS.len()], steps: 1.0, props: [false; PROPS.len()] }
+        Hands { play: [None; CLIPS.len()], steps: 1.0, upper: false, props: [false; PROPS.len()] }
     }
 }
 
@@ -171,7 +189,8 @@ impl Hands {
     pub fn taken(&self) -> AnimationMask {
         // As ações dividem os ossos com os passos pelo peso, e não os tiram deles.
         let arms = CLIPS.iter().zip(self.play).take(OVER_STEPS);
-        arms.filter(|(_, play)| play.is_some()).fold(0, |mask, ((_, groups), _)| mask | groups)
+        let gestures = arms.filter(|(_, play)| play.is_some()).fold(0, |mask, ((_, groups), _)| mask | groups);
+        gestures | if self.upper { UPPER } else { 0 }
     }
 }
 
@@ -184,8 +203,14 @@ impl Arms {
         let hidden = p.spot.is_some() || p.passage.is_some();
         // Guardando o aparelho para reacender a lanterna, o braço vai direto para ela, sem passar pelo bolso.
         let coming_back = !p.handset.is_out && p.handset.relight && p.handset.raise > 0.0;
-        let swings = o.arms.swung().map(|part| (Gesture::Swing, part));
-        let doing = o.doing().map(|now| (Gesture::Act(now.act), now.done)).or(swings).filter(|_| free && !hidden);
+        let swings = o.arms.swing.zip(o.arms.swung()).map(|(swing, part)| (Gesture::Swing(swing.step), part));
+        let waits = o.is_dueling() && !o.arms.kneels && o.held() == Some(jogo::Thing::Crowbar);
+        let doing = o
+            .doing()
+            .map(|now| (Gesture::Act(now.act), now.done))
+            .or(swings)
+            .or(waits.then_some((Gesture::Guard, 0.0)))
+            .filter(|_| free && !hidden);
         let step = if instant { 1.0 } else { delta / if swings.is_some() { SWING_BLEND } else { BLEND } };
         match doing {
             Some(now) => {
@@ -216,7 +241,10 @@ impl Arms {
         let raise = if free { p.handset.raise } else { 0.0 };
         // Entre a lanterna e a leitura, as duas poses se misturam.
         let reading = if raise > 0.0 { raise / (raise + self.light) } else { 0.0 };
-        let mut hands = Hands { steps: 1.0 - self.work.max(self.wrap), ..Hands::default() };
+        let fights = self.act.is_some_and(|(act, _)| COMBAT.contains(&act.clip()));
+        let upper = fights && jogo::v3(p.velocity.x, 0.0, p.velocity.z).length() > WALKING;
+        let steps = if upper { 1.0 } else { 1.0 - self.work.max(self.wrap) };
+        let mut hands = Hands { steps, upper, ..Hands::default() };
         hands.play[0] = (self.light > 0.0).then_some((self.light, 1.0 - reading));
         hands.play[READ] = (raise > 0.0).then_some((raise, reading));
         if self.wrap > 0.0 && raise <= 0.0 && self.act.is_none() {
@@ -246,7 +274,8 @@ mod tests {
         assert_eq!(group_of("thumb_03_r"), RIGHT_ARM);
         assert_eq!(group_of("clavicle_l"), LEFT_ARM);
         assert_eq!(group_of("head"), HEAD);
-        assert!(["spine_03", "thigh_r", "ball_l", "pelvis"].into_iter().all(|bone| group_of(bone) == REST));
+        assert_eq!(group_of("spine_03"), REST);
+        assert!(["thigh_r", "ball_l", "pelvis"].into_iter().all(|bone| group_of(bone) == LEGS));
         let mut reading = Hands::default();
         reading.play[READ] = Some((0.5, 1.0));
         assert_eq!(reading.taken(), 1 << RIGHT_ARM | 1 << HEAD);

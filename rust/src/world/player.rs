@@ -5,7 +5,8 @@ use crate::prelude::*;
 /// Walking with the gun raised, this part of the pace.
 const AIM_PACE: f32 = 0.4;
 /// E no meio de um golpe do pé de cabra.
-const SWING_PACE: f32 = 0.3;
+const SWING_PACE: f32 = 0.6;
+const CABLE_REACH: f32 = 1.6;
 
 /// What the player asked for in one step. The turns are in radians.
 #[derive(Clone, Copy)]
@@ -311,7 +312,7 @@ impl Office {
         let speed = if crouch {
             tuning.crouch_speed
         } else if self.arms.swing.is_some() {
-            // O golpe leva o corpo: quase não se anda com ele.
+            // Anda-se enquanto bate, mais devagar.
             tuning.walk_speed * SWING_PACE
         } else if self.player.aiming {
             tuning.walk_speed * AIM_PACE
@@ -578,12 +579,18 @@ impl Office {
         }
     }
 
+    /// Com ele de joelhos, perto da máquina não é preciso mirar no cabo.
+    fn cable_in_reach(&self) -> Option<Target> {
+        let front = MACHINE.point(v3(0.0, 0.0, 0.6));
+        (self.is_kneeling_for_a_cable() && flat_distance(self.player.at, front) <= CABLE_REACH).then_some(Target::Machine)
+    }
+
     pub fn use_target(&mut self, quietly: bool) {
         if self.player.spot.is_some() {
             self.start_leaving(quietly);
             return;
         }
-        let Some(target) = self.target() else {
+        let Some(target) = self.cable_in_reach().or_else(|| self.target()) else {
             return;
         };
         if self.start_work(target) || self.start_reach(target) {

@@ -211,42 +211,109 @@ fn arms_hits_far_apart_do_not_add_up_and_nothing_ever_kills_him() {
     }
 }
 
-#[test]
-fn arms_the_crowbar_shoves_him_for_a_second_but_not_over_and_over() {
-    let mut o = beside_him(1.2);
-    let from = o.villain.at;
-    go_on(&mut o, STEP, Controls { fire_pressed: true, ..QUIET });
-    assert!(o.arms.swing.is_some());
-    let lands = o.arms.tuning.swing_lands;
-    go_on(&mut o, lands, QUIET);
-    assert!(flat_distance(from, o.villain.at) > 0.6, "{}", flat_distance(from, o.villain.at));
-    let left = o.arms.stun_left;
-    assert!((0.9..=1.0).contains(&left), "{left}");
-    assert!(o.held() == Some(Thing::Crowbar) && o.arms.wounds == 0);
-    // O segundo, logo em seguida, só faz barulho.
-    go_on(&mut o, 1.2, QUIET);
-    o.villain.at = o.player.at.add(v3(0.0, 0.0, -1.0));
-    let at = o.villain.at;
-    o.arms.stun_left = 0.0;
+/// Aperta e espera o acerto, sem a parada dele.
+fn press_and_land(o: &mut Office, step: usize) {
     o.start_swing();
-    for _ in 0..30 {
-        o.tick_arms(STEP)
+    let mut seconds = 0.0;
+    while o.arms.swing.is_none_or(|swing| swing.step != step || swing.time < o.arms.tuning.swings[step].lands) {
+        go_on(o, STEP, QUIET);
+        seconds += STEP;
+        assert!(seconds < 1.0, "o golpe {step} não chegou: {:?}", o.arms.swing);
     }
-    assert!(o.arms.stun_left == 0.0 && o.villain.at == at);
 }
 
 #[test]
-fn arms_the_crowbar_misses_from_afar_behind_and_through_walls() {
-    for (gap, turn) in [(2.2, 0.0), (1.3, 120.0)] {
-        let mut o = beside_him(gap);
-        o.player.yaw = radians(turn);
-        o.arms.stun_left = 0.0;
+fn arms_three_presses_chain_and_the_last_one_shoves_him() {
+    let mut o = beside_him(1.2);
+    let from = o.villain.at;
+    press_and_land(&mut o, 0);
+    let jab = flat_distance(from, o.villain.at);
+    assert!((0.05..0.3).contains(&jab) && o.arms.stun_left > 0.3, "{jab}");
+    press_and_land(&mut o, 1);
+    let before = o.villain.at;
+    press_and_land(&mut o, 2);
+    let shove = flat_distance(before, o.villain.at);
+    assert!(shove > 0.6 && o.arms.stun_left > 0.8, "{shove}");
+    // Acabada a sequência, o aperto seguinte recomeça.
+    go_on(&mut o, 1.0, QUIET);
+    o.start_swing();
+    assert_eq!(o.arms.swing.map(|swing| swing.step), Some(0));
+    assert!(o.held() == Some(Thing::Crowbar) && o.arms.wounds == 0);
+}
+
+#[test]
+fn arms_the_first_blow_lands_at_once_and_a_late_press_still_follows_it() {
+    let mut o = beside_him(1.2);
+    let first = o.arms.tuning.swings[0];
+    assert!(first.lands < 0.2);
+    press_and_land(&mut o, 0);
+    go_on(&mut o, first.seconds - first.lands + first.stop + 0.1, QUIET);
+    assert!(o.arms.swing.is_none());
+    o.start_swing();
+    assert_eq!(o.arms.swing.map(|swing| swing.step), Some(1));
+}
+
+#[test]
+fn arms_after_a_shove_he_holds_firm_but_the_hit_still_shows() {
+    let mut o = beside_him(1.2);
+    for step in 0..3 {
+        press_and_land(&mut o, step)
+    }
+    go_on(&mut o, 1.2, QUIET);
+    o.villain.at = o.player.at.add(v3(0.0, 0.0, -1.0));
+    (o.arms.stun_left, o.grace) = (0.0, 60.0);
+    o.arms.specks.clear();
+    let at = o.villain.at;
+    o.start_swing();
+    // Só as armas: pelo relógio todo, ele andaria.
+    for _ in 0..(o.arms.tuning.swings[0].lands / STEP) as usize + 2 {
+        o.tick_arms(STEP)
+    }
+    assert!(o.arms.stun_left == 0.0 && o.villain.at == at);
+    assert!(o.arms.flinch() > 0.5 && !o.arms.specks.is_empty() && o.arms.shake() != (0.0, 0.0));
+}
+
+#[test]
+fn arms_a_jab_does_not_cut_what_he_raised_and_the_third_does() {
+    for (step, cuts) in [(0, false), (1, false), (2, true)] {
+        let mut o = beside_him(1.2);
         o.start_swing();
-        o.player.yaw = radians(turn);
-        for _ in 0..40 {
+        if let Some(swing) = &mut o.arms.swing {
+            swing.step = step
+        }
+        o.warn(BlowKind::Claw);
+        for _ in 0..(o.arms.tuning.swings[step].lands / STEP) as usize + 2 {
             o.tick_arms(STEP)
         }
-        assert!(o.arms.stun_left == 0.0 && o.arms.swing.is_some(), "{gap} {turn}");
+        assert_eq!(o.villain.strike.blow.is_none(), cuts, "golpe {step}");
+        assert!(o.arms.flinch() > 0.0);
+    }
+}
+
+#[test]
+fn arms_the_crowbar_turns_to_who_is_near_and_misses_only_from_afar() {
+    for (gap, turn, hits) in [(1.3, 120.0, true), (1.6, 180.0, true), (2.2, 0.0, false)] {
+        let mut o = beside_him(gap);
+        o.player.yaw = radians(turn);
+        o.start_swing();
+        for _ in 0..12 {
+            o.tick_arms(STEP)
+        }
+        assert_eq!(o.arms.flinch() > 0.0, hits, "{gap} {turn}");
+    }
+}
+
+#[test]
+fn arms_walking_while_swinging_goes_at_six_tenths() {
+    for (ahead, right) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+        let mut o = armed(3, FAR);
+        o.hold_only(Thing::Crowbar);
+        o.player.at = v3(7.4, 0.0, -20.0);
+        let walk = Controls { ahead, right, run: true, ..QUIET };
+        o.start_swing();
+        go_on(&mut o, 0.25, walk);
+        let speed = flat_distance(Vec3::ZERO, o.player.velocity) / o.player.tuning.walk_speed;
+        assert!((speed - 0.6).abs() < 0.02, "{ahead} {right}: {speed}");
     }
 }
 

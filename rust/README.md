@@ -159,9 +159,12 @@ Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão 
 
 **A luta** (`src/world/boss.rs`):
 
-- Três golpes do pé de cabra ou três tiros o põem de joelhos por 9 s. Aí, `E` na máquina arranca um cabo (1,2 s, a mesma animação do pé de cabra). Se ele se levanta antes, um golpe o derruba de novo.
+- Três golpes do pé de cabra ou três tiros o põem de joelhos por 9 s. Aí, `E` perto da máquina, sem precisar mirar, arranca um cabo (1,2 s, a mesma animação do pé de cabra). Se ele se levanta antes, um golpe o derruba de novo.
 - São três cabos. Cada um devolve metade da vida. No terceiro ele cai de vez.
 - Dá para vencer só com o pé de cabra e com a mochila cheia.
+- A vida dele fica no alto da tela, em três pedaços, um por cabo.
+- Nesta luta o aviso da garra é de 0,8 s e o da varredura, de 0,55 s.
+- **Câmera da luta.** Enquanto ele está ativo, a câmera segue por trás de quem joga e um pouco de lado, com os dois sempre no quadro, sem cortar. O corpo fica de frente para ele, e as teclas (ou o analógico) continuam valendo em relação à tela. Correr solta o corpo; de joelhos ele, e mirando, também. Com a câmera de ombro (`V`, ou o analógico direito segurado) nada disso vale: a câmera é de quem joga.
 - O golpe dele tira um quarto. A garra que erra fica cravada 1,7 s: é a abertura para bater. Quem bate nela nessa hora ganha 1,6 s para recuar.
 - **Morrer** volta ao instante em que se entrou pela porta do data center, com a vida e os itens de então. Salvar no meio da luta guarda esse mesmo instante.
 
@@ -257,7 +260,7 @@ Com ele a menos de 15 m, o celular chia, no bolso ou na mão, através das pared
 
 ## O golpe
 
-O monstro não agarra: avisa e golpeia. São quatro golpes, cada um com a sua pose e o seu som. A garra é a de sempre, e a tabela seguinte é dela; os outros vêm depois. Só golpeia quem está perseguindo, e nada na tela avisa: é o manto que sobe, os dedos que estalam e o corpo dele.
+O monstro não agarra: avisa e golpeia. São quatro golpes, cada um com a sua pose e o seu som. A garra é a de sempre, e a tabela seguinte é dela; os outros vêm depois. Só golpeia quem está perseguindo. Além do manto que sobe, dos dedos que estalam e do corpo dele, o chão mostra em vermelho até onde o golpe vai (leque, círculo ou faixa), e o preenchimento cresce até o instante em que ele cai. O golpe do Glitch Man é marcado do mesmo jeito.
 
 | Momento | Como é |
 | --- | --- |
@@ -375,7 +378,7 @@ Nenhuma mata o monstro: elas compram tempo.
 
 | Arma | Como é |
 | --- | --- |
-| Pé de cabra | na mão, o clique (ou Espaço) dá um golpe de 1,1 s, que chega aos 0,5 s, até 1,6 m à frente; durante ele, anda-se a 0,3 do passo e não se corre nem se mira. No acerto, o golpe e quem apanha param por 0,1 s e a câmera treme. O monstro é empurrado e fica 1 s sem agir, perdendo o golpe que armava; nos 8 s seguintes ele não cede a outro. Um golpe que acerta se ouve a 9 m |
+| Pé de cabra | na mão, o clique (Espaço, ou o gatilho do controle) dá uma sequência de três golpes: 0,46 s, 0,46 s e 0,72 s, que chegam aos 0,16, 0,18 e 0,3 s. Apertar durante um golpe guarda o seguinte. Durante eles anda-se a 0,6 do passo, em qualquer direção, e não se corre nem se mira. Não é preciso mirar: o corpo se vira para o inimigo mais perto, até 2,4 m, e o golpe pega até 1,75 m, com nada no meio. Todo acerto tem clarão, som, parada, tranco na tela e recuo do alvo; o terceiro vale o dobro em tudo isso. No monstro, os dois primeiros não cortam o braço que ele já ergueu; o terceiro corta e o faz recuar, e depois ele fica firme por 8 s (2,5 s no confronto). Numa criatura menor, qualquer acerto corta o golpe dela. Um golpe que acerta se ouve a 9 m |
 | Arma de fogo | na prateleira do armário acorrentado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
 | Recarga | começa sozinha quando a arma esvazia, ou com R mirando; é bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
 | Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |

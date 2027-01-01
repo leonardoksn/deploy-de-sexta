@@ -561,6 +561,14 @@ impl Default for WaveTuning {
     }
 }
 
+/// Um golpe da sequência: quanto dura, quando chega e quanto para no acerto.
+#[derive(Clone, Copy)]
+pub struct SwingTuning {
+    pub seconds: f32,
+    pub lands: f32,
+    pub stop: f32,
+}
+
 /// As armas de quem joga. Os (p) do roteiro do ato 1 estão aqui, e quem os mede são os robôs de `arms_tests.rs`.
 #[derive(Clone, Copy)]
 pub struct ArmsTuning {
@@ -587,17 +595,23 @@ pub struct ArmsTuning {
     pub kneel_seconds: f32,
     pub rise_seconds: f32,
     pub drops_per_hit: usize,
-    /// O pé de cabra: a duração do golpe, quando ele chega, até onde e quanto para o lado, em graus.
-    pub swing_seconds: f32,
-    pub swing_lands: f32,
+    /// O pé de cabra: a sequência de três golpes, o último mais forte.
+    pub swings: [SwingTuning; 3],
+    /// Pedido o seguinte durante um golpe, ele começa tanto depois do acerto; e, largado o último, até quando um
+    /// novo aperto ainda conta como o seguinte.
+    pub swing_chain: f32,
+    pub swing_window: f32,
+    /// Até onde pega, e até onde o corpo se vira sozinho para quem está perto. De lado nenhum se erra.
     pub swing_reach: f32,
-    pub swing_side: f32,
-    /// No acerto, por quanto o pé de cabra e quem apanhou param, e por quanto a câmera treme.
-    pub swing_stop: f32,
+    pub swing_seeks: f32,
+    /// Por quanto a câmera treme no acerto.
     pub swing_shake: f32,
     /// Até onde se ouve um golpe que acertou.
     pub swing_noise: f32,
-    /// O empurrão no monstro, e até ele ceder a outro: senão bastaria não parar de bater.
+    /// Os dois primeiros golpes no monstro: quanto o fazem recuar e perder o tempo. O que ele já ergueu, não.
+    pub jab_seconds: f32,
+    pub jab_back: f32,
+    /// O terceiro: o empurrão que corta até o golpe erguido, e até ele ceder a outro: senão bastaria não parar de bater.
     pub shove_seconds: f32,
     pub shove_back: f32,
     pub shove_rest: f32,
@@ -623,14 +637,20 @@ impl Default for ArmsTuning {
             kneel_seconds: 6.0,
             rise_seconds: 2.1,
             drops_per_hit: 7,
-            swing_seconds: 1.1,
-            swing_lands: 0.5,
-            swing_stop: 0.1,
+            swings: [
+                SwingTuning { seconds: 0.46, lands: 0.16, stop: 0.07 },
+                SwingTuning { seconds: 0.46, lands: 0.18, stop: 0.08 },
+                SwingTuning { seconds: 0.72, lands: 0.30, stop: 0.15 },
+            ],
+            swing_chain: 0.1,
+            swing_window: 0.3,
             swing_shake: 0.25,
-            swing_reach: 1.6,
-            swing_side: 60.0,
+            swing_reach: 1.75,
+            swing_seeks: 2.4,
             swing_noise: 9.0,
-            shove_seconds: 1.0,
+            jab_seconds: 0.45,
+            jab_back: 0.2,
+            shove_seconds: 0.9,
             shove_back: 0.9,
             shove_rest: 8.0,
         }
