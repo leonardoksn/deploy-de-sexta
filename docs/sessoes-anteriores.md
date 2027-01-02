@@ -408,3 +408,9 @@ Pendente: nunca testado com controle de verdade (o jogo não enxergou os dois "X
 Sessão nova `combate` (`leonardoksn/combate`, `243979c`), encerrada; junta em `4366aa2`. Decisões do dono na seção 7 do desenho do fim do ato 1; relato e tiras em `artifacts/combate/`.
 
 Pendente: ninguém jogou; a sala do chefe é escura; o robô vence sem perder vida (pode estar fácil); nada testado com controle físico.
+
+## Sala de treino (2027-01-01)
+
+Sessão nova `treino` (`leonardoksn/treino`, `fc5eabf`), encerrada; junta em `75042fb`. `cargo run --release -- treino`; teclas e alvos no `rust/README.md`, regras em `world/training.rs`.
+
+De fora: ninguém jogou com teclado ou controle; o boneco usa o corpo do Glitch Man; no chefe não se arranca cabo.
