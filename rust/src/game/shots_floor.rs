@@ -29,6 +29,12 @@ impl Shots<'_> {
             self.pose(stand.point(v3(0.3, 0.0, 2.2)), stand.point(v3(0.0, 1.4, 0.0)), true);
             self.save(name)
         }
+        // The food machine of the kitchen, from where one would buy and from the side.
+        for (name, from) in [("17-maquina-de-comida", v3(6.0, 0.0, -76.4)), ("17-maquina-de-comida-de-lado", v3(6.6, 0.0, -73.8))] {
+            self.pose(from, v3(8.6, 1.0, -76.7), true);
+            self.session().hud = Hud::default();
+            self.save(name)
+        }
         self.glass_doors()
     }
 

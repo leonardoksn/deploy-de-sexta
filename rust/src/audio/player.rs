@@ -263,7 +263,7 @@ impl Audio {
         self.sustain(mixer, S_CHASE, self.chase_db > -60.0 && o.running, gain_of(self.chase_db), Origin::Head);
         self.sustain(mixer, S_SERVER_HUM, true, gain_of(2.0), Origin::Point(v3(-9.0, 1.4, -46.7)));
         self.sustain(mixer, S_SERVER_EAST, true, gain_of(-2.0), Origin::Point(v3(-8.2, 1.4, -44.4)));
-        self.sustain(mixer, S_VENDING, true, gain_of(-13.0), Origin::Point(v3(8.45, 1.0, -76.7)));
+        self.sustain(mixer, S_VENDING, true, gain_of(-13.0), Origin::Point(v3(8.52, 1.0, -76.7)));
         // O grunhido dura dois segundos, e ele anda enquanto isso.
         for id in GROWLS.into_iter().chain(BROKEN_GROWLS) {
             self.sources[id].from = Origin::Point(o.villain.mouth())
