@@ -203,6 +203,16 @@ fn folder_of_program() -> PathBuf {
     std::env::current_exe().ok().and_then(|exe| exe.parent().map(Path::to_path_buf)).unwrap_or_default()
 }
 
+/// `modelos/` ao lado do programa. Num `cargo run` ela não está lá, e vale a do projeto: sem nenhuma, o jogador some e
+/// os corpos são os antigos.
+fn models_folder() -> PathBuf {
+    let beside = folder_of_program().join("modelos");
+    match beside.is_dir() {
+        true => beside,
+        false => Path::new(env!("CARGO_MANIFEST_DIR")).join("modelos"),
+    }
+}
+
 /// Os nomes que quem tem o jogo escolheu, se escolheu.
 fn names_file() -> Option<String> {
     let path = folder_of_program().join("nomes.cfg");
@@ -281,7 +291,7 @@ fn by_robot(seed: usize) -> ExitCode {
     session.settings = kept_settings(settings_path().as_deref());
     asked_graphics(&mut session.settings);
     session.settings.fullscreen = false;
-    let models = folder_of_program().join("modelos");
+    let models = models_folder();
     if !models.is_dir() {
         eprintln!("robô: sem a pasta {}, o jogador pode ficar invisível e a medição não vale", models.display())
     }
@@ -432,7 +442,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
             exit_condition: if is_seen { ExitCondition::OnPrimaryClosed } else { ExitCondition::DontExit },
             ..default()
         })
-        .set(AssetPlugin { file_path: folder_of_program().join("modelos").to_string_lossy().into_owned(), ..default() })
+        .set(AssetPlugin { file_path: models_folder().to_string_lossy().into_owned(), ..default() })
         .set(LogPlugin { filter: "warn,wgpu=error,naga=error".into(), ..default() })
         .set(bevy::render::RenderPlugin { render_creation: RenderCreation::Automatic(Box::new(features)), ..default() });
     if !is_seen {
@@ -457,7 +467,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
     if !camera::is_off("adiado") {
         app.insert_resource(DefaultOpaqueRendererMethod::deferred());
     }
-    let cast = personagens::ask_for_files(&folder_of_program().join("modelos"), app.world().resource::<AssetServer>());
+    let cast = personagens::ask_for_files(&models_folder(), app.world().resource::<AssetServer>());
     app.insert_resource(cast);
     fotos::count_waiting(&mut app);
     if std::env::var_os("DEPLOY_CONTA").is_some() {
