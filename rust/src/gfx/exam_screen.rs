@@ -55,6 +55,12 @@ fn icon_of(letters: &Letters, item: Kept) -> Pixels {
             notebook_icon(&mut e);
             bytes(&e.leaf)
         }
+        // O modelo dele, comprido e fino, vira um risco numa vaga pequena: a figurinha é desenhada mais grossa.
+        Kept::Carried(Thing::Crowbar) => {
+            let mut e = Easel::on(letters, (ICON, ICON), 7);
+            crowbar_icon(&mut e);
+            bytes(&e.leaf)
+        }
         // De três quartos, sem depender do que as respostas da partida escrevem nele.
         _ => model_of(letters, item, &Solutions::draw(1)).shot((25.0, 12.0), 1.0, (ICON, ICON)),
     }
@@ -253,6 +259,17 @@ fn model_of(letters: &Letters, item: Kept, s: &Solutions) -> Model {
             Model::sheet(front, back)
         }
     }
+}
+
+/// O pé de cabra atravessado na vaga: o gancho em cima e a unha achatada embaixo.
+fn crowbar_icon(e: &mut Easel) {
+    let bar = [(22.0, 112.0), (34.0, 104.0), (88.0, 44.0), (96.0, 27.0), (108.0, 22.0), (116.0, 30.0), (114.0, 44.0)];
+    e.stroke(&bar, 19.0, tint(0x0c0a08, 1.0), 1.0);
+    e.stroke(&bar, 12.0, tint(0x9e2a20, 1.0), 1.0);
+    e.stroke(&[(36.0, 99.0), (86.0, 43.0), (95.0, 25.0), (107.0, 19.0)], 3.0, tint(0xd8695a, 1.0), 1.0);
+    // As pontas, gastas até o ferro.
+    e.stroke(&[(22.0, 112.0), (32.0, 105.0)], 12.0, tint(0xaeb2b4, 1.0), 1.0);
+    e.stroke(&[(115.0, 36.0), (114.0, 45.0)], 12.0, tint(0xaeb2b4, 1.0), 1.0)
 }
 
 /// O caderno fechado: capa preta, espiral e uma etiqueta.
@@ -499,7 +516,6 @@ pub(super) const YELLOW: Color = Color { r: 242, g: 193, b: 78, a: 255 };
 /// A largura da legenda do item, no pé da tela.
 const LEGEND_WIDTH: f32 = 312.0;
 
-pub(super) const CYAN: Color = Color { r: 127, g: 196, b: 216, a: 255 };
 
 impl Interface {
     /// Uma moldura em relevo, como as das janelas de época: a luz vem de cima e da esquerda.

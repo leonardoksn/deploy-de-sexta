@@ -193,10 +193,11 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     o.tick(STEP, OPEN);
     assert!(o.wants_cursor());
     // O primeiro clique escolhe; o segundo, no que já está escolhido, examina.
-    click(&mut o, middle(cell_area(Tier::Pack, 1)));
+    let second = middle(o.cell_area(Tier::Pack, 1));
+    click(&mut o, second);
     assert!(o.chosen_item() == Some(Kept::Carried(Thing::Stapler)) && o.exam().is_none());
     // Só passar por cima realça, sem escolher.
-    let over = middle(cell_area(Tier::Papers, 1));
+    let over = middle(o.cell_area(Tier::Papers, 1));
     touch(&mut o, PackTouch { at: over, moved: true, ..PackTouch::default() });
     assert!(o.pack.pointer == Some(over) && o.spot_at(over) == Some(Spot::Cell(Tier::Papers, 1)));
     assert_eq!(o.chosen_item(), Some(Kept::Carried(Thing::Stapler)));
@@ -219,7 +220,8 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     click(&mut o, middle(EXAM_LEAVE));
     assert!(o.exam().is_none() && o.pack.is_open);
     // Na ficha, o botão de pôr na mão faz o que o espaço faz, e fecha.
-    click(&mut o, middle(cell_area(Tier::Pack, 1)));
+    let second = middle(o.cell_area(Tier::Pack, 1));
+    click(&mut o, second);
     click(&mut o, middle(card_key_area(CardKey::Hold)));
     assert!(!o.pack.is_open && o.held() == Some(Thing::Stapler) && !o.wants_cursor())
 }
@@ -259,10 +261,10 @@ fn exam_the_cursor_walks_the_three_rows_and_skips_the_empty_ones() {
     // Todo papel cabe nas vagas desenhadas, e nenhuma vaga cai em cima de outra nem da ficha.
     let all: Vec<Area> = [Tier::Pack, Tier::Pockets, Tier::Papers]
         .into_iter()
-        .flat_map(|row| (0..if row == Tier::Papers { CLUES.len() + 1 } else { PACK_SLOTS }).map(move |i| cell_area(row, i)))
+        .flat_map(|row| (0..o.row_items(row).len()).map(|i| o.cell_area(row, i)).collect::<Vec<_>>())
         .collect();
     for (i, a) in all.iter().enumerate() {
-        assert!(a.x >= 0.0 && a.x + a.width <= CARD.x && a.z + a.depth <= 168.0, "{a:?}");
+        assert!(a.x >= 0.0 && a.x + a.width <= CARD.x && a.z + a.depth <= CARD.z + CARD.depth, "{a:?}");
         for b in &all[i + 1..] {
             assert!(a.x + a.width <= b.x || b.x + b.width <= a.x || a.z + a.depth <= b.z || b.z + b.depth <= a.z)
         }
@@ -485,7 +487,7 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
     let mut tried = 0;
     for row in [Tier::Pack, Tier::Pockets, Tier::Papers] {
         for i in 0..o.row_items(row).len() {
-            let a = cell_area(row, i);
+            let a = o.cell_area(row, i);
             assert!(fits(a), "{row:?} {i}: {a:?}");
             for at in points(a) {
                 let mut o = full();
@@ -533,8 +535,23 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
     }
     assert!(fits(EXAM_LEAVE) && fits(PACK_LEAVE));
     // Nenhuma vaga nem botão da ficha fica debaixo do `Esc` do inventário.
-    let a = PACK_LEAVE;
-    assert!(a.z >= CARD.z + CARD.depth && a.x >= cell_area(Tier::Papers, PAPER_COLUMNS * 2 - 1).x + 22.0)
+    let leave = PACK_LEAVE.z + PACK_LEAVE.depth;
+    assert!(leave <= CARD.z && o.cells().iter().all(|(_, a)| a.z >= leave))
+}
+
+#[test]
+fn exam_the_pack_is_shown_in_sections_without_changing_what_fits() {
+    let mut o = quiet_office(3);
+    for thing in [Thing::Mug, Thing::Crowbar, Thing::Key] {
+        o.stow(Carried { thing });
+    }
+    o.pockets.take(Find::Card);
+    assert_eq!(o.section_cells(Section::Weapons), [(Tier::Pack, 1)]);
+    // A caneca, e depois a vaga que sobra.
+    assert_eq!(o.section_cells(Section::Items), [(Tier::Pack, 0), (Tier::Pack, 3)]);
+    assert_eq!(o.section_cells(Section::Keys), [(Tier::Pack, 2), (Tier::Pockets, 0)]);
+    let of_pack = o.cells().iter().filter(|(cell, _)| cell.0 == Tier::Pack).count();
+    assert_eq!(of_pack, o.pack_slots());
 }
 
 /// Um arrasto de 120 pontos da janela para a direita, começado neste ponto dela, com quadros desta duração.

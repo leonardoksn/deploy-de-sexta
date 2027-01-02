@@ -48,6 +48,63 @@ pub enum Tier {
     Papers,
 }
 
+/// As seções em que o inventário se divide na tela, de cima para baixo. A mochila continua uma só, com as mesmas
+/// vagas: a seção em que uma vaga aparece depende do que há nela.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Section {
+    Weapons,
+    /// O que se gasta ou se arremessa, e as vagas livres.
+    Items,
+    /// As chaves e o que está nos bolsos.
+    Keys,
+    Papers,
+}
+
+pub const SECTIONS: [Section; 4] = [Section::Weapons, Section::Items, Section::Keys, Section::Papers];
+
+impl Section {
+    pub fn of(thing: Thing) -> Section {
+        match thing {
+            Thing::Crowbar | Thing::Gun | Thing::Rounds => Section::Weapons,
+            Thing::Key => Section::Keys,
+            Thing::Mug | Thing::Stapler | Thing::Fuse | Thing::Bandage => Section::Items,
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Section::Weapons => "ARMAS",
+            Section::Items => "ITENS DE USO",
+            Section::Keys => "ITENS-CHAVE",
+            Section::Papers => "DOCUMENTOS",
+        }
+    }
+
+    /// Onde fica a barra com o nome dela.
+    pub fn top(self) -> f32 {
+        [18.0, 59.0, 100.0, 157.0][self as usize]
+    }
+
+    /// O lado das vagas e quantas cabem numa linha.
+    fn cells(self) -> (f32, usize) {
+        match self {
+            Section::Weapons | Section::Items => (CELL_SIDE, PACK_SLOTS),
+            Section::Keys => (KEY_SIDE, 9),
+            Section::Papers => (PAPER_SIDE, PAPER_COLUMNS),
+        }
+    }
+
+    /// A `n`-ésima vaga dela.
+    fn cell(self, n: usize) -> Area {
+        let (side, columns) = self.cells();
+        let (x, z) = ((n % columns) as f32, (n / columns) as f32);
+        area(8.0 + (side + 2.0) * x, self.top() + SECTION_HEAD + (side + 2.0) * z, side, side)
+    }
+}
+
+/// A altura da barra do nome de uma seção, com o vão até as vagas.
+pub const SECTION_HEAD: f32 = 12.0;
+
 /// Um botão da ficha do item escolhido.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum CardKey {
@@ -72,29 +129,22 @@ const fn area(x: f32, z: f32, width: f32, depth: f32) -> Area {
 }
 
 /// A ficha do item, à direita.
-pub const CARD: Area = area(202.0, 8.0, 114.0, 158.0);
+pub const CARD: Area = area(202.0, 18.0, 114.0, 188.0);
 /// Onde o item aparece no exame, e a faixa de baixo com o nome e a descrição.
 pub const STAGE: Area = area(0.0, 0.0, 320.0, 200.0);
 /// Onde acaba a legenda do item: o nome e a frase dele, sem painel, no pé da tela.
 pub const LEGEND_FOOT: f32 = 238.0;
 /// O `Esc` pequeno do canto, que se clica para guardar o item: no alto, à direita.
 pub const EXAM_LEAVE: Area = area(294.0, 3.0, 23.0, 13.0);
-/// O do inventário fica embaixo: no alto está a ficha.
-pub const PACK_LEAVE: Area = area(294.0, 224.0, 23.0, 13.0);
+/// O do inventário, na barra do título.
+pub const PACK_LEAVE: Area = area(294.0, 2.0, 23.0, 13.0);
 /// Quanto o mouse pode andar, em pontos da janela, entre apertar e soltar para ainda ser um clique.
 const CLICK_SLACK: f32 = 6.0;
 
-/// O lado da vaga de um papel.
-pub const PAPER_SIDE: f32 = 18.0;
-
-/// Onde fica uma vaga.
-pub fn cell_area(row: Tier, i: usize) -> Area {
-    match row {
-        Tier::Pack => area(8.0 + 32.0 * i as f32, 22.0, 30.0, 30.0),
-        Tier::Pockets => area(8.0 + 27.0 * i as f32, 73.0, 26.0, 26.0),
-        Tier::Papers => area(8.0 + 19.2 * (i % PAPER_COLUMNS) as f32, 116.0 + 24.0 * (i / PAPER_COLUMNS) as f32, PAPER_SIDE, PAPER_SIDE),
-    }
-}
+/// O lado das vagas de arma e de item, das chaves e dos papéis.
+const CELL_SIDE: f32 = 26.0;
+const KEY_SIDE: f32 = 19.0;
+pub const PAPER_SIDE: f32 = 17.0;
 
 pub fn card_key_area(key: CardKey) -> Area {
     // De baixo para cima: examinar é o que todo item tem.
@@ -363,6 +413,38 @@ impl Office {
         }
     }
 
+    /// As vagas de cada seção, na ordem em que aparecem: a fileira e a posição de cada uma. Na mochila, as vagas
+    /// livres vêm depois dos itens de uso, e é ali que se vê quanto ainda cabe.
+    pub fn section_cells(&self, section: Section) -> Vec<(Tier, usize)> {
+        let slots = &self.pack.slots[..self.pack_slots()];
+        let of_pack = |wanted: Option<Section>| {
+            let fits = move |i: &usize| slots[*i].map(|carried| Section::of(carried.thing)) == wanted;
+            (0..slots.len()).filter(fits).map(|i| (Tier::Pack, i))
+        };
+        match section {
+            Section::Weapons => of_pack(Some(section)).collect(),
+            Section::Items => of_pack(Some(section)).chain(of_pack(None)).collect(),
+            Section::Keys => {
+                let pockets = (0..self.pocket_items().len()).map(|i| (Tier::Pockets, i));
+                of_pack(Some(section)).chain(pockets).collect()
+            }
+            Section::Papers => (0..self.paper_items().len()).map(|i| (Tier::Papers, i)).collect(),
+        }
+    }
+
+    /// Todas as vagas da tela, na ordem de leitura, com o lugar de cada uma.
+    pub fn cells(&self) -> Vec<((Tier, usize), Area)> {
+        let of = |section: Section| {
+            self.section_cells(section).into_iter().enumerate().map(move |(n, cell)| (cell, section.cell(n)))
+        };
+        SECTIONS.into_iter().flat_map(of).collect()
+    }
+
+    /// Onde fica uma vaga. Uma que não está na tela não toma lugar nenhum.
+    pub fn cell_area(&self, row: Tier, i: usize) -> Area {
+        self.cells().into_iter().find(|(cell, _)| *cell == (row, i)).map_or(area(0.0, 0.0, 0.0, 0.0), |(_, a)| a)
+    }
+
     /// Onde o cursor está: a fileira e a vaga dela.
     pub fn chosen_cell(&self) -> (Tier, usize) {
         let pack = &self.pack;
@@ -395,9 +477,8 @@ impl Office {
         }
         let key = CARD_KEYS.into_iter().find(|key| self.card_has(*key) && holds(card_key_area(*key), at));
         key.map(Spot::Key).or_else(|| {
-            [Tier::Pack, Tier::Pockets, Tier::Papers].into_iter().find_map(|row| {
-                (0..self.row_items(row).len()).find(|i| holds(cell_area(row, *i), at)).map(|i| Spot::Cell(row, i))
-            })
+            let under = self.cells().into_iter().find(|(_, a)| holds(*a, at));
+            under.map(|((row, i), _)| Spot::Cell(row, i))
         })
     }
 
@@ -452,53 +533,27 @@ impl Office {
         self.sting(S_PICKUP, -10.0)
     }
 
+    /// Para os lados, segue a ordem de leitura e passa de uma seção à outra; para cima e para baixo, vai à vaga
+    /// mais perto da linha vizinha.
     fn move_cursor(&mut self, step: i32, lift: i32) {
-        let rows = [Tier::Pack, Tier::Pockets, Tier::Papers];
-        let (row, at) = self.chosen_cell();
-        let count = |row: Tier| self.row_items(row).len() as i32;
-        let (mut row, mut at) = (row, at as i32);
+        let cells = self.cells();
+        let chosen = self.chosen_cell();
+        let Some(mut at) = cells.iter().position(|(cell, _)| *cell == chosen) else { return };
         if step != 0 {
-            // Passando da ponta, segue na fileira seguinte que tenha alguma coisa.
-            at += step;
-            if at < 0 || at >= count(row) {
-                let mut next = row as i32;
-                loop {
-                    next = (next + step).rem_euclid(rows.len() as i32);
-                    if count(rows[next as usize]) > 0 {
-                        break;
-                    }
-                }
-                row = rows[next as usize];
-                at = if step > 0 { 0 } else { count(row) - 1 }
-            }
+            at = (at as i32 + step).rem_euclid(cells.len() as i32) as usize
         }
         if lift != 0 {
-            let x = cell_area(row, at as usize).x + cell_area(row, at as usize).width * 0.5;
-            // Dentro dos papéis, uma linha para cima ou para baixo.
-            let within = at + lift * PAPER_COLUMNS as i32;
-            if row == Tier::Papers && within >= 0 && within < count(row) {
-                at = within
-            } else {
-                let mut next = row as i32;
-                loop {
-                    next = (next + lift).rem_euclid(rows.len() as i32);
-                    if count(rows[next as usize]) > 0 {
-                        break;
-                    }
-                }
-                if rows[next as usize] != row {
-                    row = rows[next as usize];
-                    // A vaga mais perto, na linha que fica do lado de onde se veio.
-                    let cells = 0..count(row);
-                    let line = |i: &i32| if lift > 0 { *i < PAPER_COLUMNS as i32 } else { *i / PAPER_COLUMNS as i32 == (count(row) - 1) / PAPER_COLUMNS as i32 };
-                    let off = |i: &i32| {
-                        ((cell_area(row, *i as usize).x + cell_area(row, *i as usize).width * 0.5 - x).abs() * 8.0) as i32
-                    };
-                    at = cells.filter(|i| row != Tier::Papers || line(i)).min_by_key(off).unwrap_or(0)
-                }
-            }
+            let mut lines: Vec<f32> = cells.iter().map(|(_, a)| a.z).collect();
+            lines.dedup();
+            let from = cells[at].1;
+            let line = lines.iter().position(|z| *z == from.z).unwrap_or(0);
+            let next = lines[(line as i32 + lift).rem_euclid(lines.len() as i32) as usize];
+            let off = |a: Area| (a.x + a.width * 0.5 - from.x - from.width * 0.5).abs();
+            let in_line = (0..cells.len()).filter(|i| cells[*i].1.z == next);
+            at = in_line.min_by(|a, b| off(cells[*a].1).total_cmp(&off(cells[*b].1))).unwrap_or(at)
         }
-        self.choose_cell(row, at.max(0) as usize)
+        let (row, i) = cells[at].0;
+        self.choose_cell(row, i)
     }
 
     fn choose_cell(&mut self, row: Tier, i: usize) {

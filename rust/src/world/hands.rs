@@ -16,7 +16,7 @@ pub const PHONE_SHOWN: (f32, f32) = (PHONE_SCREEN.0 * PHONE_ZOOM, PHONE_SCREEN.1
 const PHONE_CORNER: (f32, f32) = (132.0, 10.0);
 /// Farther to the side than this, the phone would be seen askew and the hand would leave it.
 const PHONE_ASIDE: f32 = 40.0;
-/// A borda do aparelho em volta da tela: fina, como a de um smartphone.
+/// A borda do aparelho em volta da tela.
 pub const PHONE_BEZEL: f32 = 6.0;
 
 /// The phone with its shell, once it is in front of the eyes, in pixels of the picture.
