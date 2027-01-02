@@ -54,3 +54,12 @@ O dono reprovou o combate inteiro ("a pior boss fight") e decidiu:
 - **Não** quer esquiva. **Não** quer a luta em três fases.
 
 Assumido: três golpes em sequência, o último mais forte; o primeiro sai rápido; andando a cerca de 60% enquanto golpeia.
+
+## 8. O inimigo revida (2027-01-01)
+
+O dono: a animação melhorou muito, mas dá para melhorar; e o inimigo atordoado a cada golpe deixa o jogo fácil demais,
+porque depois que o combo encaixa ele não tem mais chance.
+
+Assumido: os golpes 1 e 2 dão resposta (som, faísca, parada curta) sem interromper o ataque dele; só o 3º o
+desequilibra, por pouco tempo; depois da sequência ele fica alguns segundos sem cambalear e revida. Vale para o chefe e
+para o Glitch Man.
