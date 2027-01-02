@@ -105,3 +105,7 @@ Medido com `revide_tests.rs`, em oitavos de vida, antes → depois: como nenhum 
 - O segundo andar está vazio, com cômodos e móveis repetidos: pensar com o dono antes de mudar a planta.
 
 Resposta do dono à proposta (2027-01-02): no 2º andar nem todos os cômodos precisam abrir; algumas portas ficam emperradas, sem acesso, como em Silent Hill. Sala com pista, item ou caminho necessário fica aberta.
+
+## 13. Sem grampeador (2027-01-02)
+
+O grampeador sai do jogo; a caneca continua como distração.
