@@ -26,6 +26,8 @@ mod boss;
 mod boss_tests;
 #[cfg(test)]
 mod revide_tests;
+#[cfg(test)]
+mod block_tests;
 mod bot;
 mod breakers;
 #[cfg(test)]

@@ -678,24 +678,49 @@ impl Office {
         self.villain.pose_clock = 1.0;
         self.sting(S_BODY_FALL, -2.0);
         let damage = self.his_damage(damage);
-        self.hurt_player(damage)
+        // A investida passa por quem acerta: vale de onde ela veio. A garra, colado nele, também.
+        let is_on_top = flat_distance(self.him(), self.player.at) < TOUCHING;
+        let from = if self.villain.strike.kind == BlowKind::Charge || is_on_top {
+            self.player.at.sub(forward_of(self.villain.yaw))
+        } else {
+            self.him()
+        };
+        self.hurt_player(damage, from)
     }
 
     /// O golpe de uma criatura menor. O monstro não fica sabendo de nada por ele.
     pub fn hurt_by_cloth(&mut self, from: Vec3, damage: u8) {
         self.spare_in_training(damage);
         self.cloths.struck_from = Some(from);
+        if self.parries(from) {
+            if !self.parry(damage, from) {
+                self.fall_parrying()
+            }
+            return;
+        }
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();
         if self.life.hurt(damage) { self.reel() } else { self.knock_down() }
     }
 
-    pub fn hurt_player(&mut self, damage: u8) {
+    /// Um golpe do monstro, vindo de `from`.
+    pub fn hurt_player(&mut self, damage: u8, from: Vec3) {
         self.spare_in_training(damage);
         self.cloths.struck_from = None;
+        if self.parries(from) {
+            if self.parry(damage, from) { self.stand_firm() } else { self.fall_parrying() }
+            return;
+        }
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();
         if self.life.hurt(damage) { self.wound() } else { self.knock_down() }
+    }
+
+    /// O último meio quarto se foi na barra: cai como de qualquer golpe.
+    fn fall_parrying(&mut self) {
+        self.sting(S_HURT_GASP, 0.0);
+        self.let_go();
+        self.knock_down()
     }
 
     /// Atingido, quem joga larga o que fazia: o painel, a mochila, o que tinha na mão. De um esconderijo, sai.
@@ -718,11 +743,15 @@ impl Office {
 
     /// Com menos vida, empurrado e sem controle por um instante. Ele ainda sabe para onde ir.
     fn wound(&mut self) {
-        let t = self.villain.strike.tuning;
+        self.stand_firm();
+        self.reel()
+    }
+
+    /// Ele continua atrás, e espera antes de outro golpe.
+    fn stand_firm(&mut self) {
         self.villain.brain.start_chase(self.villain.brain.reason);
         self.villain.brain.events.clear();
-        self.villain.strike.rest_left = t.rest_seconds;
-        self.reel()
+        self.villain.strike.rest_left = self.villain.strike.tuning.rest_seconds;
     }
 
     fn reel(&mut self) {
@@ -745,6 +774,7 @@ impl Office {
 
     /// O segundo golpe: quem joga cai, e a noite acaba com ele curvado por cima.
     fn knock_down(&mut self) {
+        self.arms.guarding = false;
         self.helpless_left = 0.0;
         self.villain.strike.bent_for = 0.0;
         self.downed = Some(0.0)

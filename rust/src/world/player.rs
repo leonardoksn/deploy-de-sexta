@@ -209,11 +209,14 @@ impl Office {
 
     /// O botão da mira, para quem tem a arma. Sem ele, o clique é da coisa que está na mão.
     pub(crate) fn wants_to_aim(&self, c: &Controls) -> bool {
-        c.aim && self.has_gun()
+        // Com o pé de cabra na mão o botão é o do bloqueio: veja `tick_guard`.
+        c.aim && self.has_gun() && self.held() != Some(Thing::Crowbar)
     }
 
     pub fn tick_player(&mut self, delta: f32, c: Controls) {
         self.player.battery.tick(delta);
+        // Soltar baixa a barra antes de o clique do mesmo passo valer.
+        self.arms.guarding &= c.aim;
         let c = self.tick_panel(delta, c);
         let c = self.tick_pack(delta, c);
         let c = self.tick_plan(delta, c);
@@ -225,6 +228,7 @@ impl Office {
             self.player.crouch_latched ^= c.crouch_pressed && is_free;
             c.crouch = self.player.crouch_latched;
         }
+        self.tick_guard(&c);
         self.player.aiming = self.wants_to_aim(&c) && is_free && !self.pack.is_open && self.arms.swing.is_none();
         if self.player.aiming {
             // Da mochila para a mão: o que estava nela volta para a vaga dele.
@@ -236,7 +240,8 @@ impl Office {
             c.run = false;
         }
         if self.player.passage.is_none_or(|way| !way.is_entering) {
-            self.turn_player(c.turn, c.tilt)
+            let turn = self.guard_turn(delta).unwrap_or(c.turn);
+            self.turn_player(turn, c.tilt)
         }
         if self.player.aiming {
             self.track_the_locked(delta)
@@ -284,6 +289,12 @@ impl Office {
         }
     }
 
+    /// Com a guarda erguida e um inimigo perto, o corpo é dele: quanto virar neste passo.
+    fn guard_turn(&self, delta: f32) -> Option<f32> {
+        let to = self.yaw_to(self.guard_target()?);
+        Some(angle_difference(self.player.yaw, to) * (1.0 - (-self.arms.tuning.guard_turn * delta).exp()))
+    }
+
     pub fn press_flashlight(&mut self) {
         self.player.battery.toggle();
         self.sting(S_FLASHLIGHT, 0.0);
@@ -308,12 +319,14 @@ impl Office {
         let is_low = self.player.height < tuning.stand_height - 0.05 && !self.has_headroom();
         let crouch = c.crouch || is_low;
         self.player.crouching = crouch;
-        self.player.running = c.run && !crouch && self.arms.swing.is_none() && c.ahead > 0.0 && self.player.breath.can_run();
+        self.player.running = c.run && !crouch && self.arms.swing.is_none() && !self.arms.guarding && c.ahead > 0.0 && self.player.breath.can_run();
         let speed = if crouch {
             tuning.crouch_speed
         } else if self.arms.swing.is_some() {
             // Anda-se enquanto bate, mais devagar.
             tuning.walk_speed * SWING_PACE
+        } else if self.arms.guarding {
+            tuning.walk_speed * self.arms.tuning.guard_pace
         } else if self.player.aiming {
             tuning.walk_speed * AIM_PACE
         } else if self.player.running {

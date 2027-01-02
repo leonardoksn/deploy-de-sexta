@@ -149,6 +149,11 @@ fn get_away(o: &Office, heading: Vec3, is_straight: bool) -> Controls {
     Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() }
 }
 
+/// Com o pé de cabra na mão a mira bloqueia: quem vai atirar troca antes para a arma.
+fn gun_over_bar(o: &Office) -> Option<usize> {
+    (o.held() == Some(Thing::Crowbar)).then(|| o.pack.slot_of(Thing::Gun)).flatten()
+}
+
 /// Uma criatura menor já quase ao alcance de quem está debruçado na máquina velha: larga a máquina e se defende.
 fn is_cloth_upon(o: &Office) -> bool {
     o.cloths.all.iter().any(|c| c.state == ClothState::Awake && c.is_after && flat_distance(c.at, o.player.at) < 2.6)
@@ -180,7 +185,8 @@ fn mind_the_cloths(o: &Office, goal: Option<Vec3>) -> Option<Controls> {
     let look = Bot::look_at(o, cloth.at.add(v3(0.0, 1.1, 0.0)));
     let facing = Controls { turn: look.turn.clamp(-HURRIED_TURN * STEP_SECONDS, HURRIED_TURN * STEP_SECONDS), ..look };
     if o.has_gun() && o.arms.rounds > 0 && !o.arms.is_reloading() && cloth.is_after {
-        return Some(Controls { aim: true, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
+        let slot_pressed = gun_over_bar(o);
+        return Some(Controls { aim: true, slot_pressed, fire_pressed: p.aiming && look.turn.abs() < 0.1 && o.arms.cooldown <= 0.0, ..facing });
     }
     let is_warning = cloth.blow.is_some_and(|time| time < o.cloths.tuning(i).warning && time > WARNED_DELAY);
     // Seis golpes levam tempo: com outra por perto, ou já ferido, passa ao largo em vez de trocar golpes.
@@ -1354,7 +1360,8 @@ impl Gunslinger {
             self.way.clear();
             self.settle -= STEP_SECONDS;
             let look = Bot::look_at(o, chest);
-            let aimed = Controls { aim: true, turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
+            let slot_pressed = gun_over_bar(o);
+            let aimed = Controls { aim: true, slot_pressed, turn: look.turn + self.error.0, tilt: look.tilt + self.error.1, ..look };
             let steady = aimed.turn.abs() < 0.05;
             if self.settle <= 0.0 && steady && o.arms.cooldown <= 0.0 {
                 let fire = Controls { fire_pressed: true, ..aimed };

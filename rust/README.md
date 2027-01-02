@@ -49,7 +49,8 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | X | recentrar a câmera atrás do personagem. Nenhuma ameaça troca de plano nem gira a câmera |
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
-| G segurado, ou o botão direito do mouse, com a arma | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
+| G segurado, ou o botão direito do mouse, com o pé de cabra na mão | [bloquear](#bloquear-com-o-pé-de-cabra): o golpe que vem de frente tira a metade. Para atirar, ponha antes a arma na mão |
+| G segurado, ou o botão direito do mouse, com a arma (e sem o pé de cabra na mão) | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
 | E | usar portas, esconderijos, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador, bater com o pé de cabra |
@@ -80,7 +81,7 @@ Um controle Xbox serve para o jogo inteiro, os menus inclusive, ligado antes ou 
 | X | recarregar ou arremessar (`R`) | largar, na mochila; voltar à ala em que se está, na planta |
 | Y | lanterna | virar o item examinado |
 | RT | usar o que está na mão, ou atirar | pôr na mão, na mochila; aproximar, no exame |
-| LT | mirar, segurado | afastar, no exame |
+| LT | mirar, segurado; com o pé de cabra na mão, bloquear | afastar, no exame |
 | RB | correr, segurado | depressa, na máquina velha; o outro andar, na planta; página seguinte do caderno; aproximar |
 | LB | bater a porta | página anterior do caderno; afastar |
 | Apertar o analógico esquerdo | correr, segurado | |
@@ -92,6 +93,17 @@ Um controle Xbox serve para o jogo inteiro, os menus inclusive, ligado antes ou 
 | Direcional para os lados | passar pelos espaços da mochila e pelas mãos vazias | escolher; trocar de ala, na planta; segurado, andar a gravação |
 
 Com o celular diante dos olhos o analógico esquerdo continua andando, e quem escolhe nele é o direcional: `A` abre e `B` volta (da tela inicial, guarda). Como `B` ali volta, não se agacha com o celular na frente. Abaixo de um quinto do curso o analógico conta como parado; acima, o passo é sempre inteiro, como o das teclas.
+
+## Bloquear com o pé de cabra
+
+Com o pé de cabra na mão, segurar a mira (`G`, botão direito, `LT`) atravessa a barra à frente, nas duas mãos.
+
+- O golpe que vem **pela frente** (até 75° de cada lado) tira **a metade** da vida: de chefe, do monstro no andar e dos Glitch Man. Um golpe de um quarto tira um oitavo, e a conta fica exata, também no jogo salvo. Pelas costas e pelos lados vale inteiro.
+- Aparado, ouve-se o ferro, sai uma faísca e o corpo dá um tranco: não se perde o controle nem o que se tinha na mão.
+- Anda-se devagar (40% do passo), sem correr, virado para o inimigo mais perto (até 9 m e à vista), e não se ataca. Soltar volta na hora.
+- Apertado no meio de um golpe, o golpe ainda acerta, não emenda no seguinte e a guarda sobe em seguida.
+
+Não há esquiva. Os números estão em `ArmsTuning` (`guard_*`, `parry_seconds`).
 
 ## Sala de treino
 
@@ -105,11 +117,11 @@ Com o celular diante dos olhos o analógico esquerdo continua andando, e quem es
 Os alvos, nesta ordem:
 
 1. **Boneco parado**: uma criatura menor que não anda nem bate. Reage a cada acerto como as outras, volta ao lugar e não cai.
-2. **Boneco que ataca**: o mesmo, mas ergue o braço quando alcança (a um passo dele), com o aviso no chão.
+2. **Boneco que ataca**: o mesmo, mas ergue o braço quando alcança (a um passo dele), com o aviso no chão. É o alvo para experimentar o bloqueio.
 3. **Um Glitch Man** e **vários** (três): os do jogo, que vêm atrás e caem. `Y` traz de volta.
 4. **O chefe**, com a barra de vida e os avisos mais longos da luta. Sem a máquina velha, cada vez que ele se levanta dos joelhos conta um cabo: a barra desce de terço em terço e depois enche.
 
-A tela diz o dano do último acerto na conta de quem o levou (`3 de 27`: das 27 partes que derrubam um Glitch Man, o golpe tirou 3; no chefe, das 18 que o põem de joelhos), qual dos três golpes foi, e o total da sequência, que zera depois de 5 s sem acertar (`streak_seconds`). Não há celular nem planta.
+A cada golpe aparado a tela diz quanto ele tirou, em oitavos da vida. E diz o dano do último acerto na conta de quem o levou (`3 de 27`: das 27 partes que derrubam um Glitch Man, o golpe tirou 3; no chefe, das 18 que o põem de joelhos), qual dos três golpes foi, e o total da sequência, que zera depois de 5 s sem acertar (`streak_seconds`). Não há celular nem planta.
 
 As regras de combate são as do jogo, sem cópia: o que se ajustar em `rules/tuning.rs`, `world/arms.rs`, `world/cloths.rs` ou `world/boss.rs` vale nos dois. A sala e o que é só dela estão em `src/world/training.rs`.
 

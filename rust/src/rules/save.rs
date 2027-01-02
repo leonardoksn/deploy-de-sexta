@@ -294,6 +294,8 @@ saved_fields! {
     battery_charge: f32 = PlayerTuning::default().battery_seconds,
     battery_on: bool = false,
     life: u8 = LifeTuning::default().full,
+    /// O meio quarto que um golpe aparado tirou do de cima. Os arquivos de antes não o têm.
+    life_chip: bool = false,
     /// A arma de fogo e os tiros nela. `spare` e a falta de `ammo_stacks` são dos arquivos em que os cartuchos iam
     /// com a arma, sem vaga, e cada vaga deles era uma caixa.
     gun: bool = false,

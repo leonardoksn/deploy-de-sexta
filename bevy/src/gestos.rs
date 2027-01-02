@@ -20,7 +20,7 @@ const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST | 1 << LEG
 
 /// Cada animação de gesto e os grupos em que ela mexe. Os três primeiros são do braço, por cima dos passos; os
 /// outros, do corpo parado diante do que usa: veja `clip_of`.
-pub const CLIPS: [(&str, AnimationMask); 15] = [
+pub const CLIPS: [(&str, AnimationMask); 17] = [
     ("iluminar", 1 << RIGHT_ARM),
     ("ler", 1 << RIGHT_ARM | 1 << HEAD),
     ("cracha", ONE_HAND),
@@ -36,10 +36,17 @@ pub const CLIPS: [(&str, AnimationMask); 15] = [
     ("golpe2", ALL),
     ("golpe3", ALL),
     ("guarda", ALL),
+    ("bloqueio", ALL),
+    ("aparo", ALL),
 ];
 /// Os três golpes em sequência, e a posição de quem espera a hora com o pé de cabra nas duas mãos.
 const SWING: usize = 11;
 const GUARD: usize = 14;
+/// A barra atravessada à frente, e o tranco de quem apara um golpe nela.
+const BLOCK: usize = 15;
+const PARRY: usize = 16;
+/// Segundos para passar de um golpe à barra erguida.
+const RAISE_FROM_SWING: f32 = 0.12;
 /// Dos de combate em diante: andando, o corpo de baixo é dos passos.
 pub const COMBAT: std::ops::Range<usize> = SWING..CLIPS.len();
 /// O que eles tomam dos passos então.
@@ -100,6 +107,8 @@ enum Gesture {
     Act(jogo::Act),
     Swing(usize),
     Guard,
+    Block,
+    Parry,
 }
 
 impl Gesture {
@@ -108,13 +117,15 @@ impl Gesture {
             Gesture::Act(act) => clip_of(act),
             Gesture::Swing(step) => SWING + step,
             Gesture::Guard => GUARD,
+            Gesture::Block => BLOCK,
+            Gesture::Parry => PARRY,
         }
     }
 
     fn prop(self, done: f32) -> Option<usize> {
         match self {
             Gesture::Act(act) => prop_of(act, done),
-            Gesture::Swing(_) | Gesture::Guard => Some(CROWBAR),
+            Gesture::Swing(_) | Gesture::Guard | Gesture::Block | Gesture::Parry => Some(CROWBAR),
         }
     }
 }
@@ -162,6 +173,8 @@ pub struct Arms {
     act: Option<(Gesture, f32)>,
     /// Quanto do corpo é da ação, de 0 a 1.
     work: f32,
+    /// O golpe de que a barra erguida ainda está saindo: em que ponto ficou, e quanto dele resta.
+    leaving: Option<(Gesture, f32, f32)>,
     /// Quanto os braços já foram para o ferimento, de 0 a 1.
     wrap: f32,
 }
@@ -205,15 +218,26 @@ impl Arms {
         let coming_back = !p.handset.is_out && p.handset.relight && p.handset.raise > 0.0;
         let swings = o.arms.swing.zip(o.arms.swung()).map(|(swing, part)| (Gesture::Swing(swing.step), part));
         let waits = o.is_dueling() && !o.arms.kneels && o.held() == Some(jogo::Thing::Crowbar);
+        let blocks = o.arms.guarding.then(|| o.arms.parried().map_or((Gesture::Block, 0.0), |part| (Gesture::Parry, part)));
         let doing = o
             .doing()
             .map(|now| (Gesture::Act(now.act), now.done))
             .or(swings)
+            .or(blocks)
             .or(waits.then_some((Gesture::Guard, 0.0)))
             .filter(|_| free && !hidden);
-        let step = if instant { 1.0 } else { delta / if swings.is_some() { SWING_BLEND } else { BLEND } };
+        // A barra sobe e desce na hora, como o golpe.
+        let was_blocking = matches!(self.act, Some((Gesture::Block | Gesture::Parry, _)));
+        let is_quick = swings.is_some() || blocks.is_some() || was_blocking;
+        let step = if instant { 1.0 } else { delta / if is_quick { SWING_BLEND } else { BLEND } };
         match doing {
             Some(now) => {
+                if matches!(now.0, Gesture::Block | Gesture::Parry)
+                    && let Some((swing @ Gesture::Swing(_), done)) = self.act
+                    && !instant
+                {
+                    self.leaving = Some((swing, done, 1.0))
+                }
                 self.act = Some(now);
                 self.work = (self.work + step).min(1.0)
             }
@@ -256,7 +280,15 @@ impl Arms {
         // Só depois que a mão sai do bolso.
         hands.props[PHONE] = raise > 0.2 || self.light > 0.25;
         if let Some((act, done)) = self.act {
-            hands.play[act.clip()] = Some((done, self.work));
+            self.leaving = self
+                .leaving
+                .map(|(from, done, left)| (from, done, left - delta / RAISE_FROM_SWING))
+                .filter(|(.., left)| *left > 0.0 && matches!(act, Gesture::Block | Gesture::Parry));
+            let left = self.leaving.map_or(0.0, |(from, done, left)| {
+                hands.play[from.clip()] = Some((done, self.work * left));
+                left
+            });
+            hands.play[act.clip()] = Some((done, self.work * (1.0 - left)));
             if let Some(prop) = act.prop(done).filter(|_| self.work > 0.5) {
                 hands.props[prop] = true
             }
@@ -316,6 +348,22 @@ mod tests {
         assert!(hands.props[CROWBAR] && hands.steps == 0.0);
         // O gesto é o próprio, e anda com o golpe da regra.
         assert!(hands.play[SWING].is_some_and(|(at, weight)| at == 0.0 && weight == 1.0) && CLIPS[SWING].0 == "golpe")
+    }
+
+    #[test]
+    fn the_raised_bar_has_its_own_pose_and_jolts_when_a_blow_lands_on_it() {
+        let mut o = office();
+        o.hold_only(jogo::Thing::Crowbar);
+        o.arms.guarding = true;
+        let mut arms = Arms::default();
+        let hands = arms.step(&o, 1.0, true);
+        assert!(hands.play[BLOCK].is_some() && hands.props[CROWBAR] && CLIPS[BLOCK].0 == "bloqueio");
+        o.arms.parry_left = o.arms.tuning.parry_seconds * 0.5;
+        let hands = arms.step(&o, 0.02, false);
+        assert!(hands.play[PARRY].is_some() && hands.play[BLOCK].is_none() && CLIPS[PARRY].0 == "aparo");
+        // Solta, desce na hora.
+        o.arms.guarding = false;
+        assert_eq!(arms.step(&o, SWING_BLEND, false).play[PARRY], None)
     }
 
     #[test]

@@ -17,6 +17,12 @@ enum Way {
     Mashes,
     /// Bate a sequência e recua; e sai também quando o braço sobe.
     StepsOut,
+    /// Aperta o ataque sem parar, mas ergue a barra quando o braço sobe.
+    Guards,
+}
+
+impl Way {
+    const ALL: [Way; 3] = [Way::Mashes, Way::Guards, Way::StepsOut];
 }
 
 #[derive(Debug)]
@@ -24,7 +30,7 @@ struct Fight {
     /// Só a medida o escreve, pelo `Debug`.
     #[allow(dead_code)]
     seconds: f32,
-    /// Em quartos de vida, somados os golpes.
+    /// Em oitavos de vida, somados os golpes: aparado, um golpe de um quarto leva um.
     lost: u32,
     won: bool,
 }
@@ -72,6 +78,11 @@ impl Hand {
         }
         if self.way == Way::StepsOut && (self.warned_for > REACTS || self.backs_off > 0.0) && gap < 3.5 {
             return Controls { ahead: -1.0, run: true, turn, ..Controls::default() };
+        }
+        // A barra fica erguida até o golpe passar, a tira e a segunda garra inclusive.
+        let is_coming = warns || o.shard.is_some_and(|shard| shard.is_flying()) || o.villain.active && o.villain.strike.second_waits;
+        if self.way == Way::Guards && is_coming && (self.warned_for > REACTS || o.arms.guarding || !warns) {
+            return Controls { aim: true, ..Controls::default() };
         }
         let fire_pressed = gap < o.arms.tuning.swing_reach && self.press <= 0.0;
         if fire_pressed {
@@ -123,7 +134,7 @@ fn for_real(way: Way, seed: usize) -> Fight {
             break;
         }
     }
-    let (start, mut lost, mut life) = (o.elapsed, 0, o.life.quarters);
+    let (start, mut lost, mut life) = (o.elapsed, 0, o.life.eighths());
     while o.running && !o.is_escape() && o.elapsed - start < 240.0 {
         if o.arms.kneels || way == Way::StepsOut {
             robot.play(&mut o, STEP)
@@ -131,8 +142,8 @@ fn for_real(way: Way, seed: usize) -> Fight {
             let c = player.controls(&o);
             o.tick(STEP, c)
         }
-        lost += u32::from(life.saturating_sub(o.life.quarters));
-        life = o.life.quarters;
+        lost += u32::from(life.saturating_sub(o.life.eighths()));
+        life = o.life.eighths();
         if o.downed.is_some() {
             break;
         }
@@ -142,16 +153,30 @@ fn for_real(way: Way, seed: usize) -> Fight {
 
 #[test]
 fn revide_apertar_sem_parar_custa_vida_e_bater_e_recuar_vence() {
-    for (place, mashes, steps_out) in [
-        ("treino, chefe", in_the_room(TrainingTarget::Boss, Way::Mashes), in_the_room(TrainingTarget::Boss, Way::StepsOut)),
-        ("treino, Glitch Man", in_the_room(TrainingTarget::GlitchMan, Way::Mashes), in_the_room(TrainingTarget::GlitchMan, Way::StepsOut)),
-        ("a luta", for_real(Way::Mashes, 1), for_real(Way::StepsOut, 1)),
+    for (place, [mashes, guards, steps_out]) in [
+        ("treino, chefe", Way::ALL.map(|way| in_the_room(TrainingTarget::Boss, way))),
+        ("treino, Glitch Man", Way::ALL.map(|way| in_the_room(TrainingTarget::GlitchMan, way))),
+        ("a luta", Way::ALL.map(|way| for_real(way, 1))),
     ] {
-        println!("{place}: apertando {mashes:?}; recuando {steps_out:?}");
-        assert!(steps_out.won && steps_out.lost <= 1, "{place}: {steps_out:?}");
+        println!("{place}: apertando {mashes:?}; bloqueando {guards:?}; recuando {steps_out:?}");
+        assert!(steps_out.won && steps_out.lost <= 2, "{place}: {steps_out:?}");
         assert!(mashes.lost > steps_out.lost, "{place}: {mashes:?}");
+        assert!(guards.lost <= mashes.lost, "{place}: {guards:?}");
         // No chefe, quase a barra inteira ou mais.
-        assert!(place.ends_with("Man") || mashes.lost >= 3, "{place}: {mashes:?}");
+        assert!(place.ends_with("Man") || mashes.lost >= 6, "{place}: {mashes:?}");
+    }
+}
+
+/// A medida do bloqueio em várias noites: uma só engana (`-- --ignored --nocapture revide_medida`).
+#[test]
+#[ignore = "só mede"]
+fn revide_medida_do_bloqueio() {
+    for way in Way::ALL {
+        let fights: Vec<Fight> = (1..=12).map(|seed| for_real(way, seed)).collect();
+        let lost: u32 = fights.iter().map(|f| f.lost).sum();
+        let won = fights.iter().filter(|f| f.won).count();
+        let seconds: f32 = fights.iter().map(|f| f.seconds).sum();
+        println!("a luta, {way:?}: venceu {won} de 12; {:.1} oitavos e {:.0} s por luta", lost as f32 / 12.0, seconds / 12.0);
     }
 }
 
@@ -183,19 +208,20 @@ fn on_the_floor(way: Way) -> Fight {
     o.player.at = o.villain.at.add(v3(0.0, 0.0, -2.5));
     o.hold_only(Thing::Crowbar);
     let mut player = Hand::new(way);
-    let (start, mut lost, mut life) = (o.elapsed, 0, o.life.quarters);
+    let (start, mut lost, mut life) = (o.elapsed, 0, o.life.eighths());
     while o.running && o.downed.is_none() && o.elapsed - start < 20.0 {
         let c = player.controls(&o);
         o.tick(STEP, c);
-        lost += u32::from(life.saturating_sub(o.life.quarters));
-        life = o.life.quarters;
+        lost += u32::from(life.saturating_sub(o.life.eighths()));
+        life = o.life.eighths();
     }
     Fight { seconds: o.elapsed - start, lost, won: o.downed.is_none() }
 }
 
 #[test]
 fn revide_on_the_floor_mashing_beside_him_costs_life() {
-    let (mashes, steps_out) = (on_the_floor(Way::Mashes), on_the_floor(Way::StepsOut));
-    println!("no andar: apertando {mashes:?}; recuando {steps_out:?}");
-    assert!(mashes.lost >= 2, "{mashes:?}");
+    let [mashes, guards, steps_out] = Way::ALL.map(on_the_floor);
+    println!("no andar: apertando {mashes:?}; bloqueando {guards:?}; recuando {steps_out:?}");
+    // Colado nele os dois acabam caindo; com a barra, dura-se bem mais.
+    assert!(mashes.lost >= 4 && guards.seconds > mashes.seconds, "{mashes:?} {guards:?}");
 }

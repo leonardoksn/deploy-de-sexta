@@ -81,6 +81,10 @@ pub struct Arms {
     /// As balas que ainda vão entrar nesta recarga.
     to_load: usize,
     pub swing: Option<Swing>,
+    /// A barra atravessada à frente, enquanto se segura a mira.
+    pub guarding: bool,
+    /// O que falta do tranco de um golpe aparado.
+    pub parry_left: f32,
     /// O golpe que vem se apertar de novo já, e até quando isso vale.
     combo: usize,
     combo_left: f32,
@@ -115,6 +119,11 @@ impl Arms {
 
     pub fn is_reloading(&self) -> bool {
         self.reload_left > 0.0
+    }
+
+    /// O tranco de um golpe aparado, de 0, no golpe, a 1.
+    pub fn parried(&self) -> Option<f32> {
+        (self.parry_left > 0.0).then(|| 1.0 - (self.parry_left / self.tuning.parry_seconds).clamp(0.0, 1.0))
     }
 
     /// O golpe do pé de cabra, de 0 a 1.
@@ -226,6 +235,7 @@ impl Office {
         self.arms.shake_left = (self.arms.shake_left - delta).max(0.0);
         self.arms.flinch_left = (self.arms.flinch_left - delta).max(0.0);
         self.arms.spark_left = (self.arms.spark_left - delta).max(0.0);
+        self.arms.parry_left = (self.arms.parry_left - delta).max(0.0);
         self.arms.cooldown = (self.arms.cooldown - delta).max(0.0);
         self.arms.poise_left = (self.arms.poise_left - delta).max(0.0);
         self.arms.combo_left = (self.arms.combo_left - delta).max(0.0);
@@ -454,6 +464,10 @@ impl Office {
     // --- O pé de cabra
     /// O clique com ele na mão. No meio de um golpe, o aperto fica guardado e o seguinte emenda.
     pub fn start_swing(&mut self) {
+        // Com a barra erguida não se ataca.
+        if self.arms.guarding {
+            return;
+        }
         if let Some(swing) = &mut self.arms.swing {
             swing.queued = true;
             return;
@@ -565,6 +579,60 @@ impl Office {
             found.extend(near(c.at).map(|gap| (gap, Struck::Cloth(i), c.at)))
         }
         found.into_iter().min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, who, at)| (who, at))
+    }
+
+    // --- O bloqueio
+    /// Segurando a mira com o pé de cabra na mão e nada mais a fazer.
+    fn wants_to_guard(&self, c: &Controls) -> bool {
+        let p = &self.player;
+        let is_busy = self.helpless_left > 0.0 || p.spot.is_some() || p.passage.is_some() || self.pack.is_open;
+        let is_elsewhere = self.panel.is_some() || self.working.is_some() || self.doing().is_some() || self.reaching.is_some();
+        let has_other = p.handset.is_out || p.paper.is_in_hand();
+        c.aim && self.held() == Some(Thing::Crowbar) && !is_busy && !is_elsewhere && !has_other
+    }
+
+    /// Ergue e baixa a barra. Apertado no meio de um golpe, ele ainda acerta, não emenda em outro, e a guarda sobe em
+    /// seguida; soltar baixa na hora.
+    pub(crate) fn tick_guard(&mut self, c: &Controls) {
+        let mut wants = self.wants_to_guard(c);
+        if wants && let Some(swing) = &mut self.arms.swing {
+            swing.queued = false;
+            wants = swing.has_landed && swing.stop == 0.0;
+        }
+        if wants {
+            (self.arms.swing, self.arms.combo_left) = (None, 0.0)
+        }
+        self.arms.guarding = wants
+    }
+
+    /// Quem a guarda encara: o inimigo mais perto, dos que estão à vista.
+    pub fn guard_target(&self) -> Option<Vec3> {
+        self.arms.guarding.then(|| self.nearest_within(self.arms.tuning.guard_seeks)).flatten().map(|(_, at)| at)
+    }
+
+    /// Se um golpe que vem de `from` bate na barra: erguida, e ele pela frente.
+    pub fn parries(&self, from: Vec3) -> bool {
+        let arc = radians(self.arms.tuning.guard_arc_degrees);
+        self.arms.guarding && self.helpless_left <= 0.0 && angle_difference(self.player.yaw, self.yaw_to(from)).abs() <= arc
+    }
+
+    /// O golpe de `damage` quartos na barra: metade da vida, o ferro que soa, a faísca e o tranco. Ninguém fica sem
+    /// controle nem larga nada. Devolve se sobrou vida.
+    pub(crate) fn parry(&mut self, damage: u8, from: Vec3) -> bool {
+        self.count_parry(damage);
+        let alive = self.life.parry(damage);
+        let way = v3(from.x - self.player.at.x, 0.0, from.z - self.player.at.z).normalize_or_zero();
+        let bar = self.eye().add(way.scale(0.45)).sub(v3(0.0, 0.3, 0.0));
+        self.sound(S_CROWBAR_BLOCK, bar, 2.0);
+        self.arms.weight = 1.0;
+        self.arms.flash(bar);
+        self.arms.shake_left = self.arms.tuning.swing_shake;
+        self.arms.parry_left = self.arms.tuning.parry_seconds;
+        self.grace = self.grace.max(self.villain.strike.tuning.protection_seconds);
+        if alive && self.life.is_hurt() {
+            self.notice("Ferido. Mais um desses é o fim: um curativo segura.")
+        }
+        alive
     }
 
     // --- O sangue: poucos quadrados grandes, como nos consoles da época

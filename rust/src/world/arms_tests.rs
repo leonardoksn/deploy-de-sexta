@@ -471,6 +471,8 @@ fn arms_reloading_waits_for_the_gun_to_be_in_the_hand() {
     let left = o.arms.reload_left;
     go_on(&mut o, 3.0, QUIET);
     assert_eq!((o.arms.reload_left, o.arms.rounds), (left, 1));
+    // A mira, com o pé de cabra na mão, é a da guarda: a arma volta pela vaga dela.
+    o.choose_slot(0);
     go_on(&mut o, 3.0, AIM);
     assert_eq!(o.arms.rounds, 5)
 }

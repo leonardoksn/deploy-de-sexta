@@ -609,6 +609,15 @@ pub struct ArmsTuning {
     pub swing_lunge_speed: f32,
     /// Por quanto a câmera treme no acerto.
     pub swing_shake: f32,
+    /// O bloqueio com o pé de cabra: de cada lado da frente, até quantos graus o golpe ainda bate na barra.
+    pub guard_arc_degrees: f32,
+    /// Com que parte do passo de sempre se anda com ele erguido.
+    pub guard_pace: f32,
+    /// Daqui para perto o corpo se vira para o inimigo, e com que pressa.
+    pub guard_seeks: f32,
+    pub guard_turn: f32,
+    /// Quanto dura o tranco de um golpe aparado, que só se vê.
+    pub parry_seconds: f32,
     /// Até onde se ouve um golpe que acertou.
     pub swing_noise: f32,
     /// Só o terceiro golpe desequilibra: o empurrão que corta até o golpe erguido, e até ele ceder a outro, para que não
@@ -648,6 +657,11 @@ impl Default for ArmsTuning {
             swing_chain: 0.1,
             swing_window: 0.3,
             swing_shake: 0.25,
+            guard_arc_degrees: 75.0,
+            guard_pace: 0.4,
+            guard_seeks: 9.0,
+            guard_turn: 14.0,
+            parry_seconds: 0.35,
             swing_reach: 2.15,
             swing_seeks: 2.8,
             swing_lunge_to: 1.5,
