@@ -445,3 +445,7 @@ Pendente: ficou bem mais difícil (quem só aperta vence o chefe 0 de 12 noites,
 ## Inventário e celular (2027-01-02)
 
 `inventario-2` (`04a873f`): quatro seções (armas, itens de uso, itens-chave, documentos) e celular em estilo PS1, sem mudar regras. Imagens em `artifacts/inventario-ps1/`. Pendente: mudança no celular é discreta; figurinha do revólver escura; aviso longo cobre os documentos; modelo 3D do celular na mão não mudou; ninguém jogou.
+
+## Barra nas duas mãos e fôlego (2027-01-02)
+
+`personagem` (`6b35227`): a barra duplicada era a solta da palma somada à do boneco; ficou a do boneco, sempre nas duas mãos. Sem ar e parado ele ofega; corrida de 12 s. Relato em `personagem/artifacts/barra/relato.md`. Suíte completa do lote (arma, inventário e personagem) passou na integração. Pendente: sem som de ofegar; com a barra na mão o celular da lanterna não aparece; ninguém jogou.
