@@ -174,6 +174,8 @@ pub struct Office {
     pub hideouts: Vec<Hideout>,
     /// How many of them are lockers or closed desks: the ones he looks into.
     pub closed_hideouts: usize,
+    /// O centro da tela, enquanto a câmera é de quem joga: sem trava, e o tiro vai para lá. Quem o diz é a tela.
+    pub sight: Option<ScreenLine>,
     /// A mão indo pegar algo ou abrir uma porta: veja `reaching.rs`.
     pub reaching: Option<Fetching>,
     /// Seconds in which he still cannot catch anybody: just after going through a door.
@@ -379,6 +381,7 @@ impl Office {
             powered: false,
             hideouts: places.map(|place| Hideout { place: *place, front: 0.0, open_left: 0.0 }).collect::<Vec<_>>(),
             closed_hideouts: plan.places.len(),
+            sight: None,
             reaching: None,
             grace: 0.0,
             scare: Scare::Idle,

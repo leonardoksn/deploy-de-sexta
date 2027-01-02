@@ -291,6 +291,15 @@ pub fn turn_own(
     chase.own = Some(own)
 }
 
+/// Com a câmera na mão de quem joga, as regras sabem o que está no centro da tela: a arma não trava, atira para lá.
+pub fn sight(chase: Res<Chase>, mut now: ResMut<Match>) {
+    let own = chase.active && chase.view == View::Own;
+    let sight = own.then(|| jogo::ScreenLine { from: point(chase.eye), way: point(chase.ahead) });
+    if now.office().sight != sight {
+        now.session.office.sight = sight
+    }
+}
+
 /// A câmera de ombro: atrás de quem joga, para onde ele a apontou, e mais perto quando mira. Encurta contra o que não
 /// atravessa, e quem joga nunca sai do quadro.
 fn over_the_shoulder(chase: &mut Chase, o: &jogo::Office, own: Own, head: Vec3, starts: bool, delta: f32) {
@@ -670,6 +679,8 @@ fn clear(o: &jogo::Office, from: Vec3, to: Vec3) -> f32 {
 
 /// Mirando sem alvo, o que `A` e `D` viram o corpo, em radianos por segundo.
 const AIM_TURN: f32 = 2.4;
+/// Mais perto do que isto, o ponto da mira não vira o corpo: ele rodopiaria.
+const AIM_NEAR: f32 = 1.5;
 /// Com que pressa o corpo vira para onde se vai.
 const STEER: f32 = 14.0;
 /// Quanto o corpo pode ter virado, em radianos, para a mesma tecla ainda retomar o rumo de antes do corte.
@@ -717,6 +728,14 @@ pub fn steer(
     let is_free = !o.pack.is_open && o.doing().is_none() && o.reaching.is_none();
     let faces = |yaw: f32, haste: f32| jogo::angle_difference(o.player.yaw, yaw) * (1.0 - (-haste * time.delta_secs()).exp());
     let push = Vec2::new(c.right, c.ahead);
+    // Mirando com ela, o corpo, o braço e a lanterna vão ao ponto do centro da tela.
+    let at = own.filter(|_| o.player.aiming).and(o.sighted()).filter(|at| jogo::flat_distance(o.player.at, *at) > AIM_NEAR);
+    if let Some(at) = at {
+        let eye = o.eye();
+        c.tilt = (at.y - eye.y).atan2(jogo::flat_distance(eye, at)) - o.player.pitch
+    }
+    let toward = at.map(|at| jogo::yaw_of(jogo::v3(at.x - o.player.at.x, 0.0, at.z - o.player.at.z)));
+    let own_faces = toward.or(own);
     // Batendo, o corpo é do golpe; na luta, com a câmera dela, fica de frente para ele, a não ser que se corra.
     let squared = o.is_dueling() && own.is_none() && !o.arms.kneels && !(c.run && push != Vec2::ZERO) && !o.player.aiming;
     // Com a barra erguida e um inimigo perto, o corpo é dele também: anda-se de lado e de costas.
@@ -732,7 +751,7 @@ pub fn steer(
             c.turn = if squared && o.arms.swing.is_none() { faces(to_him, STEER) } else { 0.0 };
             return;
         }
-        if let Some(yaw) = own.filter(|_| is_free && !(o.player.aiming && o.lockable().is_some())) {
+        if let Some(yaw) = own_faces.filter(|_| is_free && !(o.player.aiming && o.lockable().is_some())) {
             c.turn = faces(yaw, if o.player.aiming { STEER } else { OWN_TURN })
         }
         return;
@@ -762,7 +781,7 @@ pub fn steer(
     let way = way_of(push, base);
     // Mirando sem alvo (no escuro, ou sem o ver), `A` e `D` viram o corpo: sem mouse, é o que o aponta.
     if o.player.aiming && o.lockable().is_none() {
-        if let Some(yaw) = own {
+        if let Some(yaw) = own_faces {
             c.turn = faces(yaw, STEER);
             let front = jogo::forward_of(o.player.yaw);
             (c.ahead, c.right) = (way.x * front.x + way.z * front.z, way.z * front.x - way.x * front.z);

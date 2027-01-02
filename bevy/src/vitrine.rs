@@ -27,6 +27,8 @@ pub struct Showcase {
     armed: HashMap<(Shape, usize), Placed>,
     /// O clarão do tiro, criado na primeira vez.
     flash: Option<Entity>,
+    /// O rastro dele, do mesmo jeito.
+    trail: Option<Entity>,
     scene: jogo::Scene,
 }
 
@@ -161,6 +163,7 @@ pub fn show(
     }
     let mut armed = Vec::new();
     let mut flash = None;
+    let mut trail = None;
     // A arma vai na palma da mão direita de quem joga ao mirar. Baixa ao lado, passa para a esquerda se a direita segura a
     // lanterna ou o celular. O gerente também tem ossos com esses nomes: só vale o que está dentro do corpo de quem joga.
     let is_seen =
@@ -205,6 +208,8 @@ pub fn show(
         } else {
             (-50.0, if in_left { 35.0 } else { -35.0 })
         };
+        // Erguida, o cano segue a altura da mira.
+        let tilt = if raised { o.player.pitch.to_degrees() } else { tilt };
         let turn = jogo::v3(tilt, o.player.yaw.to_degrees() + aside, 0.0);
         // Um pouco maior do que de verdade, como no PS1, e com luz própria: tem de se ler no escuro.
         let gun = jogo::stretched(jogo::Vec3::ZERO, jogo::v3(1.35, 1.35, 1.35));
@@ -213,11 +218,18 @@ pub fn show(
         let glow = if raised { 7.0 } else { 11.0 };
         let shape = Shape::Gun(o.arms.rounds.min(6), is_open);
         armed.push(jogo::Shown { shape, at: std::ops::Mul::mul(here, gun), glow });
+        let muzzle = at + ahead * 0.24 + Vec3::Y * 0.07;
         if o.arms.recoil() > 0.45 {
-            flash = Some(at + ahead * 0.24 + Vec3::Y * 0.07)
+            flash = Some(muzzle)
         }
+        trail = o.arms.trail().map(|(end, left)| streak(muzzle, vec(end), left))
     }
     let light = *showcase.flash.get_or_insert_with(|| muzzle_flash(&mut commands, &mut meshes, &mut materials, *floor));
+    let line = *showcase.trail.get_or_insert_with(|| trail_line(&mut commands, &mut meshes, &mut materials, *floor));
+    match trail {
+        Some(at) => commands.entity(line).insert((at, Visibility::Inherited)),
+        None => commands.entity(line).insert(Visibility::Hidden),
+    };
     match flash {
         Some(at) => commands.entity(light).insert((Transform::from_translation(at), Visibility::Inherited)),
         None => commands.entity(light).insert(Visibility::Hidden),
@@ -228,6 +240,30 @@ pub fn show(
     dresser.show(&mut showcase.armed, *floor, &armed, true)
 }
 
+/// O rastro de um tiro, do cano ao ponto atingido: a ponta de trás corre atrás da bala até ele sumir.
+fn streak(muzzle: Vec3, end: Vec3, left: f32) -> Transform {
+    let tail = muzzle.lerp(end, (1.0 - left) * 0.8);
+    let way = end - tail;
+    let long = way.length().max(0.01);
+    Transform::from_translation(tail + way * 0.5).looking_to(way / long, Vec3::Y).with_scale(Vec3::new(1.0, 1.0, long))
+}
+
+/// Uma vareta fina e acesa, de um metro, que se estica.
+fn trail_line(
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    materials: &mut Assets<StandardMaterial>,
+    floor: Entity,
+) -> Entity {
+    let glow =
+        materials.add(StandardMaterial { base_color: Color::srgb(1.0, 0.93, 0.7), unlit: true, fog_enabled: false, ..default() });
+    let mesh = meshes.add(Cuboid::new(TRAIL_THICK, TRAIL_THICK, 1.0));
+    let shape = (Mesh3d(mesh), MeshMaterial3d(glow), Transform::IDENTITY, Visibility::Hidden);
+    commands.spawn((shape, ChildOf(floor), NotShadowCaster)).id()
+}
+
+/// A grossura do rastro.
+const TRAIL_THICK: f32 = 0.018;
 /// Do pulso ao meio da palma, no rumo do antebraço.
 const PALM: f32 = 0.075;
 /// O pé de cabra na mão: quanto a garra desce e sai para o lado, em graus, e a luz própria dele no escuro.

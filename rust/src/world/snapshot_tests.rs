@@ -121,6 +121,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
         breaths: _,
         // Never saved: a gesture of some tenths of a second.
         reaching: _,
+        sight: _,
         // Nunca salva: a sala de treino não grava nada.
         training: _,
         // Never saved: options of who plays, and dice.
