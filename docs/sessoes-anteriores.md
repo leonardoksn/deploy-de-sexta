@@ -426,3 +426,7 @@ Pendente: ninguém jogou; quem bate e recua ainda vence o chefe sem perder vida;
 Sessão `bloqueio` (`f6d686a`), juntada à integração. Mira com o pé de cabra na mão corta pela metade os golpes de frente (até 75° de cada lado), com pose, som, faísca e treino; vida em oitavos, compatível com save antigo. Com a barra na mão a mira não puxa mais a arma (troca pela vaga). `./bevy/test.sh --tudo`: 111 e 836. Imagens em `artifacts/bloqueio/`.
 
 Pendente: ninguém testou na mão (teclado, controle, som); de costas para a câmera a barra quase some; bater e recuar segue melhor que bloquear.
+
+## Prévia com captura de movimento (2027-01-02)
+
+Sessão `previa-golpes`: trechos da base CMU (124_07, 02_07, 79_01) no personagem, sem mudar o jogo. Não ficou melhor que os golpes atuais; não levar como está. Relato e vídeos em `previa-golpes/artifacts/previa-golpes/`.
