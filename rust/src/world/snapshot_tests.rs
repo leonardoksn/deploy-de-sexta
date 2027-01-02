@@ -189,8 +189,8 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, notes, looked);
     let shuts: Vec<_> = shuts.iter().map(|Shut { is_open, was_opened, out, pickup: _ }| (*is_open, *was_opened, *out)).collect();
     saved!(all, shuts);
-    let Life { quarters, tuning: _ } = life;
-    saved!(all, quarters);
+    let Life { quarters, chipped, tuning: _ } = life;
+    saved!(all, quarters, chipped);
     // A tampa se abre de novo pelo que já foi levado.
     let AidBoxes { taken: aid_taken, lid: _ } = aid;
     saved!(all, aid_taken);
@@ -315,6 +315,7 @@ fn busy_night() -> Office {
     o.finish_cupboard(5);
     o.finish_cupboard(5);
     o.life.hurt(2);
+    o.life.parry(1);
     o.aid = AidBoxes::restored([false, true]);
     o.pickups[0].taken = true;
     o.loose.remove(0);

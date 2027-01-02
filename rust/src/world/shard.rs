@@ -110,7 +110,8 @@ impl Office {
         if self.grace <= 0.0 && self.shard_touches(shard.at, end) {
             self.shard = None;
             self.sound(S_SHARD_HIT, end, 2.0);
-            self.hurt_player(self.villain.strike.tuning.shard.damage);
+            let from = self.player.at.sub(shard.velocity);
+            self.hurt_player(self.villain.strike.tuning.shard.damage, from);
             return;
         }
         shard.at = end;

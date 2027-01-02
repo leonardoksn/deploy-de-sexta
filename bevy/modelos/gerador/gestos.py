@@ -744,6 +744,53 @@ def guard():
     blow([(0.0, *GUARD), (1.0, *GUARD)], 1.0, 0, 2)
 
 
+# ---------------------------------------------------------------- o bloqueio
+
+# A barra atravessada diante do peito, uma mão perto de cada ponta: (onde a direita segura, lado, frente e altura a
+# partir do peito; para onde a garra aponta; quanto o tronco se inclina; quanto o quadril desce).
+BLOCK = ((.12, .41, 1.35), (-1, .04, .10), 9, .07)
+# O golpe chega: a barra volta para o corpo, uma ponta cede e o corpo afunda atrás dela.
+JOLT = ((.14, .31, 1.31), (-1, .12, -.06), -5, .12)
+# Entre as duas mãos, na barra.
+SPREAD = .28
+
+
+def block_pose(grip, way, lean, drop, out_by=0.0):
+    reset()
+    hips = REST['pelvis']
+    torso((hips.x, hips.y, hips.z - drop), lean=lean, nod=6)
+    keep_foot('l', V(REST['foot_l']) + forward * .18, forward - right * .2)
+    keep_foot('r', V(REST['foot_r']) - forward * .10, forward + right * .25)
+    middle = V((at('spine_02').x, at('spine_02').y, 0))
+    grip = middle + right * grip.x + forward * (grip.y + out_by) + UP * grip.z
+    way = way.normalized()
+    BAR[:] = grip - way * .30, grip + way * .36
+    # as duas palmas para a frente, os polegares um para o outro, os cotovelos baixos e abertos
+    wrist, f, th = grab('r', grip, forward + UP * .35, way, objetos.BAR_AT)
+    hand('r', V(wrist), right * .8 - UP * 1.0 - forward * .1, V(f), V(th))
+    wrist, f, th = grab('l', grip + way * SPREAD, forward + UP * .35, -way, (.09, .03, 0))
+    hand('l', V(wrist), -right * .8 - UP * 1.0 - forward * .1, V(f), V(th))
+
+
+def block_values(k):
+    """De 0, a barra firme, a 1, o fundo do tranco."""
+    return [V(BLOCK[0]).lerp(V(JOLT[0]), k), V(BLOCK[1]).lerp(V(JOLT[1]), k),
+            BLOCK[2] + (JOLT[2] - BLOCK[2]) * k, BLOCK[3] + (JOLT[3] - BLOCK[3]) * k]
+
+
+def blocking(k):
+    out_by = 0.0
+    block_pose(*block_values(k), out_by)
+    while arm_depth()[0] < 1.02 and out_by < .3:
+        out_by += .01
+        block_pose(*block_values(k), out_by)
+
+
+def parry(t):
+    """O tranco: entra de uma vez e volta devagar à barra firme."""
+    blocking(t / .15 if t < .15 else 1 - smooth((t - .15) / .85))
+
+
 ACTS = {'cafe': act_coffee, 'cracha': act_card, 'chave': act_key, 'barra': act_bar, 'alavanca': act_lever,
         'fusivel': act_fuse, 'gaveta': act_drawer, 'pe_de_cabra': act_pry, 'revistar': act_search,
         'imprimir': act_print}
@@ -766,6 +813,8 @@ CLIPS = {
     'golpe2': ([lambda i=i: blow(BLOW_2, IMPACT_2, i, 24) for i in range(24)], None),
     'golpe3': ([lambda i=i: blow(BLOW_3, IMPACT_3, i, 36) for i in range(36)], None),
     'guarda': ([guard, guard], None),
+    'bloqueio': ([lambda: blocking(0.0), lambda: blocking(0.0)], None),
+    'aparo': ([lambda i=i: parry(i / 11) for i in range(12)], None),
     'extintor': ([lambda i=i: spray(i / (PATHS - 1)) for i in range(PATHS)], None),
 }
 for act, seconds in ACT_SECONDS.items():
@@ -836,9 +885,9 @@ def arm_depth():
 
 
 def check_arms():
-    """Nos três golpes e na guarda, quadro a quadro, nenhum braço atravessa o corpo."""
+    """Nos três golpes, na guarda e no bloqueio, quadro a quadro, nenhum braço atravessa o corpo."""
     failed = []
-    for name in ('golpe', 'golpe2', 'golpe3', 'guarda'):
+    for name in ('golpe', 'golpe2', 'golpe3', 'guarda', 'bloqueio', 'aparo'):
         found = []
         for i, pose in enumerate(CLIPS[name][0]):
             pose()
@@ -894,7 +943,7 @@ scene.collection.objects.link(eye)
 scene.camera = eye
 scene.render.resolution_x, scene.render.resolution_y = 300, 440
 SHOWN = {'celular': ('iluminar', 'ler'), 'caneca': ('beber', 'cafe'), 'cracha': ('cracha', 'revistar'),
-         'chave': ('chave',), 'fusivel': ('fusivel',), 'extintor': ('extintor',), 'pe_de_cabra': ('pe_de_cabra', 'golpe', 'golpe2', 'golpe3', 'guarda')}
+         'chave': ('chave',), 'fusivel': ('fusivel',), 'extintor': ('extintor',), 'pe_de_cabra': ('pe_de_cabra', 'golpe', 'golpe2', 'golpe3', 'guarda', 'bloqueio', 'aparo')}
 # Só em parte da ação, como em gestos.rs: (de, até).
 PART = {('caneca', 'cafe'): (0, .1), ('chave', 'chave'): (.08, .74), ('cracha', 'revistar'): (.68, 1),
         ('cracha', 'cracha'): (.08, 1), ('fusivel', 'fusivel'): (.08, 1), ('extintor', 'extintor'): (.3, 1)}
@@ -943,7 +992,9 @@ for clip, (poses, _) in CLIPS.items():
     count = len(poses)
     picks = sorted({round(k * (count - 1) / 7) for k in range(8)})
     rows = []
-    for view in ((-35, -90) if clip in ACTS or clip == 'extintor' else (20, 90)):
+    # o bloqueio, de frente, dos dois lados e de costas
+    views = (0, 90, -90, 180) if clip in ('bloqueio', 'aparo') else (-35, -90) if clip in ACTS or clip == 'extintor' else (20, 90)
+    for view in views:
         tiles = []
         for i in picks:
             poses[i]()

@@ -790,7 +790,8 @@ pub fn direct(
             (lamp.from, lamp.weight) = (actor.lamp, hands.play[0].map_or(0.0, |(at, weight)| at * weight));
             // O golpe é curto demais para as poses de sempre: anda no dobro.
             let fine = (time.elapsed_secs_f64() * f64::from(POSES) * 2.0) as u64;
-            if !is_new_pose && (now.office().arms.swing.is_none() || actor.fine == fine) {
+            let is_quick = now.office().arms.swing.is_some() || now.office().arms.parried().is_some();
+            if !is_new_pose && (!is_quick || actor.fine == fine) {
                 continue;
             }
             actor.fine = fine;

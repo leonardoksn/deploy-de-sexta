@@ -48,6 +48,7 @@ impl Office {
             battery_charge: p.battery.charge,
             battery_on: p.battery.is_on,
             life: self.life.quarters,
+            life_chip: self.life.chipped,
             gun: self.has_gun(),
             rounds: self.arms.rounds,
             spare: 0,
@@ -142,6 +143,7 @@ impl Office {
         }
         (p.battery.charge, p.battery.is_on) = (s.battery_charge.clamp(0.0, p.tuning.battery_seconds), s.battery_on);
         o.life.quarters = s.life.clamp(1, o.life.tuning.full);
+        o.life.chipped = s.life_chip;
         for (i, door) in o.doors.iter_mut().enumerate() {
             // Um arquivo de antes das trancas abre as que são novas; a divisa segue a corta-fogo de rede de baixo.
             let is_shut = i == D_DIVIDE && s.doors_locked.get(D_FIRE_NORTH) == Some(&true);

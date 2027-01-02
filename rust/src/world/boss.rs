@@ -211,7 +211,7 @@ impl Office {
             self.sound(id, at.add(Vec3::Y), 4.0)
         }
         self.settle_victory();
-        self.life.quarters = self.life.tuning.full;
+        self.life.fill();
         self.raise_the_glitch_men();
         self.cut_in(Speaker::Player, PLAYER_AT_THE_MACHINE, &[11]);
         self.post(Mail::new(name_of(FROM_THE_TASK), line_of(FROM_THE_TASK, 2), About::Anything).urgent());

@@ -320,6 +320,11 @@ impl Interface {
         let keys = ink(0.85, 0.85, 0.8, 0.95);
         say("T ou direcional cima: trocar alvo", keys);
         say("Y ou direcional baixo: repor tudo", keys);
+        say("Segure [G] com o pé de cabra: bloquear", keys);
+        if let Some(eighths) = training.parried {
+            let text = format!("Aparado: tirou {} de 8 da vida, em vez de {eighths}.", eighths / 2);
+            say(&text, ink(0.55, 0.85, 1.0, 1.0))
+        }
         if let Some(hit) = training.last {
             let combo = hit.step.map_or("tiro".to_string(), |step| format!("golpe {step} de 3"));
             let (amount, needed, total, hits) = (hit.amount, hit.needed, training.total, training.hits);

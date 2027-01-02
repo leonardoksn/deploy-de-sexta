@@ -142,7 +142,7 @@ Todos gerados pelos scripts do repositório.
 | `shard_up`, `shard`, `shard_hit` | Estilhaço: o pano que rasga, a tira no ar e ela cravando | idem |
 | `reform` | Ele se refazendo por perto | idem |
 | `cloth_drag`, `cloth_rise`, `cloth_arm`, `cloth_hit` | Criaturas menores: o pano que arrasta, o que se ergue do chão, o braço que sobe e o golpe que levam | feitos por `rust/sounds/generate.py` |
-| `crowbar_swing`, `crowbar_hit` | O pé de cabra: o ar que ele corta e a pancada do ferro em quem apanha | feitos por `rust/sounds/generate.py` |
+| `crowbar_swing`, `crowbar_hit`, `crowbar_block` | O pé de cabra: o ar que ele corta, a pancada do ferro em quem apanha e o golpe aparado nele | feitos por `rust/sounds/generate.py` |
 | `hoof_1` a `hoof_3`, `screech_low` | A segunda forma do monstro: o casco no lugar do passo, e o guincho mais grave e mais longo, tirado do `screech` | feitos por `rust/sounds/generate.py`. **Ninguém ouviu**: conferidos por duração e espectro |
 | `screen_rises` | O aviso do golpe do Glitch Man: o chiado do tubo que sobe | feito por `rust/sounds/generate.py`. **Ninguém ouviu** |
 | `door_rammed`, `door_falls` | O monstro arromba uma porta: a pancada e a folha que cai | feitos por `rust/sounds/generate.py` |

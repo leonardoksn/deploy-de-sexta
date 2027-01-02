@@ -81,7 +81,7 @@ const OFFICE: &[Group] = &[
     ("luta", |s| s.duel()),
 ];
 
-const TRAINING: &[Group] = &[("treino", |s| s.training()), ("combo", |s| s.combo())];
+const TRAINING: &[Group] = &[("treino", |s| s.training()), ("combo", |s| s.combo()), ("bloqueio", |s| s.blocking())];
 
 const MARKET: &[Group] = &[
     ("mercado", |s| s.market()),

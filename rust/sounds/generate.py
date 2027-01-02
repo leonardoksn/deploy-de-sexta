@@ -805,6 +805,19 @@ def crowbar_hit() -> list[float]:
     return [math.tanh(1.3 * s) for s in out]
 
 
+def crowbar_block() -> list[float]:
+    """Um golpe aparado: o ferro que bate seco, o raspão e a barra que segue soando nas mãos."""
+    rng, out = random.Random(228), [0.0] * int(RATE * 0.9)
+    thud(out, rng, 0.0, 0.7, (130, 240), 40, 1.2)
+    crack(out, rng, 0.0, 1.0)
+    crack(out, rng, 0.035, 0.45)
+    tones = ((742, 1.0, 7), (1180, 0.8, 9), (1985, 0.6, 12), (3370, 0.4, 18), (4610, 0.25, 26))
+    for i in range(len(out)):
+        t = i / RATE
+        out[i] += 0.5 * sum(loud * math.sin(math.tau * tone * t) * math.exp(-t * fall) for tone, loud, fall in tones)
+    return [math.tanh(1.4 * s) for s in out]
+
+
 def door_rammed() -> list[float]:
     """Um corpo contra uma porta fechada: a madeira cede e as ferragens batem."""
     rng, out = random.Random(224), [0.0] * int(RATE * 0.7)
@@ -996,5 +1009,6 @@ if __name__ == "__main__":
     save("gun_hit", hit())
     save("crowbar_swing", crowbar_swing())
     save("crowbar_hit", crowbar_hit())
+    save("crowbar_block", crowbar_block())
     save("body_fall", fall())
     save("victory", victory())

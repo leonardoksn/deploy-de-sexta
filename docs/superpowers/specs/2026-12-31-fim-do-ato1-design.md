@@ -69,3 +69,11 @@ para o Glitch Man.
 Com o pé de cabra na mão, segurar a mira bloqueia e o dano cai pela metade, com animação própria.
 
 Assumido: vale contra golpes vindos da frente; bloqueando se anda devagar e não se ataca.
+
+Feito. Assumido: a frente vai até 75° de cada lado; anda-se a 40% do passo; encara o inimigo à vista até 9 m; apertado
+no meio de um golpe, a barra sobe depois do acerto. Com ele na mão, a mira deixa de puxar a arma.
+
+Medido com os jogadores de `revide_tests.rs`, em oitavos de vida (a vida cheia são 8), apertando o ataque sem parar,
+sem e com a barra erguida quando o golpe vem: na luta de verdade, em 12 noites, 8,0 e 5,0, vencendo as 12 nos dois; no
+treino, chefe 6 e 5, Glitch Man 2 e 2; colado no monstro do andar, caem os dois, o que bloqueia em 13 s e não em 7 s.
+Bater e recuar continua melhor (0).

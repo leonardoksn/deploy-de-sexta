@@ -719,7 +719,8 @@ pub fn steer(
     let push = Vec2::new(c.right, c.ahead);
     // Batendo, o corpo é do golpe; na luta, com a câmera dela, fica de frente para ele, a não ser que se corra.
     let squared = o.is_dueling() && own.is_none() && !o.arms.kneels && !(c.run && push != Vec2::ZERO) && !o.player.aiming;
-    let holds = squared || o.arms.swing.is_some();
+    // Com a barra erguida e um inimigo perto, o corpo é dele também: anda-se de lado e de costas.
+    let holds = squared || o.arms.swing.is_some() || o.guard_target().is_some();
     let to_him = jogo::yaw_of(jogo::v3(o.villain.at.x - o.player.at.x, 0.0, o.villain.at.z - o.player.at.z));
     let way_of = |push: Vec2, base: f32| {
         let ahead = jogo::forward_of(base);

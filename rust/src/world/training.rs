@@ -89,8 +89,10 @@ pub struct Training {
     since_hurt: f32,
     /// O joelho do chefe já contado.
     has_counted_knee: bool,
-    /// Em quartos de vida, o que quem joga já levou.
+    /// Em oitavos de vida, o que quem joga já levou.
     pub taken: u32,
+    /// O último golpe aparado: quantos oitavos ele tiraria. Levou a metade.
+    pub parried: Option<u8>,
 }
 
 impl Office {
@@ -192,8 +194,16 @@ impl Office {
     pub(crate) fn spare_in_training(&mut self, damage: u8) {
         let Some(t) = &mut self.training else { return };
         t.since_hurt = 0.0;
-        t.taken += u32::from(damage);
+        t.taken += 2 * u32::from(damage);
+        t.parried = None;
         self.life.quarters = self.life.quarters.max(damage.saturating_add(1))
+    }
+
+    /// Depois de `spare_in_training`: o golpe de `damage` quartos foi aparado, e só a metade se leva.
+    pub(crate) fn count_parry(&mut self, damage: u8) {
+        let Some(t) = &mut self.training else { return };
+        t.taken = t.taken.saturating_sub(u32::from(damage));
+        t.parried = Some(2 * damage)
     }
 
     /// Cartuchos e curativos voltam a encher.
@@ -218,7 +228,7 @@ impl Office {
         t.since_hit += delta;
         t.since_hurt += delta;
         if t.since_hurt > HEALS_AFTER {
-            self.life.quarters = self.life.tuning.full
+            self.life.fill()
         }
         self.restock();
         self.count_the_knee()
