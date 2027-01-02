@@ -77,3 +77,9 @@ Medido com os jogadores de `revide_tests.rs`, em oitavos de vida (a vida cheia s
 sem e com a barra erguida quando o golpe vem: na luta de verdade, em 12 noites, 8,0 e 5,0, vencendo as 12 nos dois; no
 treino, chefe 6 e 5, Glitch Man 2 e 2; colado no monstro do andar, caem os dois, o que bloqueia em 13 s e não em 7 s.
 Bater e recuar continua melhor (0).
+
+## 10. Sem combo (2027-01-02)
+
+Sai o combo de três golpes: fica um golpe por aperto, com três variações de animação. Substitui o encadeamento da seção 7.
+
+Assumido: a variação é sorteada sem repetir a anterior; as três têm o mesmo tempo, alcance, dano e efeito (nenhuma é finalizador); o total de golpes para matar cada inimigo continua parecido.
