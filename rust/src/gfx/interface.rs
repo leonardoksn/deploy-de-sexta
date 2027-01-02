@@ -269,6 +269,9 @@ impl Interface {
         if o.is_dueling() && o.panel.is_none() {
             self.draw_his_life(o)
         }
+        if let Some(training) = &o.training {
+            self.draw_training(training, if o.is_dueling() { OBJECTIVE_TOP + LIFE_ROOM } else { OBJECTIVE_TOP })
+        }
         // A panel in close is all there is to read.
         if o.panel.is_some() {
             return;
@@ -278,7 +281,7 @@ impl Interface {
         // From the top down: the objective for a while, and the notice under it.
         let mut under = if o.is_dueling() { OBJECTIVE_TOP + LIFE_ROOM } else { OBJECTIVE_TOP };
         // With the phone in the hand the objective is one of its pages.
-        if h.objective_left > 0.0 && !phone {
+        if h.objective_left > 0.0 && !phone && o.training.is_none() {
             let color = ink(0.55, 0.7, 0.58, 0.85 * h.objective_left.min(0.5) * 2.0);
             under += self.text(&h.objective, middle + sway, under, limit, Anchor::Middle, 1.0, color) + 2.0;
         }
@@ -306,6 +309,23 @@ impl Interface {
             self.line(&h.notice, middle + sway, y, limit, notice_ink(h));
         }
         self.draw_phone_pointer(o)
+    }
+
+    /// O alvo, o que trocar e repor, e o dano do último acerto.
+    fn draw_training(&self, training: &Training, top: f32) {
+        let (middle, limit) = (self.frame.width * 0.5, 300.0);
+        let mut y = top;
+        let mut say = |text: &str, color: Color| y += self.text(text, middle, y, limit, Anchor::Middle, 1.0, color) + 1.0;
+        say(&format!("Treino: {}", training.target.name()), ink(0.95, 0.85, 0.45, 1.0));
+        let keys = ink(0.85, 0.85, 0.8, 0.95);
+        say("T ou direcional cima: trocar alvo", keys);
+        say("Y ou direcional baixo: repor tudo", keys);
+        if let Some(hit) = training.last {
+            let combo = hit.step.map_or("tiro".to_string(), |step| format!("golpe {step} de 3"));
+            let (amount, needed, total, hits) = (hit.amount, hit.needed, training.total, training.hits);
+            let text = format!("Dano: {amount} de {needed} ({combo}). Sequência: {total} em {hits}.");
+            say(&text, ink(1.0, 0.55, 0.4, 1.0))
+        }
     }
 
     /// Três pedaços, um por cabo, no alto do meio da tela. Acertado, o contorno clareia.

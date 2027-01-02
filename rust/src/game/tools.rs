@@ -81,6 +81,8 @@ const OFFICE: &[Group] = &[
     ("luta", |s| s.duel()),
 ];
 
+const TRAINING: &[Group] = &[("treino", |s| s.training())];
+
 const MARKET: &[Group] = &[
     ("mercado", |s| s.market()),
     ("pe-de-cabra", |s| s.pry_places()),
@@ -194,7 +196,11 @@ impl Game {
 
     fn run_shots(&mut self, folder: &Path, wanted: &[String], listing: bool) -> bool {
         let mut shots = Shots { game: self, folder, wanted, all_saved: true, listing, heading: None };
-        let groups = if shots.office().map == Map::Market { MARKET } else { OFFICE };
+        let groups = match shots.office() {
+            o if o.training.is_some() => TRAINING,
+            o if o.map == Map::Market => MARKET,
+            _ => OFFICE,
+        };
         for &(group, take) in groups {
             shots.heading = Some(group);
             take(&mut shots)

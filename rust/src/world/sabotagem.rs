@@ -237,6 +237,9 @@ impl Office {
     // --- O que a tela conta
     /// O passo de agora, em poucas palavras.
     pub fn objective(&self) -> String {
+        if self.training.is_some() {
+            return "Sala de treino".to_string();
+        }
         if self.map == Map::Market {
             return self.market_objective().to_string();
         }

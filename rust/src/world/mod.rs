@@ -218,6 +218,9 @@ mod stuck_tests;
 mod stairs_tests;
 mod strike;
 mod threat;
+mod training;
+#[cfg(test)]
+mod training_tests;
 #[cfg(test)]
 mod speech_tests;
 mod tricks;
@@ -318,6 +321,7 @@ pub use sounds::*;
 pub use speech::*;
 pub use strike::*;
 pub use threat::*;
+pub use training::*;
 pub use tricks::*;
 pub use passos_dele::*;
 pub use visitas::*;

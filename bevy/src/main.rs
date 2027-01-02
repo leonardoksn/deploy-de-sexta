@@ -2,6 +2,7 @@
 //!
 //!   deploy-de-sexta-bevy                          joga
 //!   deploy-de-sexta-bevy mercado                  joga já no segundo ato, no mercado: só para testar
+//!   deploy-de-sexta-bevy treino                   a sala de treino de combate, sem história e sem gravar nada
 //!   deploy-de-sexta-bevy print <arquivo>          abre o `.save` de um print do F12, pausado, sem gravar a partida
 //!   deploy-de-sexta-bevy robo [semente]           um robô joga a noite inteira em uma janela, até o fim dela
 //!   deploy-de-sexta-bevy janela <cena> <segundos> joga sozinho em uma janela e diz a velocidade
@@ -13,6 +14,7 @@
 //!   deploy-de-sexta-bevy planta [arquivo]         o andar construído, visto de cima, para comparar com o aprovado
 //!   deploy-de-sexta-bevy percurso                 uma volta pelo andar, passo a passo
 //!
+//! `DEPLOY_ATO=treino` põe as fotos e as medições na sala de treino.
 //! `DEPLOY_ATO=2` põe qualquer um deles no mercado, menos o robô. `DEPLOY_TELA=1920x1080` muda o tamanho das imagens sem janela. As regras são as de `../rust`, sem cópia:
 //! veja `nucleo/`. Um `nomes.cfg` ao lado do programa muda os nomes, e um `modelos/vilao.glb`, o corpo.
 
@@ -90,6 +92,11 @@ fn main() -> ExitCode {
             // SAFETY: ainda não há outra linha de execução.
             unsafe { std::env::set_var("DEPLOY_ATO", "2") };
             play()
+        }
+        "treino" => {
+            // SAFETY: ainda não há outra linha de execução.
+            unsafe { std::env::set_var("DEPLOY_ATO", "treino") };
+            play_training()
         }
         "print" => with_print(arg(1), play_print),
         "robo" => by_robot(arg(1).parse().unwrap_or(robo::SEED)),
@@ -254,6 +261,18 @@ fn play() -> ExitCode {
     if ended == AppExit::Success { ExitCode::SUCCESS } else { ExitCode::FAILURE }
 }
 
+/// A sala de treino, já aberta. Como em `play_print`, sem `partida::Kept` nada se grava.
+fn play_training() -> ExitCode {
+    let plan = mercado::first_plan();
+    let mut session = Session::new(&plan, clock_seed());
+    session.settings = kept_settings(settings_path().as_deref());
+    session.start_attempt();
+    let mut app = in_window(plan, session, PresentMode::AutoVsync, true);
+    let ended = app.run();
+    som::Sound::close();
+    if ended == AppExit::Success { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+}
+
 /// O jogo de verdade, com as preferências de quem o tem, mas sem gravar nada: nem elas, nem a partida.
 fn by_robot(seed: usize) -> ExitCode {
     let plan = Plan::build(interface::game_font());
@@ -377,6 +396,7 @@ Os grupos estão em rust/src/game/tools.rs; as cenas, em rust/src/game/shots_*.r
 
 Quais fotos e como:
   DEPLOY_ATO=2             as do mercado, no lugar das do escritório
+  DEPLOY_ATO=treino        as da sala de treino
   DEPLOY_FOTOS=4,9         só essas, pela ordem entre as pedidas, a partir de 1
   DEPLOY_PARTE=1/3         a segunda de cada três (de 0/3 a 2/3), para dividir entre processos; DEPLOY_FOTOS tem precedência
   DEPLOY_TELA=1920x1080    tamanho das imagens (padrão 1280x720)

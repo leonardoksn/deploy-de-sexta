@@ -11,7 +11,7 @@ use bevy::prelude::*;
 use nucleo::prelude as jogo;
 use nucleo::prelude::{Map, Plan};
 
-/// `DEPLOY_ATO=2`, ou a palavra `mercado` ao abrir o programa, começa a partida já no mercado: só para testar, enquanto
+/// `DEPLOY_ATO=treino`, ou a palavra `treino`, abre a sala de treino. `DEPLOY_ATO=2`, ou a palavra `mercado` ao abrir o programa, começa a partida já no mercado: só para testar, enquanto
 /// o fim do primeiro ato não leva até ele.
 pub fn first_map() -> Map {
     if std::env::var("DEPLOY_ATO").is_ok_and(|act| act == "2") { Map::Market } else { Map::Office }
@@ -19,6 +19,9 @@ pub fn first_map() -> Map {
 
 /// O lugar em que se começa, já construído.
 pub fn first_plan() -> Plan {
+    if std::env::var("DEPLOY_ATO").is_ok_and(|act| act == "treino") {
+        return Plan::training(game_font());
+    }
     Plan::of(first_map(), game_font())
 }
 
