@@ -98,3 +98,8 @@ Medido com `revide_tests.rs`, em oitavos de vida, antes → depois: como nenhum 
 - Outro som de tiro.
 - Com a câmera na mão do jogador, a mira não é automática.
 - Animação de recuperar o fôlego quando cansado, e mais fôlego.
+
+## 12. Andares (2027-01-02)
+
+- A máquina de comida do primeiro andar está virada ou no lugar errado.
+- O segundo andar está vazio, com cômodos e móveis repetidos: pensar com o dono antes de mudar a planta.
