@@ -622,12 +622,13 @@ impl Robot {
             // Com a garra pronta, fora do alcance: ela vem, ele sai da frente, e o erro é a abertura.
             self.look(o, chest);
             if gap < 2.4 && o.arms.swing.is_none() {
-                self.keys.ahead = -1.0
+                // Para onde há mais chão: de costas, reto, acabava encurralado.
+                let away = get_away(o, o.player.at.sub(him).normalize_or_zero(), false);
+                (self.keys.ahead, self.keys.right, self.keys.turn) = (away.ahead, away.right, away.turn)
             }
         } else if gap < o.arms.tuning.swing_reach - 0.05 {
             self.look(o, chest);
-            // Um aperto por golpe: o seguinte fica guardado e emenda.
-            self.keys.fire_pressed = o.arms.swing.is_none_or(|swing| !swing.queued)
+            self.keys.fire_pressed = o.arms.swing.is_none()
         } else {
             self.run_to(o, him)
         }
@@ -638,7 +639,7 @@ impl Robot {
     fn is_open(&self, o: &Office) -> bool {
         let strike = &o.villain.strike;
         let has_just_missed = strike.blow == Some(Blow::Missed) && strike.time < 1.15 && !strike.second_waits;
-        let is_resting = !matches!(strike.blow, Some(Blow::Warning | Blow::Rush)) && strike.rest_left > 1.2;
+        let is_resting = !matches!(strike.blow, Some(Blow::Warning | Blow::Rush)) && strike.rest_left > 0.8;
         has_just_missed || is_resting || o.arms.stun_left > 0.0
     }
 
