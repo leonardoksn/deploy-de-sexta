@@ -406,6 +406,7 @@ Os grupos estão em rust/src/game/tools.rs; as cenas, em rust/src/game/shots_*.r
 
 Quais fotos e como:
   DEPLOY_ATO=2             as do mercado, no lugar das do escritório
+  DEPLOY_FILME=1           em sequência, sem zerar o corpo entre uma e outra: para ver transições (30 por segundo)
   DEPLOY_ATO=treino        as da sala de treino
   DEPLOY_FOTOS=4,9         só essas, pela ordem entre as pedidas, a partir de 1
   DEPLOY_PARTE=1/3         a segunda de cada três (de 0/3 a 2/3), para dividir entre processos; DEPLOY_FOTOS tem precedência

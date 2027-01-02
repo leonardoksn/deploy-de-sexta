@@ -142,9 +142,9 @@ pub fn reach(
     let right = Vec3::new(-ahead.z, 0.0, ahead.x);
     let to = target - vec(figure.at);
     let (forward, aside) = (to.dot(ahead), to.dot(right));
-    // O braço do lado da coisa. Com uma das mãos ocupada (a direita leva a lanterna), vai a outra.
+    // O braço do lado da coisa. Com uma das mãos ocupada (a direita leva a lanterna ou o pé de cabra), vai a outra.
     let p = &o.player;
-    let busy_right = p.battery.is_on || p.handset.raise > 0.0;
+    let busy_right = p.battery.is_on || p.handset.raise > 0.0 || o.held() == Some(jogo::Thing::Crowbar);
     let busy_left = o.pack.wrapping > 0.0;
     if reacher.plan.is_none_or(|(reach, _)| reach != fetching.reach) {
         let is_right = if busy_right != busy_left { busy_left } else { aside > 0.1 };
