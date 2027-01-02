@@ -8,14 +8,12 @@ use crate::prelude::*;
 const STEP: f32 = 1.0 / 60.0;
 /// Quanto quem recua leva para reagir ao braço que sobe.
 const REACTS: f32 = 0.2;
-/// E por quanto se afasta depois do terceiro golpe.
-const BACKS_OFF: f32 = 0.9;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Way {
     /// Anda até o inimigo e aperta o ataque sem parar.
     Mashes,
-    /// Bate a sequência e recua; e sai também quando o braço sobe.
+    /// Bate e sai da frente quando o braço sobe.
     StepsOut,
     /// Aperta o ataque sem parar, mas ergue a barra quando o braço sobe.
     Guards,
@@ -47,14 +45,11 @@ struct Hand {
     way: Way,
     warned_for: f32,
     press: f32,
-    /// A sequência chegou ao terceiro golpe, e o que falta do recuo depois dela.
-    finishing: bool,
-    backs_off: f32,
 }
 
 impl Hand {
     fn new(way: Way) -> Hand {
-        Hand { way, warned_for: 0.0, press: 0.0, finishing: false, backs_off: 0.0 }
+        Hand { way, warned_for: 0.0, press: 0.0 }
     }
 
     fn controls(&mut self, o: &Office) -> Controls {
@@ -64,19 +59,13 @@ impl Hand {
         let turn = angle_difference(o.player.yaw, to).clamp(-0.15, 0.15);
         self.warned_for = if warns { self.warned_for + STEP } else { 0.0 };
         self.press -= STEP;
-        let is_finishing = o.arms.swing.is_some_and(|swing| swing.step == 2);
-        if self.finishing && !is_finishing {
-            self.backs_off = BACKS_OFF
-        }
-        self.finishing = is_finishing;
-        self.backs_off -= STEP;
         if self.way == Way::StepsOut
             && self.warned_for > 0.0
             && let Some(out) = leave_the_line(o, REACTS)
         {
             return out;
         }
-        if self.way == Way::StepsOut && (self.warned_for > REACTS || self.backs_off > 0.0) && gap < 3.5 {
+        if self.way == Way::StepsOut && self.warned_for > REACTS && gap < 3.5 {
             return Controls { ahead: -1.0, run: true, turn, ..Controls::default() };
         }
         // A barra fica erguida até o golpe passar, a tira e a segunda garra inclusive.
@@ -180,26 +169,22 @@ fn revide_medida_do_bloqueio() {
     }
 }
 
-/// Depois da sequência ele fica firme: a segunda não o desequilibra, e o golpe dele segue.
+/// O pé de cabra não o desequilibra nem quando ele já pode ceder.
 #[test]
-fn revide_a_second_chain_does_not_unbalance_him() {
+fn revide_blow_after_blow_does_not_unbalance_him() {
     let mut o = trapped(1);
     o.reading = Reading::Over;
     let at = o.player.at;
     o.summon(at.add(v3(0.0, 0.0, 1.2)), PI);
     o.warn(BlowKind::Claw);
-    o.arms.poise_left = 1.0;
-    o.start_swing();
-    if let Some(swing) = &mut o.arms.swing {
-        swing.step = 2
+    assert_eq!(o.arms.poise_left, 0.0);
+    for _ in 0..3 {
+        o.start_swing();
+        for _ in 0..40 {
+            o.tick_arms(STEP)
+        }
     }
-    for _ in 0..30 {
-        o.tick_arms(STEP)
-    }
-    assert!(o.arms.stun_left == 0.0 && o.villain.strike.is_warning() && o.arms.flinch() > 0.0);
-    // Nem o tiro.
-    o.shoot_him(at);
-    assert!(o.arms.stun_left == 0.0 && o.villain.strike.is_warning());
+    assert!(o.arms.stun_left == 0.0 && o.villain.strike.is_warning() && o.finale.harm > 0);
 }
 
 /// No andar, onde a garra tira metade da vida: quem só aperta, colado nele, também paga.

@@ -633,55 +633,38 @@ def spray(t):
 
 # ---------------------------------------------------------------- o golpe do pé de cabra
 
-# São três em sequência (`swings`, em rust/src/rules/tuning.rs), e cada animação vai de 0 a 1 junto com a dela; o
-# acerto cai em `lands / seconds`. A cada chave: onde a mão direita segura a barra (lado, frente, altura) e para onde
-# a garra aponta, os dois vistos do peito; o giro do tronco (negativo vira para a direita), a inclinação, o quanto o
-# quadril desce e avança e o passo do pé esquerdo. Cada golpe começa onde o anterior passa quando o seguinte emenda.
+# Três variações do mesmo golpe (`swing`, em rust/src/rules/tuning.rs), e cada animação vai de 0 a 1 junto com ele; o
+# acerto cai em `lands / seconds`. Duras, como num jogo de PS1: guarda, armado, acerto e volta, em linha de uma à outra,
+# sem acompanhamento. O armado e o acerto seguram a pose por um instante, o tronco gira pouco e o pé quase não sai do
+# lugar. A cada chave: onde a mão direita segura a barra (lado, frente, altura) e para onde a garra aponta, os dois
+# vistos do peito; o giro do tronco (negativo vira para a direita), a inclinação, o quanto o quadril desce e avança e o
+# passo do pé esquerdo. As três começam e terminam na guarda.
 # Meia largura e meia fundura do tronco com a grossura do antebraço, e o raio em volta da cabeça.
 TORSO, HEAD_ROOM = (.19, .16), .15
 GUARD = ((.16, .34, 1.12), (.05, .55, .80), -8, 6, .04, .02, .12)
-
-# Da direita para a esquerda, curto: quase sem preparo.
-IMPACT_1 = .16 / .46
-THROUGH_1 = ((-.17, .40, 1.08), (-.75, .60, -.28), 42, 20, .10, .14, .34)
-BLOW_1 = [
-    (0.0,      *GUARD),
-    (.15,      (.27, .22, 1.46), (.20, -.75, .62), -42, -6, .05, -.07, .12),
-    (IMPACT_1, (.05, .56, 1.24), (-.10, .99, -.05), 14, 20, .11, .20, .38),
-    (.57,      *THROUGH_1),
-    (.74,      (-.15, .38, 1.10), (-.70, .65, -.20), 36, 17, .09, .11, .30),
-    (1.0,      *GUARD),
-]
-# De volta, da esquerda para a direita, com as costas da garra.
-IMPACT_2 = .18 / .46
-THROUGH_2 = ((.24, .40, 1.14), (.75, .65, -.08), -44, 14, .09, .15, .36)
-BLOW_2 = [
-    (0.0,      *THROUGH_1),
-    (.17,      (-.22, .32, 1.34), (-.55, -.70, .45), 46, 4, .06, .02, .18),
-    (IMPACT_2, (.02, .56, 1.22), (.12, .99, -.02), -14, 20, .11, .21, .40),
-    (.62,      *THROUGH_2),
-    (.78,      (.22, .38, 1.14), (.70, .70, -.08), -36, 11, .07, .12, .30),
-    (1.0,      *GUARD),
-]
-# O que fecha: as duas mãos acima da cabeça, de um lado dela, e o peso do corpo para baixo.
-IMPACT_3 = .30 / .72
-BLOW_3 = [
-    (0.0,      *THROUGH_2),
-    (.18,      (.26, .30, 1.66), (.20, -.30, .93), -28, -12, .02, -.04, .14),
-    (.32,      (.24, .16, 1.82), (.10, -.85, .52), -18, -18, .01, -.09, .18),
-    (IMPACT_3, (.04, .58, 1.16), (-.03, .95, -.32), 6, 30, .15, .24, .48),
-    (.54,      (.02, .54, .92), (-.08, .72, -.69), 10, 36, .18, .26, .48),
-    (.70,      (.02, .52, .95), (-.08, .72, -.69), 9, 33, .17, .24, .48),
-    (1.0,      *GUARD),
-]
+IMPACT = .18 / .52
 
 
-def mix(keys, impact, t):
-    """A chave em `t`: entre duas, com os quadros de ida ao acerto em linha, para a descida não amaciar no fim."""
+def blow_keys(armed, hit):
+    return [(0.0, *GUARD), (.15, *armed), (.24, *armed), (IMPACT, *hit), (.66, *hit), (.90, *GUARD), (1.0, *GUARD)]
+
+
+# Da direita para a esquerda.
+BLOW_1 = blow_keys(((.28, .24, 1.44), (.45, -.55, .70), -20, 2, .04, 0, .12),
+                   ((-.06, .52, 1.18), (-.65, .75, -.10), 14, 14, .07, .07, .22))
+# O revés: da esquerda para a direita, com as costas da garra.
+BLOW_2 = blow_keys(((-.20, .30, 1.40), (-.60, -.45, .66), 18, 4, .04, 0, .12),
+                   ((.18, .52, 1.16), (.70, .70, -.10), -16, 14, .07, .07, .22))
+# De cima para baixo: a barra acima da cabeça, de um lado dela.
+BLOW_3 = blow_keys(((.24, .22, 1.72), (.15, -.55, .82), -14, -6, .02, -.03, .12),
+                   ((.05, .54, 1.04), (-.04, .88, -.47), 4, 24, .11, .09, .24))
+
+
+def mix(keys, t):
+    """A chave em `t`: entre duas, em linha; de duas iguais, parada."""
     for a, b in zip(keys, keys[1:]):
         if t <= b[0]:
             k = (t - a[0]) / (b[0] - a[0])
-            k = k * k if b[0] == impact else 1 - (1 - k) ** 2 if a[0] == impact else smooth(k)
             blend = lambda x, y: x + (y - x) * k
             return [blend(V(a[1]), V(b[1])), blend(V(a[2]), V(b[2])).normalized()] + [blend(x, y) for x, y in zip(a[3:], b[3:])]
     return [V(keys[-1][1]), V(keys[-1][2]).normalized(), *keys[-1][3:]]
@@ -715,11 +698,11 @@ def swing_pose(grip, way, twist, lean, drop, ahead, step, out_by=0.0, lifted=0.0
     hand('l', V(wrist), -aside * 1.0 - UP * .45 + front * .15, V(f), V(th))
 
 
-def clearing(keys, impact, frames):
+def clearing(keys, frames):
     """Quanto afastar as mãos do peito em cada quadro para nenhum braço o atravessar, sem trancos de um ao outro."""
     need = []
     for i in range(frames):
-        values = mix(keys, impact, i / (frames - 1))
+        values = mix(keys, i / (frames - 1))
         out_by = 0.0
         swing_pose(*values, out_by)
         while arm_depth()[0] < 1.02 and out_by < .3:
@@ -727,21 +710,26 @@ def clearing(keys, impact, frames):
             swing_pose(*values, out_by)
         need.append(out_by)
     wide = [max(need[max(i - 2, 0):i + 3]) for i in range(frames)]
-    return [sum(wide[max(i - 1, 0):i + 2]) / len(wide[max(i - 1, 0):i + 2]) for i in range(frames)]
+    smoothed = [sum(wide[max(i - 1, 0):i + 2]) / len(wide[max(i - 1, 0):i + 2]) for i in range(frames)]
+    # As pontas são a guarda, como o clipe dela: a correção dos vizinhos não as desloca.
+    return [need[0], *smoothed[1:-1], need[-1]]
 
 
 CLEAR = {}
 BAR = [V((0, 9, 0)), V((0, 9, 0))]
 
 
-def blow(keys, impact, i, frames):
+def blow(keys, i, frames):
     if id(keys) not in CLEAR:
-        CLEAR[id(keys)] = clearing(keys, impact, frames)
-    swing_pose(*mix(keys, impact, i / (frames - 1)), CLEAR[id(keys)][i])
+        CLEAR[id(keys)] = clearing(keys, frames)
+    swing_pose(*mix(keys, i / (frames - 1)), CLEAR[id(keys)][i])
+
+
+HELD = [(0.0, *GUARD), (1.0, *GUARD)]
 
 
 def guard():
-    blow([(0.0, *GUARD), (1.0, *GUARD)], 1.0, 0, 2)
+    blow(HELD, 0, 2)
 
 
 # ---------------------------------------------------------------- o bloqueio
@@ -799,6 +787,8 @@ ACTS = {'cafe': act_coffee, 'cracha': act_card, 'chave': act_key, 'barra': act_b
 
 PATHS = 13
 CYCLE = 24
+# Os quadros de cada golpe, igualmente espaçados no tempo dele.
+BLOW_FRAMES = 27
 CLIPS = {
     # nome: (poses, metros por volta)
     'iluminar': ([lambda i=i: light(i / (PATHS - 1)) for i in range(PATHS)], None),
@@ -809,9 +799,9 @@ CLIPS = {
     'mancando_correndo': ([lambda i=i: limp('mancando_correndo', i / CYCLE) for i in range(CYCLE + 1)], LIMP_RUN),
     'esconder': ([lambda i=i: under_desk(i / (PATHS + 3)) for i in range(PATHS + 4)], None),
     'escondido': ([lambda i=i: breathing(i) for i in range(BREATH + 1)], None),
-    'golpe': ([lambda i=i: blow(BLOW_1, IMPACT_1, i, 24) for i in range(24)], None),
-    'golpe2': ([lambda i=i: blow(BLOW_2, IMPACT_2, i, 24) for i in range(24)], None),
-    'golpe3': ([lambda i=i: blow(BLOW_3, IMPACT_3, i, 36) for i in range(36)], None),
+    'golpe': ([lambda i=i: blow(BLOW_1, i, BLOW_FRAMES) for i in range(BLOW_FRAMES)], None),
+    'golpe2': ([lambda i=i: blow(BLOW_2, i, BLOW_FRAMES) for i in range(BLOW_FRAMES)], None),
+    'golpe3': ([lambda i=i: blow(BLOW_3, i, BLOW_FRAMES) for i in range(BLOW_FRAMES)], None),
     'guarda': ([guard, guard], None),
     'bloqueio': ([lambda: blocking(0.0), lambda: blocking(0.0)], None),
     'aparo': ([lambda i=i: parry(i / 11) for i in range(12)], None),
@@ -885,7 +875,7 @@ def arm_depth():
 
 
 def check_arms():
-    """Nos três golpes, na guarda e no bloqueio, quadro a quadro, nenhum braço atravessa o corpo."""
+    """Nas três variações do golpe, na guarda e no bloqueio, quadro a quadro, nenhum braço atravessa o corpo."""
     failed = []
     for name in ('golpe', 'golpe2', 'golpe3', 'guarda', 'bloqueio', 'aparo'):
         found = []

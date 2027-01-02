@@ -25,7 +25,7 @@ pub const CABLES_TO_PULL: u8 = 3;
 /// Na sala, os avisos duram mais: dá para ler e sair andando.
 const CLAW_WARNS: f32 = 0.8;
 const SWEEP_WARNS: f32 = 0.55;
-/// Desequilibrado, pelo terceiro golpe ou por um tiro, quanto tempo ele não cede a outro.
+/// Desequilibrado por um tiro, quanto tempo ele não cede a outro.
 pub(crate) const FIGHT_POISE: f32 = 4.0;
 /// Onde ele pode aparecer, dentro da sala.
 const IN_THE_ROOM: [Vec3; 3] = [Vec3 { x: 56.0, y: 0.0, z: -46.0 }, Vec3 { x: 56.0, y: 0.0, z: -52.0 }, Vec3 { x: 49.0, y: 0.0, z: -45.5 }];

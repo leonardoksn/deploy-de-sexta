@@ -126,10 +126,10 @@ pub fn warn(
         let grown = turned.with_translation(at + Vec3::Y * OVER).with_scale(size(threat.filled.max(0.05)));
         put(handle, fill.clone(), grown);
     }
-    if let Some((at, left, weight)) = o.arms.spark() {
+    if let Some((at, left)) = o.arms.spark() {
         let handle = drawn.star.get_or_insert_with(|| meshes.add(star())).clone();
         let toward = (chase.eye - vec(at)).normalize_or(Vec3::Z);
-        let size = SPARK * weight * (0.4 + 0.6 * left);
+        let size = SPARK * (0.4 + 0.6 * left);
         // Um palmo para o lado de quem olha, para o corpo dele não a esconder.
         let place = Transform::from_translation(vec(at) + toward * 0.45).looking_to(-toward, Vec3::Y);
         put(handle, spark, place.with_scale(Vec3::splat(size)));

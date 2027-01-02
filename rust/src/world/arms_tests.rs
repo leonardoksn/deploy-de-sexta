@@ -212,80 +212,58 @@ fn arms_hits_far_apart_do_not_add_up_and_nothing_ever_kills_him() {
 }
 
 /// Aperta e espera o acerto, sem a parada dele.
-fn press_and_land(o: &mut Office, step: usize) {
+fn press_and_land(o: &mut Office) {
     o.start_swing();
     let mut seconds = 0.0;
-    while o.arms.swing.is_none_or(|swing| swing.step != step || swing.time < o.arms.tuning.swings[step].lands) {
+    while o.arms.swing.is_none_or(|swing| swing.time < o.arms.tuning.swing.lands) {
         go_on(o, STEP, QUIET);
         seconds += STEP;
-        assert!(seconds < 1.0, "o golpe {step} não chegou: {:?}", o.arms.swing);
+        assert!(seconds < 1.0, "o golpe não chegou: {:?}", o.arms.swing);
     }
 }
 
 #[test]
-fn arms_three_presses_chain_and_the_last_one_shoves_him() {
+fn arms_one_press_is_one_blow_and_a_press_in_the_middle_is_lost() {
     let mut o = beside_him(1.2);
-    let from = o.villain.at;
-    press_and_land(&mut o, 0);
-    assert!(o.villain.at == from && o.arms.stun_left == 0.0 && o.arms.flinch() > 0.5);
-    press_and_land(&mut o, 1);
-    let before = o.villain.at;
-    press_and_land(&mut o, 2);
-    let shove = flat_distance(before, o.villain.at);
-    assert!(shove > 0.6 && o.arms.stun_left > 0.4, "{shove}");
-    // Acabada a sequência, o aperto seguinte recomeça.
-    go_on(&mut o, 1.0, QUIET);
+    let blow = o.arms.tuning.swing;
+    press_and_land(&mut o);
+    let way = o.arms.swing.map(|swing| swing.way);
+    // No meio dele, outro aperto não guarda nem troca nada.
     o.start_swing();
-    assert_eq!(o.arms.swing.map(|swing| swing.step), Some(0));
-    assert!(o.held() == Some(Thing::Crowbar) && o.arms.wounds == 0);
-}
-
-#[test]
-fn arms_the_first_blow_lands_at_once_and_a_late_press_still_follows_it() {
-    let mut o = beside_him(1.2);
-    let first = o.arms.tuning.swings[0];
-    assert!(first.lands < 0.2);
-    press_and_land(&mut o, 0);
-    go_on(&mut o, first.seconds - first.lands + first.stop + 0.1, QUIET);
+    assert_eq!(o.arms.swing.map(|swing| swing.way), way);
+    go_on(&mut o, blow.seconds - blow.lands + blow.stop + 0.1, QUIET);
     assert!(o.arms.swing.is_none());
-    o.start_swing();
-    assert_eq!(o.arms.swing.map(|swing| swing.step), Some(1));
 }
 
 #[test]
-fn arms_after_a_shove_he_holds_firm_but_the_hit_still_shows() {
+fn arms_the_variation_is_drawn_and_never_repeats() {
     let mut o = beside_him(1.2);
-    for step in 0..3 {
-        press_and_land(&mut o, step)
+    let (mut seen, mut last) = ([0; 3], 9);
+    for _ in 0..90 {
+        o.start_swing();
+        let way = o.arms.swing.expect("há golpe").way;
+        assert_ne!(way, last);
+        (seen[way], last, o.arms.swing) = (seen[way] + 1, way, None);
     }
-    go_on(&mut o, 1.2, QUIET);
-    o.villain.at = o.player.at.add(v3(0.0, 0.0, -1.0));
-    (o.arms.stun_left, o.grace) = (0.0, 60.0);
-    o.arms.specks.clear();
-    let at = o.villain.at;
-    o.start_swing();
-    // Só as armas: pelo relógio todo, ele andaria.
-    for _ in 0..(o.arms.tuning.swings[0].lands / STEP) as usize + 2 {
-        o.tick_arms(STEP)
-    }
-    assert!(o.arms.stun_left == 0.0 && o.villain.at == at);
-    assert!(o.arms.flinch() > 0.5 && !o.arms.specks.is_empty() && o.arms.shake() != (0.0, 0.0));
+    assert!(seen.iter().all(|times| *times > 10), "{seen:?}");
 }
 
 #[test]
-fn arms_a_jab_does_not_cut_what_he_raised_and_the_third_does() {
-    for (step, cuts) in [(0, false), (1, false), (2, true)] {
+fn arms_no_variation_cuts_or_moves_him_and_every_one_shows() {
+    for way in 0..3 {
         let mut o = beside_him(1.2);
         o.start_swing();
         if let Some(swing) = &mut o.arms.swing {
-            swing.step = step
+            swing.way = way
         }
         o.warn(BlowKind::Claw);
-        for _ in 0..(o.arms.tuning.swings[step].lands / STEP) as usize + 2 {
+        let at = o.villain.at;
+        // Só as armas: pelo relógio todo, ele andaria.
+        for _ in 0..(o.arms.tuning.swing.lands / STEP) as usize + 2 {
             o.tick_arms(STEP)
         }
-        assert_eq!(o.villain.strike.blow.is_none(), cuts, "golpe {step}");
-        assert!(o.arms.flinch() > 0.0);
+        assert!(o.villain.strike.is_warning() && o.arms.stun_left == 0.0 && o.villain.at == at, "variação {way}");
+        assert!(o.arms.flinch() > 0.5 && !o.arms.specks.is_empty() && o.arms.shake() != (0.0, 0.0), "variação {way}");
     }
 }
 

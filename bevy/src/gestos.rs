@@ -39,7 +39,7 @@ pub const CLIPS: [(&str, AnimationMask); 17] = [
     ("bloqueio", ALL),
     ("aparo", ALL),
 ];
-/// Os três golpes em sequência, e a posição de quem espera a hora com o pé de cabra nas duas mãos.
+/// As três variações do golpe, e a posição de quem espera a hora com o pé de cabra nas duas mãos.
 const SWING: usize = 11;
 const GUARD: usize = 14;
 /// A barra atravessada à frente, e o tranco de quem apara um golpe nela.
@@ -115,7 +115,7 @@ impl Gesture {
     fn clip(self) -> usize {
         match self {
             Gesture::Act(act) => clip_of(act),
-            Gesture::Swing(step) => SWING + step,
+            Gesture::Swing(way) => SWING + way,
             Gesture::Guard => GUARD,
             Gesture::Block => BLOCK,
             Gesture::Parry => PARRY,
@@ -216,7 +216,7 @@ impl Arms {
         let hidden = p.spot.is_some() || p.passage.is_some();
         // Guardando o aparelho para reacender a lanterna, o braço vai direto para ela, sem passar pelo bolso.
         let coming_back = !p.handset.is_out && p.handset.relight && p.handset.raise > 0.0;
-        let swings = o.arms.swing.zip(o.arms.swung()).map(|(swing, part)| (Gesture::Swing(swing.step), part));
+        let swings = o.arms.swing.zip(o.arms.swung()).map(|(swing, part)| (Gesture::Swing(swing.way), part));
         let waits = o.is_dueling() && !o.arms.kneels && o.held() == Some(jogo::Thing::Crowbar);
         let blocks = o.arms.guarding.then(|| o.arms.parried().map_or((Gesture::Block, 0.0), |part| (Gesture::Parry, part)));
         let doing = o

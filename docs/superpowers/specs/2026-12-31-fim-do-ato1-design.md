@@ -83,3 +83,7 @@ Bater e recuar continua melhor (0).
 Sai o combo de três golpes: fica um golpe por aperto, com três variações de animação. Substitui o encadeamento da seção 7.
 
 Assumido: a variação é sorteada sem repetir a anterior; as três têm o mesmo tempo, alcance, dano e efeito (nenhuma é finalizador); o total de golpes para matar cada inimigo continua parecido.
+
+Somado pelo dono: os golpes mais simples e duros, como num jogo de PS1.
+
+Feito. Um golpe dura 0,52 s e chega aos 0,18 s; um aperto no meio dele se perde. Assumido: guarda, armado, acerto e volta, em linha, com o armado e o acerto parados um instante; a parada do acerto é de 0,08 s.
