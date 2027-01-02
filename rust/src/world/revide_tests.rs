@@ -21,6 +21,8 @@ enum Way {
 
 #[derive(Debug)]
 struct Fight {
+    /// Só a medida o escreve, pelo `Debug`.
+    #[allow(dead_code)]
     seconds: f32,
     /// Em quartos de vida, somados os golpes.
     lost: u32,
@@ -62,10 +64,11 @@ impl Hand {
         }
         self.finishing = is_finishing;
         self.backs_off -= STEP;
-        if self.way == Way::StepsOut && self.warned_for > 0.0 {
-            if let Some(out) = leave_the_line(o, REACTS) {
-                return out;
-            }
+        if self.way == Way::StepsOut
+            && self.warned_for > 0.0
+            && let Some(out) = leave_the_line(o, REACTS)
+        {
+            return out;
         }
         if self.way == Way::StepsOut && (self.warned_for > REACTS || self.backs_off > 0.0) && gap < 3.5 {
             return Controls { ahead: -1.0, run: true, turn, ..Controls::default() };
@@ -97,7 +100,6 @@ fn in_the_room(target: TrainingTarget, way: Way) -> Fight {
             s.play(STEP, c);
         }
         let hurts = s.office.training.as_ref().map_or(0, |t| t.taken);
-        let h = hurts > lost;
         lost = hurts;
         let o = &s.office;
         knees += usize::from(o.arms.kneels && !knelt);

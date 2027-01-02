@@ -414,3 +414,9 @@ Pendente: ninguém jogou; a sala do chefe é escura; o robô vence sem perder vi
 Sessão nova `treino` (`leonardoksn/treino`, `fc5eabf`), encerrada; junta em `75042fb`. `cargo run --release -- treino`; teclas e alvos no `rust/README.md`, regras em `world/training.rs`.
 
 De fora: ninguém jogou com teclado ou controle; o boneco usa o corpo do Glitch Man; no chefe não se arranca cabo.
+
+## Revide e defeitos do golpe (2027-01-02)
+
+Sessão `revide` (`4819400`), perdida num reinício do Orca antes do commit; o coordenador commitou, juntou em `42c92b3` e limpou três avisos do `clippy`. `./bevy/test.sh --tudo` passou os testes (828 e 110); depois da limpeza, `./bevy/test.sh` passou. Relato, tiras e vídeos em `revide/artifacts/revide/`.
+
+Pendente: ninguém jogou; quem bate e recua ainda vence o chefe sem perder vida; poses seguem escritas em código (movimento capturado CC0 conversado, não feito).
