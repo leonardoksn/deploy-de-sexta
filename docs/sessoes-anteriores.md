@@ -441,3 +441,7 @@ Pendente: ficou bem mais difícil (quem só aperta vence o chefe 0 de 12 noites,
 
 - `andares` (`ea4b5ff`, `69c6302`): máquina de comida virada; proposta do 2º andar em `artifacts/andares/proposta.md`, sem mudar o andar. Espera três respostas do dono.
 - `arma-mira` (`f69b26a`): sem trava com a câmera de ombro, recarga só com R (X no controle), rastro curto, som de tiro CC0 (alternativas em `artifacts/arma-mira/sons/`). Ninguém ouviu nem jogou; `--tudo` fica para o fim do lote.
+
+## Inventário e celular (2027-01-02)
+
+`inventario-2` (`04a873f`): quatro seções (armas, itens de uso, itens-chave, documentos) e celular em estilo PS1, sem mudar regras. Imagens em `artifacts/inventario-ps1/`. Pendente: mudança no celular é discreta; figurinha do revólver escura; aviso longo cobre os documentos; modelo 3D do celular na mão não mudou; ninguém jogou.
