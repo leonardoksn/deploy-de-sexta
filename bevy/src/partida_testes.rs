@@ -43,7 +43,10 @@ pub(crate) struct Desk {
 
 impl Desk {
     pub fn new() -> Desk {
-        let plan = Plan::build(jogo::Font { glyphs: Vec::new() });
+        Desk::in_the(Plan::build(jogo::Font { glyphs: Vec::new() }))
+    }
+
+    pub fn in_the(plan: Plan) -> Desk {
         let mut app = App::new();
         app.add_plugins(InputPlugin)
             .add_message::<AppExit>()
@@ -454,4 +457,38 @@ fn the_mouse_and_the_number_keys_work_the_open_panel_and_the_pointer_is_loose_on
     desk.tap(KeyCode::Escape, None);
     desk.frame();
     assert!(desk.office().panel.is_none() && desk.session().screen == Screen::Playing)
+}
+
+/// A sala de treino pelo teclado e pelo controle, com uma partida salva no disco: ela fica como estava, mesmo que
+/// alguém desse à sala o lugar das preferências, o que o programa não faz.
+#[test]
+fn the_training_room_changes_targets_and_never_touches_the_saved_game() {
+    use jogo::TrainingTarget as Target;
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/test-treino");
+    std::fs::create_dir_all(&folder).unwrap();
+    let settings = folder.join("preferencias.ini");
+    let saved = jogo::save_path(&settings);
+    std::fs::write(&saved, "a partida do dono").unwrap();
+
+    let mut desk = Desk::in_the(Plan::training(jogo::Font { glyphs: Vec::new() }));
+    desk.app.insert_resource(Kept(Some(settings)));
+    desk.session().start_attempt();
+    let target = |desk: &mut Desk| desk.office().training.as_ref().map(|t| t.target);
+    let press = |desk: &mut Desk, key| {
+        desk.tap(key, None);
+        desk.frame()
+    };
+    press(&mut desk, KeyCode::KeyT);
+    assert_eq!(target(&mut desk), Some(Target::AttackingDummy));
+    desk.office().arms.rounds = 0;
+    press(&mut desk, KeyCode::KeyY);
+    assert!(desk.office().arms.rounds > 0 && target(&mut desk) == Some(Target::AttackingDummy));
+    desk.plug();
+    desk.press(GamepadButton::DPadUp);
+    assert_eq!(target(&mut desk), Some(Target::GlitchMan));
+    desk.office().arms.rounds = 0;
+    desk.press(GamepadButton::DPadDown);
+    assert!(desk.office().arms.rounds > 0 && !desk.office().player.paper.is_open);
+    assert_eq!(std::fs::read_to_string(&saved).unwrap(), "a partida do dono");
+    std::fs::remove_dir_all(&folder).unwrap()
 }

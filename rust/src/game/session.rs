@@ -88,6 +88,9 @@ pub struct Input {
     pub focused: bool,
     /// O último comando veio de um controle: as telas dizem os botões dele.
     pub pad: bool,
+    /// Só na sala de treino: trocar de alvo e repor tudo.
+    pub training_next: bool,
+    pub training_reset: bool,
 }
 
 /// Segundos de partida até dizer que a câmera de ombro existe.
@@ -121,6 +124,8 @@ impl Default for Input {
             view_pressed: false,
             focused: true,
             pad: false,
+            training_next: false,
+            training_reset: false,
         }
     }
 }
@@ -253,7 +258,30 @@ impl Session {
         self.enter_match()
     }
 
+    /// A sala montada de novo, para este alvo.
+    pub fn train(&mut self, target: TrainingTarget) {
+        self.office = Office::new(&self.plan, self.seed);
+        self.office.set_up_training(target);
+        self.office.begin();
+        self.enter_match()
+    }
+
+    /// As duas teclas da sala de treino. Devolve se a sala foi montada de novo.
+    fn ask_the_training(&mut self, input: Input) -> bool {
+        let Some(target) = self.office.training.as_ref().map(|t| t.target) else { return false };
+        if input.training_next {
+            self.train(target.next())
+        } else if input.training_reset {
+            self.train(target)
+        }
+        input.training_next || input.training_reset
+    }
+
     fn keep_night(&mut self) {
+        // A sala de treino nunca toca na partida salva.
+        if self.office.training.is_some() {
+            return;
+        }
         self.saved = Some(Snapshot { play_time: self.play_time, ..self.office.snapshot() });
         self.is_saved_night = true;
         self.must_save_game = true;
@@ -416,7 +444,14 @@ impl Session {
                 if input.view_pressed && self.turns_camera() {
                     self.change_camera()
                 }
-                let controls = self.hand_on_panel(input);
+                if self.ask_the_training(input) {
+                    return;
+                }
+                let mut controls = self.hand_on_panel(input);
+                if self.office.training.is_some() {
+                    // Não há celular nem planta: os botões deles trocam o alvo.
+                    (controls.phone_pressed, controls.plan_pressed) = (false, false)
+                }
                 let controls = self.hand_on_phone(input, controls);
                 self.play(delta, controls)
             }

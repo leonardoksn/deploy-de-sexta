@@ -227,7 +227,9 @@ impl Cloths {
 
 impl Office {
     pub fn tick_cloths(&mut self, delta: f32) {
-        self.bring_the_cloths();
+        if self.training.is_none() {
+            self.bring_the_cloths();
+        }
         for i in 0..CLOTHS.len() {
             self.cloths.all[i].time += delta;
             match self.cloths.all[i].state {
@@ -437,6 +439,10 @@ impl Office {
             self.tick_cloth_blow(i, delta);
             return;
         }
+        if self.is_dummy(i) {
+            self.tick_dummy(i, delta);
+            return;
+        }
         let sees = self.cloth_sees(i);
         let may = self.may_go_after();
         let prey = self.player.at;
@@ -458,13 +464,18 @@ impl Office {
             c.goal = Some(prey)
         }
         if self.may_cloth_strike(i) {
-            self.cloths.all[i].blow = Some(0.0);
-            self.cloths.all[i].has_landed = false;
-            self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0);
-            self.sound(S_SCREEN_RISES, self.cloth_eye(i), 0.0);
+            self.raise_cloth_arm(i);
             return;
         }
         self.walk_cloth(i, delta)
+    }
+
+    /// O aviso do golpe.
+    pub(crate) fn raise_cloth_arm(&mut self, i: usize) {
+        self.cloths.all[i].blow = Some(0.0);
+        self.cloths.all[i].has_landed = false;
+        self.sound(S_CLOTH_ARM, self.cloth_eye(i), 0.0);
+        self.sound(S_SCREEN_RISES, self.cloth_eye(i), 0.0)
     }
 
     /// Até aonde o braço alcança quem joga, se nada os separa.
@@ -475,7 +486,7 @@ impl Office {
             && line_clear(&self.solids, self.cloth_eye(i), self.eye(), BLOCKS_BODY)
     }
 
-    fn may_cloth_strike(&self, i: usize) -> bool {
+    pub(crate) fn may_cloth_strike(&self, i: usize) -> bool {
         let c = &self.cloths.all[i];
         c.is_after && c.rest <= 0.0 && self.grace <= 0.0 && self.cloth_reaches(i, self.cloths.tuning(i).strikes_at)
     }
@@ -508,6 +519,7 @@ impl Office {
         // Só na fuga sobem e descem as escadas atrás de quem joga.
         let climbs = self.is_escape();
         let home = CLOTHS[i].moved.filter(|_| CLOTHS[i].wakes.is_some_and(|marco| self.marcos.has(marco))).unwrap_or(CLOTHS[i].at);
+        let home = self.training_home(i).unwrap_or(home);
         let c = &mut self.cloths.all[i];
         let at = c.at;
         // Longe demais do lugar dela, ou sem passar, desiste e volta.
@@ -677,7 +689,13 @@ impl Office {
             Hit::Shot => (S_CLOTH_HIT, 0.0),
         };
         self.sound(heard, at.add(v3(0.0, 1.1, 0.0)), 0.0);
-        self.cloths.all[i].hits += if with == Hit::Shot { t.hits } else { t.shots };
+        let amount = if with == Hit::Shot { t.hits } else { t.shots };
+        self.cloths.all[i].hits += amount;
+        self.count_damage(amount, t.hits * t.shots, with);
+        // O boneco não guarda o que levou.
+        if self.is_dummy(i) {
+            self.cloths.all[i].hits = 0
+        }
         if self.cloths.all[i].hits >= t.hits * t.shots {
             let way = v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z).normalize_or_zero();
             let right = v3(-way.z, 0.0, way.x).scale(FALLS_ASIDE);

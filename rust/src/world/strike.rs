@@ -683,6 +683,7 @@ impl Office {
 
     /// O golpe de uma criatura menor. O monstro não fica sabendo de nada por ele.
     pub fn hurt_by_cloth(&mut self, from: Vec3, damage: u8) {
+        self.spare_in_training(damage);
         self.cloths.struck_from = Some(from);
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();
@@ -690,6 +691,7 @@ impl Office {
     }
 
     pub fn hurt_player(&mut self, damage: u8) {
+        self.spare_in_training(damage);
         self.cloths.struck_from = None;
         self.sting(S_HURT_GASP, 0.0);
         self.let_go();

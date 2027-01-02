@@ -42,6 +42,8 @@ mod shots_body;
 mod shots_scan;
 #[path = "../../../../rust/src/game/shots_market.rs"]
 mod shots_market;
+#[path = "../../../../rust/src/game/shots_training.rs"]
+mod shots_training;
 mod window;
 #[cfg(test)]
 #[path = "../../../../rust/src/game/window_tests.rs"]

@@ -66,6 +66,7 @@ sudo apt install libasound2-dev libudev-dev libwayland-dev libxkbcommon-dev     
 
 cd bevy
 cargo run --release
+# ou, só para testar o combate numa sala à parte: cargo run --release -- treino
 ```
 
 ## Estrutura

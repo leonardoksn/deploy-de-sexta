@@ -152,6 +152,8 @@ pub enum Target {
 pub struct Office {
     /// O lugar em que esta partida está.
     pub map: Map,
+    /// `Some` na sala de treino, que não tem história: veja `training.rs`.
+    pub training: Option<Training>,
     pub tuning: SliceTuning,
     /// What this night was drawn from: it goes in the saved game.
     pub seed: usize,
@@ -356,6 +358,7 @@ impl Office {
         let entrances = places.clone().map(|place| place.entrance).collect();
         let mut o = Office {
             map: plan.map,
+            training: None,
             solids,
             doors,
             lamps: plan
@@ -469,6 +472,9 @@ impl Office {
         o.choose_emergency_lamps();
         o.draw_room_doors(seed);
         o.set_locks();
+        if plan.is_training {
+            o.set_up_training(TrainingTarget::default())
+        }
         o
     }
 }
@@ -482,7 +488,7 @@ impl Office {
     pub fn begin(&mut self) {
         self.running = true;
         // Só no começo da noite: quem continua um salvamento já sabe.
-        if self.intro_sent == 0 {
+        if self.intro_sent == 0 && self.training.is_none() {
             // A porta da escada, que acaba de bater atrás de quem joga.
             self.sound(S_HELD, EXIT_AT.add(Vec3::Y), 6.0);
             self.after(1.2, Later::Say(Speaker::Player, PLAYER_START, 0));
@@ -527,27 +533,36 @@ impl Office {
         if let Some(zone) = zone_of(self.player.at) {
             self.visited[zone] = true;
         }
-        self.open_the_round_upstairs();
-        self.tick_his_locks();
-        self.tick_messages();
-        self.tick_old_screen();
+        // Na sala de treino só anda o que é do combate.
+        let has_story = self.training.is_none();
+        if has_story {
+            self.open_the_round_upstairs();
+            self.tick_his_locks();
+            self.tick_messages();
+            self.tick_old_screen();
+        }
         self.tick_later();
         self.tick_doors(delta);
         self.tick_cupboards(delta);
         self.tick_flight(delta);
         self.tick_breakers(delta);
         self.tick_aid(delta);
-        self.remember_the_door();
+        if has_story {
+            self.remember_the_door();
+        }
         self.tick_hideouts(delta);
-        self.tick_exit(delta);
-        self.tick_market(delta);
-        self.tick_machine(delta);
-        self.tick_reading_scene(delta);
-        self.tick_bright_room();
+        if has_story {
+            self.tick_exit(delta);
+            self.tick_market(delta);
+            self.tick_machine(delta);
+            self.tick_reading_scene(delta);
+            self.tick_bright_room();
+        }
         if self.running {
             self.tick_arms(delta);
             self.tick_cloths(delta);
-            self.tick_finale(delta)
+            self.tick_finale(delta);
+            self.tick_training(delta)
         }
         self.tick_shard(delta);
         if self.running {
@@ -555,7 +570,7 @@ impl Office {
             if !self.is_escape() {
                 self.tick_growth(delta);
             }
-            if !self.is_fight() && !self.is_escape() {
+            if has_story && !self.is_fight() && !self.is_escape() {
                 self.tick_badge_scare(delta);
                 self.tick_visits(delta);
                 self.tick_waves(delta);
@@ -566,7 +581,9 @@ impl Office {
         }
         self.tick_tension(delta);
         if self.running {
-            self.tick_stuck(delta);
+            if has_story {
+                self.tick_stuck(delta);
+            }
             self.tick_speech(delta)
         }
         for b in &mut self.balloons {

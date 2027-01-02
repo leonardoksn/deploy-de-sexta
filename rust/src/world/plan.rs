@@ -114,6 +114,8 @@ pub struct ItemSpot {
 #[derive(Clone)]
 pub struct Plan {
     pub map: Map,
+    /// A sala de treino: veja `training.rs`.
+    pub is_training: bool,
     pub font: Font,
     pub chunks: Vec<Chunk>,
     /// What is written on the walls, for the tests to read.
@@ -239,6 +241,7 @@ impl Plan {
     pub(crate) fn empty(map: Map, font: Font) -> Plan {
         Plan {
             map,
+            is_training: false,
             font,
             chunks: Vec::new(),
             #[cfg(test)]
@@ -293,6 +296,9 @@ impl Plan {
     pub fn navigation(&self) -> NavGrid {
         if self.map == Map::Market {
             return self.market_navigation();
+        }
+        if self.is_training {
+            return self.training_navigation();
         }
         let mut grid = NavGrid::bake(&self.solids, v3(-30.4, 0.0, -81.4), v3(80.4, 0.0, -7.1), 0);
         // Between the walls that do not touch each other there is only the outside of the building.

@@ -217,6 +217,13 @@ pub fn apply(input: &mut Input, pad: &mut Pad, held: &Held, session: &Session, d
     c.lift = (c.lift - step.y).clamp(-1, 1);
 
     match here {
+        Place::Play if session.office.training.is_some() => {
+            input.training_next |= hit(DPadUp);
+            input.training_reset |= hit(DPadDown);
+            if dpad.x != 0 {
+                c.slot_pressed = c.slot_pressed.or(next_slot(session, dpad.x));
+            }
+        }
         Place::Play => {
             c.phone_pressed |= hit(DPadUp);
             c.plan_pressed |= hit(DPadDown);

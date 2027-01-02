@@ -41,6 +41,14 @@ pub fn sight(is_lit: bool, is_empty: bool) -> (f32, f32) {
     }
 }
 
+/// A sala de treino é clara de ponta a ponta.
+const TRAINING: (f32, f32) = (30.0, 60.0);
+
+/// O `sight` deste lugar.
+pub fn sight_in(office: &nucleo::prelude::Office, is_lit: bool) -> (f32, f32) {
+    if office.training.is_some() { TRAINING } else { sight(is_lit, office.player.battery.is_empty()) }
+}
+
 /// Com esta exposição, uma vela vale um na conta da cor: as forças das luzes são as do jogo, convertidas.
 pub const PLAIN_EXPOSURE: f32 = -0.263_034_4;
 /// Tamanho da caixa de poeira em volta de quem olha.
@@ -287,7 +295,7 @@ pub fn look(
     // A lente fica atrás: o que ela anda até quem joga não conta.
     let behind = eye.distance(vec(now.camera.eye));
     let office = now.office();
-    let (clear, blind) = sight(now.camera.torch > 0.0, office.player.battery.is_empty());
+    let (clear, blind) = sight_in(office, now.camera.torch > 0.0);
     // Num plano fixo, a sala e a porta têm de se distinguir, ainda que no limite.
     let far = if chase.active { chase.reach_of_shot * 1.25 } else { 0.0 };
     let end = (behind + blind).max(far);

@@ -93,6 +93,26 @@ Um controle Xbox serve para o jogo inteiro, os menus inclusive, ligado antes ou 
 
 Com o celular diante dos olhos o analógico esquerdo continua andando, e quem escolhe nele é o direcional: `A` abre e `B` volta (da tela inicial, guarda). Como `B` ali volta, não se agacha com o celular na frente. Abaixo de um quinto do curso o analógico conta como parado; acima, o passo é sempre inteiro, como o das teclas.
 
+## Sala de treino
+
+`cargo run --release -- treino`, em `bevy/`, abre direto numa sala clara, fora da história, para experimentar o combate. Começa com o pé de cabra na mão, a arma carregada, cartuchos e curativos na mochila; cartuchos e curativos se repõem na hora, e a vida, depois de 4 s sem apanhar. Não se morre ali, e nada se grava: nem a partida salva, nem as opções (o `F12` também não grava).
+
+| Teclado | Controle | O que faz |
+| --- | --- | --- |
+| `T` | direcional para cima | troca o alvo |
+| `Y` | direcional para baixo | repõe tudo: quem joga, o alvo e a conta do dano |
+
+Os alvos, nesta ordem:
+
+1. **Boneco parado**: uma criatura menor que não anda nem bate. Reage a cada acerto como as outras, volta ao lugar e não cai.
+2. **Boneco que ataca**: o mesmo, mas ergue o braço quando alcança (a um passo dele), com o aviso no chão.
+3. **Um Glitch Man** e **vários** (três): os do jogo, que vêm atrás e caem. `Y` traz de volta.
+4. **O chefe**, com a barra de vida e os avisos mais longos da luta. Sem a máquina velha, cada vez que ele se levanta dos joelhos conta um cabo: a barra desce de terço em terço e depois enche.
+
+A tela diz o dano do último acerto na conta de quem o levou (`3 de 18`: das 18 partes que derrubam um Glitch Man, o golpe tirou 3; no chefe, das 9 que o põem de joelhos), qual dos três golpes foi, e o total da sequência, que zera depois de 5 s sem acertar (`streak_seconds`). Não há celular nem planta.
+
+As regras de combate são as do jogo, sem cópia: o que se ajustar em `rules/tuning.rs`, `world/arms.rs`, `world/cloths.rs` ou `world/boss.rs` vale nos dois. A sala e o que é só dela estão em `src/world/training.rs`.
+
 ## Despistar o vilão
 
 | Jeito | O que faz | Limite |

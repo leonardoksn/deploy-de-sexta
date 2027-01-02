@@ -142,6 +142,8 @@ pub fn read(
         view_pressed: keys.just_pressed(KeyV),
         focused: window.focused,
         pad: false,
+        training_next: keys.just_pressed(KeyT),
+        training_reset: keys.just_pressed(KeyY),
     };
     let hands = keys.get_just_pressed().any(|key| *key != F12)
         || mouse.get_just_pressed().next().is_some()

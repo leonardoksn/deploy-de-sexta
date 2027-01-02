@@ -151,7 +151,9 @@ impl Office {
         if self.arms.kneels {
             return false;
         }
-        self.finale.harm += if with == Hit::Shot { SHOT_HARM } else { CROWBAR_HARM };
+        let amount = if with == Hit::Shot { SHOT_HARM } else { CROWBAR_HARM };
+        self.finale.harm += amount;
+        self.count_damage(amount as usize, THIRD as usize, with);
         if self.finale.harm < THIRD {
             let strike = &mut self.villain.strike;
             if strike.blow == Some(Blow::Missed) && !strike.second_waits {
