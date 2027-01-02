@@ -436,3 +436,8 @@ Sessão `previa-golpes`: trechos da base CMU (124_07, 02_07, 79_01) no personage
 Sessão `sem-combo` (`ef62799`): um golpe por aperto (0,52 s, acerta aos 0,18 s), três variações secas sorteadas sem repetir, nenhuma interrompe o inimigo. Ela rodou `--tudo` (946 testes; um aviso de clippy corrigido depois); na integração, `./bevy/test.sh` passou. Vídeos em `artifacts/sem-combo/`.
 
 Pendente: ficou bem mais difícil (quem só aperta vence o chefe 0 de 12 noites, antes 12 de 12). Se for demais, o ajuste é no descanso entre as garras. Ninguém jogou.
+
+## Andares, arma e mira (2027-01-02)
+
+- `andares` (`ea4b5ff`, `69c6302`): máquina de comida virada; proposta do 2º andar em `artifacts/andares/proposta.md`, sem mudar o andar. Espera três respostas do dono.
+- `arma-mira` (`f69b26a`): sem trava com a câmera de ombro, recarga só com R (X no controle), rastro curto, som de tiro CC0 (alternativas em `artifacts/arma-mira/sons/`). Ninguém ouviu nem jogou; `--tudo` fica para o fim do lote.
