@@ -255,7 +255,7 @@ fn throw_at_him_during_the_warning_stops_nothing() {
 
 // --- O fôlego
 #[test]
-fn breath_runs_out_after_six_seconds_and_running_becomes_walking() {
+fn breath_runs_out_after_twelve_seconds_and_running_becomes_walking() {
     let mut o = quiet_office(5);
     o.player.at = v3(7.4, 0.0, -12.0);
     let mut run = 0.0;
@@ -268,14 +268,14 @@ fn breath_runs_out_after_six_seconds_and_running_becomes_walking() {
         }
         o.tick(STEP, Controls { ahead: 1.0, run: true, ..Default::default() });
         run += STEP;
-        assert!(run < 8.0)
+        assert!(run < 16.0)
     }
-    assert!((5.5..6.6).contains(&run), "{run}");
+    assert!((11.5..12.6).contains(&run), "{run}");
     assert_eq!(heard(&o, S_OUT_OF_BREATH), 1);
     stay(&mut o, 0.5);
     o.tick(STEP, Controls { ahead: 1.0, run: true, ..Default::default() });
     assert!(!o.player.running);
-    stay(&mut o, 5.2);
+    stay(&mut o, 10.2);
     // A volta é em silêncio.
     assert!(o.player.breath.left == 1.0 && heard(&o, S_OUT_OF_BREATH) == 1)
 }

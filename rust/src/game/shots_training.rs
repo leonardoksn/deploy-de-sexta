@@ -61,6 +61,67 @@ impl Shots<'_> {
         }
     }
 
+    /// O pé de cabra na mão, quadro a quadro, a 30 por segundo, para `DEPLOY_FILME=1`: parado, andando, o golpe andando e
+    /// parado, correndo, agachado, virando e sem
+    /// ar, com ele e sem ele.
+    pub(super) fn carrying(&mut self) {
+        self.session().train(TrainingTarget::Dummy);
+        let o = self.office();
+        o.cloths = Cloths::default();
+        o.player.at = o.player.at.add(v3(0.0, 0.0, 2.0));
+        o.player.flicker = 1.0;
+        o.hold_only(Thing::Crowbar);
+        // Nas partes agachadas, basta segurar a tecla.
+        self.session().settings.crouch_toggle = false;
+        self.wait(40);
+        let walk = Controls { ahead: 1.0, ..Controls::default() };
+        let run = Controls { run: true, ..walk };
+        let low = Controls { crouch: true, ..Controls::default() };
+        let parts: [(&str, usize, Controls); 10] = [
+            ("parado", 20, Controls::default()),
+            ("andando", 40, walk),
+            ("golpe-andando", 30, walk),
+            ("parando", 10, Controls::default()),
+            ("golpe", 30, Controls::default()),
+            ("correndo", 30, run),
+            ("agachado", 20, low),
+            ("agachado-andando", 30, Controls { ahead: 1.0, ..low }),
+            ("de-pe", 10, Controls::default()),
+            ("virando", 30, Controls::default()),
+        ];
+        for (name, frames, controls) in parts.into_iter().chain([
+            ("sem-ar", 45, Controls::default()),
+            ("sem-ar-anda", 10, walk),
+            ("sem-ar-golpe", 54, Controls::default()),
+            ("sem-ar-sem-barra", 45, Controls::default()),
+        ]) {
+            if name.starts_with("sem-ar") && name != "sem-ar-anda" {
+                if name == "sem-ar-sem-barra" {
+                    self.office().pack = Pack::default();
+                }
+                let breath = &mut self.office().player.breath;
+                (breath.left, breath.is_spent) = (0.0, true);
+            }
+            for i in 0..frames {
+                self.session().hud = Hud::default();
+                self.save(&format!("barra-{name}-{i:03}"));
+                // Volta e meia no mesmo lugar, para não sair da sala.
+                if matches!(name, "andando" | "correndo" | "agachado-andando") {
+                    self.office().turn_player(0.16, 0.0)
+                }
+                if name == "virando" {
+                    self.office().turn_player(0.21, 0.0)
+                }
+                for tick in 0..2 {
+                    // Sem ar, só bate depois de já curvado.
+                    let at = if name.starts_with("sem-ar") { 24 } else { 2 };
+                    let fire_pressed = tick == 0 && i == at && name.contains("golpe");
+                    self.session().play(TICK, Controls { fire_pressed, ..controls });
+                }
+            }
+        }
+    }
+
     /// O bloqueio quadro a quadro, a 30 por segundo. Em `so`, sozinho, para olhar de qualquer lado (`DEPLOY_OLHO`): ergue
     /// a barra, anda com ela, apara um golpe e solta. Em `alvo`, o boneco que ataca bate nela de verdade.
     pub(super) fn blocking(&mut self) {

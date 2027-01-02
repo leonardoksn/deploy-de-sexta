@@ -1,6 +1,7 @@
 //! Os gestos do jogador por cima dos passos: tirar o celular para iluminar ou para ler, e enfaixar um ferimento. Cada gesto
 //! mexe só no braço (e, às vezes, na cabeça): os ossos são separados em grupos, e as animações de andar deixam de
 //! mandar no grupo que o gesto usa. O celular e a caneca vêm presos às mãos no `jogador.glb` e só aparecem no gesto.
+//! O pé de cabra também é o do boneco, e é um só: na mão, vai nas duas, atravessado diante do peito.
 
 use bevy::animation::graph::AnimationMask;
 use bevy::prelude::*;
@@ -18,9 +19,12 @@ const ALL: AnimationMask = 0b11111;
 /// Tudo menos o braço da lanterna, que continua erguido enquanto a outra mão trabalha.
 const ONE_HAND: AnimationMask = 1 << LEFT_ARM | 1 << HEAD | 1 << REST | 1 << LEGS;
 
+/// Os dois braços: o que se carrega vai neles, e o resto do corpo continua com os passos.
+const BOTH_ARMS: AnimationMask = 1 << RIGHT_ARM | 1 << LEFT_ARM;
+
 /// Cada animação de gesto e os grupos em que ela mexe. Os três primeiros são do braço, por cima dos passos; os
 /// outros, do corpo parado diante do que usa: veja `clip_of`.
-pub const CLIPS: [(&str, AnimationMask); 17] = [
+pub const CLIPS: [(&str, AnimationMask); 21] = [
     ("iluminar", 1 << RIGHT_ARM),
     ("ler", 1 << RIGHT_ARM | 1 << HEAD),
     ("cracha", ONE_HAND),
@@ -38,6 +42,10 @@ pub const CLIPS: [(&str, AnimationMask); 17] = [
     ("guarda", ALL),
     ("bloqueio", ALL),
     ("aparo", ALL),
+    ("carregando", BOTH_ARMS),
+    ("carregando_agachado", BOTH_ARMS),
+    ("ofegante", ALL),
+    ("ofegante_barra", ALL),
 ];
 /// As três variações do golpe, e a posição de quem espera a hora com o pé de cabra nas duas mãos.
 const SWING: usize = 11;
@@ -45,10 +53,20 @@ const GUARD: usize = 14;
 /// A barra atravessada à frente, e o tranco de quem apara um golpe nela.
 const BLOCK: usize = 15;
 const PARRY: usize = 16;
+/// O pé de cabra carregado, de pé e agachado, e as duas de quem recupera o fôlego, sem ele e com ele.
+const CARRY: usize = 17;
+const CARRY_LOW: usize = 18;
+const PANT: usize = 19;
+const PANT_BAR: usize = 20;
+/// Segundos de uma tomada de ar, e para o corpo se curvar.
+const PANT_SECONDS: f32 = 1.3;
+const DOUBLE_OVER: f32 = 0.3;
+/// Segundos para os braços descerem com quem agacha: os de `passos.rs`.
+const LOWER_ARMS: f32 = 0.25;
 /// Segundos para passar de um golpe à barra erguida.
 const RAISE_FROM_SWING: f32 = 0.12;
 /// Dos de combate em diante: andando, o corpo de baixo é dos passos.
-pub const COMBAT: std::ops::Range<usize> = SWING..CLIPS.len();
+pub const COMBAT: std::ops::Range<usize> = SWING..CARRY;
 /// O que eles tomam dos passos então.
 pub const UPPER: AnimationMask = ALL & !(1 << LEGS);
 /// Daqui para cima, em m/s, está andando.
@@ -109,6 +127,8 @@ enum Gesture {
     Guard,
     Block,
     Parry,
+    /// Sem ar, parado: curvado, ofegando.
+    Pant(bool),
 }
 
 impl Gesture {
@@ -119,6 +139,13 @@ impl Gesture {
             Gesture::Guard => GUARD,
             Gesture::Block => BLOCK,
             Gesture::Parry => PARRY,
+            Gesture::Pant(with_bar) => {
+                if with_bar {
+                    PANT_BAR
+                } else {
+                    PANT
+                }
+            }
         }
     }
 
@@ -126,6 +153,7 @@ impl Gesture {
         match self {
             Gesture::Act(act) => prop_of(act, done),
             Gesture::Swing(_) | Gesture::Guard | Gesture::Block | Gesture::Parry => Some(CROWBAR),
+            Gesture::Pant(with_bar) => with_bar.then_some(CROWBAR),
         }
     }
 }
@@ -177,6 +205,10 @@ pub struct Arms {
     leaving: Option<(Gesture, f32, f32)>,
     /// Quanto os braços já foram para o ferimento, de 0 a 1.
     wrap: f32,
+    /// Quanto os braços de carregar são os de quem está agachado, de 0 a 1.
+    low: f32,
+    /// Onde vai a tomada de ar, de 0 a 1.
+    breath: f32,
 }
 
 /// O que as mãos fazem agora.
@@ -203,7 +235,8 @@ impl Hands {
         // As ações dividem os ossos com os passos pelo peso, e não os tiram deles.
         let arms = CLIPS.iter().zip(self.play).take(OVER_STEPS);
         let gestures = arms.filter(|(_, play)| play.is_some()).fold(0, |mask, ((_, groups), _)| mask | groups);
-        gestures | if self.upper { UPPER } else { 0 }
+        let carried = if self.play[CARRY].is_some() || self.play[CARRY_LOW].is_some() { BOTH_ARMS } else { 0 };
+        gestures | carried | if self.upper { UPPER } else { 0 }
     }
 }
 
@@ -219,17 +252,37 @@ impl Arms {
         let swings = o.arms.swing.zip(o.arms.swung()).map(|(swing, part)| (Gesture::Swing(swing.way), part));
         let waits = o.is_dueling() && !o.arms.kneels && o.held() == Some(jogo::Thing::Crowbar);
         let blocks = o.arms.guarding.then(|| o.arms.parried().map_or((Gesture::Block, 0.0), |part| (Gesture::Parry, part)));
+        // Sem ar e parado, ele se curva; um passo, um golpe ou a guarda o endireitam na hora.
+        let still = jogo::v3(p.velocity.x, 0.0, p.velocity.z).length() <= WALKING;
+        let pants = p.breath.is_spent
+            && still
+            && !p.crouching
+            && o.reaching.is_none()
+            && o.downed.is_none()
+            && o.pack.wrapping <= 0.0
+            && p.handset.raise <= 0.0;
+        let has_bar = o.held() == Some(jogo::Thing::Crowbar);
+        self.breath = if pants { (self.breath + delta / PANT_SECONDS).fract() } else { 0.0 };
         let doing = o
             .doing()
             .map(|now| (Gesture::Act(now.act), now.done))
             .or(swings)
             .or(blocks)
+            .or(pants.then_some((Gesture::Pant(has_bar), self.breath)))
             .or(waits.then_some((Gesture::Guard, 0.0)))
             .filter(|_| free && !hidden);
         // A barra sobe e desce na hora, como o golpe.
         let was_blocking = matches!(self.act, Some((Gesture::Block | Gesture::Parry, _)));
         let is_quick = swings.is_some() || blocks.is_some() || was_blocking;
-        let step = if instant { 1.0 } else { delta / if is_quick { SWING_BLEND } else { BLEND } };
+        // Curvar-se leva um instante; endireitar-se para andar, quase nada.
+        let bent = matches!(doing, Some((Gesture::Pant(_), _)));
+        let rises = matches!(self.act, Some((Gesture::Pant(_), _))) && !bent;
+        let seconds = match () {
+            () if is_quick || rises => SWING_BLEND,
+            () if bent => DOUBLE_OVER,
+            () => BLEND,
+        };
+        let step = if instant { 1.0 } else { delta / seconds };
         match doing {
             Some(now) => {
                 if matches!(now.0, Gesture::Block | Gesture::Parry)
@@ -252,8 +305,12 @@ impl Arms {
         let step = if instant { 1.0 } else { delta / BLEND };
         self.wrap = if wraps { (self.wrap + step).min(1.0) } else { (self.wrap - step).max(0.0) };
         let both = wraps || self.act.is_some_and(|(act, _)| CLIPS[act.clip()].1 == ALL);
+        // O pé de cabra vai nas duas mãos. Só sai delas quando elas são de outra coisa: uma ação, o curativo, a tela
+        // do celular, o esconderijo ou o chão.
+        let carries =
+            has_bar && !hidden && o.doing().is_none() && o.downed.is_none() && o.pack.wrapping <= 0.0 && p.handset.raise <= 0.0;
         // Com as duas mãos ocupadas, o celular vai para o bolso e a luz sai dele de onde estiver.
-        let lit = free && !hidden && !(both && (wraps || doing.is_some())) && (p.battery.is_on || coming_back);
+        let lit = free && !hidden && !carries && !(both && (wraps || doing.is_some())) && (p.battery.is_on || coming_back);
         let step = if instant {
             1.0
         } else if lit {
@@ -269,6 +326,16 @@ impl Arms {
         let upper = fights && jogo::v3(p.velocity.x, 0.0, p.velocity.z).length() > WALKING;
         let steps = if upper { 1.0 } else { 1.0 - self.work.max(self.wrap) };
         let mut hands = Hands { steps, upper, ..Hands::default() };
+        let crouched = p.crouching || o.reaching.is_some_and(|reaching| reaching.stoops());
+        let step = if instant { 1.0 } else { delta / LOWER_ARMS };
+        self.low = if crouched { (self.low + step).min(1.0) } else { (self.low - step).max(0.0) };
+        if carries {
+            // O que o gesto não toma fica com a barra carregada.
+            let rest = 1.0 - self.work;
+            hands.play[CARRY] = (rest * (1.0 - self.low) > 0.0).then_some((0.0, rest * (1.0 - self.low)));
+            hands.play[CARRY_LOW] = (rest * self.low > 0.0).then_some((0.0, rest * self.low));
+            hands.props[CROWBAR] = true;
+        }
         hands.play[0] = (self.light > 0.0).then_some((self.light, 1.0 - reading));
         hands.play[READ] = (raise > 0.0).then_some((raise, reading));
         if self.wrap > 0.0 && raise <= 0.0 && self.act.is_none() {
@@ -364,6 +431,56 @@ mod tests {
         // Solta, desce na hora.
         o.arms.guarding = false;
         assert_eq!(arms.step(&o, SWING_BLEND, false).play[PARRY], None)
+    }
+
+    #[test]
+    fn the_crowbar_is_carried_in_both_hands_whatever_the_legs_do() {
+        let mut o = office();
+        o.hold_only(jogo::Thing::Crowbar);
+        o.player.battery.is_on = true;
+        let mut arms = Arms::default();
+        let hands = arms.step(&o, 1.0, true);
+        assert!(hands.props[CROWBAR] && hands.play[CARRY] == Some((0.0, 1.0)) && hands.steps == 1.0);
+        // Os dois braços saem dos passos, e só eles: a lanterna não ergue a direita.
+        assert!(hands.taken() == BOTH_ARMS && hands.play[0].is_none());
+        o.player.crouching = true;
+        let hands = arms.step(&o, 1.0, true);
+        assert!(hands.play[CARRY].is_none() && hands.play[CARRY_LOW] == Some((0.0, 1.0)));
+    }
+
+    #[test]
+    fn after_the_swing_the_same_bar_goes_back_to_the_carry() {
+        let mut o = office();
+        o.hold_only(jogo::Thing::Crowbar);
+        let mut arms = Arms::default();
+        o.start_swing();
+        arms.step(&o, 1.0, true);
+        o.arms.swing = None;
+        for _ in 0..40 {
+            let hands = arms.step(&o, 0.01, false);
+            // Em nenhum quadro ela some: o que o golpe larga, a pose de carregar toma.
+            let share: f32 = [SWING, CARRY].iter().filter_map(|i| hands.play[*i]).map(|(_, weight)| weight).sum();
+            assert!(hands.props[CROWBAR] && (share - 1.0).abs() < 0.001, "{share}");
+        }
+    }
+
+    #[test]
+    fn out_of_breath_it_doubles_over_and_a_step_or_a_swing_straightens_it() {
+        let mut o = office();
+        o.player.breath.is_spent = true;
+        let mut arms = Arms::default();
+        let hands = arms.step(&o, 1.0, true);
+        assert!(hands.play[PANT].is_some() && !hands.props[CROWBAR] && hands.steps == 0.0);
+        o.hold_only(jogo::Thing::Crowbar);
+        let hands = arms.step(&o, 1.0, true);
+        assert!(hands.play[PANT_BAR].is_some() && hands.props[CROWBAR] && hands.play[CARRY].is_none());
+        o.player.velocity = jogo::v3(1.0, 0.0, 0.0);
+        let hands = arms.step(&o, SWING_BLEND, false);
+        assert!(hands.play[PANT_BAR].is_none() && hands.play[CARRY].is_some());
+        o.player.velocity = jogo::v3(0.0, 0.0, 0.0);
+        arms.step(&o, 1.0, true);
+        o.start_swing();
+        assert!(arms.step(&o, 0.02, false).play[PANT_BAR].is_none())
     }
 
     #[test]

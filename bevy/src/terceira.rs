@@ -252,7 +252,7 @@ pub fn watch_from(mut chase: ResMut<Chase>) {
         (chase.lens, chase.reach_of_shot, chase.half_of_shot) = (lens.zoom, lens.reach, lens.half);
         chase.door_of_shot = lens.door.map(Vec3::from)
     }
-    if let Some((eye, look)) = asked_eye().filter(|_| chase.instant && chase.active) {
+    if let Some((eye, look)) = asked_eye().filter(|_| (chase.instant || crate::fotos::filming()) && chase.active) {
         chase.eye = eye;
         chase.ahead = (look - eye).normalize_or(Vec3::NEG_Z)
     }
@@ -439,7 +439,7 @@ pub fn follow(
     // Nas fotos, `DEPLOY_GIRO=graus,recuo,subida` põe a câmera ao lado e mais perto: de trás, o corpo tapa a mão.
     let orbit: Vec<f32> = std::env::var("DEPLOY_GIRO")
         .ok()
-        .filter(|_| chase.instant)
+        .filter(|_| chase.instant || crate::fotos::filming())
         .map_or_else(Vec::new, |all| all.split(',').filter_map(|n| n.trim().parse().ok()).collect());
     let yaw = now.camera.yaw + orbit.first().map_or(0.0, |turn| turn.to_radians());
     let (far, rise) = (orbit.get(1).copied().unwrap_or(BACK), orbit.get(2).copied().unwrap_or(RISE));

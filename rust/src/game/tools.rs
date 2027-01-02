@@ -82,7 +82,7 @@ const OFFICE: &[Group] = &[
     ("mira-livre", |s| s.free_aim()),
 ];
 
-const TRAINING: &[Group] = &[("treino", |s| s.training()), ("golpes", |s| s.crowbar_blows()), ("bloqueio", |s| s.blocking())];
+const TRAINING: &[Group] = &[("treino", |s| s.training()), ("golpes", |s| s.crowbar_blows()), ("bloqueio", |s| s.blocking()), ("barra", |s| s.carrying())];
 
 const MARKET: &[Group] = &[
     ("mercado", |s| s.market()),

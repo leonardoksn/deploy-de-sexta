@@ -10,6 +10,7 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector as V
+from mathutils.bvhtree import BVHTree
 
 args = sys.argv[sys.argv.index('--') + 1:]
 here = os.path.dirname(os.path.abspath(__file__))
@@ -657,7 +658,7 @@ BLOW_2 = blow_keys(((-.20, .30, 1.40), (-.60, -.45, .66), 18, 4, .04, 0, .12),
                    ((.18, .52, 1.16), (.70, .70, -.10), -16, 14, .07, .07, .22))
 # De cima para baixo: a barra acima da cabeça, de um lado dela.
 BLOW_3 = blow_keys(((.24, .22, 1.72), (.15, -.55, .82), -14, -6, .02, -.03, .12),
-                   ((.05, .54, 1.04), (-.04, .88, -.47), 4, 24, .11, .09, .24))
+                   ((.17, .55, 1.06), (-.04, .92, -.39), 4, 18, .11, .09, .24))
 
 
 def mix(keys, t):
@@ -698,6 +699,28 @@ def swing_pose(grip, way, twist, lean, drop, ahead, step, out_by=0.0, lifted=0.0
     hand('l', V(wrist), -aside * 1.0 - UP * .45 + front * .15, V(f), V(th))
 
 
+CLEARANCE = .025
+ARM_BONES = ('clavicle', 'upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb')
+
+
+def bar_cuts():
+    """Se o pé de cabra, na mão, corta a malha do corpo na pose de agora; braços e mãos não contam."""
+    deps = bpy.context.evaluated_depsgraph_get()
+    groups = [g.name for g in body.vertex_groups]
+    of_arm = [sum(g.weight for g in v.groups if groups[g.group].startswith(ARM_BONES)) > .25 for v in body.data.vertices]
+
+    def tree(thing, keep):
+        posed = thing.evaluated_get(deps)
+        return BVHTree.FromPolygons([posed.matrix_world @ v.co for v in posed.data.vertices],
+                                    [list(p.vertices) for p in posed.data.polygons if keep(p)])
+
+    trunk = tree(body, lambda p: not any(of_arm[i] for i in p.vertices))
+    bar = bpy.data.objects['pe_de_cabra'].evaluated_get(deps)
+    # Com folga: entre uma pose gravada e a outra o jogo mistura os giros, e a barra sai um pouco do caminho.
+    return bool(trunk.overlap(tree(bpy.data.objects['pe_de_cabra'], lambda p: True))) \
+        or any(trunk.find_nearest(bar.matrix_world @ v.co)[3] < CLEARANCE for v in bar.data.vertices)
+
+
 def clearing(keys, frames):
     """Quanto afastar as mãos do peito em cada quadro para nenhum braço o atravessar, sem trancos de um ao outro."""
     need = []
@@ -705,7 +728,7 @@ def clearing(keys, frames):
         values = mix(keys, i / (frames - 1))
         out_by = 0.0
         swing_pose(*values, out_by)
-        while arm_depth()[0] < 1.02 and out_by < .3:
+        while (arm_depth()[0] < 1.02 or bar_cuts()) and out_by < .3:
             out_by += .01
             swing_pose(*values, out_by)
         need.append(out_by)
@@ -779,6 +802,89 @@ def parry(t):
     blocking(t / .15 if t < .15 else 1 - smooth((t - .15) / .85))
 
 
+# ---------------------------------------------------------------- o pé de cabra carregado, e o fôlego
+
+# Com a barra na mão e sem golpear, o jogo usa só os braços destas duas poses, por cima dos passos: atravessada diante
+# do peito, a garra para cima e para a esquerda dele. De pé, e agachado, em que o tronco dobrado as levaria para dentro
+# das coxas. (onde a direita segura: lado, frente e altura a partir de `spine_02`; para onde a garra aponta)
+CARRY = ((.13, .33, .13), (-.75, .40, .50))
+CARRY_LOW = ((.17, .52, -.12), (-1.0, .40, -.10))
+
+
+def carried(grip, way, base=None):
+    """`base` é a pose de um passo, osso a osso: os braços são resolvidos em cima do tronco dela."""
+    reset()
+    if base:
+        for b in arm.pose.bones:
+            b.matrix_basis = base[b.name].copy()
+        update()
+    chest = (arm.matrix_world @ arm.pose.bones['spine_03'].matrix).to_quaternion() \
+        @ arm.data.bones['spine_03'].matrix_local.to_quaternion().inverted()
+    front = chest @ V((0, 1, 0))
+    front.z = 0
+    front.normalize()
+    aside = front.cross(UP)
+    spine = at('spine_02')
+    grip = V((spine.x, spine.y, spine.z)) + aside * grip[0] + front * grip[1] + UP * grip[2]
+    way = (aside * way[0] + front * way[1] + UP * way[2]).normalized()
+    fingers = V((-1, 0, .1)) - way * V((-1, 0, .1)).dot(way)
+    wrist, f, th = grab('r', grip, fingers, way, objetos.BAR_AT)
+    hand('r', V(wrist), aside - UP * .6 + front * .1, V(f), V(th))
+    inward = -fingers.normalized()
+    wrist, f, th = grab('l', grip - way * .17, inward, way, (.09, .03, 0))
+    hand('l', V(wrist), -aside - UP * .6 + front * .1, V(f), V(th))
+    BAR[:] = grip - way * .34, grip + way * .52
+
+
+def carry():
+    carried(*CARRY)
+
+
+def carry_low():
+    carried(*CARRY_LOW, base=CROUCHED)
+
+
+# Quanto faltou às mãos para chegar aos joelhos, em cada pose: se faltar, elas pendem no ar.
+SHORT = []
+
+# Poses de uma tomada de ar: as costas sobem e descem. A volta inteira dura o que o jogo disser (`gestos.rs`).
+PANT = 16
+
+
+def doubled_over(full):
+    """Curvado, os pés abertos e os joelhos dobrados; `full` é quanto o peito está cheio, de 0 a 1."""
+    reset()
+    hips = REST['pelvis']
+    torso((hips.x, hips.y - .17, hips.z - .25 + .045 * full), lean=62 - 17 * full, nod=2 - 30 * full)
+    for s, sign in SIDES:
+        keep_foot(s, place(sign * .17, REST[f'foot_{s}'].y + (.04 if s == 'l' else -.03), REST[f'foot_{s}'].z),
+                  forward + right * sign * .2)
+
+
+def pant(i):
+    """De mãos nas coxas, rente aos joelhos, os cotovelos para fora."""
+    doubled_over(.5 - .5 * math.cos(math.tau * i / PANT))
+    for s, sign in SIDES:
+        wrist = at(f'thigh_{s}').lerp(at(f'calf_{s}'), .62) + forward * .075 + UP * .075
+        hand(s, wrist, right * sign + UP * .25 - forward * .2,
+             -UP * .8 + forward * .35 - right * sign * .35, forward * .5 - right * sign + UP * .2)
+        SHORT.append((at(f'hand_{s}') - wrist).length)
+
+
+def pant_with_bar(i):
+    """A barra deitada à frente dos joelhos, uma mão perto de cada um: os braços descansam sobre as coxas."""
+    doubled_over(.5 - .5 * math.cos(math.tau * i / PANT))
+    knees = at('calf_l').lerp(at('calf_r'), .5)
+    way = (-right + UP * .04).normalized()
+    middle = knees + forward * .13 + UP * .13
+    grip = middle - way * .17
+    BAR[:] = grip - way * .20, grip + way * .50
+    wrist, f, th = grab('r', grip, forward - UP * .5, way, objetos.BAR_AT)
+    hand('r', V(wrist), right * 1.0 + UP * .1 - forward * .2, V(f), V(th))
+    wrist, f, th = grab('l', grip + way * .34, forward - UP * .5, -way, (.09, .03, 0))
+    hand('l', V(wrist), -right * 1.0 + UP * .1 - forward * .2, V(f), V(th))
+
+
 ACTS = {'cafe': act_coffee, 'cracha': act_card, 'chave': act_key, 'barra': act_bar, 'alavanca': act_lever,
         'fusivel': act_fuse, 'gaveta': act_drawer, 'pe_de_cabra': act_pry, 'revistar': act_search,
         'imprimir': act_print}
@@ -805,6 +911,10 @@ CLIPS = {
     'guarda': ([guard, guard], None),
     'bloqueio': ([lambda: blocking(0.0), lambda: blocking(0.0)], None),
     'aparo': ([lambda i=i: parry(i / 11) for i in range(12)], None),
+    'carregando': ([carry, carry], None),
+    'carregando_agachado': ([carry_low, carry_low], None),
+    'ofegante': ([lambda i=i: pant(i) for i in range(PANT + 1)], None),
+    'ofegante_barra': ([lambda i=i: pant_with_bar(i) for i in range(PANT + 1)], None),
     'extintor': ([lambda i=i: spray(i / (PATHS - 1)) for i in range(PATHS)], None),
 }
 for act, seconds in ACT_SECONDS.items():
@@ -903,6 +1013,7 @@ if out is None:
             data[f'{clip}|metros'] = np.float32(metres)
     check_planted()
     check_arms()
+    print('BRACO carregando e folego: faltam_cm', round(max(SHORT) * 100, 1))
     for pose, what in ((curled_up, 'escondido'), (lambda: under_desk(.6), 'entrando')):
         pose()
         points = posed_mesh()
@@ -933,7 +1044,7 @@ scene.collection.objects.link(eye)
 scene.camera = eye
 scene.render.resolution_x, scene.render.resolution_y = 300, 440
 SHOWN = {'celular': ('iluminar', 'ler'), 'caneca': ('beber', 'cafe'), 'cracha': ('cracha', 'revistar'),
-         'chave': ('chave',), 'fusivel': ('fusivel',), 'extintor': ('extintor',), 'pe_de_cabra': ('pe_de_cabra', 'golpe', 'golpe2', 'golpe3', 'guarda', 'bloqueio', 'aparo')}
+         'chave': ('chave',), 'fusivel': ('fusivel',), 'extintor': ('extintor',), 'pe_de_cabra': ('pe_de_cabra', 'golpe', 'golpe2', 'golpe3', 'guarda', 'bloqueio', 'aparo', 'carregando', 'carregando_agachado', 'ofegante_barra')}
 # Só em parte da ação, como em gestos.rs: (de, até).
 PART = {('caneca', 'cafe'): (0, .1), ('chave', 'chave'): (.08, .74), ('cracha', 'revistar'): (.68, 1),
         ('cracha', 'cracha'): (.08, 1), ('fusivel', 'fusivel'): (.08, 1), ('extintor', 'extintor'): (.3, 1)}

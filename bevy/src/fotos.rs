@@ -75,6 +75,12 @@ impl Wanted {
     }
 }
 
+/// `DEPLOY_FILME=1`: as fotos em sequência, a 30 por segundo, com o corpo e a câmera se mexendo como no jogo. É como se
+/// vê uma transição, que a foto parada pula.
+pub fn filming() -> bool {
+    std::env::var_os("DEPLOY_FILME").is_some()
+}
+
 impl Studio {
     /// `app` vem com os plugins, mas sem ter começado.
     pub fn open(mut app: App, size: UVec2, still: bool) -> Studio {
@@ -223,18 +229,27 @@ impl Palco for Studio {
         if self.still && !self.wanted.has(self.asked) {
             return 0;
         }
-        if self.still {
+        // Filmando, nada volta ao começo: cada quadro segue o anterior, como no jogo.
+        let filming = self.still && filming();
+        if self.still && !filming {
             self.rewind()
         }
         let mut drawn = 0;
         // Uma foto não espera o plano entrar.
-        let (still, lens) = (self.still, self.lens);
+        let (still, lens) = (self.still && !filming, self.lens);
         if let Some(mut chase) = self.world().get_resource_mut::<crate::terceira::Chase>() {
             chase.instant = still;
             chase.forced = lens;
         }
         self.lend(session, |studio| {
-            for _ in 0..if studio.still { studio.settle } else { 1 } {
+            let frames = if filming {
+                2
+            } else if studio.still {
+                studio.settle
+            } else {
+                1
+            };
+            for _ in 0..frames {
                 studio.frame()
             }
             // Um material novo ainda pode estar sendo preparado.
@@ -244,7 +259,7 @@ impl Palco for Studio {
                 studio.frame();
                 more += 1
             }
-            if more > 0 {
+            if more > 0 && !filming {
                 studio.rewind();
                 (0..studio.settle).for_each(|_| studio.frame())
             }

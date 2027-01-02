@@ -337,8 +337,8 @@ pub struct BreathTuning {
 impl Default for BreathTuning {
     fn default() -> BreathTuning {
         BreathTuning {
-            run_seconds: 6.0,
-            recovery_seconds: 5.0,
+            run_seconds: 12.0,
+            recovery_seconds: 10.0,
             second_wind: 0.3,
             tires_below: 0.25,
             tired_pace: 0.8,

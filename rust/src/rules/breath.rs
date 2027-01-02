@@ -58,21 +58,21 @@ mod tests {
     }
 
     #[test]
-    fn it_lasts_about_six_seconds_and_comes_back_in_about_five() {
+    fn it_lasts_about_twelve_seconds_and_comes_back_in_about_ten() {
         let mut b = Breath::default();
         let ran = until(&mut b, true, |b| !b.can_run());
-        assert!((ran - 6.0).abs() < 0.1, "{ran}");
+        assert!((ran - 12.0).abs() < 0.1, "{ran}");
         let rested = until(&mut b, false, |b| b.left >= 1.0);
-        assert!((rested - 5.0).abs() < 0.1, "{rested}")
+        assert!((rested - 10.0).abs() < 0.1, "{rested}")
     }
 
     #[test]
     fn whoever_runs_out_has_to_catch_some_before_running_again() {
         let mut b = Breath::default();
         until(&mut b, true, |b| !b.can_run());
-        b.tick(BreathTuning::default(), false, 0.5);
+        b.tick(BreathTuning::default(), false, 1.0);
         assert!(!b.can_run());
-        b.tick(BreathTuning::default(), false, 1.5);
+        b.tick(BreathTuning::default(), false, 3.0);
         assert!(b.can_run())
     }
 
@@ -89,8 +89,8 @@ mod tests {
     fn it_gives_out_once_and_comes_back_in_silence() {
         let t = BreathTuning::default();
         let mut b = Breath::default();
-        assert_eq!((0..420).filter(|_| b.tick(t, true, STEP)).count(), 1);
-        assert_eq!((0..420).filter(|_| b.tick(t, false, STEP)).count(), 0);
-        assert_eq!((0..420).filter(|_| b.tick(t, true, STEP)).count(), 1)
+        assert_eq!((0..780).filter(|_| b.tick(t, true, STEP)).count(), 1);
+        assert_eq!((0..780).filter(|_| b.tick(t, false, STEP)).count(), 0);
+        assert_eq!((0..780).filter(|_| b.tick(t, true, STEP)).count(), 1)
     }
 }
