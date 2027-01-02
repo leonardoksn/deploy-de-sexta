@@ -425,7 +425,7 @@ impl Plan {
         self.mount("primeiros socorros", AID_BOXES[1], L_OPEN, Mesh::aid_case);
         self.thing("sanduicheira", 0, placed_yaw(v3(1.9, 0.96, -68.95), 180.0), L_OPEN, Mesh::sandwich_maker);
         self.shelf(v3(8.7, 0.0, -78.9), 90.0, 3.0, 90, L_OPEN);
-        self.bulk(v3(1.0, 2.0, 0.76), v3(8.45, 0.0, -76.7), Bulk::Vending, L_OPEN);
+        self.bulk(v3(1.0, 2.0, 0.76), v3(8.52, 0.0, -76.7), Bulk::Vending, L_OPEN);
         self.light(v3(7.4, 1.2, -76.7), v3(1.0, 0.55, 0.4), 1.0, 4.5, L_OPEN);
         self.thing("totem", 0, MARKET_TOTEM.place(), L_OPEN, Mesh::totem);
         self.solid(MARKET_TOTEM.at.add(v3(0.0, 0.75, 0.0)), v3(0.3, 1.5, 0.6));

@@ -195,14 +195,15 @@ impl Plan {
     /// Something with the size of a box, standing on the floor and in the way.
     fn bulk(&mut self, size: Vec3, at: Vec3, kind: Bulk, layers: u32) {
         self.show_bulk(size, at, kind, layers);
-        self.solid(at.add(v3(0.0, size.y * 0.5, 0.0)), size)
+        // The machine stands sideways to the axes of the floor: its solid turns with it.
+        let solid = if matches!(kind, Bulk::Vending) { v3(size.z, size.y, size.x) } else { size };
+        self.solid(at.add(v3(0.0, size.y * 0.5, 0.0)), solid)
     }
 
     fn show_bulk(&mut self, size: Vec3, at: Vec3, kind: Bulk, layers: u32) {
-        // The front of the machine looks away from the glass behind it.
+        // The machine and the fridge have their backs to the wall on the east and their fronts to the kitchen.
         let yaw = match kind {
-            Bulk::Vending => 180.0,
-            Bulk::Fridge => -90.0,
+            Bulk::Vending | Bulk::Fridge => -90.0,
             _ => 0.0,
         };
         self.thing("volume", size_code(size, kind as u64), placed_yaw(at, yaw), layers, Mesh::bulk)
