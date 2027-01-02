@@ -133,7 +133,7 @@ impl Arms {
 
     /// O clarão do acerto: onde, e quanto falta, de 1 a 0.
     pub fn spark(&self) -> Option<(Vec3, f32)> {
-        (self.spark_left > 0.0).then(|| (self.spark_at, self.spark_left / SPARK_SECONDS))
+        (self.spark_left > 0.0).then_some((self.spark_at, self.spark_left / SPARK_SECONDS))
     }
 
     fn flash(&mut self, at: Vec3) {
