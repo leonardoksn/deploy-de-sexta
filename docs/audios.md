@@ -48,7 +48,7 @@ Ninguém ouviu as escolhas: a última coluna diz no que cada uma se baseou. Toda
 | `meeting_off` | Reunião derrubada | `sfx/madeira_vidro_metal/Switch Statium Lights 131599__modulationstation__kill-switch-large-breaker-switch.wav` | [modulationstation](https://freesound.org/s/131599/) | CC0 | nome e duração |
 | `mug_break` | Caneca quebrando | `sfx/madeira_vidro_metal/Glass Break 260434__roganderrick__glass-break-medium-jar.wav` | [roganderrick](https://freesound.org/s/260434/) | CC BY 3.0 | nome e duração |
 | `stapler_drop` | Grampeador caindo | `sfx/madeira_vidro_metal/Metal Drop 322477__fartbiscuit1700__metal-being-dropped-on-concrete-surface.wav` | [fartbiscuit1700](https://freesound.org/s/322477/) | CC BY 3.0 | nome apenas |
-| `gun_shot` | Tiro | `sfx/armas/Pistol Shot 9mm.wav` | sem origem (extraído do jogo) | **nenhuma** | nome e forma de onda |
+| `gun_shot` | Tiro | `sfx/armas/Revolver 541818__nox_sound__revolver-shot.mp3` (prévia HQ de `Weapon_Revolver_Shots_Stereo.wav`, primeiro disparo) | [Nox_Sound](https://freesound.org/people/Nox_Sound/sounds/541818/) | CC0 | descrição e forma de onda (página lida em 02/01/2027) |
 | `gun_hit` | Tiro acertando | `sfx/sangue_e_violencia/Hit Wall 2 346059__martingunchev__punch-a-wall.wav` | [martingunchev](https://freesound.org/s/346059/) | CC0 | nome apenas |
 | `body_fall` | Corpo caindo | `sfx/sangue_e_violencia/Fall 504617__neospica__body-falling.wav` | [neospica](https://freesound.org/s/504617/) | CC0 | nome e duração |
 

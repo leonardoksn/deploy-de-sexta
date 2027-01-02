@@ -50,12 +50,13 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com o pé de cabra na mão | [bloquear](#bloquear-com-o-pé-de-cabra): o golpe que vem de frente tira a metade. Para atirar, ponha antes a arma na mão |
-| G segurado, ou o botão direito do mouse, com a arma (e sem o pé de cabra na mão) | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
+| G segurado, ou o botão direito do mouse, com a arma (e sem o pé de cabra na mão) | mirar: anda devagar, de lado e de ré. Na câmera automática, trava no vilão se o vê, e sem alvo A e D viram o corpo. Com a câmera de ombro não há trava: um ponto no centro da tela diz para onde vai o tiro, e o corpo vira com a câmera |
 | E | usar portas, esconderijos, ramais e disjuntores; abrir os painéis e ler os papéis; guardar na mochila o que está solto; na mochila, examinar o item escolhido; passar para a próxima fala; confirmar nos menus |
 | Ctrl ou C + E | entrar embaixo de qualquer mesa |
 | Espaço ou botão esquerdo do mouse | usar o que está na mão: enfaixar um ferimento com o curativo, arremessar a caneca ou o grampeador, bater com o pé de cabra |
 | R | arremessar a caneca ou o grampeador; na mochila, largar no chão |
-| Espaço ou botão esquerdo do mouse, mirando | atirar, fora do esconderijo; aí R recarrega |
+| Espaço ou botão esquerdo do mouse, mirando | atirar, fora do esconderijo |
+| R, com a arma na mão | recarregar, mirando ou não: a arma não se recarrega sozinha |
 | E, de novo | largar no meio o que leva tempo. Um toque começa e as mãos seguem sozinhas; a porta da escada retoma de onde parou, e o crachá no leitor de uma porta, que é rápido (0,5 s), não se larga |
 | Q | bater a porta aberta ao lado, sem precisar olhar para ela |
 | F | lanterna |
@@ -412,8 +413,8 @@ Nenhuma mata o monstro: elas compram tempo.
 | Arma | Como é |
 | --- | --- |
 | Pé de cabra | na mão, o clique (Espaço, ou o gatilho do controle) dá **um golpe**: 0,52 s, que chega aos 0,18 s. Um aperto durante ele não vale: nada se encadeia. Há três animações (da direita, revés e de cima), sorteadas sem repetir a anterior, e nas regras as três são o mesmo golpe. Durante ele anda-se a 0,6 do passo, em qualquer direção, e não se corre nem se mira. Não é preciso mirar: o corpo se vira para o inimigo mais perto, até 2,8 m, e o golpe pega até 2,15 m, com nada no meio; com o alvo a mais de 1,5 m, o corpo avança até ele enquanto o golpe não chega (a 3 m/s). Todo acerto tem clarão, som, parada, tranco na tela e tranco no alvo. **Nenhum desequilibra**: o golpe não interrompe, não atrasa nem empurra o inimigo. Um golpe que acerta se ouve a 9 m |
-| Arma de fogo | na prateleira do armário acorrentado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
-| Recarga | começa sozinha quando a arma esvazia, ou com R mirando; é bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
+| Arma de fogo | na prateleira do armário acorrentado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Com a câmera automática a mira trava; com a de ombro, não: o tiro sai do olho de quem joga para o que está no ponto do centro da tela. Cada tiro deixa um rastro curto do cano ao ponto atingido. Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
+| Recarga | só com R (`X` no controle), com a arma na mão; vazia, o gatilho só estala e a tela diz a tecla. É bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
 | Tiro no monstro | se não está firme, ele perde o golpe e recua um passo, e fica firme por 3 s (4 s no confronto): atirar sem parar não o trava. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
 A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na prateleira. Os cartuchos de reserva são outro: a recarga tira da pilha, e largá-la no meio interrompe a recarga. Um salvamento de antes das pilhas abre com os cartuchos empilhados numa vaga (ou no chão, ao lado, se não houver vaga). Na tela nada conta tiros: só examinando a arma, com o tambor aberto, se vê quantos restam. O modelo dela é um só, `Mesh::gun` (`src/world/arms.rs`; a malha está em `revolver.rs`), na mão, no chão, na mochila e no exame. Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
