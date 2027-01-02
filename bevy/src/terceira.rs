@@ -1000,6 +1000,31 @@ mod tests {
         }
     }
 
+    /// Mirando com a de ombro, as regras sabem o que está no centro da tela, e o corpo e o braço vão para lá.
+    #[test]
+    fn the_own_camera_tells_the_screen_centre_and_the_body_aims_at_it() {
+        let plan = jogo::Plan::build(jogo::Font { glyphs: Vec::new() });
+        let north = jogo::yaw_of(jogo::v3(0.0, 0.0, -1.0));
+        let mut walk = Walk::new(Match::new(jogo::Session::new(&plan, 3)), jogo::v3(7.5, 0.0, -20.0), north);
+        walk.app.add_systems(Last, sight);
+        let mut now = walk.app.world_mut().resource_mut::<Match>();
+        now.session.office.take_gun();
+        point_own(&mut walk.app, north + 0.3, OWN_PITCH);
+        for _ in 0..90 {
+            walk.app.world_mut().resource_mut::<Entered>().0.controls = jogo::Controls { aim: true, ..default() };
+            walk.app.update()
+        }
+        let o = walk.app.world().resource::<Match>().office();
+        let at = o.sighted().expect("a câmera diz o centro da tela");
+        let to = jogo::yaw_of(jogo::v3(at.x - o.player.at.x, 0.0, at.z - o.player.at.z));
+        let gap = jogo::angle_difference(o.player.yaw, to);
+        assert!(gap.abs() < 0.02 && o.player.pitch < -0.01, "{gap} {}", o.player.pitch);
+        // Desligada, não há centro da tela.
+        walk.app.world_mut().resource_mut::<Chase>().own = None;
+        walk.steps(Vec2::ZERO, 2);
+        assert!(walk.app.world().resource::<Match>().office().sight.is_none())
+    }
+
     /// Andando reto por cima da divisa de dois planos da mesma sala, a tecla apertada leva sempre para o mesmo lado, no
     /// escritório e no mercado.
     #[test]
