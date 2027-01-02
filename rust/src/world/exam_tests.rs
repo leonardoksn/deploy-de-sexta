@@ -188,19 +188,19 @@ fn exam_the_game_does_not_wait_for_the_inventory_nor_for_the_item() {
 fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     let mut o = quiet_office(3);
     o.stow(Carried { thing: Thing::Mug });
-    o.stow(Carried { thing: Thing::Stapler });
+    o.stow(Carried { thing: Thing::Fuse });
     o.puzzles.read_clue(Clue::Email);
     o.tick(STEP, OPEN);
     assert!(o.wants_cursor());
     // O primeiro clique escolhe; o segundo, no que já está escolhido, examina.
     let second = middle(o.cell_area(Tier::Pack, 1));
     click(&mut o, second);
-    assert!(o.chosen_item() == Some(Kept::Carried(Thing::Stapler)) && o.exam().is_none());
+    assert!(o.chosen_item() == Some(Kept::Carried(Thing::Fuse)) && o.exam().is_none());
     // Só passar por cima realça, sem escolher.
     let over = middle(o.cell_area(Tier::Papers, 1));
     touch(&mut o, PackTouch { at: over, moved: true, ..PackTouch::default() });
     assert!(o.pack.pointer == Some(over) && o.spot_at(over) == Some(Spot::Cell(Tier::Papers, 1)));
-    assert_eq!(o.chosen_item(), Some(Kept::Carried(Thing::Stapler)));
+    assert_eq!(o.chosen_item(), Some(Kept::Carried(Thing::Fuse)));
     click(&mut o, over);
     click(&mut o, over);
     assert!(o.exam().is_some_and(|exam| exam.item == Kept::Paper(Clue::Email)));
@@ -223,7 +223,7 @@ fn exam_the_mouse_chooses_examines_drags_and_presses_the_buttons() {
     let second = middle(o.cell_area(Tier::Pack, 1));
     click(&mut o, second);
     click(&mut o, middle(card_key_area(CardKey::Hold)));
-    assert!(!o.pack.is_open && o.held() == Some(Thing::Stapler) && !o.wants_cursor())
+    assert!(!o.pack.is_open && o.held() == Some(Thing::Fuse) && !o.wants_cursor())
 }
 
 #[test]
@@ -474,7 +474,7 @@ fn exam_every_cell_and_button_answers_at_its_middle_and_at_its_four_corners() {
         for find in FINDS {
             o.pockets.take(find)
         }
-        for thing in [Thing::Mug, Thing::Stapler, Thing::Crowbar, Thing::Key, Thing::Fuse, Thing::Bandage] {
+        for thing in [Thing::Mug, Thing::Crowbar, Thing::Key, Thing::Fuse, Thing::Bandage, Thing::Gun] {
             o.stow(Carried { thing });
         }
         for clue in CLUES {

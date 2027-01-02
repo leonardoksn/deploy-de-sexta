@@ -155,7 +155,7 @@ fn everything_still_answers_to_whoever_is_on_its_own_side() {
 fn a_tall_piece_of_furniture_is_in_the_way_of_the_hand_and_a_low_one_is_not() {
     let mut o = office(false);
     o.player.at = v3(7.5, 0.0, -36.0);
-    o.loose = vec![LooseSpot { thing: Thing::Mug, at: v3(7.5, 0.8, -36.9), yaw: 0.0, thrown: false, count: 1 }];
+    o.loose = vec![LooseSpot { thing: Thing::Mug, at: v3(7.5, 0.8, -36.9), yaw: 0.0, count: 1 }];
     for (height, expected) in [(1.0, true), (1.9, false)] {
         o.solids.push(Solid::centered(v3(7.5, height * 0.5, -36.45), v3(0.8, height, 0.1), ON_WORLD));
         assert_eq!(o.is_unobstructed(Target::Loose(0)), expected, "com {height} m no meio");

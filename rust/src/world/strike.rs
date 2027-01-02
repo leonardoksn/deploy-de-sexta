@@ -77,6 +77,8 @@ pub struct Strike {
     pub on_the_heels: bool,
     /// Há um vão de porta no caminho da garra: em vez de descer do alto, ela vai para a frente.
     pub is_thrust: bool,
+    /// Quanto a garra deste golpe vai além do braço, por cima do móvel que quem joga roda.
+    pub lean: f32,
     /// Onde ele travou a direção: o passo e o arco contam daqui.
     pub planted: Option<Vec3>,
     /// Até poder erguer a garra de novo.
@@ -348,7 +350,7 @@ impl Office {
         let t = self.villain.strike.tuning;
         let way = self.prey().sub(self.villain.at);
         let way = v3(way.x, 0.0, way.z);
-        let needed = way.length() - t.arm - self.player.tuning.radius + SPARE;
+        let needed = way.length() - t.arm - self.lean() - self.player.tuning.radius + SPARE;
         let heels = self.is_player_moving();
         // O avanço vai para onde ele está virado.
         let lunge = if heels && self.off_his_front() < radians(LUNGE_AHEAD) { t.lunge() * self.villain.tuning.chase_speed } else { 0.0 };
@@ -368,6 +370,12 @@ impl Office {
         let aside = v3(-ahead.z, 0.0, ahead.x).scale(ASIDE);
         needed <= lunge + t.step_of(heels) - ASIDE
             && [Vec3::ZERO, aside, aside.scale(-1.0)].into_iter().all(|off| is_open(self.villain.at.add(off)))
+    }
+
+    /// Quanto o braço vai além, se a garra subisse agora: só contra quem roda, com um móvel no meio.
+    fn lean(&self) -> f32 {
+        let behind = self.is_circling() && !self.his_grid.is_straight(self.villain.at, self.prey());
+        if behind { self.villain.strike.tuning.lean } else { 0.0 }
     }
 
     /// Com um vão de porta entre ele e quem joga, a garra não sobe. Uma vez recuada, fica assim até o fim do golpe.
@@ -531,7 +539,7 @@ impl Office {
         let prey = self.prey();
         let soon = prey.add(v3(p.velocity.x, 0.0, p.velocity.z).scale(strike.tuning.foresight_seconds));
         let gap = flat_distance(self.villain.at, prey).min(flat_distance(self.villain.at, soon));
-        gap <= strike.tuning.start_distance && self.is_way_clear() && self.can_step_in()
+        gap <= strike.tuning.start_distance + self.lean() && self.is_way_clear() && self.can_step_in()
     }
 
     /// Nos degraus ele só segue atrás, até o saguão ou o patamar. Quem se demora num lance perde essa trégua.
@@ -574,10 +582,12 @@ impl Office {
         }
         self.villain.velocity = Vec3::ZERO;
         let circles = self.is_circling();
+        let lean = self.lean();
         let strike = &mut self.villain.strike;
         strike.begin(Blow::Warning);
         strike.kind = kind;
         strike.is_thrust = false;
+        strike.lean = if kind == BlowKind::Claw { lean } else { 0.0 };
         (strike.is_double, strike.second_waits) = (false, false);
         (strike.planted, strike.aimed) = (None, None);
         strike.run = 0.0;
@@ -613,7 +623,7 @@ impl Office {
         let prey = self.prey();
         let gap = flat_distance(self.villain.at, prey);
         let from = self.villain.strike.planted.unwrap_or(self.villain.at);
-        gap <= t.arm + self.player.tuning.radius
+        gap <= t.arm + self.villain.strike.lean + self.player.tuning.radius
             && (gap < TOUCHING || in_cone(from, forward_of(self.villain.yaw), prey, t.arc))
             && self.is_way_clear()
     }

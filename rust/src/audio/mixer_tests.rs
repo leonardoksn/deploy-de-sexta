@@ -97,7 +97,7 @@ fn sounds_the_second_players_point_to_the_right_files() {
     assert_eq!(run(S_HOOF, S_SCREECH_LOW), ["hoof_1", "hoof_2", "hoof_3", "screech_low"]);
     assert!(SOUNDS[S_SERVER_EAST].file == "server_hum" && SOUNDS[S_VENDING].file == "lamp_hum");
     assert!(SOUNDS[S_DENIED_NEAR].file == "reader_denied" && SOUNDS[S_LAMP_HUM_3].file == "lamp_hum");
-    assert!(SOUNDS[S_MUG].file == "mug_break" && SOUNDS[S_STAPLER].file == "stapler_drop");
+    assert!(SOUNDS[S_MUG].file == "mug_break");
     assert!(SOUNDS[S_CLAW_UP].file == "claw_up" && SOUNDS[S_CLAW_BACK].file == "claw_back" && SOUNDS[S_VOICE].file == "murmur_1a");
     assert!(SOUNDS[S_CHARGE_UP].file == "charge_up" && SOUNDS[S_REFORM].file == "reform" && SOUNDS[S_OUT_OF_BREATH].file == "out_of_breath");
     assert!(SOUNDS[S_SHOT].file == "gun_shot" && SOUNDS[S_VICTORY].file == "victory");

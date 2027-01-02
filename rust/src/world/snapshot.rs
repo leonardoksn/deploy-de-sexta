@@ -20,18 +20,11 @@ impl Office {
             return (**door).clone();
         }
         let p = &self.player;
-        let mut loose: Vec<SavedLoose> = self
+        let loose: Vec<SavedLoose> = self
             .loose
             .iter()
-            .map(|l| SavedLoose { thing: l.thing, at: [l.at.x, l.at.y, l.at.z], yaw: l.yaw, thrown: l.thrown, count: l.count })
+            .map(|l| SavedLoose { thing: l.thing, at: [l.at.x, l.at.y, l.at.z], yaw: l.yaw, count: l.count })
             .collect();
-        // A stapler in the air is on the floor when the game comes back; a mug breaks either way.
-        if let Some(flight) = self.flight
-            && flight.thing == Thing::Stapler
-        {
-            let at = [flight.at.x, 0.0, flight.at.z];
-            loose.push(SavedLoose { thing: flight.thing, at, yaw: 0.0, thrown: true, count: 1 })
-        }
         let (marks, doors_seen, last_throw) = self.memory.saved();
         Snapshot {
             map: self.map,
@@ -179,7 +172,7 @@ impl Office {
         o.loose = s
             .loose
             .iter()
-            .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, thrown: l.thrown, count: l.count })
+            .map(|l| LooseSpot { thing: l.thing, at: v3(l.at[0], l.at[1], l.at[2]), yaw: l.yaw, count: l.count })
             .collect();
         o.pack.slots = s.pack;
         // Numa vaga vazia não sobra pilha.
@@ -187,7 +180,7 @@ impl Office {
         o.pack.hand = s.hand.filter(|slot| s.pack.get(*slot).is_some_and(Option::is_some));
         // Um arquivo de antes, em que a arma não era item: ela ganha uma vaga, ou fica no chão, ao lado.
         if s.gun && !o.has_gun() && o.stow(Carried { thing: Thing::Gun }).is_none() {
-            o.loose.push(LooseSpot { thing: Thing::Gun, at: o.player.at, yaw: 0.0, thrown: false, count: 1 })
+            o.loose.push(LooseSpot { thing: Thing::Gun, at: o.player.at, yaw: 0.0, count: 1 })
         }
         if !s.ammo_stacks {
             o.stack_old_rounds(s.spare)
@@ -264,7 +257,7 @@ impl Office {
         self.pack.hand = self.pack.hand.filter(|slot| self.pack.slots[*slot].is_some());
         if count > 0 && self.stow_rounds(count).is_none() {
             let (at, count) = (self.player.at, count as u8);
-            self.loose.push(LooseSpot { thing: Thing::Rounds, at, yaw: 0.0, thrown: false, count })
+            self.loose.push(LooseSpot { thing: Thing::Rounds, at, yaw: 0.0, count })
         }
     }
 }

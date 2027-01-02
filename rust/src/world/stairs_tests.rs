@@ -256,24 +256,6 @@ fn hit_triangle(from: Vec3, way: Vec3, [a, b, c]: [Vec3; 3]) -> Option<f32> {
 }
 
 #[test]
-fn what_is_thrown_down_the_stairs_rolls_to_the_hall_below() {
-    for (from, look) in [(SECOND_FLIGHT, v3(77.0, 0.0, -8.0)), (FIRST_FLIGHT, v3(19.0, 1.0, -8.0)), (HALL_ABOVE, v3(79.0, 0.5, -11.0))] {
-        let mut o = quiet();
-        o.loose.clear();
-        o.player.at = from;
-        o.hold_only(Thing::Stapler);
-        let look = Bot::look_at(&o, look);
-        o.turn_player(look.turn, look.tilt);
-        o.throw_carried();
-        for _ in 0..600 {
-            o.tick(STEP, Controls::default())
-        }
-        let at = o.loose[0].at;
-        assert!(o.flight.is_none() && !is_upstairs(at) && is_in_well(at) && at.y == 0.0 && at.z < -13.3, "{at:?}")
-    }
-}
-
-#[test]
 fn he_only_patrols_above_after_the_player_was_there() {
     let mut o = quiet();
     o.tick(STEP, Controls::default());

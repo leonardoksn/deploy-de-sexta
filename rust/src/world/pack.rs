@@ -255,14 +255,14 @@ impl Office {
         let to = from.add(ahead.scale(0.55));
         let at = if line_clear(&self.solids, from, to, BLOCKS_BODY) { to } else { from };
         let at = self.within_reach(v3(at.x, 0.0, at.z));
-        self.loose.push(LooseSpot { thing, at, yaw: degrees_of(self.player.yaw), thrown: false, count });
+        self.loose.push(LooseSpot { thing, at, yaw: degrees_of(self.player.yaw), count });
         self.sting(S_PICKUP, -10.0)
     }
 
     /// What the click does with the thing in the hand, once.
     fn use_held(&mut self, stands: bool) {
         match self.held() {
-            Some(Thing::Mug | Thing::Stapler) => self.throw_carried(),
+            Some(Thing::Mug) => self.throw_carried(),
             Some(Thing::Crowbar) => self.start_swing(),
             Some(Thing::Bandage) if self.pack.wrapping <= 0.0 && stands => {
                 if self.life.is_hurt() {
@@ -386,7 +386,7 @@ impl Plan {
             // Em cima de um caixote do depósito.
             (Thing::Crowbar, CROWBAR_AT.x, CROWBAR_AT.y, CROWBAR_AT.z),
         ] {
-            self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, thrown: false, count: 1 })
+            self.loose.push(LooseSpot { thing, at: v3(x, y, z), yaw: x * 40.0, count: 1 })
         }
     }
 }
@@ -398,7 +398,6 @@ impl Mesh {
     pub fn thing_of(&mut self, thing: Thing) {
         match thing {
             Thing::Mug => self.mug(HERE),
-            Thing::Stapler => self.stapler(HERE),
             Thing::Bandage => {
                 // O pacote da gaze, com a tarja, e o rolo da faixa deitado em cima, com a ponta solta.
                 let wrap = Look { tint: v3(0.72, 0.76, 0.7), glow: WHITE, energy: 0.03, ..PAINT };

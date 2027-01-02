@@ -106,7 +106,6 @@ fn base_of(thing: Thing) -> Transform {
         Thing::Key => turned(90.0, 0.0, 90.0),
         Thing::Crowbar => turned(-90.0, 0.0, -24.0),
         Thing::Gun => turned(90.0, 0.0, -90.0),
-        Thing::Stapler => turned(0.0, -90.0, 0.0),
         _ => Transform::IDENTITY,
     }
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra, o
-grampeador que cai, os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o grunhido com defeito e o guincho do monstro e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
+"""Gera os sons que só a versão em Rust tem, com a biblioteca padrão: a caneca que quebra,
+os do confronto com a pistola, os da rede e da energia que voltam, os golpes, o grunhido com defeito e o guincho do monstro e os resmungos de quem fala. Uso: python3 sounds/generate.py (grava ao lado deste arquivo)."""
 import math
 import os
 import random
@@ -41,19 +41,6 @@ def mug() -> list[float]:
         for i in range(min(int(RATE * 0.2), len(out) - start)):
             t = i / RATE
             out[start + i] += loud * math.exp(-t * fall) * (math.sin(math.tau * tone * t) + 0.4 * math.sin(math.tau * tone * 1.52 * t))
-    return out
-
-
-def stapler() -> list[float]:
-    """Plástico e metal: três quiques, cada um mais fraco e mais perto do outro."""
-    rng = random.Random(11)
-    out = [0.0] * int(RATE * 0.6)
-    for at, loud in ((0.0, 1.0), (0.16, 0.5), (0.25, 0.28), (0.31, 0.15)):
-        start = int(RATE * at)
-        for i in range(int(RATE * 0.12)):
-            t = i / RATE
-            body = math.sin(math.tau * 210 * t) * math.exp(-t * 45) + 0.5 * math.sin(math.tau * 1730 * t) * math.exp(-t * 70)
-            out[start + i] += loud * (body + 0.6 * rng.uniform(-1, 1) * math.exp(-t * 120))
     return out
 
 
@@ -1004,7 +991,6 @@ if __name__ == "__main__":
     for name, seconds in (("a", 1.2), ("b", 2.0), ("c", 3.1)):
         save(f"murmur_1{name}", murmur(PLAYER, seconds, 110 + ord(name)))
     save("mug_break", mug())
-    save("stapler_drop", stapler())
     save("gun_shot", shot())
     save("gun_hit", hit())
     save("crowbar_swing", crowbar_swing())

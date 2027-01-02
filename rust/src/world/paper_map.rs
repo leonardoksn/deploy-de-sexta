@@ -347,7 +347,7 @@ impl Office {
     /// Se ainda há na sala algo que sirva: o que se leva, um papel por ler ou uma sabotagem por fazer.
     pub fn has_something_in(&self, zone: usize) -> bool {
         let here = |at: Vec3| zone_of(at) == Some(zone);
-        let keeps = |thing: Thing| !matches!(thing, Thing::Mug | Thing::Stapler);
+        let keeps = |thing: Thing| thing != Thing::Mug;
         self.pickups.iter().any(|p| !p.taken && here(p.spot.at))
             || self.loose.iter().any(|l| keeps(l.thing) && here(l.at))
             || STASHES.iter().zip(self.stashes).any(|(stash, open)| !open && here(stash.stand.point(v3(0.0, 0.0, 0.6))))

@@ -42,7 +42,7 @@ impl Shots<'_> {
         self.save("87-mochila-com-mensagem");
         self.session().hud = Hud::default();
         self.office().pack = Pack { is_open: true, ..Pack::default() };
-        self.office().stow(Carried { thing: Thing::Stapler });
+        self.office().stow(Carried { thing: Thing::Mug });
         self.office().stow(Carried { thing: Thing::Mug });
         self.save("87-mochila-meio-vazia");
         self.office().pack = Pack::default();
@@ -233,7 +233,7 @@ impl Shots<'_> {
             let o = self.office();
             o.without_villain();
             o.pickups.clear();
-            o.loose = vec![LooseSpot { thing: Thing::Stapler, at: thing, yaw: 30.0, thrown: true, count: 1 }];
+            o.loose = vec![LooseSpot { thing: Thing::Mug, at: thing, yaw: 30.0, count: 1 }];
             (o.player.at, o.player.pitch) = (at, 0.0);
             o.player.yaw = yaw_of(v3(thing.x - at.x, 0.0, thing.z - at.z)) + turned;
             Shots::work_light(o);

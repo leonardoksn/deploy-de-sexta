@@ -421,7 +421,6 @@ pub struct SliceTuning {
     pub end_look_seconds: f32,
     pub throw_speed: f32,
     pub mug_noise: f32,
-    pub stapler_noise: f32,
     /// From the door, to slam it without looking.
     pub slam_reach: f32,
     pub slam_seconds: f32,
@@ -471,7 +470,6 @@ impl Default for SliceTuning {
             end_look_seconds: 8.0,
             throw_speed: 9.0,
             mug_noise: 15.0,
-            stapler_noise: 11.0,
             slam_reach: 2.4,
             slam_seconds: 3.0,
             latch_rest: 30.0,
@@ -815,6 +813,8 @@ pub struct StrikeTuning {
     pub lunge_after: f32,
     /// Do meio dele até a ponta da garra, medido na pose do modelo.
     pub arm: f32,
+    /// Quanto o braço passa disso contra quem roda um móvel: ele se debruça por cima.
+    pub lean: f32,
     /// O passo à frente no fim do aviso, já com a direção travada: é o corpo que leva a garra até quem joga.
     pub step: f32,
     /// Atrás de quem corria, ele não freia para golpear.
@@ -956,6 +956,7 @@ impl Default for StrikeTuning {
             lunge_seconds: 0.3,
             lunge_after: 1.0,
             arm: 1.23,
+            lean: 0.5,
             step: 0.69,
             running_step: 0.95,
             arc: 60.0,

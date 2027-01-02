@@ -20,7 +20,7 @@ fn drop_thing(o: &mut Office, away: f32, turn: f32, high: f32) -> Vec3 {
     o.player.yaw = 0.0;
     let at = o.player.at.add(forward_of(turn).scale(away)).add(v3(0.0, high, 0.0));
     o.pickups.clear();
-    o.loose = vec![LooseSpot { thing: Thing::Stapler, at, yaw: 0.0, thrown: true, count: 1 }];
+    o.loose = vec![LooseSpot { thing: Thing::Mug, at, yaw: 0.0, count: 1 }];
     at
 }
 

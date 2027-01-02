@@ -242,7 +242,7 @@ fn blows_from_afar_are_never_back_to_back() {
 #[test]
 fn throw_at_him_during_the_warning_stops_nothing() {
     let mut o = met(1.6, BlowKind::Claw);
-    o.hold_only(Thing::Stapler);
+    o.hold_only(Thing::Mug);
     o.loose.clear();
     o.player.yaw = yaw_of(o.villain.at.sub(o.player.at));
     o.warn(BlowKind::Claw);
@@ -250,7 +250,7 @@ fn throw_at_him_during_the_warning_stops_nothing() {
     o.tick(STEP, Controls { throw_pressed: true, ..Default::default() });
     assert!(wait_for(&mut o, 1.0, |o| !o.life.is_full()));
     assert!(o.villain.strike.blow == Some(Blow::Landed));
-    assert!(wait_for(&mut o, 2.0, |o| !o.loose.is_empty()), "o grampeador fica no chão")
+    assert!(wait_for(&mut o, 2.0, |o| o.flight.is_none()) && o.loose.is_empty(), "a caneca quebra")
 }
 
 // --- O fôlego

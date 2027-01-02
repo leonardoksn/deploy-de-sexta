@@ -243,6 +243,35 @@ fn circling_the_round_table_he_reaches_over_it() {
     assert!(soon >= 4, "{hits:?}")
 }
 
+/// Contra quem roda ele se debruça por cima do móvel, e o leque no chão mostra até onde; contra quem não roda, o braço
+/// é o de sempre.
+#[test]
+fn over_the_table_the_claw_and_the_fan_on_the_floor_reach_further() {
+    let mut o = quiet_office(3);
+    o.player.at = v3(7.4, 0.0, -20.0);
+    o.summon(v3(7.4, 0.0, -21.5), 0.0);
+    o.warn(BlowKind::Claw);
+    let plain = o.threats()[0].reach;
+    assert!(o.villain.strike.lean == 0.0 && plain == o.villain.strike.tuning.reach(o.player.tuning.radius));
+    let o = new_office(1);
+    let round = islands(&o).into_iter().find(|i| flat_distance(i.lo.add(i.hi).scale(0.5), v3(-20.4, 0.0, -71.4)) < 0.5).unwrap();
+    let leaned = (1..=6).any(|seed| {
+        let mut o = new_office(seed);
+        o.player.at = round.point(0.0);
+        o.summon(round.point(round.around() * 0.5), 0.0);
+        o.villain.brain.start_chase(Reason::Sight);
+        let mut way = 1.0;
+        (0..(30.0 / STEP) as usize).any(|_| {
+            let controls = circle(&o, &round, &mut way);
+            o.tick(STEP, controls);
+            o.cues.clear();
+            let strike = &o.villain.strike;
+            strike.is_warning() && strike.kind == BlowKind::Claw && strike.lean == strike.tuning.lean && o.threats()[0].reach == plain + strike.tuning.lean
+        })
+    });
+    assert!(leaned)
+}
+
 /// Ele não segue passos que correm ao lado dele por meio minuto sem se dar conta de quem é.
 #[test]
 fn someone_running_beside_him_is_chased_even_in_the_dark_and_behind_his_back() {

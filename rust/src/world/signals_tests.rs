@@ -5,7 +5,7 @@ use crate::prelude::*;
 #[test]
 fn signals_the_hand_is_told_when_it_changes_and_not_while_he_works() {
     let mut o = quiet_office(3);
-    o.stow(Carried { thing: Thing::Stapler });
+    o.stow(Carried { thing: Thing::Key });
     o.stow(Carried { thing: Thing::Mug });
     stay(&mut o, 0.1);
     assert!(o.tells_hand());
