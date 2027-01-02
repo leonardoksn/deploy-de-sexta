@@ -420,3 +420,9 @@ De fora: ninguém jogou com teclado ou controle; o boneco usa o corpo do Glitch 
 Sessão `revide` (`4819400`), perdida num reinício do Orca antes do commit; o coordenador commitou, juntou em `42c92b3` e limpou três avisos do `clippy`. `./bevy/test.sh --tudo` passou os testes (828 e 110); depois da limpeza, `./bevy/test.sh` passou. Relato, tiras e vídeos em `revide/artifacts/revide/`.
 
 Pendente: ninguém jogou; quem bate e recua ainda vence o chefe sem perder vida; poses seguem escritas em código (movimento capturado CC0 conversado, não feito).
+
+## Bloqueio com o pé de cabra (2027-01-02)
+
+Sessão `bloqueio` (`f6d686a`), juntada à integração. Mira com o pé de cabra na mão corta pela metade os golpes de frente (até 75° de cada lado), com pose, som, faísca e treino; vida em oitavos, compatível com save antigo. Com a barra na mão a mira não puxa mais a arma (troca pela vaga). `./bevy/test.sh --tudo`: 111 e 836. Imagens em `artifacts/bloqueio/`.
+
+Pendente: ninguém testou na mão (teclado, controle, som); de costas para a câmera a barra quase some; bater e recuar segue melhor que bloquear.
