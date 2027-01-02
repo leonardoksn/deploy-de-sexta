@@ -561,7 +561,7 @@ impl Default for WaveTuning {
     }
 }
 
-/// Um golpe da sequência: quanto dura, quando chega e quanto para no acerto.
+/// O golpe do pé de cabra: quanto dura, quando chega e quanto para no acerto.
 #[derive(Clone, Copy)]
 pub struct SwingTuning {
     pub seconds: f32,
@@ -595,12 +595,8 @@ pub struct ArmsTuning {
     pub kneel_seconds: f32,
     pub rise_seconds: f32,
     pub drops_per_hit: usize,
-    /// O pé de cabra: a sequência de três golpes, o último mais forte.
-    pub swings: [SwingTuning; 3],
-    /// Pedido o seguinte durante um golpe, ele começa tanto depois do acerto; e, largado o último, até quando um
-    /// novo aperto ainda conta como o seguinte.
-    pub swing_chain: f32,
-    pub swing_window: f32,
+    /// O pé de cabra: um golpe por aperto.
+    pub swing: SwingTuning,
     /// Até onde pega, e até onde o corpo se vira sozinho para quem está perto. De lado nenhum se erra.
     pub swing_reach: f32,
     pub swing_seeks: f32,
@@ -620,11 +616,6 @@ pub struct ArmsTuning {
     pub parry_seconds: f32,
     /// Até onde se ouve um golpe que acertou.
     pub swing_noise: f32,
-    /// Só o terceiro golpe desequilibra: o empurrão que corta até o golpe erguido, e até ele ceder a outro, para que não
-    /// baste não parar de bater. Os dois primeiros só se veem e se ouvem.
-    pub shove_seconds: f32,
-    pub shove_back: f32,
-    pub shove_rest: f32,
     /// Fora da luta, depois de um tiro que o desequilibrou, quanto até ele ceder a outro.
     pub shot_rest: f32,
 }
@@ -649,13 +640,7 @@ impl Default for ArmsTuning {
             kneel_seconds: 6.0,
             rise_seconds: 2.1,
             drops_per_hit: 7,
-            swings: [
-                SwingTuning { seconds: 0.46, lands: 0.16, stop: 0.07 },
-                SwingTuning { seconds: 0.46, lands: 0.18, stop: 0.08 },
-                SwingTuning { seconds: 0.72, lands: 0.30, stop: 0.15 },
-            ],
-            swing_chain: 0.1,
-            swing_window: 0.3,
+            swing: SwingTuning { seconds: 0.52, lands: 0.18, stop: 0.08 },
             swing_shake: 0.25,
             guard_arc_degrees: 75.0,
             guard_pace: 0.4,
@@ -667,9 +652,6 @@ impl Default for ArmsTuning {
             swing_lunge_to: 1.5,
             swing_lunge_speed: 3.0,
             swing_noise: 9.0,
-            shove_seconds: 0.6,
-            shove_back: 0.9,
-            shove_rest: 8.0,
             shot_rest: 3.0,
         }
     }
@@ -716,7 +698,7 @@ pub struct ClothTuning {
     pub rest: f32,
     /// Em quartos de vida.
     pub damage: u8,
-    /// Golpes do pé de cabra, ou tiros, até cair. E o cambaleio, do terceiro golpe ou de um tiro, e até ele ceder a outro.
+    /// Golpes do pé de cabra, ou tiros, até cair. E o cambaleio, de um tiro, e até ele ceder a outro.
     pub hits: usize,
     pub shots: usize,
     pub reel_seconds: f32,

@@ -106,7 +106,7 @@ fn cloths_the_two_of_the_showroom_change_places_and_the_training_room_is_left_op
 }
 
 #[test]
-fn cloths_the_first_two_blows_only_show_and_do_not_touch_what_it_does() {
+fn cloths_the_crowbar_only_shows_and_do_not_touch_what_it_does() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
     o.cloths.all[0].blow = Some(0.1);
@@ -121,19 +121,21 @@ fn cloths_the_first_two_blows_only_show_and_do_not_touch_what_it_does() {
 }
 
 #[test]
-fn cloths_the_third_blow_unbalances_it_once_in_a_while() {
+fn cloths_a_shot_unbalances_it_once_in_a_while() {
     let mut o = facing(1.0);
     let from = o.cloths.all[0].at;
     o.cloths.all[0].blow = Some(0.1);
-    o.hit_cloth(0, Hit::Finisher);
+    o.hit_cloth(0, Hit::Shot);
     let c = &o.cloths.all[0];
     assert!(c.reels > 0.0 && c.blow.is_none());
-    stay(&mut o, 0.9);
+    // Antes de se recompor e voltar.
+    stay(&mut o, 0.4);
     let gone = flat_distance(from, o.cloths.all[0].at);
-    assert!(gone > o.cloths.tuning(0).push, "{gone}");
+    assert!(gone > 0.3, "{gone}");
+    stay(&mut o, 0.8);
     // Firme por um tempo: o seguinte já não o tira do que faz.
     o.cloths.all[0].blow = Some(0.1);
-    o.hit_cloth(0, Hit::Finisher);
+    o.hit_cloth(0, Hit::Shot);
     assert!(o.cloths.all[0].reels == 0.0 && o.cloths.all[0].blow.is_some() && o.cloths.all[0].flinches > 0.0);
 }
 

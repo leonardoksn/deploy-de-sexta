@@ -48,16 +48,13 @@ pub enum ClothKind {
 
 pub const CLOTH_KINDS: usize = 4;
 
-/// O terceiro golpe empurra tantas vezes mais; e quanto dura o tranco de um golpe que não a desequilibra.
-const FINISH_PUSH: f32 = 2.0;
+/// Quanto dura o tranco de um golpe do pé de cabra, que não a desequilibra.
 const FLINCHES: f32 = 0.25;
 
 /// Com que se acerta uma delas.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Hit {
     Crowbar,
-    /// O terceiro golpe da sequência: conta como um golpe e joga mais longe.
-    Finisher,
     Shot,
 }
 
@@ -690,8 +687,7 @@ impl Office {
         }
         let at = self.cloths.all[i].at;
         let (heard, stop) = match with {
-            Hit::Crowbar => (S_CROWBAR_HIT, self.arms.tuning.swings[0].stop),
-            Hit::Finisher => (S_CROWBAR_HIT, self.arms.tuning.swings[2].stop),
+            Hit::Crowbar => (S_CROWBAR_HIT, self.arms.tuning.swing.stop),
             Hit::Shot => (S_CLOTH_HIT, 0.0),
         };
         self.sound(heard, at.add(v3(0.0, 1.1, 0.0)), 0.0);
@@ -725,14 +721,13 @@ impl Office {
         let prey = self.player.at;
         let c = &mut self.cloths.all[i];
         (c.flinches, c.is_after, c.goal) = (FLINCHES, knows, Some(prey));
-        // Os dois primeiros golpes só se veem; o terceiro e o tiro desequilibram, uma vez por vez.
+        // O pé de cabra só se vê; o tiro desequilibra, uma vez por vez.
         if with == Hit::Crowbar || c.poise > 0.0 {
             return;
         }
-        let far = if with == Hit::Finisher { FINISH_PUSH } else { 1.0 };
         // Perde o golpe e, recomposta, revida sem descansar.
         (c.blow, c.rest, c.waking, c.poise) = (None, 0.0, 0.0, t.poise_seconds);
-        (c.thrown, c.reels) = (away.scale(t.push * far), t.reel_seconds + stop)
+        (c.thrown, c.reels) = (away.scale(t.push), t.reel_seconds + stop)
     }
 
     /// Se há uma delas de pé no vão da porta.

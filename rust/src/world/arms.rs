@@ -20,8 +20,6 @@ const BODY: Vec3 = Vec3 { x: 0.72, y: 2.05, z: 0.72 };
 const PIECE: f32 = 0.15;
 /// Quanto antes do acerto o pé de cabra corta o ar.
 const WHOOSH: f32 = 0.14;
-/// O último da sequência: quanto a mais ele treme, e o tranco que se vê.
-const FINISH: f32 = 1.8;
 const SPARK_SECONDS: f32 = 0.16;
 /// Na escolha do alvo, quantos metros vale estar às costas e não à frente.
 const ASIDE_COSTS: f32 = 0.4;
@@ -62,10 +60,8 @@ pub struct Swing {
     has_landed: bool,
     /// O que falta da parada no acerto: enquanto dura, o golpe não anda.
     stop: f32,
-    /// Qual dos três, de 0 a 2.
-    pub step: usize,
-    /// Outro aperto já veio: o seguinte emenda neste.
-    pub queued: bool,
+    /// Qual das três animações, de 0 a 2. Nas regras as três são o mesmo golpe.
+    pub way: usize,
 }
 
 #[derive(Default)]
@@ -85,9 +81,8 @@ pub struct Arms {
     pub guarding: bool,
     /// O que falta do tranco de um golpe aparado.
     pub parry_left: f32,
-    /// O golpe que vem se apertar de novo já, e até quando isso vale.
-    combo: usize,
-    combo_left: f32,
+    /// A variação do último golpe, para o seguinte não a repetir.
+    last_way: Option<usize>,
     /// Desequilibrado, até o monstro ceder a outro empurrão ou tiro.
     pub poise_left: f32,
     /// Os tiros que ele traz no corpo, até se levantar inteiro.
@@ -106,8 +101,6 @@ pub struct Arms {
     /// Onde o último golpe ou tiro pegou, e o que falta do clarão dele.
     spark_at: Vec3,
     spark_left: f32,
-    /// Quanto o último acerto pesou: 1, ou mais no terceiro da sequência.
-    pub weight: f32,
     pub specks: Vec<Speck>,
 }
 
@@ -128,19 +121,19 @@ impl Arms {
 
     /// O golpe do pé de cabra, de 0 a 1.
     pub fn swung(&self) -> Option<f32> {
-        self.swing.map(|swing| (swing.time / self.tuning.swings[swing.step].seconds).min(1.0))
+        self.swing.map(|swing| (swing.time / self.tuning.swing.seconds).min(1.0))
     }
 
     /// O tremor de um golpe que acertou: quanto a câmera sai do lugar, para o lado e para cima.
     pub fn shake(&self) -> (f32, f32) {
         let part = (self.shake_left / self.tuning.swing_shake).clamp(0.0, 1.0);
-        let far = SHAKE * part * part * self.weight.max(1.0);
+        let far = SHAKE * part * part;
         ((self.shake_left * 75.0).sin() * far, (self.shake_left * 103.0 + 1.7).sin() * far)
     }
 
-    /// O clarão do acerto: onde, quanto falta, de 1 a 0, e o peso dele.
-    pub fn spark(&self) -> Option<(Vec3, f32, f32)> {
-        (self.spark_left > 0.0).then(|| (self.spark_at, self.spark_left / SPARK_SECONDS, self.weight.max(1.0)))
+    /// O clarão do acerto: onde, e quanto falta, de 1 a 0.
+    pub fn spark(&self) -> Option<(Vec3, f32)> {
+        (self.spark_left > 0.0).then_some((self.spark_at, self.spark_left / SPARK_SECONDS))
     }
 
     fn flash(&mut self, at: Vec3) {
@@ -238,7 +231,6 @@ impl Office {
         self.arms.parry_left = (self.arms.parry_left - delta).max(0.0);
         self.arms.cooldown = (self.arms.cooldown - delta).max(0.0);
         self.arms.poise_left = (self.arms.poise_left - delta).max(0.0);
-        self.arms.combo_left = (self.arms.combo_left - delta).max(0.0);
         self.tick_reload(delta);
         self.tick_swing(delta);
         self.tick_reeling(delta)
@@ -364,7 +356,6 @@ impl Office {
     pub fn shoot_him(&mut self, at: Vec3) {
         let t = self.arms.tuning;
         self.sound(S_SHOT_HIT, at, 3.0);
-        self.arms.weight = 1.0;
         self.arms.flash(at);
         let away = self.away_from_player();
         self.bleed(at, away);
@@ -393,30 +384,18 @@ impl Office {
         self.chat(Speaker::Player, PLAYER_FIGHT, if kneels { 2 } else { 1 })
     }
 
-    /// O pé de cabra nele: todo acerto se vê e se ouve. Os dois primeiros da sequência não mexem no que ele faz; só o
-    /// terceiro o desequilibra.
-    fn shove_him(&mut self, is_finisher: bool) {
-        let t = self.arms.tuning;
+    /// O pé de cabra nele: todo acerto se vê e se ouve, e nenhum mexe no que ele faz.
+    fn strike_him(&mut self) {
         let chest = self.villain.at.add(v3(0.0, 1.2, 0.0));
-        self.sound(S_CROWBAR_HIT, chest, if is_finisher { 4.0 } else { 0.0 });
+        self.sound(S_CROWBAR_HIT, chest, 0.0);
         let away = self.away_from_player();
         self.bleed(chest, away);
-        if is_finisher {
-            self.bleed(chest, away);
-            self.sound(S_CHARGE_WALL, chest, -8.0);
-        }
         self.arms.flinch_left = FLINCH;
         self.arms.flash(chest);
-        if self.is_fight() && self.harm_him(if is_finisher { Hit::Finisher } else { Hit::Crowbar }) {
+        if self.is_fight() && self.harm_him(Hit::Crowbar) {
             return;
         }
-        if self.arms.kneels {
-            return;
-        }
-        if is_finisher {
-            let rest = if self.is_fight() { FIGHT_POISE } else { t.shove_rest };
-            self.unbalance(rest, t.shove_back, t.shove_seconds)
-        } else {
+        if !self.arms.kneels {
             self.alert_him()
         }
     }
@@ -462,23 +441,19 @@ impl Office {
     }
 
     // --- O pé de cabra
-    /// O clique com ele na mão. No meio de um golpe, o aperto fica guardado e o seguinte emenda.
+    /// O clique com ele na mão: um aperto, um golpe. No meio de um, o aperto não vale.
     pub fn start_swing(&mut self) {
         // Com a barra erguida não se ataca.
-        if self.arms.guarding {
+        if self.arms.guarding || self.arms.swing.is_some() {
             return;
         }
-        if let Some(swing) = &mut self.arms.swing {
-            swing.queued = true;
-            return;
-        }
-        let step = if self.arms.combo_left > 0.0 { self.arms.combo } else { 0 };
-        self.begin_swing(step)
-    }
-
-    fn begin_swing(&mut self, step: usize) {
-        self.arms.swing = Some(Swing { time: 0.0, has_landed: false, stop: 0.0, step, queued: false });
-        self.arms.combo_left = 0.0;
+        // Sorteada entre as três, sem repetir a anterior.
+        let way = match self.arms.last_way {
+            Some(last) => (last + 1 + usize::from(self.rng.range_f32(0.0, 1.0) < 0.5)) % 3,
+            None => (self.rng.range_f32(0.0, 3.0) as usize).min(2),
+        };
+        self.arms.last_way = Some(way);
+        self.arms.swing = Some(Swing { time: 0.0, has_landed: false, stop: 0.0, way });
         self.face_the_near();
         // O pé que firma, no preparo.
         self.sting(S_STEP_PLAYER, -8.0)
@@ -515,29 +490,19 @@ impl Office {
             self.arms.swing = Some(swing);
             return;
         }
-        let blow = t.swings[swing.step];
+        let blow = t.swing;
         let was = swing.time;
         swing.time += delta;
         let whoosh = (blow.lands - WHOOSH).max(0.01);
         if was < whoosh && swing.time >= whoosh {
-            self.sting(S_CROWBAR_SWING, if swing.step == 2 { 0.0 } else { -3.0 })
+            self.sting(S_CROWBAR_SWING, -3.0)
         }
         if !swing.has_landed {
             self.lunge_at_the_near(delta)
         }
         let lands = !swing.has_landed && swing.time >= blow.lands;
         swing.has_landed |= lands;
-        let is_over = swing.time >= blow.seconds;
-        // Emenda no seguinte sem esperar o braço voltar.
-        let chains = swing.queued && swing.has_landed && !lands && (swing.step < 2 && swing.time >= blow.lands + t.swing_chain || is_over);
-        self.arms.swing = (!is_over).then_some(swing);
-        if chains {
-            self.begin_swing((swing.step + 1) % 3);
-            return;
-        }
-        if is_over && swing.step < 2 {
-            (self.arms.combo, self.arms.combo_left) = (swing.step + 1, t.swing_window)
-        }
+        self.arms.swing = (swing.time < blow.seconds).then_some(swing);
         if !lands {
             return;
         }
@@ -546,16 +511,14 @@ impl Office {
         if let Some(swing) = &mut self.arms.swing {
             swing.stop = blow.stop
         }
-        let is_finisher = swing.step == 2;
-        self.arms.weight = if is_finisher { FINISH } else { 1.0 };
         self.arms.shake_left = t.swing_shake;
         if let Struck::Cloth(i) = who {
             let at = self.cloths.all[i].at.add(v3(0.0, 1.2, 0.0));
             self.arms.flash(at)
         }
         match who {
-            Struck::Him => self.shove_him(is_finisher),
-            Struck::Cloth(i) => self.hit_cloth(i, if is_finisher { Hit::Finisher } else { Hit::Crowbar }),
+            Struck::Him => self.strike_him(),
+            Struck::Cloth(i) => self.hit_cloth(i, Hit::Crowbar),
         }
         self.make_noise(self.player.at, t.swing_noise)
     }
@@ -591,16 +554,15 @@ impl Office {
         c.aim && self.held() == Some(Thing::Crowbar) && !is_busy && !is_elsewhere && !has_other
     }
 
-    /// Ergue e baixa a barra. Apertado no meio de um golpe, ele ainda acerta, não emenda em outro, e a guarda sobe em
-    /// seguida; soltar baixa na hora.
+    /// Ergue e baixa a barra. Apertado no meio de um golpe, ele ainda acerta e a guarda sobe em seguida; soltar baixa
+    /// na hora.
     pub(crate) fn tick_guard(&mut self, c: &Controls) {
         let mut wants = self.wants_to_guard(c);
-        if wants && let Some(swing) = &mut self.arms.swing {
-            swing.queued = false;
+        if wants && let Some(swing) = self.arms.swing {
             wants = swing.has_landed && swing.stop == 0.0;
         }
         if wants {
-            (self.arms.swing, self.arms.combo_left) = (None, 0.0)
+            self.arms.swing = None
         }
         self.arms.guarding = wants
     }
@@ -625,7 +587,6 @@ impl Office {
         // Numa ponta da barra, um pouco acima: no meio e mais baixo, quem vê de trás não a vê, tapada pelas costas.
         let bar = self.eye().add(way.scale(0.5)).add(v3(-way.z, 0.0, way.x).scale(0.32)).sub(v3(0.0, 0.15, 0.0));
         self.sound(S_CROWBAR_BLOCK, bar, 2.0);
-        self.arms.weight = 1.0;
         self.arms.flash(bar);
         self.arms.shake_left = self.arms.tuning.swing_shake;
         self.arms.parry_left = self.arms.tuning.parry_seconds;

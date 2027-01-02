@@ -33,23 +33,29 @@ impl Shots<'_> {
         self.save("treino-acerto")
     }
 
-    /// A sequência dos três golpes quadro a quadro, a 30 por segundo: sozinho, para ver o corpo, e no boneco.
-    pub(super) fn combo(&mut self) {
+    /// As três variações do golpe quadro a quadro, a 30 por segundo: sozinho, para ver o corpo, e no boneco.
+    pub(super) fn crowbar_blows(&mut self) {
         for (name, is_alone) in [("so", true), ("alvo", false)] {
-            self.session().train(TrainingTarget::Dummy);
-            let o = self.office();
-            if is_alone {
-                o.cloths = Cloths::default();
-            }
-            o.player.at = o.player.at.add(v3(0.0, 0.0, -1.2));
-            o.player.flicker = 1.0;
-            self.wait(40);
-            for i in 0..75 {
-                self.session().hud = Hud::default();
-                self.save(&format!("combo-{name}-{i:03}"));
-                for tick in 0..2 {
-                    let fire_pressed = tick == 0 && [2, 10, 22].contains(&i);
-                    self.session().play(TICK, Controls { fire_pressed, ..Controls::default() });
+            for way in 0..3 {
+                self.session().train(TrainingTarget::Dummy);
+                let o = self.office();
+                if is_alone {
+                    o.cloths = Cloths::default();
+                }
+                o.player.at = o.player.at.add(v3(0.0, 0.0, -1.2));
+                o.player.flicker = 1.0;
+                self.wait(40);
+                for i in 0..30 {
+                    self.session().hud = Hud::default();
+                    self.save(&format!("golpes-{name}-{way}-{i:03}"));
+                    for tick in 0..2 {
+                        let fire_pressed = tick == 0 && i == 2;
+                        self.session().play(TICK, Controls { fire_pressed, ..Controls::default() });
+                        // A variação é sorteada: a foto escolhe qual.
+                        if fire_pressed && let Some(swing) = &mut self.office().arms.swing {
+                            swing.way = way
+                        }
+                    }
                 }
             }
         }

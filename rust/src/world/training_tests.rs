@@ -81,35 +81,24 @@ fn the_dummy_takes_every_blow_and_never_falls() {
     steps(&mut s, 2.0);
     let t = s.office.training.as_ref().expect("é treino");
     let rules = s.office.cloths.tuning(i);
-    assert_eq!(t.last, Some(Damage { amount: rules.shots, needed: rules.hits * rules.shots, step: Some(1) }));
+    assert_eq!(t.last, Some(Damage { amount: rules.shots, needed: rules.hits * rules.shots, is_shot: false }));
     assert!(s.office.cloths.all[i].is_up());
     let c = &s.office.cloths.all[i];
     assert!(flat_distance(c.at, home) < 0.1, "volta ao lugar: {:?}", c.at);
 }
 
 #[test]
-fn a_chain_of_blows_counts_the_steps_and_the_total() {
+fn blows_add_up_to_the_same_total() {
     let mut s = session();
-    let home = s.office.cloths.all[up(&s.office)[0]].at;
-    stand_before(&mut s.office, home);
-    let mut seen = Vec::new();
-    s.office.start_swing();
-    // Um aperto a cada instante emenda os três; quem bate acompanha o boneco empurrado.
-    for _ in 0..90 {
-        let at = s.office.cloths.all[up(&s.office)[0]].at;
-        stand_before(&mut s.office, at);
-        if s.office.arms.swing.is_some_and(|swing| !swing.queued && swing.step < 2) {
-            s.office.start_swing()
-        }
-        steps(&mut s, TICK * 1.5);
-        let step = s.office.training.as_ref().and_then(|t| t.last).and_then(|hit| hit.step);
-        if step.is_some() && seen.last() != step.as_ref() {
-            seen.extend(step)
-        }
+    let i = up(&s.office)[0];
+    let home = s.office.cloths.all[i].at;
+    for _ in 0..3 {
+        stand_before(&mut s.office, home);
+        s.office.start_swing();
+        steps(&mut s, 1.0);
     }
-    let each = s.office.cloths.tuning(up(&s.office)[0]).shots;
+    let each = s.office.cloths.tuning(i).shots;
     let t = s.office.training.as_ref().expect("é treino");
-    assert_eq!(seen, [1, 2, 3]);
     assert_eq!((t.hits, t.total), (3, 3 * each));
 }
 

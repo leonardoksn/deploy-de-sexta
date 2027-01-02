@@ -73,8 +73,7 @@ impl TrainingTarget {
 pub struct Damage {
     pub amount: usize,
     pub needed: usize,
-    /// Qual dos três golpes do pé de cabra, de 1 a 3; nenhum, se foi tiro.
-    pub step: Option<usize>,
+    pub is_shot: bool,
 }
 
 #[derive(Clone, Default)]
@@ -178,14 +177,13 @@ impl Office {
 
     /// Um acerto em um alvo, para a tela.
     pub(crate) fn count_damage(&mut self, amount: usize, needed: usize, with: Hit) {
-        let step = (with != Hit::Shot).then(|| self.arms.swing.map_or(1, |swing| swing.step + 1));
         let window = self.arms.tuning.streak_seconds;
         let Some(t) = &mut self.training else { return };
         if t.since_hit > window {
             (t.total, t.hits) = (0, 0)
         }
         t.since_hit = 0.0;
-        t.last = Some(Damage { amount, needed, step });
+        t.last = Some(Damage { amount, needed, is_shot: with == Hit::Shot });
         t.total += amount;
         t.hits += 1
     }

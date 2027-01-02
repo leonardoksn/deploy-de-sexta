@@ -510,7 +510,7 @@ fn cues(o: &jogo::Office) -> Vec<Cue> {
         }
         // O golpe do pé de cabra o dobra para trás no instante em que pega.
         if foe.undoing.is_none() {
-            root.rotation *= Quat::from_rotation_x(HIS_FLINCH * o.arms.weight * o.arms.flinch().powi(2))
+            root.rotation *= Quat::from_rotation_x(HIS_FLINCH * o.arms.flinch().powi(2))
         }
         let (clip, held) = match foe.undoing {
             Some(_) => (clip, None),

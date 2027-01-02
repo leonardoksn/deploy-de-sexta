@@ -326,9 +326,9 @@ impl Interface {
             say(&text, ink(0.55, 0.85, 1.0, 1.0))
         }
         if let Some(hit) = training.last {
-            let combo = hit.step.map_or("tiro".to_string(), |step| format!("golpe {step} de 3"));
+            let with = if hit.is_shot { "tiro" } else { "golpe" };
             let (amount, needed, total, hits) = (hit.amount, hit.needed, training.total, training.hits);
-            let text = format!("Dano: {amount} de {needed} ({combo}). Sequência: {total} em {hits}.");
+            let text = format!("Dano: {amount} de {needed} ({with}). Sequência: {total} em {hits}.");
             say(&text, ink(1.0, 0.55, 0.4, 1.0))
         }
     }
