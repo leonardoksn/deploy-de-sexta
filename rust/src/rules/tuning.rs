@@ -604,17 +604,20 @@ pub struct ArmsTuning {
     /// Até onde pega, e até onde o corpo se vira sozinho para quem está perto. De lado nenhum se erra.
     pub swing_reach: f32,
     pub swing_seeks: f32,
+    /// Com o alvo além de `swing_lunge_to`, o corpo avança até lá enquanto o golpe não chega, nesta velocidade.
+    pub swing_lunge_to: f32,
+    pub swing_lunge_speed: f32,
     /// Por quanto a câmera treme no acerto.
     pub swing_shake: f32,
     /// Até onde se ouve um golpe que acertou.
     pub swing_noise: f32,
-    /// Os dois primeiros golpes no monstro: quanto o fazem recuar e perder o tempo. O que ele já ergueu, não.
-    pub jab_seconds: f32,
-    pub jab_back: f32,
-    /// O terceiro: o empurrão que corta até o golpe erguido, e até ele ceder a outro: senão bastaria não parar de bater.
+    /// Só o terceiro golpe desequilibra: o empurrão que corta até o golpe erguido, e até ele ceder a outro, para que não
+    /// baste não parar de bater. Os dois primeiros só se veem e se ouvem.
     pub shove_seconds: f32,
     pub shove_back: f32,
     pub shove_rest: f32,
+    /// Fora da luta, depois de um tiro que o desequilibrou, quanto até ele ceder a outro.
+    pub shot_rest: f32,
 }
 
 impl Default for ArmsTuning {
@@ -645,14 +648,15 @@ impl Default for ArmsTuning {
             swing_chain: 0.1,
             swing_window: 0.3,
             swing_shake: 0.25,
-            swing_reach: 1.75,
-            swing_seeks: 2.4,
+            swing_reach: 2.15,
+            swing_seeks: 2.8,
+            swing_lunge_to: 1.5,
+            swing_lunge_speed: 3.0,
             swing_noise: 9.0,
-            jab_seconds: 0.45,
-            jab_back: 0.2,
-            shove_seconds: 0.9,
+            shove_seconds: 0.6,
             shove_back: 0.9,
             shove_rest: 8.0,
+            shot_rest: 3.0,
         }
     }
 }
@@ -698,10 +702,11 @@ pub struct ClothTuning {
     pub rest: f32,
     /// Em quartos de vida.
     pub damage: u8,
-    /// Golpes do pé de cabra, ou tiros, até cair. E o cambaleio do que não a derruba.
+    /// Golpes do pé de cabra, ou tiros, até cair. E o cambaleio, do terceiro golpe ou de um tiro, e até ele ceder a outro.
     pub hits: usize,
     pub shots: usize,
     pub reel_seconds: f32,
+    pub poise_seconds: f32,
     pub push: f32,
     /// Um som de pano a cada tantos metros.
     pub drag_every: f32,
@@ -763,9 +768,10 @@ impl Default for ClothTuning {
             recover: 0.75,
             rest: 0.9,
             damage: 1,
-            hits: 6,
+            hits: 9,
             shots: 3,
-            reel_seconds: 0.9,
+            reel_seconds: 0.6,
+            poise_seconds: 4.0,
             push: 0.6,
             drag_every: 1.3,
             points_from: 0.0,

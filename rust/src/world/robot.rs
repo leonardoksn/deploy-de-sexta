@@ -114,7 +114,7 @@ pub fn back_off(o: &Office, delay: f32) -> Option<Controls> {
 
 /// O mesmo, de quem já aprendeu a investida: enquanto ela corre, a linha é a dela, e não a que vai até ele, que o
 /// seguiria e o faria voltar para a frente.
-fn leave_the_line(o: &Office, delay: f32) -> Option<Controls> {
+pub(crate) fn leave_the_line(o: &Office, delay: f32) -> Option<Controls> {
     if o.villain.strike.blow == Some(Blow::Rush) {
         return step_aside(o, delay, forward_of(o.villain.yaw));
     }

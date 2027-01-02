@@ -4,10 +4,13 @@
 
 use crate::prelude::*;
 
-/// Quanto cada terço aguenta: três golpes do pé de cabra, ou três tiros.
-const THIRD: u32 = 9;
+/// Quanto cada terço aguenta: duas sequências do pé de cabra (seis golpes), ou três tiros.
+const THIRD: u32 = 18;
 const CROWBAR_HARM: u32 = 3;
-const SHOT_HARM: u32 = 4;
+const SHOT_HARM: u32 = 6;
+/// Na luta, quanto ele fica parado depois de acertar, e de um acerto até erguer a garra outra vez: ele insiste.
+const LANDS_FOR: f32 = 0.8;
+const RESTS_FOR: f32 = 1.0;
 /// O que lhe volta se ele se levanta sem que se arranque o cabo: um golpe o põe de joelhos outra vez.
 const GETS_BACK: u32 = 3;
 /// Quanto fica de joelhos, à espera da mão no cabo.
@@ -22,8 +25,8 @@ pub const CABLES_TO_PULL: u8 = 3;
 /// Na sala, os avisos duram mais: dá para ler e sair andando.
 const CLAW_WARNS: f32 = 0.8;
 const SWEEP_WARNS: f32 = 0.55;
-/// Depois de empurrado pelo terceiro golpe, quanto tempo ele não cede a outro.
-pub(crate) const FIGHT_POISE: f32 = 2.5;
+/// Desequilibrado, pelo terceiro golpe ou por um tiro, quanto tempo ele não cede a outro.
+pub(crate) const FIGHT_POISE: f32 = 4.0;
 /// Onde ele pode aparecer, dentro da sala.
 const IN_THE_ROOM: [Vec3; 3] = [Vec3 { x: 56.0, y: 0.0, z: -46.0 }, Vec3 { x: 56.0, y: 0.0, z: -52.0 }, Vec3 { x: 49.0, y: 0.0, z: -45.5 }];
 /// Quanto ele leva para acabar de cair.
@@ -129,6 +132,7 @@ impl Office {
         }
         let strike = &mut self.villain.strike.tuning;
         (strike.missed_seconds, strike.warning_seconds, strike.sweep.warning_seconds) = (MISSES_FOR, CLAW_WARNS, SWEEP_WARNS);
+        (strike.landed_seconds, strike.rest_seconds) = (LANDS_FOR, RESTS_FOR);
         // Na sala não há onde se esconder dele, nem ele vai embora.
         (self.villain.strike.is_failing, self.villain.strike.falter_left, self.villain.strike.stall_clock) = (false, 0.0, 0.0);
         if !self.villain.active || self.arms.stun_left > 0.0 || self.downed.is_some() {

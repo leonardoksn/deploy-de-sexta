@@ -633,41 +633,45 @@ def spray(t):
 
 # ---------------------------------------------------------------- o golpe do pé de cabra
 
-# São três em sequência (`swings`, em rust/src/rules/tuning.rs), e cada animação vai de 0 a 1 junto com o dela; o
-# acerto cai em `lands / seconds`. A cada chave: onde a mão direita segura a barra (lado, frente, altura), para onde
-# a garra aponta, o giro do tronco (negativo vira para a direita), a inclinação, o quanto o quadril desce e avança e
-# o passo do pé esquerdo. Todos saem da guarda e voltam a ela.
-GUARD = ((.22, .22, 1.10), (.05, .55, .80), -8, 7, .04, .02, .12)
+# São três em sequência (`swings`, em rust/src/rules/tuning.rs), e cada animação vai de 0 a 1 junto com a dela; o
+# acerto cai em `lands / seconds`. A cada chave: onde a mão direita segura a barra (lado, frente, altura) e para onde
+# a garra aponta, os dois vistos do peito; o giro do tronco (negativo vira para a direita), a inclinação, o quanto o
+# quadril desce e avança e o passo do pé esquerdo. Cada golpe começa onde o anterior passa quando o seguinte emenda.
+# Meia largura e meia fundura do tronco com a grossura do antebraço, e o raio em volta da cabeça.
+TORSO, HEAD_ROOM = (.19, .16), .15
+GUARD = ((.16, .34, 1.12), (.05, .55, .80), -8, 6, .04, .02, .12)
 
 # Da direita para a esquerda, curto: quase sem preparo.
 IMPACT_1 = .16 / .46
+THROUGH_1 = ((-.17, .40, 1.08), (-.75, .60, -.28), 42, 20, .10, .14, .34)
 BLOW_1 = [
     (0.0,      *GUARD),
-    (.15,      (.34, .06, 1.50), (.55, -.55, .62), -40, -6, .04, -.03, .12),
-    (IMPACT_1, (.02, .52, 1.25), (-.35, .93, -.05), 16, 20, .09, .09, .24),
-    (.55,      (-.24, .36, 1.02), (-.92, .22, -.30), 44, 24, .10, .10, .24),
-    (.72,      (-.22, .34, 1.06), (-.90, .28, -.25), 40, 20, .08, .08, .22),
+    (.15,      (.27, .22, 1.46), (.20, -.75, .62), -42, -6, .05, -.07, .12),
+    (IMPACT_1, (.05, .56, 1.24), (-.10, .99, -.05), 14, 20, .11, .20, .38),
+    (.57,      *THROUGH_1),
+    (.74,      (-.15, .38, 1.10), (-.70, .65, -.20), 36, 17, .09, .11, .30),
     (1.0,      *GUARD),
 ]
 # De volta, da esquerda para a direita, com as costas da garra.
 IMPACT_2 = .18 / .46
+THROUGH_2 = ((.24, .40, 1.14), (.75, .65, -.08), -44, 14, .09, .15, .36)
 BLOW_2 = [
-    (0.0,      *GUARD),
-    (.18,      (-.22, .12, 1.38), (-.80, -.48, .35), 44, 2, .05, .00, .14),
-    (IMPACT_2, (.04, .53, 1.20), (.30, .95, -.02), -14, 18, .09, .10, .26),
-    (.60,      (.38, .28, 1.14), (.95, .05, -.10), -46, 14, .08, .10, .26),
-    (.76,      (.36, .26, 1.14), (.92, .10, -.10), -40, 11, .06, .08, .22),
+    (0.0,      *THROUGH_1),
+    (.17,      (-.22, .32, 1.34), (-.55, -.70, .45), 46, 4, .06, .02, .18),
+    (IMPACT_2, (.02, .56, 1.22), (.12, .99, -.02), -14, 20, .11, .21, .40),
+    (.62,      *THROUGH_2),
+    (.78,      (.22, .38, 1.14), (.70, .70, -.08), -36, 11, .07, .12, .30),
     (1.0,      *GUARD),
 ]
-# O que fecha: as duas mãos acima da cabeça e o peso do corpo todo para baixo.
+# O que fecha: as duas mãos acima da cabeça, de um lado dela, e o peso do corpo para baixo.
 IMPACT_3 = .30 / .72
 BLOW_3 = [
-    (0.0,      *GUARD),
-    (.17,      (.20, .04, 1.62), (.15, -.45, .88), -30, -14, .02, -.06, .10),
-    (.30,      (.14, -.06, 1.80), (.06, -.96, .28), -22, -24, .01, -.10, .18),
-    (IMPACT_3, (.02, .52, 1.14), (-.05, .92, -.40), 8, 40, .20, .18, .40),
-    (.52,      (-.02, .44, .76), (-.12, .58, -.80), 14, 54, .26, .22, .40),
-    (.70,      (-.01, .42, .78), (-.10, .58, -.80), 12, 50, .24, .20, .40),
+    (0.0,      *THROUGH_2),
+    (.18,      (.26, .30, 1.66), (.20, -.30, .93), -28, -12, .02, -.04, .14),
+    (.32,      (.24, .16, 1.82), (.10, -.85, .52), -18, -18, .01, -.09, .18),
+    (IMPACT_3, (.04, .58, 1.16), (-.03, .95, -.32), 6, 30, .15, .24, .48),
+    (.54,      (.02, .54, .92), (-.08, .72, -.69), 10, 36, .18, .26, .48),
+    (.70,      (.02, .52, .95), (-.08, .72, -.69), 9, 33, .17, .24, .48),
     (1.0,      *GUARD),
 ]
 
@@ -683,32 +687,61 @@ def mix(keys, impact, t):
     return [V(keys[-1][1]), V(keys[-1][2]).normalized(), *keys[-1][3:]]
 
 
-def swing_pose(grip, way, twist, lean, drop, ahead, step, lifted=0.0):
-    """A barra nas duas mãos, o tronco por trás dela e os pés plantados, o esquerdo à frente."""
+def swing_pose(grip, way, twist, lean, drop, ahead, step, out_by=0.0, lifted=0.0):
+    """A barra nas duas mãos, o tronco por trás dela e os pés plantados, o esquerdo à frente. `out_by` afasta as mãos
+    do peito, em metros."""
     reset()
     hips = REST['pelvis']
     torso((hips.x, hips.y + ahead, hips.z - drop), lean=lean, twist=twist, nod=-lean * .5)
     left = V(REST['foot_l']) + forward * step + UP * lifted
     keep_foot('l', left, forward - right * .2)
     keep_foot('r', V(REST['foot_r']) - forward * step * .25, forward + right * .25)
-    across = V((-1, 0, .1))
+    chest = Quaternion(UP, math.radians(twist))
+    front, aside = chest @ forward, chest @ right
+    middle = V((at('spine_02').x, at('spine_02').y, 0))
+    grip = middle + aside * grip.x + front * (grip.y + out_by) + UP * grip.z
+    way = (chest @ way).normalized()
+    across = chest @ V((-1, 0, .1))
     if abs(across.normalized().dot(way)) > .9:
         across = V((0, 0, 1))
     fingers = across - way * across.dot(way)
     wrist, f, th = grab('r', grip, fingers, way, objetos.BAR_AT)
-    hand('r', place(*wrist), right * .9 - UP * .4 - forward * .3, V(f), V(th))
+    BAR[:] = grip - way * .34, grip + way * .52
+    # os cotovelos abertos, cada um para o seu lado
+    hand('r', V(wrist), aside * 1.0 - UP * .35 + front * .1, V(f), V(th))
     other = grip - way * .15
     inward = -fingers - way * (-fingers).dot(way)
     wrist, f, th = grab('l', other, inward, way, (.09, .03, 0))
-    hand('l', place(*wrist), -right * .7 - UP * .7 + forward * .1, V(f), V(th))
+    hand('l', V(wrist), -aside * 1.0 - UP * .45 + front * .15, V(f), V(th))
 
 
-def blow(keys, impact, t):
-    swing_pose(*mix(keys, impact, t))
+def clearing(keys, impact, frames):
+    """Quanto afastar as mãos do peito em cada quadro para nenhum braço o atravessar, sem trancos de um ao outro."""
+    need = []
+    for i in range(frames):
+        values = mix(keys, impact, i / (frames - 1))
+        out_by = 0.0
+        swing_pose(*values, out_by)
+        while arm_depth()[0] < 1.02 and out_by < .3:
+            out_by += .01
+            swing_pose(*values, out_by)
+        need.append(out_by)
+    wide = [max(need[max(i - 2, 0):i + 3]) for i in range(frames)]
+    return [sum(wide[max(i - 1, 0):i + 2]) / len(wide[max(i - 1, 0):i + 2]) for i in range(frames)]
+
+
+CLEAR = {}
+BAR = [V((0, 9, 0)), V((0, 9, 0))]
+
+
+def blow(keys, impact, i, frames):
+    if id(keys) not in CLEAR:
+        CLEAR[id(keys)] = clearing(keys, impact, frames)
+    swing_pose(*mix(keys, impact, i / (frames - 1)), CLEAR[id(keys)][i])
 
 
 def guard():
-    swing_pose(V(GUARD[0]), V(GUARD[1]).normalized(), *GUARD[2:])
+    blow([(0.0, *GUARD), (1.0, *GUARD)], 1.0, 0, 2)
 
 
 ACTS = {'cafe': act_coffee, 'cracha': act_card, 'chave': act_key, 'barra': act_bar, 'alavanca': act_lever,
@@ -729,9 +762,9 @@ CLIPS = {
     'mancando_correndo': ([lambda i=i: limp('mancando_correndo', i / CYCLE) for i in range(CYCLE + 1)], LIMP_RUN),
     'esconder': ([lambda i=i: under_desk(i / (PATHS + 3)) for i in range(PATHS + 4)], None),
     'escondido': ([lambda i=i: breathing(i) for i in range(BREATH + 1)], None),
-    'golpe': ([lambda i=i: blow(BLOW_1, IMPACT_1, i / 23) for i in range(24)], None),
-    'golpe2': ([lambda i=i: blow(BLOW_2, IMPACT_2, i / 23) for i in range(24)], None),
-    'golpe3': ([lambda i=i: blow(BLOW_3, IMPACT_3, i / 35) for i in range(36)], None),
+    'golpe': ([lambda i=i: blow(BLOW_1, IMPACT_1, i, 24) for i in range(24)], None),
+    'golpe2': ([lambda i=i: blow(BLOW_2, IMPACT_2, i, 24) for i in range(24)], None),
+    'golpe3': ([lambda i=i: blow(BLOW_3, IMPACT_3, i, 36) for i in range(36)], None),
     'guarda': ([guard, guard], None),
     'extintor': ([lambda i=i: spray(i / (PATHS - 1)) for i in range(PATHS)], None),
 }
@@ -770,6 +803,53 @@ def check_planted():
             assert worst < .012, (name, side, worst)
 
 
+def arm_depth():
+    """Quanto o antebraço ou a mão entram no tronco ou na cabeça, na pose de agora: abaixo de 1, está dentro."""
+    chest = (arm.matrix_world @ arm.pose.bones['spine_03'].matrix).to_quaternion() \
+        @ arm.data.bones['spine_03'].matrix_local.to_quaternion().inverted()
+    # os eixos do peito, que giram e se inclinam com ele
+    side, front = chest @ V((1, 0, 0)), chest @ V((0, 1, 0))
+    axis = [at(n) for n in ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01')]
+    head = at('head') + chest @ V((0, .02, .09))
+    worst = (9.0, '')
+    for s, _ in SIDES:
+        elbow, wrist, knuckle = at(f'lowerarm_{s}'), at(f'hand_{s}'), at(f'middle_01_{s}')
+        points = [elbow.lerp(wrist, k / 6) for k in range(1, 7)] + [wrist.lerp(knuckle, .7)]
+        for i, p in enumerate(points):
+            for a, b in zip(axis, axis[1:]):
+                k = min(max((p - a).dot(b - a) / (b - a).length_squared, 0.0), 1.0)
+                off = p - a.lerp(b, k)
+                depth = math.hypot(off.dot(side) / TORSO[0], off.dot(front) / TORSO[1])
+                if (off - side * off.dot(side) - front * off.dot(front)).length < .08:
+                    worst = min(worst, (depth, f'{s}{i} tronco'))
+            worst = min(worst, ((p - head).length / HEAD_ROOM, f'{s}{i} cabeca'))
+    # a barra também: da cunha à garra, fina
+    for k in range(13):
+        p = BAR[0].lerp(BAR[1], k / 12)
+        for a, b in zip(axis, axis[1:]):
+            u = min(max((p - a).dot(b - a) / (b - a).length_squared, 0.0), 1.0)
+            off = p - a.lerp(b, u)
+            if (off - side * off.dot(side) - front * off.dot(front)).length < .08:
+                worst = min(worst, (math.hypot(off.dot(side) / (TORSO[0] - .04), off.dot(front) / (TORSO[1] - .04)), f'barra {k} tronco'))
+        worst = min(worst, ((p - head).length / (HEAD_ROOM - .04), f'barra {k} cabeca'))
+    return worst
+
+
+def check_arms():
+    """Nos três golpes e na guarda, quadro a quadro, nenhum braço atravessa o corpo."""
+    failed = []
+    for name in ('golpe', 'golpe2', 'golpe3', 'guarda'):
+        found = []
+        for i, pose in enumerate(CLIPS[name][0]):
+            pose()
+            found.append((*arm_depth(), i))
+        depth, what, frame = min(found)
+        print('BRACO', name, round(depth, 2), what, 'quadro', frame, 'dentro', sum(d < 1 for d, _, _ in found))
+        if depth < 1:
+            failed.append(name)
+    assert not failed, failed
+
+
 NAMES = [b.name for b in arm.data.bones]
 if out is None:
     data = {'ossos': np.array(NAMES)}
@@ -783,6 +863,7 @@ if out is None:
         if metres:
             data[f'{clip}|metros'] = np.float32(metres)
     check_planted()
+    check_arms()
     for pose, what in ((curled_up, 'escondido'), (lambda: under_desk(.6), 'entrando')):
         pose()
         points = posed_mesh()

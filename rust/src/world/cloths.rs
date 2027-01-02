@@ -48,9 +48,9 @@ pub enum ClothKind {
 
 pub const CLOTH_KINDS: usize = 4;
 
-/// O terceiro golpe empurra tantas vezes mais; e depois de um acerto o braço delas espera isto.
+/// O terceiro golpe empurra tantas vezes mais; e quanto dura o tranco de um golpe que não a desequilibra.
 const FINISH_PUSH: f32 = 2.0;
-const AFTER_A_HIT: f32 = 0.3;
+const FLINCHES: f32 = 0.25;
 
 /// Com que se acerta uma delas.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -149,8 +149,11 @@ pub struct Cloth {
     pub rest: f32,
     /// Quanto falta para se mexer, depois de deixar de fingir.
     pub waking: f32,
-    /// Atingida, cambaleia.
+    /// Desequilibrada, cambaleia; e até ceder a outro desequilíbrio.
     pub reels: f32,
+    pub poise: f32,
+    /// O que falta do tranco de um golpe que só se vê: não para nada do que ela faz.
+    pub flinches: f32,
     /// Para onde o corpo vai enquanto cai, em metros.
     pub thrown: Vec3,
     /// Há quanto tempo a seta dele está em quem joga.
@@ -231,7 +234,10 @@ impl Office {
             self.bring_the_cloths();
         }
         for i in 0..CLOTHS.len() {
-            self.cloths.all[i].time += delta;
+            let c = &mut self.cloths.all[i];
+            c.time += delta;
+            c.poise = (c.poise - delta).max(0.0);
+            c.flinches = (c.flinches - delta).max(0.0);
             match self.cloths.all[i].state {
                 ClothState::Away => {}
                 ClothState::Fallen => self.fall_away(i, delta),
@@ -710,15 +716,23 @@ impl Office {
             return;
         }
         let knows = self.cloths.all[i].is_after || self.may_go_after();
-        self.wake_cloth(i);
+        // Imóvel como manequim, o acerto a acorda. O braço que já se erguia segue.
+        if self.cloths.all[i].state == ClothState::Still {
+            self.wake_cloth(i)
+        }
         let away = at.sub(self.player.at);
         let away = v3(away.x, 0.0, away.z).normalize_or_zero();
         let prey = self.player.at;
-        let far = if with == Hit::Finisher { FINISH_PUSH } else { 1.0 };
         let c = &mut self.cloths.all[i];
-        // O acerto corta o braço que ele erguia.
-        (c.blow, c.rest) = (None, c.rest.max(AFTER_A_HIT));
-        (c.thrown, c.reels, c.is_after, c.goal) = (away.scale(t.push * far), t.reel_seconds + stop, knows, Some(prey))
+        (c.flinches, c.is_after, c.goal) = (FLINCHES, knows, Some(prey));
+        // Os dois primeiros golpes só se veem; o terceiro e o tiro desequilibram, uma vez por vez.
+        if with == Hit::Crowbar || c.poise > 0.0 {
+            return;
+        }
+        let far = if with == Hit::Finisher { FINISH_PUSH } else { 1.0 };
+        // Perde o golpe e, recomposta, revida sem descansar.
+        (c.blow, c.rest, c.waking, c.poise) = (None, 0.0, 0.0, t.poise_seconds);
+        (c.thrown, c.reels) = (away.scale(t.push * far), t.reel_seconds + stop)
     }
 
     /// Se há uma delas de pé no vão da porta.
@@ -754,7 +768,8 @@ impl Office {
             let is_lit = matches!(c.state, ClothState::Rising | ClothState::Awake);
             let warns = matches!(act, ClothAct::Raises | ClothAct::Strikes);
             let since = t.reel_seconds - c.reels;
-            let jolt = if act == ClothAct::Reels { (1.0 - since.max(0.0) / JOLTS).max(0.0) } else { 0.0 };
+            let reeled = if act == ClothAct::Reels { (1.0 - since.max(0.0) / JOLTS).max(0.0) } else { 0.0 };
+            let jolt = reeled.max(c.flinches / FLINCHES);
             Some(ClothFigure { id, jolt, warns, kind: CLOTHS[id].kind, is_lit, at: c.at, yaw: c.yaw, act, part, in_uniform })
         };
         self.cloths.all.iter().enumerate().filter_map(shown).collect()

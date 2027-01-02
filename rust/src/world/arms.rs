@@ -84,7 +84,7 @@ pub struct Arms {
     /// O golpe que vem se apertar de novo já, e até quando isso vale.
     combo: usize,
     combo_left: f32,
-    /// Depois de um empurrão, até o monstro ceder a outro golpe.
+    /// Desequilibrado, até o monstro ceder a outro empurrão ou tiro.
     pub poise_left: f32,
     /// Os tiros que ele traz no corpo, até se levantar inteiro.
     pub wounds: usize,
@@ -359,30 +359,32 @@ impl Office {
         let away = self.away_from_player();
         self.bleed(at, away);
         self.arms.wounds += 1;
+        self.arms.flinch_left = FLINCH;
         // De joelhos ele já não tem mais o que ceder.
         if self.arms.kneels {
             return;
         }
         if self.is_fight() {
-            let kneels = self.harm_him(Hit::Shot);
-            if !kneels {
-                self.stagger(away, t.step_back, t.stun_seconds)
+            if !self.harm_him(Hit::Shot) {
+                self.unbalance(FIGHT_POISE, t.step_back, t.stun_seconds)
             }
             return;
         }
         self.arms.streak += 1;
         self.arms.streak_left = t.streak_seconds;
         let kneels = self.arms.streak >= t.hits_to_kneel;
-        self.stagger(away, t.step_back, if kneels { t.kneel_seconds } else { t.stun_seconds });
         if kneels {
+            self.stagger(away, t.step_back, t.kneel_seconds);
             self.arms.kneels = true;
             self.sound(S_BODY_FALL, self.villain.at, -6.0)
+        } else {
+            self.unbalance(t.shot_rest, t.step_back, t.stun_seconds)
         }
         self.chat(Speaker::Player, PLAYER_FIGHT, if kneels { 2 } else { 1 })
     }
 
-    /// O pé de cabra nele: todo acerto se vê. Os dois primeiros da sequência o fazem perder o tempo, sem cortar o que
-    /// ele já ergueu; o terceiro o empurra e corta o que for. Logo depois de empurrado ele aguenta firme.
+    /// O pé de cabra nele: todo acerto se vê e se ouve. Os dois primeiros da sequência não mexem no que ele faz; só o
+    /// terceiro o desequilibra.
     fn shove_him(&mut self, is_finisher: bool) {
         let t = self.arms.tuning;
         let chest = self.villain.at.add(v3(0.0, 1.2, 0.0));
@@ -398,19 +400,36 @@ impl Office {
         if self.is_fight() && self.harm_him(if is_finisher { Hit::Finisher } else { Hit::Crowbar }) {
             return;
         }
-        if self.arms.kneels || self.arms.poise_left > 0.0 {
+        if self.arms.kneels {
             return;
         }
         if is_finisher {
-            self.arms.poise_left = if self.is_fight() { FIGHT_POISE } else { t.shove_rest };
-            self.stagger(self.away_from_player(), t.shove_back, t.shove_seconds);
-            if self.is_fight() {
-                // Recomposto, ele revida: a garra sobe assim que der.
-                self.villain.strike.rest_left = self.villain.strike.rest_left.min(t.shove_seconds)
-            }
-        } else if !matches!(self.villain.strike.blow, Some(Blow::Warning | Blow::Rush)) {
-            self.stagger(away, t.jab_back, t.jab_seconds)
+            let rest = if self.is_fight() { FIGHT_POISE } else { t.shove_rest };
+            self.unbalance(rest, t.shove_back, t.shove_seconds)
+        } else {
+            self.alert_him()
         }
+    }
+
+    /// Se ele ainda não está firme do último, perde o golpe, recua e, recomposto, revida: a garra sobe assim que der.
+    /// Firme, só fica sabendo de quem bateu.
+    fn unbalance(&mut self, firm_for: f32, far: f32, seconds: f32) {
+        if self.arms.poise_left > 0.0 {
+            self.alert_him();
+            return;
+        }
+        self.arms.poise_left = firm_for;
+        self.stagger(self.away_from_player(), far, seconds);
+        self.villain.strike.rest_left = self.villain.strike.rest_left.min(seconds)
+    }
+
+    /// Apanhou: sabe quem foi, e vai atrás.
+    fn alert_him(&mut self) {
+        if self.villain.brain.mood != Mood::Chase {
+            self.villain.brain.start_chase(Reason::Struck);
+            self.villain.brain.target = self.player.at
+        }
+        self.villain.brain.unseen_time = 0.0
     }
 
     fn away_from_player(&self) -> Vec3 {
@@ -429,11 +448,7 @@ impl Office {
         }
         self.villain.path_target = None;
         self.villain.pose_clock = 1.0;
-        if self.villain.brain.mood != Mood::Chase {
-            self.villain.brain.start_chase(Reason::Struck);
-            self.villain.brain.target = self.player.at
-        }
-        self.villain.brain.unseen_time = 0.0
+        self.alert_him()
     }
 
     // --- O pé de cabra
@@ -462,6 +477,18 @@ impl Office {
         }
     }
 
+    /// O passo à frente do golpe: de um pouco longe, o corpo vai até o alvo em vez de bater no ar.
+    fn lunge_at_the_near(&mut self, delta: f32) {
+        let t = self.arms.tuning;
+        let Some((_, at)) = self.nearest_within(t.swing_reach) else { return };
+        let way = v3(at.x - self.player.at.x, 0.0, at.z - self.player.at.z);
+        let step = (way.length() - t.swing_lunge_to).min(t.swing_lunge_speed * delta);
+        if step > 0.0 {
+            let (from, way) = (self.player.at, way.normalize_or_zero().scale(step));
+            self.player.at = slide(&self.solids, from, way, self.player.tuning.radius, self.player.height, BLOCKS_BODY)
+        }
+    }
+
     fn tick_swing(&mut self, delta: f32) {
         let Some(mut swing) = self.arms.swing else { return };
         if self.held() != Some(Thing::Crowbar) || self.helpless_left > 0.0 {
@@ -480,6 +507,9 @@ impl Office {
         let whoosh = (blow.lands - WHOOSH).max(0.01);
         if was < whoosh && swing.time >= whoosh {
             self.sting(S_CROWBAR_SWING, if swing.step == 2 { 0.0 } else { -3.0 })
+        }
+        if !swing.has_landed {
+            self.lunge_at_the_near(delta)
         }
         let lands = !swing.has_landed && swing.time >= blow.lands;
         swing.has_landed |= lands;
