@@ -47,7 +47,7 @@ Os nomes da empresa, dos sistemas e das pessoas ficam em `src/names.cfg` (`vilao
 | WASD | andar, em relação à tela: o corpo vira para onde se vai. Se a câmera corta com uma tecla apertada, o rumo continua o mesmo até soltar todas; depois, apertar a mesma de novo nunca manda de volta: se na tela nova ela levaria para trás e o corpo ainda olha para onde ia, segue em frente, até se usar outra tecla. O mouse só mexe na câmera de ombro |
 | V | ligar e desligar a câmera de ombro, a qualquer hora, até correndo; o jogo lembra a escolha. Ligada, não há corte: quem joga a gira com o mouse ou com as setas, ela encurta contra as paredes, e o corpo parado se vira para onde ela olha. Desligada, vale a câmera fixa: um plano por sala fechada, com todas as portas dela à vista, e fora das salas a que segue atrás. A escolha também está em Opções e fica salva no `settings.cfg`. O jogo diz a tecla uma vez só; depois, ela está nas opções |
 | X | recentrar a câmera atrás do personagem. Nenhuma ameaça troca de plano nem gira a câmera |
-| Shift, dos dois lados | correr, uns 6 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
+| Shift, dos dois lados | correr, uns 12 segundos por vez: sem fôlego, anda-se mais devagar até recuperá-lo |
 | Ctrl, dos dois lados, ou C | agachar: um toque abaixa e outro levanta, ou segurando (em Opções) |
 | G segurado, ou o botão direito do mouse, com o pé de cabra na mão | [bloquear](#bloquear-com-o-pé-de-cabra): o golpe que vem de frente tira a metade. Para atirar, ponha antes a arma na mão |
 | G segurado, ou o botão direito do mouse, com a arma (e sem o pé de cabra na mão) | mirar: trava no vilão se o vê, anda devagar, de lado e de ré; sem alvo, A e D viram o corpo |
@@ -138,7 +138,7 @@ Diante de um golpe, o que há é sair da frente: a investida e a tira vêm em li
 
 ### O fôlego
 
-Uns 6 s correndo o esvaziam, e uns 5 s andando ou parado o devolvem. Quem o esgota só volta a correr com um terço dele. Nada na tela o mostra: o passo pesa e, quando acaba, ouve-se uma tomada de ar, uma vez só. Os números estão em `BreathTuning`, em `src/rules/tuning.rs`.
+Uns 12 s correndo o esvaziam, e uns 10 s andando ou parado o devolvem. Quem o esgota só volta a correr com um terço dele. Nada na tela o mostra: o passo pesa e, quando acaba, ouve-se uma tomada de ar, uma vez só. Parado e sem ar, o boneco se curva, as mãos nas coxas (ou o pé de cabra atravessado nelas), e ofega; um passo ou um golpe o endireitam. Os números estão em `BreathTuning`, em `src/rules/tuning.rs`.
 
 ### Os esconderijos
 
@@ -495,6 +495,6 @@ Fora o susto do crachá, ele sempre se refaz fora da vista, com o aviso de som. 
 
 ## Números do vilão e da luz
 
-- **Fuga:** corre-se uns 6 segundos por vez (veja "O fôlego"). Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s no começo (o jogador, a 4,6; veja "Ele cresce"), enxerga até 10 m e, sem ver você, ainda segue o rastro por 6 s antes de desistir. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
+- **Fuga:** corre-se uns 12 segundos por vez (veja "O fôlego"). Na perseguição, o vilão para 0,4 s antes de correr, corre a 3,8 m/s no começo (o jogador, a 4,6; veja "Ele cresce"), enxerga até 10 m e, sem ver você, ainda segue o rastro por 6 s antes de desistir. Correr em linha reta quase nunca salva: é preciso sair da vista e se esconder.
 - **Lanterna:** com ela, o vilão vê você a 10,9 m em vez de 7,5 (10,5 m sem pilha); correndo com ela acesa, a 17,4 m, até a perseguição começar.
 - **Som das lâmpadas:** zumbem só as três mais próximas e estalam no máximo três ao mesmo tempo.

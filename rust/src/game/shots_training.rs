@@ -92,7 +92,7 @@ impl Shots<'_> {
         for (name, frames, controls) in parts.into_iter().chain([
             ("sem-ar", 45, Controls::default()),
             ("sem-ar-anda", 10, walk),
-            ("sem-ar-golpe", 24, Controls::default()),
+            ("sem-ar-golpe", 54, Controls::default()),
             ("sem-ar-sem-barra", 45, Controls::default()),
         ]) {
             if name.starts_with("sem-ar") && name != "sem-ar-anda" {
@@ -113,7 +113,9 @@ impl Shots<'_> {
                     self.office().turn_player(0.21, 0.0)
                 }
                 for tick in 0..2 {
-                    let fire_pressed = tick == 0 && i == 2 && name.starts_with("golpe");
+                    // Sem ar, só bate depois de já curvado.
+                    let at = if name.starts_with("sem-ar") { 24 } else { 2 };
+                    let fire_pressed = tick == 0 && i == at && name.contains("golpe");
                     self.session().play(TICK, Controls { fire_pressed, ..controls });
                 }
             }
