@@ -89,6 +89,8 @@ pub struct Training {
     since_hurt: f32,
     /// O joelho do chefe já contado.
     has_counted_knee: bool,
+    /// Em quartos de vida, o que quem joga já levou.
+    pub taken: u32,
 }
 
 impl Office {
@@ -190,6 +192,7 @@ impl Office {
     pub(crate) fn spare_in_training(&mut self, damage: u8) {
         let Some(t) = &mut self.training else { return };
         t.since_hurt = 0.0;
+        t.taken += u32::from(damage);
         self.life.quarters = self.life.quarters.max(damage.saturating_add(1))
     }
 

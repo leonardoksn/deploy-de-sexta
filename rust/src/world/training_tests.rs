@@ -73,7 +73,7 @@ fn the_dummy_takes_every_blow_and_never_falls() {
     let mut s = session();
     let home = s.office.cloths.all[up(&s.office)[0]].at;
     let i = up(&s.office)[0];
-    for _ in 0..10 {
+    for _ in 0..16 {
         stand_before(&mut s.office, home);
         strike(&mut s)
     }
@@ -139,7 +139,7 @@ fn a_real_glitch_man_comes_and_can_be_brought_down() {
     let from = s.office.cloths.all[i].at;
     steps(&mut s, 2.0);
     assert!(flat_distance(s.office.cloths.all[i].at, from) > 0.5, "anda até quem joga");
-    for _ in 0..8 {
+    for _ in 0..16 {
         let at = s.office.cloths.all[i].at;
         stand_before(&mut s.office, at);
         strike(&mut s)
@@ -152,7 +152,7 @@ fn the_boss_loses_a_third_each_time_and_the_bar_fills_again() {
     let mut s = session();
     s.train(TrainingTarget::Boss);
     let mut seen = vec![0];
-    for _ in 0..40 {
+    for _ in 0..80 {
         if !s.office.arms.kneels {
             s.office.harm_him(Hit::Crowbar);
         }

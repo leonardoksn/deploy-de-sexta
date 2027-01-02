@@ -227,13 +227,12 @@ fn arms_three_presses_chain_and_the_last_one_shoves_him() {
     let mut o = beside_him(1.2);
     let from = o.villain.at;
     press_and_land(&mut o, 0);
-    let jab = flat_distance(from, o.villain.at);
-    assert!((0.05..0.3).contains(&jab) && o.arms.stun_left > 0.3, "{jab}");
+    assert!(o.villain.at == from && o.arms.stun_left == 0.0 && o.arms.flinch() > 0.5);
     press_and_land(&mut o, 1);
     let before = o.villain.at;
     press_and_land(&mut o, 2);
     let shove = flat_distance(before, o.villain.at);
-    assert!(shove > 0.6 && o.arms.stun_left > 0.8, "{shove}");
+    assert!(shove > 0.6 && o.arms.stun_left > 0.4, "{shove}");
     // Acabada a sequência, o aperto seguinte recomeça.
     go_on(&mut o, 1.0, QUIET);
     o.start_swing();

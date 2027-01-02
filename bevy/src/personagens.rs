@@ -1065,9 +1065,10 @@ fn leave_to_gesture(graphs: &mut Assets<AnimationGraph>, rig: &Rig, now: &mut u6
     }
 }
 
-/// A barra na mão do corpo, no arquivo, e quanto da própria cor ela emite.
+/// A barra na mão do corpo, no arquivo, a tinta dela (a de `gerador/pe_de_cabra.py`) e quanto dessa cor ela emite.
 const BAR: &str = "pe_de_cabra";
-const BAR_SHINE: f32 = 0.35;
+const BAR_PAINT: Color = Color::srgb(0.68, 0.115, 0.085);
+const BAR_SHINE: f32 = 0.25;
 
 /// Liga o esqueleto recém-nascido às animações do arquivo dele.
 fn find_player(
@@ -1131,7 +1132,8 @@ fn find_player(
                 .chain(parents.iter_ancestors(part))
                 .any(|one| named.get(one).is_ok_and(|(name, _)| name.as_str() == BAR));
         if is_bar && let Some(mut shining) = materials.get(&material.0).cloned() {
-            shining.emissive = shining.base_color.to_linear() * BAR_SHINE;
+            // A cor dela vem pintada nos vértices, que o brilho não enxerga: sem dizer qual, ele sairia branco.
+            shining.emissive = BAR_PAINT.to_linear() * BAR_SHINE;
             shining.fog_enabled = false;
             commands.entity(part).insert(MeshMaterial3d(materials.add(shining)));
         }

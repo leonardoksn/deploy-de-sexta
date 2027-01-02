@@ -24,6 +24,8 @@ mod balloons;
 mod boss;
 #[cfg(test)]
 mod boss_tests;
+#[cfg(test)]
+mod revide_tests;
 mod bot;
 mod breakers;
 #[cfg(test)]

@@ -106,39 +106,43 @@ fn cloths_the_two_of_the_showroom_change_places_and_the_training_room_is_left_op
 }
 
 #[test]
-fn cloths_a_blow_stops_for_a_moment_and_then_pushes_it_back_little_by_little() {
+fn cloths_the_first_two_blows_only_show_and_do_not_touch_what_it_does() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
+    o.cloths.all[0].blow = Some(0.1);
+    let from = o.cloths.all[0].at;
     o.tick(STEP, FIRE);
     assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 3));
-    let (from, swung) = (o.cloths.all[0].at, o.arms.swung());
-    assert!(o.arms.shake() != (0.0, 0.0) && o.cloth_figures()[0].jolt == 1.0);
-    // Na parada, nem ele sai do lugar nem o golpe anda.
-    let stop = o.arms.tuning.swings[0].stop;
-    stay(&mut o, stop * 0.7);
-    assert!(o.cloths.all[0].at == from && o.arms.swung() == swung);
-    stay(&mut o, 0.1);
-    let midway = flat_distance(from, o.cloths.all[0].at);
-    stay(&mut o, 0.4);
-    let gone = flat_distance(from, o.cloths.all[0].at);
-    assert!(midway > 0.0 && midway < gone && (gone - o.cloths.tuning(0).push).abs() < 0.05, "{midway} {gone}");
-    assert!(o.arms.shake() == (0.0, 0.0))
+    assert!(o.arms.shake() != (0.0, 0.0) && o.cloth_figures()[0].jolt > 0.9);
+    let c = &o.cloths.all[0];
+    assert!(c.reels == 0.0 && c.at == from && c.blow.is_some_and(|time| time > 0.1), "o braço segue: {:?}", c.blow);
+    o.hit_cloth(0, Hit::Crowbar);
+    assert!(o.cloths.all[0].reels == 0.0 && o.cloths.all[0].blow.is_some());
 }
 
 #[test]
-fn cloths_six_blows_of_the_crowbar_or_three_shots_put_one_down_for_good() {
+fn cloths_the_third_blow_unbalances_it_once_in_a_while() {
+    let mut o = facing(1.0);
+    let from = o.cloths.all[0].at;
+    o.cloths.all[0].blow = Some(0.1);
+    o.hit_cloth(0, Hit::Finisher);
+    let c = &o.cloths.all[0];
+    assert!(c.reels > 0.0 && c.blow.is_none());
+    stay(&mut o, 0.9);
+    let gone = flat_distance(from, o.cloths.all[0].at);
+    assert!(gone > o.cloths.tuning(0).push, "{gone}");
+    // Firme por um tempo: o seguinte já não o tira do que faz.
+    o.cloths.all[0].blow = Some(0.1);
+    o.hit_cloth(0, Hit::Finisher);
+    assert!(o.cloths.all[0].reels == 0.0 && o.cloths.all[0].blow.is_some() && o.cloths.all[0].flinches > 0.0);
+}
+
+#[test]
+fn cloths_nine_blows_of_the_crowbar_or_three_shots_put_one_down_for_good() {
     let mut o = facing(1.0);
     o.hold_only(Thing::Crowbar);
-    o.tick(STEP, FIRE);
-    assert!(wait_for(&mut o, 0.7, |o| o.cloths.all[0].hits == 3));
-    assert!(state(&o, 0) == ClothState::Awake && o.cloths.all[0].reels > 0.0);
-    // O primeiro golpe ainda não acabou: a parada no acerto e a volta.
-    stay(&mut o, 0.8);
-    (1..4).for_each(|_| o.hit_cloth(0, Hit::Crowbar));
-    o.hit_cloth(0, Hit::Crowbar);
+    (0..8).for_each(|_| o.hit_cloth(0, Hit::Crowbar));
     assert_eq!(state(&o, 0), ClothState::Awake);
-    stay(&mut o, 0.8);
-    o.player.at = o.cloths.all[0].at.add(v3(0.0, 0.0, 1.0));
     o.tick(STEP, FIRE);
     assert!(wait_for(&mut o, 0.7, |o| state(o, 0) == ClothState::Fallen));
     stay(&mut o, 2.0);
@@ -157,7 +161,7 @@ fn cloths_six_blows_of_the_crowbar_or_three_shots_put_one_down_for_good() {
     let aim = Controls { aim: true, ..crate::world::aim_tests::still() };
     (0..20).for_each(|_| o.tick(STEP, aim));
     o.tick(STEP, Controls { aim: true, ..FIRE });
-    assert!(o.cloths.all[0].hits == 6 && o.arms.wounds == 0);
+    assert!(o.cloths.all[0].hits == 9 && o.arms.wounds == 0);
     (0..2).for_each(|_| o.hit_cloth(0, Hit::Shot));
     assert!(state(&o, 0) == ClothState::Fallen)
 }
@@ -404,12 +408,12 @@ fn cloths_each_kind_falls_to_its_own_number_of_blows_or_shots() {
     let falls_after = |kind: ClothKind, with: Hit| {
         let mut o = facing(1.0);
         o.cloths.tunings[CLOTHS[0].kind as usize] = cloth_tunings()[kind as usize];
-        (1..12).find(|_| {
+        (1..15).find(|_| {
             o.hit_cloth(0, with);
             state(&o, 0) == ClothState::Fallen
         })
     };
-    for (kind, blows, shots) in [(ClothKind::GlitchMan, 6, 3), (ClothKind::SmallDaemon, 1, 1), (ClothKind::Process, 3, 2)] {
+    for (kind, blows, shots) in [(ClothKind::GlitchMan, 9, 3), (ClothKind::SmallDaemon, 1, 1), (ClothKind::Process, 3, 2)] {
         assert_eq!((falls_after(kind, Hit::Crowbar), falls_after(kind, Hit::Shot)), (Some(blows), Some(shots)), "{kind:?}")
     }
     let run = PlayerTuning::default().run_speed;

@@ -109,7 +109,7 @@ Os alvos, nesta ordem:
 3. **Um Glitch Man** e **vários** (três): os do jogo, que vêm atrás e caem. `Y` traz de volta.
 4. **O chefe**, com a barra de vida e os avisos mais longos da luta. Sem a máquina velha, cada vez que ele se levanta dos joelhos conta um cabo: a barra desce de terço em terço e depois enche.
 
-A tela diz o dano do último acerto na conta de quem o levou (`3 de 18`: das 18 partes que derrubam um Glitch Man, o golpe tirou 3; no chefe, das 9 que o põem de joelhos), qual dos três golpes foi, e o total da sequência, que zera depois de 5 s sem acertar (`streak_seconds`). Não há celular nem planta.
+A tela diz o dano do último acerto na conta de quem o levou (`3 de 27`: das 27 partes que derrubam um Glitch Man, o golpe tirou 3; no chefe, das 18 que o põem de joelhos), qual dos três golpes foi, e o total da sequência, que zera depois de 5 s sem acertar (`streak_seconds`). Não há celular nem planta.
 
 As regras de combate são as do jogo, sem cópia: o que se ajustar em `rules/tuning.rs`, `world/arms.rs`, `world/cloths.rs` ou `world/boss.rs` vale nos dois. A sala e o que é só dela estão em `src/world/training.rs`.
 
@@ -179,13 +179,14 @@ Errar num painel faz o barulho que o serviço faria ao voltar. As regras estão 
 
 **A luta** (`src/world/boss.rs`):
 
-- Três golpes do pé de cabra ou três tiros o põem de joelhos por 9 s. Aí, `E` perto da máquina, sem precisar mirar, arranca um cabo (1,2 s, a mesma animação do pé de cabra). Se ele se levanta antes, um golpe o derruba de novo.
+- Seis golpes do pé de cabra (duas sequências) ou três tiros o põem de joelhos por 9 s. Aí, `E` perto da máquina, sem precisar mirar, arranca um cabo (1,2 s, a mesma animação do pé de cabra). Se ele se levanta antes, um golpe o derruba de novo.
 - São três cabos. Cada um devolve metade da vida. No terceiro ele cai de vez.
 - Dá para vencer só com o pé de cabra e com a mochila cheia.
 - A vida dele fica no alto da tela, em três pedaços, um por cabo.
 - Nesta luta o aviso da garra é de 0,8 s e o da varredura, de 0,55 s.
 - **Câmera da luta.** Enquanto ele está ativo, a câmera segue por trás de quem joga e um pouco de lado, com os dois sempre no quadro, sem cortar. O corpo fica de frente para ele, e as teclas (ou o analógico) continuam valendo em relação à tela. Correr solta o corpo; de joelhos ele, e mirando, também. Com a câmera de ombro (`V`, ou o analógico direito segurado) nada disso vale: a câmera é de quem joga.
-- O golpe dele tira um quarto. A garra que erra fica cravada 1,7 s: é a abertura para bater. Quem bate nela nessa hora ganha 1,6 s para recuar.
+- O golpe dele tira um quarto. Depois de acertar ele fica só 0,8 s parado e volta a erguer a garra 1 s depois: quem só aperta o ataque na frente dele apanha, e quem bate e sai da frente não.
+- A garra que erra fica cravada 1,7 s: é a abertura para bater. Quem bate nela nessa hora ganha 1,6 s para recuar.
 - **Morrer** volta ao instante em que se entrou pela porta do data center, com a vida e os itens de então. Salvar no meio da luta guarda esse mesmo instante.
 
 **A queda.** Ele cai e fica no chão. A saída se solta, as portas destrancam, o celular encerra a tarefa 0001 e nada mais fala nele.
@@ -398,23 +399,23 @@ Nenhuma mata o monstro: elas compram tempo.
 
 | Arma | Como é |
 | --- | --- |
-| Pé de cabra | na mão, o clique (Espaço, ou o gatilho do controle) dá uma sequência de três golpes: 0,46 s, 0,46 s e 0,72 s, que chegam aos 0,16, 0,18 e 0,3 s. Apertar durante um golpe guarda o seguinte. Durante eles anda-se a 0,6 do passo, em qualquer direção, e não se corre nem se mira. Não é preciso mirar: o corpo se vira para o inimigo mais perto, até 2,4 m, e o golpe pega até 1,75 m, com nada no meio. Todo acerto tem clarão, som, parada, tranco na tela e recuo do alvo; o terceiro vale o dobro em tudo isso. No monstro, os dois primeiros não cortam o braço que ele já ergueu; o terceiro corta e o faz recuar, e depois ele fica firme por 8 s (2,5 s no confronto). Numa criatura menor, qualquer acerto corta o golpe dela. Um golpe que acerta se ouve a 9 m |
+| Pé de cabra | na mão, o clique (Espaço, ou o gatilho do controle) dá uma sequência de três golpes: 0,46 s, 0,46 s e 0,72 s, que chegam aos 0,16, 0,18 e 0,3 s. Apertar durante um golpe guarda o seguinte. Durante eles anda-se a 0,6 do passo, em qualquer direção, e não se corre nem se mira. Não é preciso mirar: o corpo se vira para o inimigo mais perto, até 2,8 m, e o golpe pega até 2,15 m, com nada no meio; com o alvo a mais de 1,5 m, o corpo avança até ele enquanto o golpe não chega (a 3 m/s). Todo acerto tem clarão, som, parada, tranco na tela e recuo do alvo; o terceiro vale o dobro em tudo isso. **Só o terceiro desequilibra**: os dois primeiros não interrompem, não atrasam nem empurram o inimigo. O terceiro corta o golpe dele e o faz recuar por 0,6 s; recomposto, ele revida, e fica firme por um tempo (monstro no andar, 8 s; no confronto e nas criaturas menores, 4 s). Um golpe que acerta se ouve a 9 m |
 | Arma de fogo | na prateleira do armário acorrentado da Vigilância, que só o pé de cabra abre. Só atira mirando (G ou botão direito). Um revólver de seis câmaras, achado com 4 balas, e três caixas de 4 cartuchos, no almoxarifado, no mostruário e no auditório: 16 ao todo. Um tiro a cada 0,7 s, ouvido a 40 m. Paredes, vidros e portas param a bala |
 | Recarga | começa sozinha quando a arma esvazia, ou com R mirando; é bala a bala, 0,3 s cada uma, mais 0,6 s para abrir e fechar o tambor (quatro balas, 1,8 s); espera quem corre ou está com outra coisa na mão |
-| Tiro no monstro | ele perde o golpe e recua um passo. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
+| Tiro no monstro | se não está firme, ele perde o golpe e recua um passo, e fica firme por 3 s (4 s no confronto): atirar sem parar não o trava. Quatro acertos seguidos (até 5 s entre um e outro; seis, depois do primeiro pendrive) o põem de joelhos por 6 s; depois ele se levanta inteiro |
 
 A arma é um item da mochila: ocupa um espaço e, com a mochila cheia, fica na prateleira. Os cartuchos de reserva são outro: a recarga tira da pilha, e largá-la no meio interrompe a recarga. Um salvamento de antes das pilhas abre com os cartuchos empilhados numa vaga (ou no chão, ao lado, se não houver vaga). Na tela nada conta tiros: só examinando a arma, com o tambor aberto, se vê quantos restam. O modelo dela é um só, `Mesh::gun` (`src/world/arms.rs`; a malha está em `revolver.rs`), na mão, no chão, na mochila e no exame. Quem é pego volta com a arma e os cartuchos do último ponto salvo. Os números ficam em `ArmsTuning` (`src/rules/tuning.rs`). `cargo test --release -p nucleo arms_ -- --include-ignored --nocapture` mostra quanto a arma ajuda cada robô.
 
 ## As criaturas menores
 
-O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, seis golpes ou três tiros. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. Os corpos são `glitch.glb` e `daemon_pequeno.glb`, ligados em `role_of` (`bevy/src/personagens.rs`).
+O **tipo** de cada uma é dado (`ClothKind` e `cloth_tunings`, em `src/rules/tuning.rs`): dele vêm a velocidade, a caixa do tiro e quantos golpes ou tiros a derrubam. A do escritório é o Glitch Man: 1,6 m/s, nove golpes ou três tiros. O Corrupted Process e o Data Daemon grande estão só previstos, para o ato 2. Os corpos são `glitch.glb` e `daemon_pequeno.glb`, ligados em `role_of` (`bevy/src/personagens.rs`).
 
 Corpos com um monitor no lugar da cabeça. A tela apagada é a de quem está parado; a acesa, a de quem acordou. Nada pisca. São dezesseis, no máximo duas por sala, cada uma no seu lugar, e aparecem conforme os passos de quem joga: a do corredor principal depois do pé de cabra; as do arquivo morto com a energia; as do Mostruário, paradas, de tela apagada, depois do cartão da diretoria; a do Treinamento, depois da escala, quando a porta se abre; os dois do data center antigo, depois do corte do primeiro pendrive. As outras oito se espalham pelos dois andares com a energia, o cartão, a escala e o crachá 2.
 
 - Andam a 1,6 m/s, com metade da vista e do ouvido do monstro, e não passam de 12 m do lugar delas, a não ser com quem joga à vista ou a menos de 5 m. No máximo duas vão atrás de quem joga ao mesmo tempo.
 - **As portas:** o Glitch Man abre a que está destrancada: mexe na maçaneta por 1,8 s, com barulho, e a folha leva mais uns 2 s. Trancada, ou segura por quem joga, ela o detém, e ele desiste. O Data Daemon pequeno não abre nenhuma. Nenhum dos dois encosta numa porta fechada: a cabeça a atravessaria.
 - O golpe tem 0,9 s de aviso e tira um quarto da vida. No aviso a tela do Glitch Man clareia, com um som, e fica assim até o fim do golpe. Quem cai por uma delas tem um fim próprio.
-- Seis golpes do pé de cabra ou três tiros derrubam o Glitch Man. A que cai não volta até o fim do ato, quando todas se levantam para a fuga. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
+- Nove golpes do pé de cabra ou três tiros derrubam o Glitch Man. Só o terceiro golpe da sequência (ou um tiro) o faz cambalear e perder o braço erguido, no máximo a cada 4 s; os outros dão um tranco, som e faísca. A que cai não volta até o fim do ato, quando todas se levantam para a fuga. Ela cai para trás, longe de quem bateu. No chão, antes de se levantar, não dá para acertá-la.
 
 - **Data Daemon pequeno:** são dois. Saem da máquina velha depois do corte do primeiro pendrive e da fala, um de cada vez, e caem junto com o monstro; andam a 3 m/s e não batem. O que vê quem joga, até 9 m, para e aponta. A seta leva 1,5 s para travar: até lá, dá para sair da vista dele ou derrubá-lo. Travada, o monstro sabe onde quem joga está, e continua sabendo, mesmo num esconderijo. Acaba quando ele cai (um golpe ou um tiro), quando uma porta, uma esquina ou um móvel corta a vista, ou além de 12 m. As regras estão em `src/world/daemons.rs`.
 
