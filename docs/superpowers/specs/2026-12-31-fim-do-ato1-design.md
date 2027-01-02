@@ -63,3 +63,9 @@ porque depois que o combo encaixa ele não tem mais chance.
 Assumido: os golpes 1 e 2 dão resposta (som, faísca, parada curta) sem interromper o ataque dele; só o 3º o
 desequilibra, por pouco tempo; depois da sequência ele fica alguns segundos sem cambalear e revida. Vale para o chefe e
 para o Glitch Man.
+
+## 9. Bloqueio com o pé de cabra (2027-01-02)
+
+Com o pé de cabra na mão, segurar a mira bloqueia e o dano cai pela metade, com animação própria.
+
+Assumido: vale contra golpes vindos da frente; bloqueando se anda devagar e não se ataca.
