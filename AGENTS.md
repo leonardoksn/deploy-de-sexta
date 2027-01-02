@@ -68,4 +68,5 @@ Para achar o que mudou: `python3 tools/comparar_fotos.py <antes> <depois>`, com 
 
 - Conventional commits em português, no imperativo, com linhas de até 72 caracteres.
 - Vários worktrees trabalham ao mesmo tempo. A integração é a branch `terceira-pessoa`: junte lá, rode a suíte completa uma vez e só então leve à `main`.
+- Sessão em worktree próprio roda só `./test.sh`; o `--tudo` é de quem integra, para não rodar duas vezes.
 - A tag `vX.Y.Z-rust` dispara a release (`.github/workflows/release.yml`). Só crie depois do ok do dono, que joga antes.
