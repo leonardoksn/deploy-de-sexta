@@ -449,3 +449,9 @@ Pendente: ficou bem mais difícil (quem só aperta vence o chefe 0 de 12 noites,
 ## Barra nas duas mãos e fôlego (2027-01-02)
 
 `personagem` (`6b35227`): a barra duplicada era a solta da palma somada à do boneco; ficou a do boneco, sempre nas duas mãos. Sem ar e parado ele ofega; corrida de 12 s. Relato em `personagem/artifacts/barra/relato.md`. Suíte completa do lote (arma, inventário e personagem) passou na integração. Pendente: sem som de ofegar; com a barra na mão o celular da lanterna não aparece; ninguém jogou.
+
+## Falhas do lote: móveis e grampeador (2027-01-02)
+
+`falhas-lote` (`b9b6c198`, `a3420b9e`): com 12 s de fôlego voltava o rodar a mesa; agora ele se debruça sobre o móvel e a garra chega 0,5 m mais longe (voltas sem golpe a tempo: 17 para 3 de 198). O grampeador saiu do jogo, por decisão do dono; save antigo carrega sem ele. `./bevy/test.sh --tudo` na integração: 115 e 834, clippy e formatação.
+
+Pendente: ele não tem pose de se debruçar (a garra pode parecer curta sobre a mesa); sem fotos; ninguém jogou.
