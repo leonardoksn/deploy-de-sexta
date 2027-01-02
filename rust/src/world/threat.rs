@@ -47,7 +47,7 @@ impl Office {
         let to = strike.aimed.unwrap_or(self.player.at).sub(self.villain.at);
         let gap = v3(to.x, 0.0, to.z).length();
         let (reach, yaw, shape) = match strike.kind {
-            BlowKind::Claw => (t.reach(self.player.tuning.radius), self.villain.yaw, ThreatShape::Fan(t.arc)),
+            BlowKind::Claw => (t.reach(self.player.tuning.radius) + strike.lean, self.villain.yaw, ThreatShape::Fan(t.arc)),
             BlowKind::Sweep => (t.sweep.reach + FORMS[self.villain.body - 1].longer, self.villain.yaw, ThreatShape::Fan(360.0)),
             BlowKind::Charge => (t.charge.farthest.min(gap + 1.5), self.villain.yaw, ThreatShape::Lane(t.charge.touch * 2.0)),
             BlowKind::Shard => (gap + 0.5, yaw_of(to), ThreatShape::Lane(SHARD_LANE)),

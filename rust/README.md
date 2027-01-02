@@ -324,7 +324,7 @@ A tira aponta para onde quem anda vai estar se seguir como vai. No confronto do 
 | Alguém correndo a até 6 m, sem parede no meio | persegue em 0,8 s, mesmo no escuro e de costas. Quem anda ou se abaixa ainda passa |
 | Perdeu a vista | corre até o último lugar em que viu (nos primeiros 1,3 s os passos corridos ainda o guiam), segue até 6 m no rumo que o jogador levava, a 3,2 m/s, e só então procura e revista. Desiste do rastro depois de 6 s sem ver ninguém; uma porta batida não gasta esse tempo |
 | Procurando ou revistando | reconhece o jogador 2,5 vezes mais depressa do que na ronda |
-| O jogador corre em roda de um móvel, há 2,5 s e num raio de 4,5 m | em vez de seguir atrás, corta para onde ele vai estar, pelo lado mais curto, e atira a tira por cima do móvel, de 1,5 m em diante e mesmo em quem corre, com 3 s de descanso |
+| O jogador corre em roda de um móvel, há 2,5 s e num raio de 4,5 m | em vez de seguir atrás, corta para onde ele vai estar, pelo lado mais curto, e atira a tira por cima do móvel, de 1,5 m em diante e mesmo em quem corre, com 3 s de descanso. De perto, debruça-se sobre o móvel: a garra chega 0,5 m mais longe, e o leque no chão mostra até onde |
 
 As regras estão em `src/world/hunt.rs` e `src/rules/brain.rs`, e os números em `ManagerTuning`.
 

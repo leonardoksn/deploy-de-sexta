@@ -815,6 +815,8 @@ pub struct StrikeTuning {
     pub lunge_after: f32,
     /// Do meio dele até a ponta da garra, medido na pose do modelo.
     pub arm: f32,
+    /// Quanto o braço passa disso contra quem roda um móvel: ele se debruça por cima.
+    pub lean: f32,
     /// O passo à frente no fim do aviso, já com a direção travada: é o corpo que leva a garra até quem joga.
     pub step: f32,
     /// Atrás de quem corria, ele não freia para golpear.
@@ -956,6 +958,7 @@ impl Default for StrikeTuning {
             lunge_seconds: 0.3,
             lunge_after: 1.0,
             arm: 1.23,
+            lean: 0.5,
             step: 0.69,
             running_step: 0.95,
             arc: 60.0,
