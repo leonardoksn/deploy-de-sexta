@@ -1,5 +1,5 @@
-//! A tela do celular: um smartphone com a interface gráfica de um videogame de 1998. Papel de parede em faixas,
-//! ícones em bloco, janelas com moldura em relevo e um cursor amarelo que pisca.
+//! O celular como um aparelho de jogo de 1998: plástico grosso, chanfrado e gasto, com parafusos, e uma tela de
+//! poucas cores, com os degraus pontilhados, ícones em bloco, janelas em relevo e o cursor em cantoneiras.
 //!
 //! Tudo é pintado em memória, ponto a ponto, numa figura só, com a borda do aparelho em volta; ela vai à placa pelo
 //! rebaixamento de `coarse.rs`, como os painéis. O que se toca e onde está em `world/handset.rs`.
@@ -7,7 +7,6 @@
 use super::coarse::figure;
 use super::interface::{Interface, ink};
 use super::objects::{FINGERTIP, HAND_SIZE, paint_hand};
-use super::relief::clouds;
 use super::rl::{self, Image, Owner, Rect, RenderTexture, Texture};
 use crate::prelude::*;
 
@@ -33,12 +32,24 @@ const GOLD_DARK: u32 = 0x8a6a1c;
 const RED: u32 = 0xd8674c;
 const GREEN: u32 = 0xb9d36a;
 const BLACK: u32 = 0x000000;
-const BAR: u32 = 0x0a1319;
-const BLUE: u32 = 0x2c4f7c;
-const BUTTON: u32 = 0x23303a;
-const LIGHT: u32 = 0xaab4b0;
-const SHADE: u32 = 0x05070a;
-const BANDS: [u32; 5] = [0x27505f, 0x1f4150, 0x18323f, 0x11242e, 0x0b171e];
+const BAR: u32 = 0x000008;
+const BLUE: u32 = tone(4, 8, 15);
+const BUTTON: u32 = tone(3, 5, 8);
+const LIGHT: u32 = tone(18, 20, 20);
+const SHADE: u32 = tone(0, 0, 1);
+/// O fundo da tela, de cima para baixo: poucos degraus, e entre um e outro só o pontilhado.
+const NIGHT: [u32; 5] = [tone(3, 7, 11), tone(3, 5, 9), tone(2, 4, 7), tone(1, 2, 5), tone(0, 1, 3)];
+/// A barra do título de um aplicativo.
+const TITLE: [u32; 3] = [tone(7, 13, 21), tone(4, 8, 15), tone(2, 4, 9)];
+/// O plástico do aparelho: três tons misturados, a textura dele.
+const PLASTIC: [u32; 3] = [tone(8, 9, 9), tone(7, 8, 8), tone(9, 10, 9)];
+/// Quanto cada canto do aparelho é cortado.
+const CHAMFER: i32 = 5;
+
+/// Uma cor com cinco bits por canal, como a imagem do andar.
+const fn tone(r: u32, g: u32, b: u32) -> u32 {
+    ((r * 255 + 15) / 31) << 16 | ((g * 255 + 15) / 31) << 8 | ((b * 255 + 15) / 31)
+}
 
 /// As figuras dos ícones, em 24 por 24: `(x, y, largura, altura, cor)`.
 type Blocks = &'static [(i32, i32, i32, i32, u32)];
@@ -171,11 +182,16 @@ impl Canvas<'_> {
         self.fill((x + 2, y + 2, wide - 4, tall - 4), face)
     }
 
-    /// Um ponto sim, outro não.
-    fn dots(&mut self, (x, y, wide, tall): (i32, i32, i32, i32), color: u32, cover: f32) {
-        for row in y..y + tall {
-            for column in (x..x + wide).filter(|column| (column + row) % 2 == 0) {
-                self.veil((column, row, 1, 1), color, cover)
+    /// De um tom ao seguinte, de cima para baixo, só com pontilhado: nenhum tom novo.
+    fn ramp(&mut self, (x, y, wide, tall): (i32, i32, i32, i32), tones: &[u32]) {
+        const ORDER: [i32; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+        for row in 0..tall {
+            let at = row as f32 / tall as f32 * (tones.len() - 1) as f32;
+            let (step, part) = (at as usize, at.fract());
+            for column in 0..wide {
+                let threshold = (ORDER[((row & 3) * 4 + (column & 3)) as usize] as f32 + 0.5) / 16.0;
+                let tone = tones[(step + usize::from(part > threshold)).min(tones.len() - 1)];
+                self.fill((x + column, y + row, 1, 1), tone)
             }
         }
     }
@@ -236,10 +252,18 @@ impl Canvas<'_> {
         self.text(text, (x - wide / 2, y), 0, scale, color);
     }
 
-    /// O cursor de quem escolhe: amarelo, em volta do que está escolhido.
+    /// O cursor de quem escolhe: quatro cantoneiras que piscam, como as do inventário.
     fn cursor(&mut self, a: Area, blink: bool) {
-        let place = (a.x as i32 - 3, a.z as i32 - 3, a.width as i32 + 6, a.depth as i32 + 6);
-        self.ring(place, 2, if blink { GOLD } else { GOLD_DARK })
+        let color = if blink { GOLD } else { GOLD_DARK };
+        let (x, y, wide, tall) = place_of(a);
+        let (left, top, right, foot) = (x - 3, y - 3, x + wide + 3, y + tall + 3);
+        let arm = 9;
+        for (x, y) in [(left, top), (right - arm, top), (left, foot - 2), (right - arm, foot - 2)] {
+            self.fill((x, y, arm, 2), color)
+        }
+        for (x, y) in [(left, top), (right - 2, top), (left, foot - arm), (right - 2, foot - arm)] {
+            self.fill((x, y, 2, arm), color)
+        }
     }
 }
 
@@ -302,10 +326,7 @@ impl Look {
     fn paint<'a>(&self, pen: &'a Pen) -> Canvas<'a> {
         let mut c = Canvas::new(pen);
         self.shell(&mut c);
-        for (i, color) in BANDS.into_iter().enumerate() {
-            c.fill((0, 44 * i as i32, WIDTH, 44), color)
-        }
-        c.dots((0, 0, WIDTH, HEIGHT), BLACK, 0.16);
+        c.ramp((0, 0, WIDTH, HEIGHT), &NIGHT);
         match self.page {
             PhonePage::Home => self.home(&mut c),
             PhonePage::Objectives => self.window(&mut c, "O que fazer", Look::tasks),
@@ -314,28 +335,45 @@ impl Look {
             PhonePage::Map => self.window(&mut c, "Mapa do mercado", Look::rooms),
         }
         self.status(&mut c);
-        grime(&mut c);
         c
     }
 
-    /// A placa fina em volta da tela, com a câmera da frente.
+    /// O corpo do aparelho em volta da tela: plástico com textura, cantos chanfrados, a luz de cima e da
+    /// esquerda, o alto-falante e os parafusos.
     fn shell(&self, c: &mut Canvas) {
-        let whole = Area { x: -PHONE_BEZEL, z: -PHONE_BEZEL, width: c.width as f32, depth: c.height as f32 };
-        for row in -EDGE..HEIGHT + EDGE {
-            for column in -EDGE..WIDTH + EDGE {
-                // Os cantos redondos, em degraus.
-                let dx = (column as f32 + 0.5 - whole.x - whole.width * 0.5).abs() - whole.width * 0.5 + 5.0;
-                let dy = (row as f32 + 0.5 - whole.z - whole.depth * 0.5).abs() - whole.depth * 0.5 + 5.0;
-                let out = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - 5.0;
-                if out < 0.0 {
-                    c.fill((column, row, 1, 1), if out > -1.2 { 0x30333b } else { 0x14151a })
-                }
+        let (right, foot) = (WIDTH + EDGE - 1, HEIGHT + EDGE - 1);
+        for row in -EDGE..=foot {
+            for column in -EDGE..=right {
+                let (left, far) = (column + EDGE, right - column);
+                let (top, low) = (row + EDGE, foot - row);
+                let cut = left.min(far) + top.min(low) - CHAMFER;
+                let rim = left.min(far).min(top.min(low));
+                let color = match () {
+                    () if cut < 0 => continue,
+                    () if cut == 0 || rim == 0 => SHADE,
+                    // O chanfro e a primeira linha de dentro: claros em cima e à esquerda.
+                    () if cut <= 2 || rim <= 2 => {
+                        if top.min(left) <= low.min(far) { LIGHT } else { tone(3, 4, 4) }
+                    }
+                    () => PLASTIC[(grain(column, row) % 7).saturating_sub(4) as usize],
+                };
+                c.fill((column, row, 1, 1), color)
             }
         }
+        // A tela fica afundada no corpo.
+        c.ring((-2, -2, WIDTH + 4, HEIGHT + 4), 1, SHADE);
+        c.fill((-2, HEIGHT + 1, WIDTH + 4, 1), LIGHT);
+        c.fill((WIDTH + 1, -2, 1, HEIGHT + 4), LIGHT);
         c.ring((-1, -1, WIDTH + 2, HEIGHT + 2), 1, BLACK);
-        c.fill((WIDTH / 2 - 1, -5, 3, 3), 0x262a33);
-        c.fill((WIDTH / 2, -4, 1, 1), 0x4a5a70);
-        c.fill((WIDTH / 2 - 14, -4, 8, 1), 0x08090b)
+        // O alto-falante em fendas, e a luz de ligado.
+        for slit in 0..7 {
+            c.fill((WIDTH / 2 - 13 + 4 * slit, -4, 2, 2), SHADE)
+        }
+        c.fill((WIDTH - 16, -4, 3, 2), GREEN);
+        for (x, y) in [(-5, 10), (WIDTH + 2, 10), (-5, HEIGHT - 13), (WIDTH + 2, HEIGHT - 13)] {
+            c.fill((x, y, 3, 3), LIGHT);
+            c.fill((x, y + 1, 3, 1), SHADE)
+        }
     }
 
     fn status(&self, c: &mut Canvas) {
@@ -360,7 +398,12 @@ impl Look {
         let up = if self.has_map { 8 } else { 0 };
         c.middle(&self.clock, (WIDTH / 2 + 1, 26 - up), 3, PALE);
         c.middle("sexta-feira", (WIDTH / 2, 62 - up - up / 2), 1, CYAN);
-        c.middle(&self.logo, (WIDTH / 2, if self.has_map { 202 } else { 118 }), 1, DIM);
+        let at = if self.has_map { 202 } else { 118 };
+        c.middle(&self.logo, (WIDTH / 2, at), 1, DIM);
+        let half = c.pen.width_of(&self.logo) / 2 + 6;
+        for x in [8, WIDTH / 2 + half] {
+            c.fill((x, at + 6, WIDTH / 2 - half - 8, 1), DIM)
+        }
         let apps = phone_apps(self.has_map);
         for (app, (_, name)) in apps.iter().enumerate() {
             let area = app_area(app, self.has_map);
@@ -385,13 +428,14 @@ impl Look {
 
     /// Um aplicativo: a barra de título em relevo, o miolo e a linha de baixo, com o Voltar.
     fn window(&self, c: &mut Canvas, title: &str, body: fn(&Look, &mut Canvas) -> Option<bool>) {
-        c.block((4, 16, WIDTH - 8, 18), BLUE, 0x86a9d8, 0x0b1a30);
+        c.block((4, 16, WIDTH - 8, 18), BLUE, tone(16, 21, 27), SHADE);
+        c.ramp((6, 18, WIDTH - 12, 14), &TITLE);
         c.text(title, (10, 19), 0, 1, PALE);
         // `None` sem lista para rolar; senão, se ainda há o que ver abaixo.
         let more = body(self, c);
         let button = |c: &mut Canvas, spot: PhoneSpot, a: Area| {
             let lit = self.hover == Some(spot);
-            c.block(place_of(a), if lit { 0x34505c } else { BUTTON }, LIGHT, SHADE)
+            c.block(place_of(a), if lit { BLUE } else { BUTTON }, LIGHT, SHADE)
         };
         button(c, PhoneSpot::Back, PHONE_BACK);
         c.middle("Voltar", (PHONE_BACK.x as i32 + PHONE_BACK.width as i32 / 2, PHONE_BACK.z as i32 + 3), 1, PALE);
@@ -441,12 +485,17 @@ impl Look {
             }
             c.block((left, y, wide, tall), 0x0d1d27, 0x3d6475, 0x03090d);
             c.text(&e.heading, (left + 6, y + 3), 0, 1, CYAN);
+            let hour = c.pen.width_of(&e.hour);
             if e.tone == Tone::Gold {
                 let x = left + 6 + c.pen.width_of(&e.heading) + 5;
-                c.fill((x, y + 4, c.pen.width_of("NOVA") + 3, 11), GOLD);
-                c.stamp("NOVA", (x + 2, y + 3), 0, 1, BLACK);
+                // Com um nome comprido, o selo não cabe antes da hora: fica só a marca.
+                if x + c.pen.width_of("NOVA") + 3 < left + wide - 8 - hour {
+                    c.fill((x, y + 4, c.pen.width_of("NOVA") + 3, 11), GOLD);
+                    c.stamp("NOVA", (x + 2, y + 3), 0, 1, BLACK);
+                } else {
+                    c.fill((x - 2, y + 7, 4, 4), GOLD)
+                }
             }
-            let hour = c.pen.width_of(&e.hour);
             c.text(&e.hour, (left + wide - 6 - hour, y + 3), 0, 1, DIM);
             c.text(&e.text, (left + 6, y + 15), limit, 1, PALE);
             y += tall + 4;
@@ -492,7 +541,7 @@ impl Look {
     fn lamp(&self, c: &mut Canvas) -> Option<bool> {
         let (x, y, wide, tall) = place_of(PHONE_LAMP);
         let lit = self.hover == Some(PhoneSpot::Lamp);
-        c.block((x, y, wide, tall), if lit { 0x34505c } else { BUTTON }, LIGHT, SHADE);
+        c.block((x, y, wide, tall), if lit { BLUE } else { BUTTON }, LIGHT, SHADE);
         c.blocks((x + 10, y + 10), TORCH);
         if self.relight {
             // O facho, saindo da boca dela.
@@ -514,22 +563,10 @@ impl Look {
     }
 }
 
-/// O vidro sujo de quem passou o dia com o aparelho na mão: manchas, linhas e as beiradas mais escuras.
-fn grime(c: &mut Canvas) {
-    for row in 0..HEIGHT {
-        for column in 0..WIDTH {
-            let smudge = clouds(column as f32 * 0.045, row as f32 * 0.03, 77);
-            let (dx, dy) = (column as f32 / WIDTH as f32 - 0.5, row as f32 / HEIGHT as f32 - 0.5);
-            let rim = ((dx * dx + dy * dy) * 2.0 - 0.18).clamp(0.0, 0.34);
-            let line = if row % 2 == 1 { 0.07 } else { 0.0 };
-            let dark = ((smudge - 0.5).max(0.0) * 0.5 + rim + line).min(0.6);
-            if let Some(p) = c.at(column, row) {
-                for level in &mut p[..3] {
-                    *level = (f32::from(*level) * (1.0 - dark)) as u8
-                }
-            }
-        }
-    }
+/// Um número que parece sorteado, sempre o mesmo para o mesmo ponto.
+fn grain(x: i32, y: i32) -> u32 {
+    let mixed = (x as u32).wrapping_mul(374_761_393).wrapping_add((y as u32).wrapping_mul(668_265_263));
+    (mixed ^ (mixed >> 13)).wrapping_mul(1_274_126_177) >> 16
 }
 
 /// O que já foi pintado para o celular e fica guardado entre um quadro e outro.
