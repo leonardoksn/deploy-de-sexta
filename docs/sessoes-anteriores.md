@@ -430,3 +430,9 @@ Pendente: ninguém testou na mão (teclado, controle, som); de costas para a câ
 ## Prévia com captura de movimento (2027-01-02)
 
 Sessão `previa-golpes`: trechos da base CMU (124_07, 02_07, 79_01) no personagem, sem mudar o jogo. Não ficou melhor que os golpes atuais; não levar como está. Relato e vídeos em `previa-golpes/artifacts/previa-golpes/`.
+
+## Fim do combo e golpe estilo PS1 (2027-01-02)
+
+Sessão `sem-combo` (`ef62799`): um golpe por aperto (0,52 s, acerta aos 0,18 s), três variações secas sorteadas sem repetir, nenhuma interrompe o inimigo. Ela rodou `--tudo` (946 testes; um aviso de clippy corrigido depois); na integração, `./bevy/test.sh` passou. Vídeos em `artifacts/sem-combo/`.
+
+Pendente: ficou bem mais difícil (quem só aperta vence o chefe 0 de 12 noites, antes 12 de 12). Se for demais, o ajuste é no descanso entre as garras. Ninguém jogou.
