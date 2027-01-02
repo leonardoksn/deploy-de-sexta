@@ -36,7 +36,7 @@ Use fones de ouvido.
 | E, de novo | largar no meio o que leva tempo; na porta da escada, retoma-se depois |
 | Espaço ou botão esquerdo | usar o que está na mão |
 | Botão direito ou G, com a arma | mirar; com a câmera de ombro, o tiro vai para o ponto no centro da tela, sem trava |
-| R | recarregar a arma (ela não recarrega sozinha) ou arremessar a caneca ou o grampeador |
+| R | recarregar a arma (ela não recarrega sozinha) ou arremessar a caneca |
 | Q | bater a porta ao lado |
 | F | lanterna |
 | Tab | celular |

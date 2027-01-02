@@ -41,7 +41,7 @@ fn give(o: &mut Office, thing: Thing) -> Option<usize> {
 #[test]
 fn pack_takes_four_things_and_the_fifth_stays_on_the_floor() {
     let mut o = quiet_office(3);
-    let spare = LooseSpot { thing: Thing::Mug, at: START_AT, yaw: 0.0, thrown: false, count: 1 };
+    let spare = LooseSpot { thing: Thing::Mug, at: START_AT, yaw: 0.0, count: 1 };
     o.loose = vec![spare; BARE_SLOTS + 1];
     let left = o.loose.len();
     for i in 0..BARE_SLOTS {
@@ -222,7 +222,7 @@ fn pack_the_hand_goes_down_and_up_from_one_thing_to_the_other() {
     let mut o = quiet_office(3);
     o.life.hurt(2);
     give(&mut o, Thing::Bandage);
-    give(&mut o, Thing::Stapler);
+    give(&mut o, Thing::Mug);
     let mut last = o.pack.raise;
     let mut shown = Vec::new();
     for i in 0..340 {
@@ -239,7 +239,7 @@ fn pack_the_hand_goes_down_and_up_from_one_thing_to_the_other() {
         }
         last = now;
     }
-    assert!(shown == [Some(Thing::Bandage), None, Some(Thing::Stapler)], "{shown:?}");
+    assert!(shown == [Some(Thing::Bandage), None, Some(Thing::Mug)], "{shown:?}");
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn pack_a_full_bag_still_takes_a_bandage_onto_a_stack() {
     let mut o = Office::new(empty_plan(), 1);
     o.begin();
     o.pack = Pack::default();
-    for thing in [Thing::Bandage, Thing::Mug, Thing::Stapler, Thing::Fuse] {
+    for thing in [Thing::Bandage, Thing::Mug, Thing::Key, Thing::Fuse] {
         o.stow(Carried { thing });
     }
     assert!(o.is_pack_full() && o.fits(Thing::Bandage) && !o.fits(Thing::Mug));

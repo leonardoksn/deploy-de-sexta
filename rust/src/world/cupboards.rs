@@ -33,7 +33,7 @@ pub const HR_FILE: Stand = Stand { at: Vec3 { x: 15.65, y: 0.0, z: -23.9 }, yaw:
 
 /// As mesas da equipe cuja gaveta abre, e o que cada uma guarda. As outras são só cenário.
 pub const OPEN_DRAWERS: [(Slot, Holds); 4] = [
-    (slot(1, 4, -1), Holds::Thing(Thing::Stapler)),
+    (slot(1, 4, -1), Holds::Sheets),
     (slot(0, 3, 1), Holds::Nothing),
     (slot(2, 1, 1), Holds::Sheets),
     (slot(4, 2, 1), Holds::Nothing),
@@ -208,7 +208,7 @@ impl Office {
         self.shuts[i].was_opened = true;
         match c.holds {
             Holds::Thing(thing) => {
-                self.loose.push(LooseSpot { thing, at: c.inside(), yaw: c.stand.yaw + 35.0, thrown: false, count: 1 })
+                self.loose.push(LooseSpot { thing, at: c.inside(), yaw: c.stand.yaw + 35.0, count: 1 })
             }
             Holds::Batteries => {
                 if let Some(pickup) = self.shuts[i].pickup {

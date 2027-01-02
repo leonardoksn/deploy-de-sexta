@@ -27,7 +27,7 @@ fn search_what_one_takes_counts_and_what_one_only_throws_does_not() {
     o.pickups[0].taken = true;
     assert!(!is_special(&o, battery));
     for (thing, wanted) in
-        [(Thing::Bandage, true), (Thing::Key, true), (Thing::Fuse, true), (Thing::Mug, false), (Thing::Stapler, false)]
+        [(Thing::Bandage, true), (Thing::Key, true), (Thing::Fuse, true), (Thing::Mug, false)]
     {
         assert_eq!(thing.is_special(), wanted, "{thing:?}");
     }

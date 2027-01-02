@@ -39,15 +39,15 @@ fn thrown_every_loose_thing_can_be_picked_up() {
     }
 }
 
-/// Duas no andar, uma à vista e uma numa gaveta, e nenhuma atrás de uma chave nem da fechadura da rede.
+/// Uma no andar, à vista, e não atrás de uma chave nem da fechadura da rede.
 #[test]
-fn thrown_there_are_only_two_things_on_the_whole_floor() {
+fn thrown_there_is_only_one_thing_on_the_whole_floor() {
     let plan = empty_plan();
-    let is_thrown = |thing: Thing| matches!(thing, Thing::Mug | Thing::Stapler);
+    let is_thrown = |thing: Thing| thing == Thing::Mug;
     let loose: Vec<Vec3> = plan.loose.iter().filter(|l| is_thrown(l.thing)).map(|l| l.at).collect();
     let kept = plan.cupboards.iter().filter(|c| matches!(c.holds, Holds::Thing(thing) if is_thrown(thing)));
     let kept: Vec<Vec3> = kept.map(|c| c.stand.at).collect();
-    assert!(loose.len() == 1 && kept.len() == 1);
+    assert!(loose.len() == 1 && kept.is_empty());
     for at in loose.into_iter().chain(kept) {
         assert!(at.z > DOORS[D_FIRE_NORTH].1 && zone_of(at) != Some(Z_STORAGE), "atrás de tranca: {at:?}");
     }
@@ -72,25 +72,6 @@ fn thrown_a_mug_calls_him_to_where_it_broke() {
     assert!(o.loose.len() == left - 1);
 }
 
-#[test]
-fn thrown_a_stapler_can_be_used_again_until_he_finds_it() {
-    let mut o = quiet_office(3);
-    let left = o.loose.len();
-    put(&mut o, AISLE);
-    o.hold_only(Thing::Stapler);
-    throw(&mut o, v3(7.5, 1.2, -5.0));
-    assert!(wait_for(&mut o, 5.0, |x| x.flight.is_none()));
-    assert!(o.loose.len() == left + 1);
-    let fell = o.loose[left].at;
-    assert!(fell.y < 0.1 && flat_distance(fell, AISLE) > 4.0);
-    // He comes and looks: it is gone.
-    put(&mut o, v3(22.5, 0.0, -38.0));
-    // On the side of the corridor door where it fell, for a shut door muffles.
-    o.summon(v3(7.5, 0.0, -24.0), 180.0);
-    o.make_noise(fell, 12.0);
-    assert!(wait_for(&mut o, 15.0, |x| x.loose.len() == left));
-}
-
 /// Neither through walls nor out of the floor, from many places and in every direction.
 #[test]
 fn thrown_things_stay_on_the_floor_and_out_of_the_walls() {
@@ -98,21 +79,18 @@ fn thrown_things_stay_on_the_floor_and_out_of_the_walls() {
     for (n, p) in patrol_points().into_iter().enumerate() {
         let from = o.grid.nearest_point(p);
         put(&mut o, from);
-        o.loose.clear();
         for k in 0..6 {
-            o.hold_only(Thing::Stapler);
+            o.hold_only(Thing::Mug);
             let way = turn_y(v3(0.0, 0.0, 5.0), (n + k) as f32 * 1.1).add(v3(0.0, 1.5 + (k as f32) * 0.6, 0.0));
             throw(&mut o, from.add(way));
-            let stopped = wait_for(&mut o, 6.0, |x| x.flight.is_none());
-            let last = o.flight.map(|f| (f.at.x, f.at.y, f.at.z, f.velocity.y));
-            assert!(stopped, "não parou, do ponto {n}: {last:?}");
+            for _ in 0..(6.0 / STEP) as usize {
+                let Some(at) = o.flight.map(|f| f.at) else { break };
+                let inside = (-71.7..27.2).contains(&at.x) && (-153.2..0.2).contains(&at.z) && (-0.01..ceiling_at(at)).contains(&at.y);
+                assert!(inside, "do ponto {n} foi parar em {}, {}, {}", at.x, at.y, at.z);
+                o.tick(STEP, Controls::default())
+            }
+            assert!(o.flight.is_none(), "não parou, do ponto {n}");
         }
-        for l in &o.loose {
-            let on_the_floor =
-                (-71.7..27.2).contains(&l.at.x) && (-153.2..0.2).contains(&l.at.z) && (-0.01..3.0).contains(&l.at.y);
-            assert!(on_the_floor, "do ponto {n} foi parar em {}, {}, {}", l.at.x, l.at.y, l.at.z);
-        }
-        assert!(o.loose.len() == 6);
     }
 }
 
@@ -376,45 +354,22 @@ fn slammed_with_him_on_the_same_side_it_is_not_offered_and_keeps_the_latch() {
     assert!(!o.doors[i].is_open && !o.doors[i].is_held() && o.doors[i].latch_left == 0.0);
 }
 
-#[test]
-fn thrown_onto_a_table_he_puts_the_stapler_away_and_leaves_the_others() {
-    // On a desk, and in the middle of the table of the big meeting room.
-    for at in [quiet_office(3).loose[1].at.add(v3(0.25, 0.0, 0.0)), v3(-21.6, 0.77, -62.5)] {
-        let mut o = quiet_office(3);
-        let left = o.loose.len();
-        o.flight = Some(Flight {
-            thing: Thing::Stapler,
-            at: at.add(v3(0.0, 0.3, 0.0)),
-            velocity: Vec3::ZERO,
-            from: AISLE,
-            has_landed: false,
-        });
-        let from = o.grid.nearest_point(at.add(v3(0.0, 0.0, 6.0)));
-        o.summon(from, 0.0);
-        put(&mut o, v3(22.5, 0.0, -38.0));
-        assert!(wait_for(&mut o, 2.0, |x| x.flight.is_none()));
-        assert!(o.loose.len() == left + 1 && o.loose[left].at.y > 0.3, "{}", o.loose[left].at.y);
-        o.make_noise(o.loose[left].at, 30.0);
-        assert!(wait_for(&mut o, 30.0, |x| x.loose.len() == left), "ficou em {}, {}", at.x, at.z);
-        assert!(o.loose.iter().all(|l| !l.thrown));
-    }
-}
-
-/// From all over the floor and in every direction, also up close to walls and furniture.
+/// What is put down from the bag, from all over the floor and turned every way, also up close to walls and furniture.
 #[test]
 #[ignore = "lento: ./test.sh --tudo"]
-fn thrown_the_stapler_always_ends_where_somebody_can_get_it() {
+fn put_down_a_thing_always_ends_where_somebody_can_get_it() {
     let mut o = quiet_office(3);
+    // Um ponto de olhar novo responde ao `E` uma vez antes do que está no chão.
+    o.looked.seen.fill(true);
     let reached = o.grid.reached(MANAGER_ENTRY);
     let open: Vec<usize> = (0..reached.len()).filter(|&c| reached[c]).collect();
     for n in 0..1500 {
         let from = o.grid.center(open[n * 7919 % open.len()]);
         o.loose.clear();
         o.player.at = from;
-        o.hold_only(Thing::Stapler);
-        let way = turn_y(v3(0.0, 0.0, 5.0), n as f32 * 1.1).add(v3(0.0, (n % 7) as f32 * 0.6 - 0.5, 0.0));
-        throw(&mut o, from.add(way).add(v3(0.0, 1.0, 0.0)));
-        assert!(wait_for(&mut o, 6.0, |x| x.flight.is_none()));
+        o.player.yaw = n as f32 * 1.1;
+        o.hold_only(Thing::Mug);
+        o.put_down(o.pack.hand.expect("na mão"));
         let at = o.loose[0].at;
         assert!(can_be_picked_up(&mut o), "do ponto {}, {} foi para {}, {}, {}", from.x, from.z, at.x, at.y, at.z);
         assert!(hand_gets_it(&mut o), "a mão, do ponto {}, {}: foi para {}, {}, {}", from.x, from.z, at.x, at.y, at.z);
@@ -430,68 +385,6 @@ fn hand_gets_it(o: &mut Office) -> bool {
         o.player.at = stand;
         o.within_hand().iter().any(|(t, _)| *t == Target::Loose(0))
     })
-}
-
-/// Against the front of a closed desk and on top of the panel, E was always for them.
-#[test]
-fn thrown_the_stapler_does_not_stay_where_something_else_takes_the_key() {
-    let mut o = quiet_office(3);
-    for at in [v3(3.0, 0.02, -32.1), PANEL.at.add(v3(0.2, 1.5, 0.0))] {
-        o.loose.clear();
-        o.flight = Some(Flight { thing: Thing::Stapler, at, velocity: v3(0.0, -0.5, 0.0), from: at, has_landed: true });
-        assert!(wait_for(&mut o, 6.0, |x| x.flight.is_none()));
-        assert!(can_be_picked_up(&mut o), "em {at:?}");
-    }
-}
-
-/// On top of the spare batteries, E was for them and never for the stapler.
-#[test]
-fn thrown_the_stapler_does_not_stay_on_top_of_what_is_waiting_to_be_picked_up() {
-    let mut o = quiet_office(3);
-    for i in 0..o.pickups.len() {
-        let at = o.pickups[i].spot.at.add(v3(0.0, 0.02, 0.0));
-        o.loose.clear();
-        o.flight = Some(Flight { thing: Thing::Stapler, at, velocity: v3(0.0, -0.5, 0.0), from: at, has_landed: true });
-        assert!(wait_for(&mut o, 6.0, |x| x.flight.is_none()));
-        assert!(can_be_picked_up(&mut o), "pilha em {} {}", at.x, at.z);
-    }
-}
-
-/// On the save printer, E was for it.
-#[test]
-fn thrown_the_stapler_does_not_stay_on_the_save_printer() {
-    let mut o = quiet_office(3);
-    let tops = SAVE_SPOTS.map(|s| s.point(v3(0.0, 0.98, 0.3)));
-    for at in tops {
-        o.loose.clear();
-        o.flight = Some(Flight { thing: Thing::Stapler, at, velocity: v3(0.0, -0.5, 0.0), from: at, has_landed: true });
-        assert!(wait_for(&mut o, 6.0, |x| x.flight.is_none()));
-        assert!(can_be_picked_up(&mut o), "em {} {}", at.x, at.z);
-    }
-}
-
-/// The middle of the wide tables is where a short hand did not reach.
-#[test]
-fn thrown_the_stapler_on_the_middle_of_a_wide_table_is_within_the_hand() {
-    let mut o = quiet_office(3);
-    for zone in GLASS_ROOMS {
-        let a = ZONES[zone].area;
-        let (x, z) = match zone {
-            Z_ROOM_5 => (a.x + 5.6, a.z + 6.5),
-            _ => (a.x + if a.width > 10.0 { 5.0 } else { 4.5 }, a.z + 4.5),
-        };
-        let at = v3(x, 0.9, z);
-        o.loose.clear();
-        o.flight = Some(Flight { thing: Thing::Stapler, at, velocity: v3(0.0, -0.5, 0.0), from: at, has_landed: true });
-        assert!(wait_for(&mut o, 6.0, |o| o.flight.is_none()));
-        let landed = o.loose[0].at;
-        let gets_it = (0..400).any(|k| {
-            let away = v3(0.0, 0.0, 0.9 + (k / 40) as f32 * 0.1);
-            o.player.at = o.grid.nearest_point(v3(landed.x, 0.0, landed.z).add(turn_y(away, (k % 40) as f32 * TAU / 40.0)));
-            o.within_hand().iter().any(|(t, _)| *t == Target::Loose(0))
-        });
-        assert!(gets_it, "mesa da zona {zone}: caiu em {} {} {}", landed.x, landed.y, landed.z);
-    }
 }
 
 /// Whether somebody near the only loose thing gets it with E.

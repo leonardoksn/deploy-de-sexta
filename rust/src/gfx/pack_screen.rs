@@ -252,7 +252,7 @@ impl Interface {
             self.fill(x, 234.0, 7.0, 3.0, color)
         }
         let text = match pack.hand.and_then(|slot| pack.slots[slot]) {
-            Some(Carried { thing: thing @ (Thing::Mug | Thing::Stapler), .. }) => {
+            Some(Carried { thing: thing @ Thing::Mug, .. }) => {
                 format!("{}: [R] arremessa", capital(thing.name()))
             }
             Some(Carried { thing: Thing::Bandage, .. }) => match pack.hand.map_or(1, |slot| pack.amount(slot)) {

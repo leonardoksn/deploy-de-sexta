@@ -54,7 +54,7 @@ fn cupboards_and_tables_share_few_things_and_nothing_special_is_shut_in_a_drawer
     let kept = |thing: Thing| o.cupboards.iter().filter(|c| c.holds == Holds::Thing(thing)).count();
     let loose = |thing: Thing| o.loose.iter().filter(|l| l.thing == thing).count();
     let all = |thing: Thing| kept(thing) + loose(thing);
-    assert_eq!(all(Thing::Mug) + all(Thing::Stapler), 2);
+    assert_eq!(all(Thing::Mug), 1);
     assert_eq!(all(Thing::Bandage) + AID_BOXES.len(), 4);
     assert_eq!(all(Thing::Fuse), 1);
     // Com as do armário emperrado dos servidores.
@@ -251,9 +251,9 @@ fn cupboards_a_crouched_player_at_a_desk_hides_instead_of_pulling_the_drawer() {
 fn cupboards_the_screen_says_nothing_of_opening_shutting_and_taking() {
     let mut o = new_office(7);
     o.without_villain();
-    let i = first(&o, Case::Pedestal, Holds::Thing(Thing::Stapler));
+    let i = first(&o, Case::Doors, Holds::Thing(Thing::Fuse));
     face(&mut o, i, 0.55);
-    assert!(o.prompt() == "[E] Abrir a gaveta" && o.shown_prompt().is_empty());
+    assert!(o.prompt() == o.cupboard_prompt(i) && o.prompt().starts_with("[E] Abrir") && o.shown_prompt().is_empty());
     use_it(&mut o);
     let at = o.loose.last().unwrap().at.add(v3(0.0, 0.08, 0.0));
     let to = at.sub(o.eye());
@@ -302,7 +302,7 @@ fn cupboards_the_head_turns_to_the_door_the_drawer_and_the_item_at_hand_even_in_
 #[test]
 fn cupboards_a_save_keeps_what_was_opened() {
     let mut o = new_office(9);
-    let i = first(&o, Case::Pedestal, Holds::Thing(Thing::Stapler));
+    let i = first(&o, Case::Doors, Holds::Thing(Thing::Fuse));
     let things = o.loose.len();
     o.finish_cupboard(i);
     o.finish_cupboard(i + 1);
@@ -310,7 +310,7 @@ fn cupboards_a_save_keeps_what_was_opened() {
     let back = Office::restore(empty_plan(), &o.snapshot(), false);
     assert!(back.shuts[i].is_open && back.shuts[i].out == 1.0 && back.shuts[i + 1].was_opened && !back.shuts[i + 1].is_open);
     assert_eq!(back.loose.len(), things + 1);
-    // Aberta de novo depois de carregar, não dá outro grampeador.
+    // Aberta de novo depois de carregar, não dá outro fusível.
     let mut back = back;
     back.finish_cupboard(i);
     back.finish_cupboard(i);
@@ -450,7 +450,7 @@ fn of_two_things_side_by_side_the_one_ahead_is_used() {
     o.solids.clear();
     o.player.at = v3(0.0, 0.0, 200.0);
     let face = |o: &mut Office, at: Vec3| o.player.yaw = yaw_of(at.sub(o.player.at));
-    let spot = |x: f32| LooseSpot { thing: Thing::Stapler, at: v3(x, 0.8, 199.2), yaw: 0.0, thrown: false, count: 1 };
+    let spot = |x: f32| LooseSpot { thing: Thing::Mug, at: v3(x, 0.8, 199.2), yaw: 0.0, count: 1 };
     o.loose = vec![spot(-0.35), spot(0.35)];
     for (i, x) in [(0, -0.35), (1, 0.35)] {
         face(&mut o, v3(x, 0.0, 199.2));

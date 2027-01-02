@@ -32,7 +32,6 @@ Crédito exigido (CC BY), sons cortados e com volume ajustado:
 - inspectorj, https://freesound.org/s/431118/ (CC BY 4.0): `door_close`
 - funwithsound, https://freesound.org/s/361167/ (CC BY 4.0): `door_held`
 - roganderrick, https://freesound.org/s/260434/ (CC BY 3.0): `mug_break`
-- fartbiscuit1700, https://freesound.org/s/322477/ (CC BY 3.0): `stapler_drop`
 
 As ações que levam tempo (trechos cortados, filtrados e misturados):
 

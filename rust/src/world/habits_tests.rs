@@ -216,7 +216,7 @@ fn break_mug(o: &mut Office, from: Vec3, to: Vec3) {
     o.villain.brain.enter(Mood::Patrol);
     stand_still(o);
     let velocity = v3(0.0, -1.0, 0.0);
-    o.flight = Some(Flight { thing: Thing::Mug, at: to.add(v3(0.0, 0.3, 0.0)), velocity, from, has_landed: false });
+    o.flight = Some(Flight { thing: Thing::Mug, at: to.add(v3(0.0, 0.3, 0.0)), velocity, from });
     stay(o, 0.5);
 }
 

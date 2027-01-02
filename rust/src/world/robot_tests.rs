@@ -318,7 +318,7 @@ fn medida_das_portas_para_nada() {
     let regions = super::locks_tests::Regions::split(&o, |_| true);
     let near = |at: Vec3| o.grid.nearest_open(at).map(|_| regions.at(at));
     let mut useful: Vec<Vec3> = empty_plan().items.iter().map(|i| i.at).collect();
-    useful.extend(o.loose.iter().filter(|l| !matches!(l.thing, Thing::Mug | Thing::Stapler)).map(|l| l.at));
+    useful.extend(o.loose.iter().filter(|l| l.thing != Thing::Mug).map(|l| l.at));
     useful.extend(STASHES.map(|s| s.stand.point(v3(0.0, 0.0, 0.9))));
     useful.extend(JOBS.map(|j| j.stand().point(v3(0.0, 0.0, 0.7))));
     useful.extend((0..ROOMS_FOR_PIECES as u8).map(|room| table_of(room).0));

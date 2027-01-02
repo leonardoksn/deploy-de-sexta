@@ -231,7 +231,6 @@ impl Office {
         }
         self.tick_growl(delta);
         self.tick_habits(looked);
-        self.tidy_up();
         self.follow_brain();
         self.walk_villain(delta);
         self.cross_villain();

@@ -8,8 +8,6 @@ use crate::world::assist::{ITEM_REACH, NEAR, SAME_REACH};
 pub enum Thing {
     /// Loud, and gone once it breaks.
     Mug,
-    /// Not as loud, but it can be picked up and thrown again.
-    Stapler,
     /// Brings the light of a sector back.
     Fuse,
     /// Gaze e faixa: devolve metade da vida.
@@ -24,14 +22,13 @@ pub enum Thing {
     Rounds,
 }
 
-pub const THINGS: [Thing; 8] =
-    [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar, Thing::Gun, Thing::Rounds];
+pub const THINGS: [Thing; 7] =
+    [Thing::Mug, Thing::Fuse, Thing::Bandage, Thing::Key, Thing::Crowbar, Thing::Gun, Thing::Rounds];
 
 impl Thing {
     pub fn name(self) -> &'static str {
         match self {
             Thing::Mug => "caneca",
-            Thing::Stapler => "grampeador",
             Thing::Fuse => "fusível",
             Thing::Bandage => "curativo",
             Thing::Key => "chave",
@@ -47,8 +44,6 @@ pub struct LooseSpot {
     pub thing: Thing,
     pub at: Vec3,
     pub yaw: f32,
-    /// It was thrown there, and did not come with the floor.
-    pub thrown: bool,
     /// Quantos há no monte: mais de um, só nos cartuchos.
     pub count: u8,
 }
@@ -61,7 +56,6 @@ pub struct Flight {
     pub velocity: Vec3,
     /// Where it was thrown from: whoever is hit looks there.
     pub from: Vec3,
-    pub has_landed: bool,
 }
 
 const GRAVITY: f32 = 9.8;
@@ -71,7 +65,7 @@ impl Plan {
     pub fn loose_things(&mut self) {
         // À vista no balcão da recepção. A outra coisa que se arremessa está numa gaveta das mesas do sul.
         let at = v3(2.0, 1.15, -39.5);
-        self.loose.push(LooseSpot { thing: Thing::Mug, at, yaw: at.x * 40.0, thrown: false, count: 1 })
+        self.loose.push(LooseSpot { thing: Thing::Mug, at, yaw: at.x * 40.0, count: 1 })
     }
 }
 
@@ -79,7 +73,7 @@ impl Office {
     // --- Throwing
     pub fn throw_carried(&mut self) {
         // The rest is put down with the bag open.
-        if !matches!(self.held(), Some(Thing::Mug | Thing::Stapler)) {
+        if self.held() != Some(Thing::Mug) {
             return;
         }
         let Some(Carried { thing }) = self.spend_held() else {
@@ -91,7 +85,6 @@ impl Office {
             at: self.eye().add(gaze.scale(0.2)),
             velocity: gaze.scale(self.tuning.throw_speed).add(v3(0.0, 1.6, 0.0)),
             from: self.player.at,
-            has_landed: false,
         });
         self.sting(S_STEP_PLAYER, -14.0)
     }
@@ -115,13 +108,13 @@ impl Office {
             f.velocity.x = 0.0
         }
         // It hits him: he knows where it came from.
-        if self.villain.active && !f.has_landed {
+        if self.villain.active {
             let him = seen_from(f.at, lifted(self.villain.at));
             let body = v3(him.x, f.at.y.clamp(him.y, him.y + 1.9), him.z);
             let gap = closest_on_segment(body, f.at, to).distance(body);
             if gap < 0.35 {
                 self.flight = None;
-                self.land(Flight { at: self.villain.at.add(v3(0.0, 0.02, 0.0)), ..f });
+                self.crash(Flight { at: self.villain.at.add(v3(0.0, 0.02, 0.0)), ..f });
                 self.villain.noise = Some(f.from);
                 return;
             }
@@ -142,37 +135,18 @@ impl Office {
             self.flight = Some(f);
             return;
         }
-        // Just short of what it touched, so that it does not get inside.
+        // It breaks just short of what it touched, so that the sound does not come from inside.
         let stop = (nearest - 0.02 / f.velocity.scale(delta).length().max(0.02)).clamp(0.0, 1.0);
         f.at = f.at.lerp(to, stop);
         f.at.y = f.at.y.max(rise_at(f.at) + 0.02);
-        if !f.has_landed {
-            f.has_landed = true;
-            self.crash(f);
-            if f.thing == Thing::Mug {
-                self.flight = None;
-                return;
-            }
-        }
-        // Falls straight down from there until something holds it.
-        let below = f.at.sub(v3(0.0, 0.06, 0.0));
-        let rests = f.at.y <= rise_at(f.at) + 0.04 || !line_clear(&self.solids, f.at, below, BLOCKS_BODY | ON_COVER);
-        if rests {
-            self.flight = None;
-            self.land(f)
-        } else {
-            f.velocity = v3(0.0, -0.5, 0.0);
-            self.flight = Some(f)
-        }
+        self.flight = None;
+        self.crash(f)
     }
 
     /// What everybody hears.
     fn crash(&mut self, f: Flight) {
-        let (id, radius) = match f.thing {
-            Thing::Mug => (S_MUG, self.tuning.mug_noise),
-            _ => (S_STAPLER, self.tuning.stapler_noise),
-        };
-        self.sound(id, f.at, 2.0);
+        let radius = self.tuning.mug_noise;
+        self.sound(S_MUG, f.at, 2.0);
         let at = v3(f.at.x, 0.0, f.at.z);
         // Only what he hears can fool him, or teach him.
         let old = self.would_hear(at, radius) && self.memory.is_old_trick(self.elapsed);
@@ -180,17 +154,6 @@ impl Office {
             self.villain.noise = Some(f.from)
         } else {
             self.make_noise(at, radius)
-        }
-    }
-
-    /// Only what does not break stays on the floor.
-    fn land(&mut self, f: Flight) {
-        if !f.has_landed {
-            self.crash(f)
-        }
-        if f.thing == Thing::Stapler {
-            let at = self.within_reach(rolled(f.at.sub(v3(0.0, 0.02, 0.0))));
-            self.loose.push(LooseSpot { thing: f.thing, at, yaw: f.at.x * 90.0, thrown: true, count: 1 })
         }
     }
 
@@ -283,20 +246,6 @@ impl Office {
             }
         }
         beside.unwrap_or_else(|| self.grid.nearest_point(at))
-    }
-
-    /// He puts away the stapler he came to look at: the same trick does not work for ever.
-    pub fn tidy_up(&mut self) {
-        if self.villain.brain.mood != Mood::Investigate || !self.villain.arrived {
-            return;
-        }
-        // In the step in which he hears it, he has arrived only at where he was going before.
-        if flat_distance(self.villain.at, self.villain.brain.target) > 2.5 {
-            return;
-        }
-        // On a wide table it may be out of his arm's reach, but it is what he came for.
-        let (him, noise) = (self.villain.at, self.villain.brain.target);
-        self.loose.retain(|l| !l.thrown || (flat_distance(l.at, him) > 1.2 && flat_distance(l.at, noise) > 1.2))
     }
 
     // --- Slamming doors
@@ -418,13 +367,6 @@ impl Mesh {
         self.turned(at, &[(0.042, 0.0), (0.05, 0.012), (0.052, 0.12), (0.045, 0.12), (0.043, 0.03)], 12, china);
         self.turned(at, &[(0.02, 0.09), (0.044, 0.1), (0.01, 0.101)], 12, stuff(T_PLAIN, v3(0.15, 0.08, 0.04), 1.0));
         self.wire(at, &[(0.048, 0.1, 0.0), (0.085, 0.095, 0.0), (0.09, 0.05, 0.0), (0.048, 0.03, 0.0)], 0.008, 6, china)
-    }
-
-    pub fn stapler(&mut self, at: Transform) {
-        let red = Look { tint: v3(0.8, 0.14, 0.1), ..PALE };
-        self.soft(at, v3(0.055, 0.02, 0.22), v3(0.0, 0.01, 0.0), 0.0, PLASTIC_DARK);
-        self.rounded(at.mul(placed(v3(0.0, 0.06, 0.01), v3(-7.0, 0.0, 0.0))), v3(0.05, 0.04, 0.2), 0.018, red);
-        self.block(at, v3(0.032, 0.018, 0.19), v3(0.0, 0.034, 0.0), WHITE, METAL, v3(-5.0, 0.0, 0.0))
     }
 }
 

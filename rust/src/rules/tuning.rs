@@ -421,7 +421,6 @@ pub struct SliceTuning {
     pub end_look_seconds: f32,
     pub throw_speed: f32,
     pub mug_noise: f32,
-    pub stapler_noise: f32,
     /// From the door, to slam it without looking.
     pub slam_reach: f32,
     pub slam_seconds: f32,
@@ -471,7 +470,6 @@ impl Default for SliceTuning {
             end_look_seconds: 8.0,
             throw_speed: 9.0,
             mug_noise: 15.0,
-            stapler_noise: 11.0,
             slam_reach: 2.4,
             slam_seconds: 3.0,
             latch_rest: 30.0,

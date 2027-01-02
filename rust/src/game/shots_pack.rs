@@ -43,7 +43,7 @@ impl Shots<'_> {
         self.pose(v3(-3.0, 0.0, -34.5), v3(-14.0, 1.5, -34.5), true);
         self.office().without_villain();
         self.wait(20);
-        for thing in [Thing::Mug, Thing::Fuse, Thing::Stapler] {
+        for thing in [Thing::Mug, Thing::Fuse, Thing::Key] {
             self.office().stow(Carried { thing });
         }
         for find in [Find::StorageKey, Find::ServiceKey, Find::Card] {

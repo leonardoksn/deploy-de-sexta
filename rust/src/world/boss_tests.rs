@@ -31,7 +31,7 @@ fn at_the_door(o: &Office) -> (Vec3, Vec3) {
 
 fn with_a_full_pack(seed: usize) -> Office {
     let mut o = trapped(seed);
-    for thing in [Thing::Mug, Thing::Stapler, Thing::Fuse, Thing::Bandage, Thing::Mug, Thing::Mug] {
+    for thing in [Thing::Mug, Thing::Key, Thing::Fuse, Thing::Bandage, Thing::Mug, Thing::Mug] {
         let _ = o.stow(Carried { thing });
     }
     o

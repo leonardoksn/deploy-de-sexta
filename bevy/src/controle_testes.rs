@@ -202,7 +202,7 @@ fn the_plan_is_turned_with_the_pad_the_bumper_and_x() {
 fn the_backpack_and_the_exam_are_worked_with_the_controller() {
     let mut desk = playing();
     desk.office().pockets.take(jogo::Find::StorageKey);
-    for thing in [jogo::Thing::Mug, jogo::Thing::Stapler] {
+    for thing in [jogo::Thing::Mug, jogo::Thing::Fuse] {
         assert!(desk.office().stow(jogo::Carried { thing }).is_some());
     }
     // Em jogo, o direcional passa pelos espaços e pelas mãos vazias.

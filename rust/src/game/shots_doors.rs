@@ -45,7 +45,7 @@ impl Shots<'_> {
             door(self, &format!("{name}-aberto"), i, open_side, 2.6);
         }
         let loose: Vec<Vec3> =
-            self.office().loose.iter().filter(|l| matches!(l.thing, Thing::Mug | Thing::Stapler)).map(|l| l.at).collect();
+            self.office().loose.iter().filter(|l| l.thing == Thing::Mug).map(|l| l.at).collect();
         for (i, at) in loose.into_iter().enumerate() {
             let from = (0..16).map(|k| at.add(turn_y(v3(0.0, -at.y, 1.3), k as f32 * TAU / 16.0)));
             let from = from.map(|p| self.office().grid.nearest_point(p)).min_by(|a, b| {
@@ -160,7 +160,7 @@ impl Shots<'_> {
         // Com a bolsa: seis vagas.
         let o = self.office();
         o.take_find(Find::Bag);
-        for thing in [Thing::Crowbar, Thing::Bandage, Thing::Fuse, Thing::Stapler, Thing::Mug] {
+        for thing in [Thing::Crowbar, Thing::Bandage, Thing::Fuse, Thing::Mug] {
             o.stow(Carried { thing });
         }
         o.pack.is_open = true;
@@ -262,7 +262,7 @@ impl Shots<'_> {
             ("recepcao", vec![find(o, Case::Doors, Holds::Thing(Thing::Fuse))], 1.3, 1.0),
             (
                 "mesas",
-                vec![find(o, Case::Pedestal, Holds::Thing(Thing::Stapler))],
+                vec![find(o, Case::Pedestal, Holds::Sheets)],
                 1.1,
                 0.9,
             ),
@@ -277,10 +277,9 @@ impl Shots<'_> {
         }
         // Diante de cada um, com `E`: a mão vai ao puxador e o plano próximo entra. Com a lanterna e sem ela.
         let o = self.office();
-        let near: [(&str, usize, bool); 6] = [
+        let near: [(&str, usize, bool); 5] = [
             ("gaveta-vazia", find(o, Case::Pedestal, Holds::Nothing), true),
             ("gaveta-com-folhas", find(o, Case::Pedestal, Holds::Sheets), true),
-            ("gaveta-com-grampeador", find(o, Case::Pedestal, Holds::Thing(Thing::Stapler)), true),
             ("armario-com-fusivel", find(o, Case::Doors, Holds::Thing(Thing::Fuse)), true),
             ("no-escuro-com-pilhas-no-arquivo", find(o, Case::File, Holds::Batteries), false),
             ("no-escuro-com-pilhas", find(o, Case::Doors, Holds::Batteries), false),
@@ -315,7 +314,7 @@ impl Shots<'_> {
             let o = self.office();
             eprintln!("z-arm-{name}: aberto = {}, regra \"{}\", tela \"{}\"", o.shuts[i].is_open, o.prompt(), o.shown_prompt());
             // Dois passos para trás: o plano da sala volta.
-            if name == "gaveta-com-grampeador" {
+            if name == "gaveta-com-folhas" {
                 o.player.at = o.grid.nearest_point(o.cupboards[i].before(2.2));
                 self.look(aim);
                 self.wait(20);
@@ -338,7 +337,7 @@ impl Shots<'_> {
         self.office().tick(TICK, Controls { use_pressed: true, ..Controls::default() });
         take(self, "z-arm-aviso-trancada", d.at.add(v3(0.0, 1.2, 0.0)));
         eprintln!("z-arm-aviso-trancada: tela \"{}\"", self.office().shown_prompt());
-        let i = find(self.office(), Case::Pedestal, Holds::Thing(Thing::Stapler));
+        let i = find(self.office(), Case::Doors, Holds::Thing(Thing::Fuse));
         let aim = stand(self, i, 0.75, 0.0);
         take(self, "z-arm-sem-aviso-gaveta", aim);
         eprintln!("z-arm-sem-aviso-gaveta: regra \"{}\", tela \"{}\"", self.office().prompt(), self.office().shown_prompt());

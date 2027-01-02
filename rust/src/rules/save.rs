@@ -95,9 +95,8 @@ impl<T: Stored> Stored for Vec<T> {
     }
 }
 
-const THINGS: [(&str, Thing); 8] = [
+const THINGS: [(&str, Thing); 7] = [
     ("mug", Thing::Mug),
-    ("stapler", Thing::Stapler),
     ("bandage", Thing::Bandage),
     ("fuse", Thing::Fuse),
     ("key", Thing::Key),
@@ -130,15 +129,15 @@ pub struct SavedLoose {
     pub thing: Thing,
     pub at: [f32; 3],
     pub yaw: f32,
-    pub thrown: bool,
     /// Quantos há no monte. Só os cartuchos o escrevem.
     pub count: u8,
 }
 
 impl Stored for SavedLoose {
     fn write(&self) -> String {
-        let SavedLoose { thing, at, yaw, thrown, count } = self;
-        let text = format!("{}:{}:{yaw}:{}", thing.write(), at.write(), thrown.write());
+        let SavedLoose { thing, at, yaw, count } = self;
+        // A quarta coluna dizia se foi arremessado; fica para o arquivo continuar igual.
+        let text = format!("{}:{}:{yaw}:{}", thing.write(), at.write(), false.write());
         if *thing == Thing::Rounds { format!("{text}:{count}") } else { text }
     }
     fn read(text: &str) -> Option<SavedLoose> {
@@ -147,8 +146,11 @@ impl Stored for SavedLoose {
         let loose = SavedLoose {
             thing,
             at: Stored::read(parts.next()?)?,
-            yaw: f32::read(parts.next()?)?,
-            thrown: bool::read(parts.next()?)?,
+            yaw: {
+                let yaw = f32::read(parts.next()?)?;
+                bool::read(parts.next()?)?;
+                yaw
+            },
             // Nos arquivos de antes, o que estava no chão era uma caixa.
             count: match parts.next() {
                 Some(text) => u8::read(text)?,
@@ -238,6 +240,19 @@ impl Stored for SavedCloth {
     }
 }
 
+/// O que saiu do jogo. Num arquivo de antes, some da mochila e do chão, e o resto carrega.
+const RETIRED: &str = "stapler";
+
+fn without_retired(key: &str, value: &str) -> String {
+    match key {
+        "pack" => value.split(',').map(|item| if item == RETIRED { "" } else { item }).collect::<Vec<_>>().join(","),
+        "loose" => {
+            value.split(';').filter(|item| item.split(':').next() != Some(RETIRED)).collect::<Vec<_>>().join(";")
+        }
+        _ => value.to_string(),
+    }
+}
+
 macro_rules! saved_fields {
     ($($(#[$note:meta])* $name:ident: $type:ty = $default:expr,)*) => {
         #[derive(Clone, PartialEq, Debug)]
@@ -269,6 +284,7 @@ macro_rules! saved_fields {
                         return Some(snapshot);
                     }
                     let (key, value) = line.split_once('=')?;
+                    let value = &without_retired(key, value);
                     match key {
                         $(stringify!($name) => snapshot.$name = Stored::read(value)?,)*
                         _ => {}

@@ -67,7 +67,7 @@ impl Section {
         match thing {
             Thing::Crowbar | Thing::Gun | Thing::Rounds => Section::Weapons,
             Thing::Key => Section::Keys,
-            Thing::Mug | Thing::Stapler | Thing::Fuse | Thing::Bandage => Section::Items,
+            Thing::Mug | Thing::Fuse | Thing::Bandage => Section::Items,
         }
     }
 
@@ -205,7 +205,7 @@ impl Exam {
         // começa mais perto.
         let zoom = match item {
             Kept::Carried(Thing::Key) | Kept::Pocket(Find::StorageKey | Find::PantryKey | Find::ServiceKey) => 2,
-            Kept::Carried(Thing::Stapler | Thing::Mug | Thing::Bandage) => 1,
+            Kept::Carried(Thing::Mug | Thing::Bandage) => 1,
             _ => 0,
         };
         Exam {
@@ -284,9 +284,6 @@ impl Kept {
         match self {
             Kept::Carried(Thing::Mug) => {
                 ("Caneca. O barulho dela quebrando se ouve longe.", "No fundo, um resto de café seco. Nada escrito.")
-            }
-            Kept::Carried(Thing::Stapler) => {
-                ("Grampeador. Faz menos barulho, e dá para pegar de volta.", "Embaixo, a etiqueta de patrimônio descascou.")
             }
             Kept::Carried(Thing::Fuse) => {
                 ("Fusível de vidro. Religa as luzes de um setor.", "Do outro lado, o filamento inteiro. Este ainda serve.")

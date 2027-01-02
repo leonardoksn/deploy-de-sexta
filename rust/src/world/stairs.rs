@@ -181,14 +181,6 @@ pub fn ceiling_at(at: Vec3) -> f32 {
     if is_in_well(at) && !is_upstairs(at) { STOREY + HEIGHT } else { roof_over(at) }
 }
 
-/// O que cai nos degraus ou no patamar rola até o saguão de baixo: nada fica no meio da escada.
-pub fn rolled(at: Vec3) -> Vec3 {
-    match (well_of(at), local(at)) {
-        (Some(well), Some(p)) if p.z > HALL_END => WELLS[well].place(v3(EAST - 0.9, 0.0, HALL_END - 0.5)),
-        _ => at,
-    }
-}
-
 /// Quem cai nos degraus ou no patamar acaba deitado no saguão do andar em que está.
 pub fn off_the_steps(at: Vec3) -> Vec3 {
     match (well_of(at), local(at)) {

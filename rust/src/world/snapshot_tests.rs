@@ -199,7 +199,7 @@ fn fingerprint(o: &Office) -> Vec<(&'static str, String)> {
     saved!(all, taken);
     let loose: Vec<_> = loose
         .iter()
-        .map(|LooseSpot { thing, at, yaw, thrown, count }| (*thing, [at.x, at.y, at.z], *yaw, *thrown, *count))
+        .map(|LooseSpot { thing, at, yaw, count }| (*thing, [at.x, at.y, at.z], *yaw, *count))
         .collect();
     saved!(all, loose);
     let Pack {
@@ -320,8 +320,8 @@ fn busy_night() -> Office {
     o.aid = AidBoxes::restored([false, true]);
     o.pickups[0].taken = true;
     o.loose.remove(0);
-    o.loose.push(LooseSpot { thing: Thing::Stapler, at: v3(2.0, 0.0, -30.0), yaw: 12.0, thrown: true, count: 1 });
-    o.loose.push(LooseSpot { thing: Thing::Rounds, at: v3(3.0, 0.0, -30.0), yaw: 0.0, thrown: false, count: 5 });
+    o.loose.push(LooseSpot { thing: Thing::Key, at: v3(2.0, 0.0, -30.0), yaw: 12.0, count: 1 });
+    o.loose.push(LooseSpot { thing: Thing::Rounds, at: v3(3.0, 0.0, -30.0), yaw: 0.0, count: 5 });
     o.pack.slots = [None, Some(Carried { thing: Thing::Crowbar }), None, None, Some(Carried { thing: Thing::Bandage }), None];
     o.pack.hand = Some(1);
     o.pack.extra[4] = 2;
@@ -384,13 +384,11 @@ fn snapshot_villain_comes_back_patrolling_far_and_unable_to_grab_at_once() {
 }
 
 #[test]
-fn snapshot_a_stapler_in_the_air_is_not_lost() {
-    let mut o = new_office(2);
-    o.without_villain();
-    o.flight = Some(Flight { thing: Thing::Stapler, at: v3(1.0, 1.4, -20.0), velocity: Vec3::X, from: START_AT, has_landed: false });
+fn snapshot_a_mug_in_the_air_is_not_brought_back() {
+    let mut o = quiet_office(3);
     let count = o.loose.len();
-    let loaded = through_the_file(&o);
-    assert!(loaded.loose.len() == count + 1 && loaded.loose.iter().any(|l| l.thing == Thing::Stapler && l.at.x == 1.0));
+    o.flight = Some(Flight { thing: Thing::Mug, at: v3(1.0, 1.4, -20.0), velocity: Vec3::X, from: START_AT });
+    assert_eq!(Office::restore(empty_plan(), &o.snapshot(), false).loose.len(), count);
 }
 
 #[test]

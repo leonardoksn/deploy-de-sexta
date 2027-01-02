@@ -127,7 +127,6 @@ table! {
     S_CRACKLE_3 = "lamp_flicker", novos, 3.5, 18.0;
     // Only in the Rust version: `rust/sounds`.
     S_MUG = "mug_break", novos, 9.0, 40.0;
-    S_STAPLER = "stapler_drop", novos, 7.0, 34.0;
     S_SHOT = "gun_shot", novos, 0.0, 0.0;
     S_SHOT_HIT = "gun_hit", novos, 9.0, 40.0;
     S_BODY_FALL = "body_fall", novos, 9.0, 40.0;
