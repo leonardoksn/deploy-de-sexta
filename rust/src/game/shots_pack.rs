@@ -86,13 +86,26 @@ impl Shots<'_> {
         (self.office().pack.row, self.office().pack.column) = (Tier::Papers, 1);
         shot(self, "03-ficha-do-cartao");
         // O mouse: a luva dos painéis, e a vaga debaixo dela realçada sem ser a escolhida.
-        let cell = cell_area(Tier::Papers, 7);
+        let cell = self.office().cell_area(Tier::Papers, 7);
         let over = PackTouch { at: (cell.x + 12.0, cell.z + 12.0), moved: true, ..PackTouch::default() };
         self.office().touch_pack(over);
         shot(self, "04-cursor-do-mouse");
         let key = card_key_area(CardKey::Examine);
         self.office().touch_pack(PackTouch { at: (key.x + 40.0, key.z + 7.0), moved: true, ..PackTouch::default() });
         shot(self, "05-botao-realcado");
+        // Com armas, a bolsa de ombro e uma vaga livre.
+        let before = std::mem::take(&mut self.office().pack);
+        self.office().pockets.take(Find::Bag);
+        for thing in [Thing::Crowbar, Thing::Bandage, Thing::Key] {
+            self.office().stow(Carried { thing });
+        }
+        self.office().take_gun();
+        self.office().stow_rounds(12);
+        self.office().pack.is_open = true;
+        shot(self, "06-armas");
+        self.office().pack.cursor = 5;
+        shot(self, "07-vaga-livre");
+        self.office().pack = before;
         // A chave do depósito: de frente, de perfil, o verso com a fita, e o verso de perto.
         self.office().pack.pointer = None;
         let both_sides = |shots: &mut Self, item: Kept, name: &str, shot: &mut dyn FnMut(&mut Self, &str)| {

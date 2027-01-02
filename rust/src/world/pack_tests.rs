@@ -67,9 +67,9 @@ fn pack_open_the_floor_goes_on_and_the_player_stands_still() {
     go_on(&mut o, 0.5, Controls { ahead: 1.0, run: true, turn: 0.1, light_pressed: false, ..NOTHING });
     assert!(o.pack.is_open && o.elapsed > clock + 0.4 && flat_distance(o.player.at, at) < 0.01 && o.player.yaw == yaw);
     // To the right, round the end and back; the space bar puts it in the hand and closes. E examines it.
-    // Entre as duas pontas está o caderno, na fileira dos papéis.
-    for step in [1, 1, 1, 1, 1, 1] {
-        o.tick(STEP, Controls { step, ..NOTHING });
+    // A ordem é a da tela: o curativo, as duas vagas livres, a chave nos itens-chave e o caderno.
+    for _ in 0..8 {
+        o.tick(STEP, Controls { step: 1, ..NOTHING });
     }
     assert!(o.pack.cursor == 1);
     o.tick(STEP, Controls { fire_pressed: true, ..NOTHING });
