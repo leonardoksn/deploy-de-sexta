@@ -79,6 +79,7 @@ const OFFICE: &[Group] = &[
     ("descida", |s| s.descent()),
     ("cartuchos", |s| s.round_stacks()),
     ("luta", |s| s.duel()),
+    ("mira-livre", |s| s.free_aim()),
 ];
 
 const TRAINING: &[Group] = &[("treino", |s| s.training()), ("golpes", |s| s.crowbar_blows()), ("bloqueio", |s| s.blocking())];

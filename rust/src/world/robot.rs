@@ -149,6 +149,14 @@ fn get_away(o: &Office, heading: Vec3, is_straight: bool) -> Controls {
     Controls { ahead: best.dot(forward), right: best.dot(v3(-forward.z, 0.0, forward.x)), run: true, turn, ..Default::default() }
 }
 
+
+/// A arma não se recarrega sozinha: vazia na mão, e com cartuchos, o robô aperta `R`.
+fn load_when_empty(o: &Office, mut c: Controls) -> Controls {
+    let is_empty = o.held() == Some(Thing::Gun) && o.arms.rounds == 0 && !o.arms.is_reloading();
+    c.throw_pressed |= is_empty && o.pack.cartridges() > 0;
+    c
+}
+
 /// Com o pé de cabra na mão a mira bloqueia: quem vai atirar troca antes para a arma.
 fn gun_over_bar(o: &Office) -> Option<usize> {
     (o.held() == Some(Thing::Crowbar)).then(|| o.pack.slot_of(Thing::Gun)).flatten()
@@ -256,6 +264,7 @@ impl Robot {
                 mind_the_cloths(o, self.way.get(self.cursor).copied()).unwrap_or(c)
             }
         };
+        let c = load_when_empty(o, c);
         match &mut self.clock {
             Some(clock) => clock(o, c),
             None => o.tick(STEP_SECONDS, c),
@@ -1351,6 +1360,10 @@ impl Gunslinger {
     }
 
     pub fn controls(&mut self, o: &Office) -> Controls {
+        load_when_empty(o, self.plays(o))
+    }
+
+    fn plays(&mut self, o: &Office) -> Controls {
         let turned = |look: Controls| Controls { turn: look.turn.clamp(-7.0 * STEP_SECONDS, 7.0 * STEP_SECONDS), ..look };
         let gap = gap_to_him(o);
         let chest = seen_from(o.player.at, lifted(o.villain.at)).add(v3(0.0, 1.2, 0.0));

@@ -48,6 +48,10 @@ O chiado do celular:
 
 - DiArchangeli, https://freesound.org/s/116395/ (CC0, sem crédito exigido): `phone_static`
 
+O tiro do revólver (a prévia HQ em MP3, primeiro disparo, cortado e com volume ajustado):
+
+- Nox_Sound, https://freesound.org/people/Nox_Sound/sounds/541818/ (CC0, sem crédito exigido; página lida em 02/01/2027), arquivo `Weapon_Revolver_Shots_Stereo.wav`: `gun_shot`
+
 A voz do jogador ferido:
 
 - georgisound, https://freesound.org/s/369294/ (CC0, sem crédito exigido): `hurt_breath_1`, `hurt_breath_2` e `hurt_breath_3`

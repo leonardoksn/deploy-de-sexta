@@ -1,5 +1,5 @@
 //! Com a câmera longe não dá para apontar com o centro da tela: `E` age no que estiver mais perto, de frente ou de costas (o que leva tempo está em `acts.rs`); e, mirando, a arma trava no
-//! gerente, de qualquer lado.
+//! gerente, de qualquer lado. Com a câmera na mão de quem joga não há trava: veja `ScreenLine`, em `arms.rs`.
 
 use crate::prelude::*;
 
@@ -196,8 +196,12 @@ impl Office {
         him.into_iter().chain(cloths).filter(can).collect()
     }
 
-    /// Quem a arma trava: além do alcance, é preciso vê-lo. No escuro total não há trava.
+    /// Quem a arma trava: além do alcance, é preciso vê-lo. No escuro total não há trava, nem com a câmera na mão
+    /// de quem joga, que aponta sozinho.
     pub fn lockable(&self) -> Option<Vec3> {
+        if self.sight.is_some() {
+            return None;
+        }
         // O mais perto; entre quase iguais, o que já está à frente, para a trava não pular de um para o outro.
         let cost = |chest: &Vec3| {
             flat_distance(self.player.at, *chest) + 2.0 * angle_difference(self.player.yaw, self.yaw_to(*chest)).abs()

@@ -254,6 +254,9 @@ impl Interface {
         if !o.scene_shot.is_some_and(|shot| shot.is_apart) {
             self.moved((0.0, low), || self.draw_battery(&o.player.battery, sway))
         }
+        if o.sight.is_some() && o.player.aiming && o.panel.is_none() {
+            self.draw_sight()
+        }
         // What is in the hand does nothing while the hand is on a panel.
         if hand <= 0.0 && o.panel.is_none() && o.tells_hand() {
             self.moved(frame.corner(), || self.draw_hand(o, sway))
@@ -309,6 +312,13 @@ impl Interface {
             self.line(&h.notice, middle + sway, y, limit, notice_ink(h));
         }
         self.draw_phone_pointer(o)
+    }
+
+    /// O ponto de mira, no centro da tela: com a câmera na mão de quem joga, é para lá que o tiro vai.
+    fn draw_sight(&self) {
+        let (x, y) = (self.frame.width * 0.5, self.frame.height * 0.5);
+        self.fill(x - 2.0, y - 2.0, 4.0, 4.0, ink(0.0, 0.0, 0.0, 0.7));
+        self.fill(x - 1.0, y - 1.0, 2.0, 2.0, ink(0.95, 0.93, 0.85, 0.95))
     }
 
     /// O alvo, o que trocar e repor, e o dano do último acerto.

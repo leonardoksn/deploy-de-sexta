@@ -61,7 +61,7 @@ SHOTS = {
     "meeting_off": (METAL + "Switch Statium Lights 131599__modulationstation__kill-switch-large-breaker-switch.wav", 0.0, 1.63, 0.3),
     "mug_break": (METAL + "Glass Break 260434__roganderrick__glass-break-medium-jar.wav", 0.0, 0.84, 0.1),
     "stapler_drop": (METAL + "Metal Drop 322477__fartbiscuit1700__metal-being-dropped-on-concrete-surface.wav", 0.0, 0.72, 0.1),
-    "gun_shot": ("sfx/armas/Pistol Shot 9mm.wav", 0.0, 1.0, 0.3),
+    "gun_shot": ("sfx/armas/Revolver 541818__nox_sound__revolver-shot.mp3", 0.0, 0.8, 0.2),
     "gun_hit": (SANGUE + "Hit Wall 2 346059__martingunchev__punch-a-wall.wav", 0.0, 0.5, 0.15),
     "body_fall": (SANGUE + "Fall 504617__neospica__body-falling.wav", 0.0, 0.82, 0.1),
 }

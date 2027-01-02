@@ -265,7 +265,8 @@ impl Office {
             if c.fire_pressed && self.player.aiming {
                 self.shoot()
             }
-            if c.throw_pressed && self.player.aiming {
+            // Com a arma na mão, erguida ou não, `R` é o dela: não há o que arremessar.
+            if c.throw_pressed && self.held() == Some(Thing::Gun) {
                 self.reload()
             } else if c.throw_pressed {
                 self.throw_carried()

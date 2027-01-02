@@ -21,6 +21,8 @@ const PIECE: f32 = 0.15;
 /// Quanto antes do acerto o pé de cabra corta o ar.
 const WHOOSH: f32 = 0.14;
 const SPARK_SECONDS: f32 = 0.16;
+/// Quanto o rastro de um tiro fica no ar.
+const TRAIL_SECONDS: f32 = 0.09;
 /// Na escolha do alvo, quantos metros vale estar às costas e não à frente.
 const ASIDE_COSTS: f32 = 0.4;
 /// Quanto ele leva para se recompor do tranco que se vê, a cada golpe que o pega.
@@ -43,6 +45,16 @@ pub struct Speck {
     pub velocity: Vec3,
     pub size: f32,
     pub rests: bool,
+}
+
+/// Até onde se procura o que está no centro da tela.
+const SIGHT_REACH: f32 = 60.0;
+
+/// A linha do centro da tela, com a câmera na mão de quem joga: da lente para a frente.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct ScreenLine {
+    pub from: Vec3,
+    pub way: Vec3,
 }
 
 /// Em quem um golpe ou um tiro acerta.
@@ -101,6 +113,8 @@ pub struct Arms {
     /// Onde o último golpe ou tiro pegou, e o que falta do clarão dele.
     spark_at: Vec3,
     spark_left: f32,
+    /// O rastro do último tiro: onde ele acabou, e o que falta para sumir.
+    trail: Option<(Vec3, f32)>,
     pub specks: Vec<Speck>,
 }
 
@@ -134,6 +148,11 @@ impl Arms {
     /// O clarão do acerto: onde, e quanto falta, de 1 a 0.
     pub fn spark(&self) -> Option<(Vec3, f32)> {
         (self.spark_left > 0.0).then_some((self.spark_at, self.spark_left / SPARK_SECONDS))
+    }
+
+    /// O rastro do tiro: onde ele acabou, e quanto falta, de 1 a 0.
+    pub fn trail(&self) -> Option<(Vec3, f32)> {
+        self.trail.map(|(end, left)| (end, left / TRAIL_SECONDS))
     }
 
     fn flash(&mut self, at: Vec3) {
@@ -229,6 +248,7 @@ impl Office {
         self.arms.flinch_left = (self.arms.flinch_left - delta).max(0.0);
         self.arms.spark_left = (self.arms.spark_left - delta).max(0.0);
         self.arms.parry_left = (self.arms.parry_left - delta).max(0.0);
+        self.arms.trail = self.arms.trail.map(|(end, left)| (end, left - delta)).filter(|(_, left)| *left > 0.0);
         self.arms.cooldown = (self.arms.cooldown - delta).max(0.0);
         self.arms.poise_left = (self.arms.poise_left - delta).max(0.0);
         self.tick_reload(delta);
@@ -256,9 +276,24 @@ impl Office {
     /// Mirando, o que o tiro de agora pega: onde ele acaba, e em quem.
     pub fn aim(&self) -> (Vec3, Option<Struck>) {
         let from = self.eye();
-        // Travada, a arma segue o alvo; o que houver no meio ainda barra o tiro.
-        let way = self.locked_aim().map_or(self.player.gaze(), |chest| chest.sub(from).normalize_or_zero());
-        let to = from.add(way.scale(self.arms.tuning.range));
+        // Com a câmera na mão, o tiro vai ao que está no centro da tela; travada, segue o alvo. O que houver no meio
+        // ainda barra o tiro.
+        let way = match (self.sighted(), self.locked_aim()) {
+            (Some(at), _) | (None, Some(at)) => at.sub(from).normalize_or_zero(),
+            (None, None) => self.player.gaze(),
+        };
+        self.first_hit(from, from.add(way.scale(self.arms.tuning.range)))
+    }
+
+    /// O ponto do mundo no centro da tela, com a câmera na mão. O que está entre a lente e quem joga não conta.
+    pub fn sighted(&self) -> Option<Vec3> {
+        let ScreenLine { from, way } = self.sight?;
+        let start = from.add(way.scale(self.eye().sub(from).dot(way).max(0.0)));
+        Some(self.first_hit(start, start.add(way.scale(SIGHT_REACH))).0)
+    }
+
+    /// A primeira coisa entre dois pontos que para uma bala: onde, e quem.
+    fn first_hit(&self, from: Vec3, to: Vec3) -> (Vec3, Option<Struck>) {
         let blocks = self.solids.iter().filter(|s| s.layer & BLOCKS_BODY != 0);
         let wall = blocks.filter_map(|s| s.hit(from, to)).fold(1.0, f32::min);
         let hits = |at: Vec3, body: Vec3| {
@@ -289,7 +324,7 @@ impl Office {
         if self.arms.rounds == 0 {
             self.arms.cooldown = 0.25;
             self.sting(S_SWITCH, -8.0);
-            self.reload();
+            self.say_it_is_empty();
             return;
         }
         self.arms.rounds -= 1;
@@ -300,18 +335,28 @@ impl Office {
         self.make_noise(self.player.at, self.arms.tuning.shot_noise);
         self.raise_a_din(self.player.at, Din::Shot);
         self.face_the_locked();
+        if let Some(at) = self.sighted() {
+            self.player.yaw = self.yaw_to(at)
+        }
         let (end, struck) = self.aim();
         match struck {
             Some(Struck::Him) => self.shoot_him(end),
             Some(Struck::Cloth(i)) => self.hit_cloth(i, Hit::Shot),
             None => {
-                let at = end.sub(self.player.gaze().scale(0.02));
+                let at = end.sub(end.sub(self.eye()).normalize_or_zero().scale(0.02));
                 self.arms.drop(Speck { stuff: Stuff::Hole, at, velocity: Vec3::ZERO, size: 0.03, rests: true })
             }
         }
+        self.arms.trail = Some((end, TRAIL_SECONDS));
         if self.arms.rounds == 0 {
-            self.reload()
+            self.say_it_is_empty()
         }
+    }
+
+    /// A arma não se recarrega sozinha: o tambor vazio se diz, e a tecla.
+    fn say_it_is_empty(&mut self) {
+        let text = if self.pack.cartridges() > 0 { "Tambor vazio. [R] Recarregar" } else { "Tambor vazio, sem cartuchos." };
+        self.notice(text)
     }
 
     /// Começa a recarregar, se há o quê.

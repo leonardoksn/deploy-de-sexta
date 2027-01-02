@@ -493,6 +493,7 @@ fn build(plan: Plan, mut session: Session, window: Option<Window>) -> App {
         .add_systems(PreUpdate, ((mercado::change_place, receive_stock).chain(), personagens::receive_files))
         .init_resource::<etapas::BodyStage>()
         .add_systems(Update, etapas::follow_the_match.after(Turn::Play).before(Turn::Show))
+        .add_systems(Update, terceira::sight.after(terceira::watch_from).before(interface::draw).in_set(Turn::Show))
         .add_systems(Update, (personagens::keep_the_skin, personagens::light_the_slit).in_set(Turn::Show))
         .add_systems(
             Update,

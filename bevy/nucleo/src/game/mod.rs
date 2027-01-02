@@ -28,6 +28,8 @@ mod shots_places;
 mod shots_villain;
 #[path = "../../../../rust/src/game/shots_combat.rs"]
 mod shots_combat;
+#[path = "../../../../rust/src/game/shots_aim.rs"]
+mod shots_aim;
 #[path = "../../../../rust/src/game/shots_story.rs"]
 mod shots_story;
 #[path = "../../../../rust/src/game/shots_panels.rs"]

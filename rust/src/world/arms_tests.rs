@@ -86,7 +86,12 @@ fn arms_there_are_sixteen_shots_in_the_whole_act() {
     }
     for _ in 0..40 {
         go_on(&mut o, 1.0, FIRE);
-        go_on(&mut o, 1.5, AIM);
+        if o.arms.rounds == 0 {
+            go_on(&mut o, STEP, Controls { throw_pressed: true, ..AIM });
+            while o.arms.is_reloading() {
+                go_on(&mut o, STEP, AIM)
+            }
+        }
     }
     assert_eq!((o.arms.shots, o.arms.rounds, o.pack.cartridges()), (16, 0, 0));
 }
@@ -123,6 +128,28 @@ fn arms_reloading_takes_time_and_waits_for_whoever_runs() {
     o.reload();
     go_on(&mut o, 2.0, AIM);
     assert_eq!((o.arms.rounds, o.pack.cartridges()), (6, 7));
+}
+
+#[test]
+fn arms_an_empty_drum_only_clicks_until_r_is_pressed() {
+    let mut o = armed(3, FAR);
+    o.without_villain();
+    o.arms.rounds = 1;
+    carry(&mut o, 4);
+    go_on(&mut o, STEP, AIM);
+    // O último tiro não começa recarga, e o gatilho em seco também não.
+    go_on(&mut o, STEP, FIRE);
+    assert!(o.arms.trail().is_some());
+    go_on(&mut o, 1.0, AIM);
+    assert!(o.arms.trail().is_none());
+    go_on(&mut o, STEP, FIRE);
+    go_on(&mut o, 1.0, AIM);
+    assert!(!o.arms.is_reloading() && o.arms.trail().is_none());
+    assert_eq!((o.arms.shots, o.arms.rounds, o.pack.cartridges()), (1, 0, 4));
+    // Com a arma na mão, sem mirar, `R` também vale.
+    go_on(&mut o, STEP, Controls { throw_pressed: true, ..QUIET });
+    go_on(&mut o, 2.5, QUIET);
+    assert_eq!((o.arms.rounds, o.pack.cartridges()), (4, 0));
 }
 
 #[test]

@@ -154,3 +154,49 @@ fn crouch_toggle_is_let_go_by_hiding_and_by_aiming() {
     go_on(&mut o, STEP, AIM);
     assert!(!o.player.crouch_latched);
 }
+
+/// O centro da tela, de uma lente atrás e ao lado do ombro, olhando para um ponto.
+fn look_at(o: &mut Office, at: Vec3) {
+    let eye = o.eye();
+    let back = v3(eye.x - at.x, 0.0, eye.z - at.z).normalize_or_zero();
+    let from = eye.add(back.scale(2.0)).add(v3(0.45, 0.25, 0.0));
+    o.sight = Some(ScreenLine { from, way: at.sub(from).normalize_or_zero() })
+}
+
+#[test]
+fn aim_with_the_camera_in_hand_nothing_locks_and_the_shot_goes_where_the_screen_points() {
+    let mut o = facing(0.0);
+    let chest = o.villain.at.add(v3(0.0, 1.2, 0.0));
+    // Um metro e meio ao lado dele: sem trava, o tiro erra.
+    look_at(&mut o, chest.add(v3(1.5, 0.0, 0.0)));
+    go_on(&mut o, 0.1, AIM);
+    assert!(o.player.aiming && o.lockable().is_none() && o.locked_aim().is_none());
+    assert_eq!(o.aim().1, None);
+    go_on(&mut o, STEP, Controls { fire_pressed: true, ..AIM });
+    assert_eq!((o.arms.shots, o.arms.wounds), (1, 0));
+    // Nele, acerta, e o corpo vira para o tiro.
+    o.arms.cooldown = 0.0;
+    look_at(&mut o, chest);
+    o.player.yaw += 1.0;
+    assert_eq!(o.aim().1, Some(Struck::Him));
+    go_on(&mut o, STEP, Controls { fire_pressed: true, ..AIM });
+    assert_eq!(o.arms.wounds, 1);
+    assert!(gap_to_him(&o) < 0.05, "{}", gap_to_him(&o));
+    // De volta à câmera automática, trava.
+    o.sight = None;
+    assert!(o.locked_aim().is_some())
+}
+
+#[test]
+fn aim_the_screen_point_is_not_taken_from_behind_the_player_nor_shot_through_a_wall() {
+    let mut o = facing(0.0);
+    let (eye, chest) = (o.eye(), o.villain.at.add(v3(0.0, 1.2, 0.0)));
+    // Uma parede entre a lente e quem joga não é o que se mira.
+    look_at(&mut o, chest);
+    let from = o.sight.unwrap().from;
+    o.solids.push(Solid::centered(from.lerp(eye, 0.4), v3(0.3, 0.3, 0.3), BLOCKS_BODY));
+    assert_eq!(o.aim().1, Some(Struck::Him));
+    // Na frente dele, é.
+    o.solids.push(Solid::centered(eye.lerp(chest, 0.5), v3(1.0, 2.0, 1.0), BLOCKS_BODY));
+    assert_eq!(o.aim().1, None)
+}
