@@ -622,7 +622,8 @@ impl Office {
         self.count_parry(damage);
         let alive = self.life.parry(damage);
         let way = v3(from.x - self.player.at.x, 0.0, from.z - self.player.at.z).normalize_or_zero();
-        let bar = self.eye().add(way.scale(0.45)).sub(v3(0.0, 0.3, 0.0));
+        // Numa ponta da barra, um pouco acima: no meio e mais baixo, quem vê de trás não a vê, tapada pelas costas.
+        let bar = self.eye().add(way.scale(0.5)).add(v3(-way.z, 0.0, way.x).scale(0.32)).sub(v3(0.0, 0.15, 0.0));
         self.sound(S_CROWBAR_BLOCK, bar, 2.0);
         self.arms.weight = 1.0;
         self.arms.flash(bar);

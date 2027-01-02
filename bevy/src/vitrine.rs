@@ -167,8 +167,9 @@ pub fn show(
         now.session.screen != jogo::Screen::Title && o.player.spot.is_none() && o.player.passage.is_none() && !o.is_examining();
     let light = o.player.battery.is_on;
     let in_left = !o.player.aiming && (light || o.player.handset.raise > 0.0);
-    // O pé de cabra vai na mesma mão; no golpe e ao forçar, é o do próprio boneco que se vê.
-    let is_working = o.arms.swung().is_some() || o.doing().is_some();
+    // O pé de cabra vai na mesma mão; no golpe, no bloqueio, na espera da luta e ao forçar, é o do próprio boneco que se vê.
+    let waits = o.is_dueling() && !o.arms.kneels;
+    let is_working = o.arms.swung().is_some() || o.arms.guarding || waits || o.doing().is_some();
     let carried = match o.held() {
         Some(jogo::Thing::Crowbar) if is_working => None,
         held => held.filter(|thing| matches!(thing, jogo::Thing::Gun | jogo::Thing::Crowbar)),
